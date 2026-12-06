@@ -793,6 +793,11 @@ pub struct Dilemma {
     /// everything else (followups wait a quarter). Must not be deferrable.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub campaign: bool,
+    /// A speech card: drawn only in the first quarter of a new term, right
+    /// after an election you survived, ahead of everything else (followups
+    /// wait a quarter). Must not be deferrable.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub speech: bool,
     pub options: Vec<Choice>,
     /// Filled in by the loader, not authored.
     #[serde(skip)]

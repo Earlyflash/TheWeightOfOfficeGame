@@ -910,6 +910,13 @@ impl Game {
         self.state.turn % n == n - 1
     }
 
+    /// True in the first quarter of every term after the first, straight
+    /// after an election, when speech cards are drawn.
+    pub fn speech_quarter(&self) -> bool {
+        let n = self.content.world.game.turns_per_term.max(1);
+        self.state.turn > 0 && self.state.turn.is_multiple_of(n)
+    }
+
     /// How an option lands with voters: faction effects by faction weight.
     fn popularity(&self, c: &Choice) -> f64 {
         self.projected_effects(c)
@@ -2197,6 +2204,7 @@ impl Game {
         if d.followup_only
             || self.state.deferred.contains(&d.id)
             || (d.campaign && !self.campaign_quarter())
+            || (d.speech && !self.speech_quarter())
         {
             return false;
         }
@@ -2231,13 +2239,15 @@ impl Game {
     pub(crate) fn draw_next(&mut self, events: &mut Vec<LogEntry>) -> bool {
         let turn = self.state.turn;
 
-        // A campaign card comes first in the last quarter of a term; any
-        // followup due now waits a quarter.
+        // A campaign card comes first in the last quarter of a term, and a
+        // speech card in the first quarter after an election; any followup
+        // due now waits a quarter.
+        let first = |d: &Dilemma| d.campaign || d.speech;
         let campaign = self
             .content
             .dilemmas
             .iter()
-            .any(|d| d.campaign && self.eligible(d));
+            .any(|d| first(d) && self.eligible(d));
 
         // Followups take priority, oldest first.
         self.state.queued.sort();
@@ -2262,7 +2272,7 @@ impl Game {
             .dilemmas
             .iter()
             .enumerate()
-            .filter(|(_, d)| self.eligible(d) && (d.campaign || !campaign))
+            .filter(|(_, d)| self.eligible(d) && (first(d) || !campaign))
             .map(|(i, d)| (i, d.weight.max(1)))
             .collect();
         let total: u64 = pool.iter().map(|(_, w)| *w as u64).sum();

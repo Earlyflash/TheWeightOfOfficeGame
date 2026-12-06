@@ -2,6 +2,7 @@
 # the sim sets `coalition` and `partner_<party id>` (see [election] in
 # world.toml). The junior partner then has its own price, its own veto and,
 # if you break with it, a confidence vote.
+# Reads speech_shared_stage and speech_red_lines from speech.toml.
 # Flags: partner_appeased, coalition_strained (read by partner_veto),
 # coalition_broken (read by confidence_vote). Reads coalition_courted, set
 # when you courted a reluctant partner after a hung parliament.
@@ -28,6 +29,12 @@ text = "The Country League wants the rural bus and post office fund doubled. Eve
 [[dilemma.callbacks]]
 requires = { flags = ["partner_new_dawn"] }
 text = "New Dawn wants a date for closing the last coal plant. Their youth wing has promised to occupy the ministry if it slips."
+[[dilemma.callbacks]]
+requires = { flags = ["speech_shared_stage"] }
+text = "You let their leader speak first on election night. They took it as a promise of equal billing."
+[[dilemma.callbacks]]
+requires = { flags = ["speech_red_lines"] }
+text = "Their letter is careful to stay just outside the red lines you drew on election night, and to say so."
 [[dilemma.callbacks]]
 requires = { flags = ["coalition_courted"] }
 text = "Their members never wanted this coalition: you courted their leaders over the heads of their voters. Half their backbenchers would welcome an excuse to leave."

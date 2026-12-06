@@ -648,6 +648,13 @@ pub fn validate(c: &Content) -> Vec<Issue> {
                 "campaign cards must set deferrable = false and not be followup_only".into(),
             );
         }
+        if d.speech && (d.deferrable || d.followup_only || d.campaign) {
+            err(
+                loc.clone(),
+                "speech cards must set deferrable = false, and be neither followup_only nor campaign cards"
+                    .into(),
+            );
+        }
         if d.followup_only && !referenced.contains(d.id.as_str()) {
             warn(
                 loc.clone(),

@@ -629,11 +629,11 @@ text = "It is the same Varn that drowned the valley farms on your orders. The si
 label = "Farmers first"
 lean = 1
 outcome = "The sluices open for the fields. In August, the capital's taps run dry for four hours a day."
-effects = { rural = 9, progressives = -5, stability = -3, economy = 2 }
+effects = { rural = 9, progressives = -6, stability = -3, economy = 2 }
 set_flags = ["varn_drought", "drought_farms_first"]
 [dilemma.options.why]
 rural = "The harvest is saved."
-progressives = "The city pays for the countryside."
+progressives = "The city pays for the countryside, and its taps run dry."
 stability = "Taps running dry in the capital."
 economy = "Food prices stay down."
 [[dilemma.options.advice]]
@@ -649,7 +649,7 @@ text = "Hospitals without water in a heatwave. I won't be responsible for that."
 label = "Ration water fairly for everyone"
 lean = -1
 outcome = "Everyone gets less. Nobody is happy, which Fenn says is the sign of a fair decision."
-effects = { rural = -4, progressives = 2, stability = 1, economy = -2 }
+effects = { rural = -3, progressives = 2, stability = 1, economy = -2 }
 set_flags = ["varn_drought", "water_rationed"]
 [dilemma.options.why]
 rural = "Half a harvest."
