@@ -5,6 +5,7 @@
 
 use super::title_scene::{self, EMBER, GOLD, NIGHT, PARCHMENT, PLUM};
 use crate::LeaderApp;
+use crate::crash;
 use crate::keys::{self, Action};
 use crate::save::SaveSlot;
 use crate::style::palette;
@@ -12,6 +13,7 @@ use crate::style::{Type, pixel_font};
 use crate::widgets::{Kind, Pixel, plaque};
 use eframe::egui::{self, Align2, Color32, FontId, Key, RichText, Sense, Vec2, pos2, vec2};
 use sim::Difficulty;
+use std::path::Path;
 use std::time::Duration;
 
 /// Seconds the splash takes to fade into the menu.
@@ -25,6 +27,7 @@ enum MenuItem {
     NewGame,
     HowToPlay,
     Options,
+    Credits,
     Quit,
 }
 
@@ -78,6 +81,7 @@ impl LeaderApp {
             MenuItem::NewGame,
             MenuItem::HowToPlay,
             MenuItem::Options,
+            MenuItem::Credits,
             MenuItem::Quit,
         ]);
         self.title.focus = self.title.focus.min(items.len() - 1);
@@ -89,7 +93,9 @@ impl LeaderApp {
 
         let mut chosen = None;
         let mut store = false;
-        let menu_live = menu_live && !self.title.options && !self.title.how_to_play;
+        let mut crashed = None;
+        let menu_live =
+            menu_live && !self.title.options && !self.title.how_to_play && !self.title.credits;
         if menu_live {
             let keys = keys::bindings(ui.ctx());
             ui.input(|i| {
@@ -155,6 +161,7 @@ impl LeaderApp {
                                         MenuItem::NewGame => "Take the oath",
                                         MenuItem::HowToPlay => "How to play",
                                         MenuItem::Options => "Options",
+                                        MenuItem::Credits => "Credits",
                                         MenuItem::Quit => "Quit",
                                     };
                                     let w = ui.available_width();
@@ -185,6 +192,10 @@ impl LeaderApp {
                                     ui.add_space(8.0);
                                     ui.label(RichText::new(why).color(palette().bad));
                                 }
+                                if let Some(log) = self.crashed.clone() {
+                                    ui.add_space(8.0);
+                                    crashed = crash_note(ui, &log);
+                                }
                             });
                     });
                 }
@@ -192,7 +203,11 @@ impl LeaderApp {
                 painter.text(
                     screen.right_bottom() + vec2(-12.0, -10.0),
                     Align2::RIGHT_BOTTOM,
-                    format!("{} dilemmas loaded · prototype build", c.dilemmas.len()),
+                    format!(
+                        "{} · {} dilemmas loaded · prototype build",
+                        crash::VERSION,
+                        c.dilemmas.len()
+                    ),
                     Type::Caption.font(),
                     fade(PARCHMENT, 0.55),
                 );
@@ -201,14 +216,28 @@ impl LeaderApp {
         if store {
             self.store_settings();
         }
+        if let Some(open) = crashed
+            && let Some(log) = self.crashed.take()
+        {
+            let dir = log.parent().map(Path::to_path_buf).unwrap_or_default();
+            if open {
+                crash::open_folder(&dir);
+            }
+            crash::dismiss(&dir);
+        }
         if self.title.options {
             let ctx = ui.ctx().clone();
             let escape = self.options.listening.is_none()
                 && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::Escape));
             if self.options_window(&ctx) || escape {
                 self.title.options = false;
-                self.title.focus = items.len() - 2;
+                self.title.focus = position(&items, MenuItem::Options);
             }
+        }
+
+        if self.title.credits && self.credits_window(ui.ctx()) {
+            self.title.credits = false;
+            self.title.focus = position(&items, MenuItem::Credits);
         }
 
         if self.title.how_to_play && self.how_to_play_window(ui.ctx()) {
@@ -222,6 +251,7 @@ impl LeaderApp {
             Some(MenuItem::NewGame) if c.scenarios.is_empty() => self.new_game(),
             Some(MenuItem::NewGame) => self.title.choosing = true,
             Some(MenuItem::HowToPlay) => self.title.how_to_play = true,
+            Some(MenuItem::Credits) => self.title.credits = true,
             Some(MenuItem::Options) => {
                 self.options = Default::default();
                 self.title.options = true;
@@ -321,6 +351,34 @@ impl LeaderApp {
             self.new_game();
         }
     }
+}
+
+fn position(items: &[MenuItem], item: MenuItem) -> usize {
+    items.iter().position(|i| *i == item).unwrap_or(0)
+}
+
+/// "The game crashed last time", under the menu, with a way to the log.
+/// Returns `Some(true)` to open its folder, `Some(false)` to dismiss it.
+fn crash_note(ui: &mut egui::Ui, log: &Path) -> Option<bool> {
+    let name = log.file_name().map(|n| n.to_string_lossy().into_owned());
+    ui.label(
+        RichText::new("The game crashed last time. A crash log was saved:").color(palette().bad),
+    );
+    ui.label(
+        RichText::new(name.unwrap_or_default())
+            .small()
+            .color(palette().muted),
+    );
+    let mut choice = None;
+    ui.horizontal(|ui| {
+        if ui.button("Open folder").clicked() {
+            choice = Some(true);
+        }
+        if ui.button("Dismiss").clicked() {
+            choice = Some(false);
+        }
+    });
+    choice
 }
 
 fn panel_frame() -> Pixel {

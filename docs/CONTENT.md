@@ -619,3 +619,20 @@ text = "You lead the government ..."
 
 Steps must be in turn order and within the first three quarters, and every
 step and section needs words; the `game` crate's tests check the shipped file.
+
+## `credits.toml`
+
+The credits page, opened from the title menu and read by the desktop
+front-end only. Sections show in order, each a heading, one line per name and
+optional small print.
+
+```toml
+[[section]]
+title = "Fonts"
+names = ["Silkscreen, by The Silkscreen Project Authors"]
+note = "Under the SIL Open Font License 1.1."   # optional
+```
+
+Every section needs a title and at least one name; the `game` crate's tests
+check the shipped file and that every bundled font is credited. A missing or
+broken file leaves the page empty rather than stopping the game.

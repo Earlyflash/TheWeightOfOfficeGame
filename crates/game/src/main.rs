@@ -4,6 +4,7 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod assets;
+mod crash;
 mod daylight;
 mod keys;
 mod portraits;
@@ -111,6 +112,10 @@ struct Args {
     cabinet_room: bool,
     /// Fast-forward the cabinet-room scene by this many seconds.
     scene_time: Option<f32>,
+    /// Open the credits page on the title screen.
+    credits: bool,
+    /// Panic on the first frame, to test the crash log.
+    crash: bool,
     screenshot: Option<std::path::PathBuf>,
 }
 
@@ -165,6 +170,8 @@ impl Args {
                     a.guide = Some(n.unwrap_or(0));
                 }
                 "--how-to-play" => a.how_to_play = true,
+                "--credits" => a.credits = true,
+                "--crash" => a.crash = true,
                 "--replay" => a.replay = it.next().map(Into::into),
                 "--scenario" => a.scenario = it.next(),
                 "--calendar" => {
@@ -189,7 +196,7 @@ impl Args {
                 "--screenshot" => a.screenshot = it.next().map(Into::into),
                 "--help" | "-h" => {
                     println!(
-                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--hidden-stats] [--poll TIER] [--reshuffle ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N] [--chronicle] [--classic] [--no-timers] [--phone] [--tray] [--sleep N] [--pause] [--pause-options] [--options [TAB]] [--scenario ID] [--choose-start] [--guide [N]] [--how-to-play] [--replay FILE] [--seats F] [--form-default] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png]"
+                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--hidden-stats] [--poll TIER] [--reshuffle ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N] [--chronicle] [--classic] [--no-timers] [--phone] [--tray] [--sleep N] [--pause] [--pause-options] [--options [TAB]] [--scenario ID] [--choose-start] [--guide [N]] [--how-to-play] [--credits] [--crash] [--replay FILE] [--seats F] [--form-default] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png]"
                     );
                     println!(
                         "Hidden stats are on by default; --show-stats starts with exact numbers."
@@ -216,6 +223,7 @@ fn parse_size(v: &str) -> Option<[f32; 2]> {
 
 fn main() -> eframe::Result {
     let args = Args::parse();
+    crash::install(settings::settings_dir(args.automated()));
     let settings = settings::settings_dir(args.automated())
         .map(|d| Settings::load_from(&d))
         .unwrap_or_default();
@@ -287,6 +295,12 @@ struct LeaderApp {
     settings: Settings,
     /// The cabinet-room prototype, when started with `--cabinet-room`.
     cabinet_room: Option<screens::CabinetRoom>,
+    /// The credits page's words.
+    credits: screens::Credits,
+    /// The last run's crash log, until the player opens or dismisses it.
+    crashed: Option<std::path::PathBuf>,
+    /// The player confirmed quitting: let the window close.
+    quitting: bool,
 }
 
 impl LeaderApp {
@@ -344,6 +358,8 @@ impl LeaderApp {
         }
         app.title.choosing = app.args.choose_start;
         app.title.how_to_play = app.args.how_to_play;
+        app.title.credits = app.args.credits;
+        app.crashed = settings::settings_dir(app.args.automated()).and_then(|d| crash::pending(&d));
         app.settings.guide_seen = settings.guide_seen;
         app.refresh_save_slot();
         if app.args.resume {
@@ -476,6 +492,7 @@ impl LeaderApp {
         let dir = sim::find_content_dir();
         let portraits = Portraits::new(dir.as_deref());
         let guide = screens::Guide::load(dir.as_deref());
+        let credits = screens::Credits::load(dir.as_deref());
         let loaded = dir
             .ok_or_else(|| "Could not find the content/ folder.".to_string())
             .and_then(|d| Content::load_dir(d).map_err(|e| e.to_string()));
@@ -500,6 +517,9 @@ impl LeaderApp {
                 guide_state: Default::default(),
                 settings: Settings::default(),
                 cabinet_room: None,
+                credits: credits.clone(),
+                crashed: None,
+                quitting: false,
             },
             Err(e) => Self {
                 content: None,
@@ -521,7 +541,26 @@ impl LeaderApp {
                 guide_state: Default::default(),
                 settings: Settings::default(),
                 cabinet_room: None,
+                credits: credits.clone(),
+                crashed: None,
+                quitting: false,
             },
+        }
+    }
+
+    /// Closing the window mid-game asks first, like "Quit to desktop".
+    fn confirm_close(&mut self, ctx: &egui::Context) {
+        if self.quitting || !ctx.input(|i| i.viewport().close_requested()) {
+            return;
+        }
+        let mid_game = matches!(
+            self.screen,
+            Screen::Playing | Screen::Report(_) | Screen::Election | Screen::Calendar(_)
+        ) && self.game.as_ref().is_some_and(|g| !g.is_over());
+        if mid_game && self.cabinet_room.is_none() && self.args.screenshot.is_none() {
+            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+            self.pause
+                .open_at(screens::Page::Confirm(screens::Leave::Desktop));
         }
     }
 
@@ -545,6 +584,11 @@ impl LeaderApp {
 
 impl eframe::App for LeaderApp {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        crash::note_game(self.game.as_ref());
+        if self.args.crash {
+            panic!("forced crash (--crash), to test the crash log");
+        }
+        self.confirm_close(ui.ctx());
         if let Some(room) = self.cabinet_room.as_mut() {
             if room.ui(ui, &mut self.portraits) {
                 ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
