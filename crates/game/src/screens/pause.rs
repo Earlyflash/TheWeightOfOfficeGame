@@ -271,6 +271,7 @@ impl LeaderApp {
             }
             Item::Confirm(Leave::Desktop) => {
                 self.autosave();
+                self.quitting = true;
                 ctx.send_viewport_cmd(egui::ViewportCommand::Close);
             }
         }
