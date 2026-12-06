@@ -319,6 +319,17 @@ breaks = ["promise_no_tax"]
 The validator wants promises only on campaign cards, a name and text, a
 cost with a `why` per meter, and every `breaks` entry to name a promise.
 
+## Election-night speeches (`speech`)
+
+A dilemma with `speech = true` is a speech card: it is drawn only in the
+first quarter of a term after an election you survived (after any coalition
+talks), and ahead of everything else, so a followup due that quarter waits
+one more. It must set `deferrable = false` and be neither `followup_only`
+nor a campaign card. Gate several speech cards on the result flags the
+election sets (`coalition`, `partner_<id>`, `minority_government`,
+`coalition_courted`) so exactly one fits; make them `once = false` to come
+back every term. `content/dilemmas/speech.toml` has the shipped ones.
+
 ## `world.toml` — sleep on it
 
 Any dilemma can be put off ("Sleep on it") unless it sets
