@@ -14,6 +14,7 @@ mod log;
 mod meters;
 mod ministry;
 mod mood;
+pub(crate) mod motion;
 mod polls;
 mod press_office;
 mod red_box;
@@ -178,13 +179,22 @@ pub(crate) fn meter_bar(
 ) {
     let (frac, text, color) = meter_reading(value, max, fail, band.as_ref());
     ui.label(name);
-    ui.add(
-        egui::ProgressBar::new(frac)
-            .text(text)
-            .fill(color.gamma_multiply(0.8))
-            .desired_height(12.0),
-    )
-    .on_hover_text(desc);
+    // The bar glides to its new length and flashes the change (#62).
+    let id = egui::Id::unique(("meter_bar", name));
+    let frac = motion::glide(ui.ctx(), id, frac);
+    let bar = ui
+        .add(
+            egui::ProgressBar::new(frac)
+                .text(text)
+                .fill(color.gamma_multiply(0.8))
+                .desired_height(12.0),
+        )
+        .on_hover_text(desc);
+    if let Some((change, age)) = motion::change(ui.ctx(), id, value)
+        && ui.is_rect_visible(bar.rect)
+    {
+        motion::paint_change(ui, bar.rect, change, age, band.is_some());
+    }
     ui.add_space(3.0);
 }
 

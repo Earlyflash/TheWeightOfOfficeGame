@@ -8,7 +8,7 @@ use crate::style::{ACCENT, palette};
 use crate::style::{Type, TypeExt};
 use crate::widgets::{
     CARD_WIDTH, DILEMMA_WIDTH, Decision, Outlook, View, YOUR_MARK, calendar, coalition_card,
-    dilemma_card, election_night, log_panel, meters_panel, notebook_frame, polls_section,
+    dilemma_card, election_night, log_panel, meters_panel, motion, notebook_frame, polls_section,
     press_section, red_box, report_card, reshuffle_section, swingometer, vote_word,
 };
 use crate::{LeaderApp, Screen};
@@ -254,8 +254,18 @@ impl LeaderApp {
                             ) => {}
                     Screen::Playing => {
                         *shown_turn = game.state.turn;
-                        let decided =
-                            dilemma_card(ui, game, portraits, view, keys).map(|d| match d {
+                        // On the classic desk, with no red box, a new paper
+                        // fades in like a file put down in front of you (#62).
+                        let decided = ui
+                            .scope(|ui| {
+                                if view.classic {
+                                    let id = paper_id(game);
+                                    ui.set_opacity(motion::arrival(ui.ctx(), "paper", id));
+                                }
+                                dilemma_card(ui, game, portraits, view, keys)
+                            })
+                            .inner
+                            .map(|d| match d {
                                 Decision::Choose(i) => game.choose(i),
                                 Decision::Defer => game.defer(),
                                 Decision::TimeOut => game.time_out(),

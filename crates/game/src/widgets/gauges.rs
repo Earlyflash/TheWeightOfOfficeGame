@@ -78,7 +78,13 @@ pub(crate) fn gauge(
         return response;
     }
     let (_, text, color) = meter_reading(value, max, fail, band.as_ref());
-    let dial = Dial::new(value, max, fail, band.as_ref());
+    let mut dial = Dial::new(value, max, fail, band.as_ref());
+    // The needle swings to its new reading and the change floats up (#62).
+    let id = egui::Id::unique(("gauge", name));
+    dial.needle = super::motion::glide(ui.ctx(), id, dial.needle);
+    if let Some((change, age)) = super::motion::change(ui.ctx(), id, value) {
+        super::motion::paint_change(ui, rect, change, age, band.is_some());
+    }
     let painter = ui.painter();
     let centre = Pos2::new(rect.center().x, rect.min.y + R + 4.0);
 
