@@ -332,6 +332,7 @@ impl LeaderApp {
             reduced_motion: s.reduced_motion,
         };
         widgets::set_reduced_motion(&cc.egui_ctx, s.reduced_motion);
+        widgets::motion::set_still(&cc.egui_ctx, app.args.screenshot.is_some());
         if let Some(seed) = app.args.seed {
             app.seed = seed;
         }
@@ -551,6 +552,9 @@ impl eframe::App for LeaderApp {
             self.handle_screenshot(ui.ctx());
             return;
         }
+        // Each new screen fades in from the desk's dark wood (#62).
+        let shown = egui::Id::unique(std::mem::discriminant(&self.screen));
+        let t = widgets::motion::arrival(ui.ctx(), "screen", shown);
         match &self.screen {
             Screen::Error(e) => {
                 let e = e.clone();
@@ -584,6 +588,7 @@ impl eframe::App for LeaderApp {
                 self.pause_menu(ui);
             }
         }
+        widgets::motion::fade_in(ui.ctx(), t);
         self.handle_screenshot(ui.ctx());
     }
 }
