@@ -12,6 +12,212 @@ version and deletes them; `scripts/changelog.sh` previews what is unreleased.
 
 ## [Unreleased]
 
+## [0.0.4] - 2026-12-07
+
+### Added
+
+- The options screen's Access tab now offers a dyslexia-friendly reading font
+  (OpenDyslexic) and wider line spacing (Relaxed or Wide) for dilemmas,
+  reports and speech bubbles. Both are saved with your settings, and can be
+  set for one run with `--font dyslexic` and `--line-spacing wide`.
+- An Access tab in the options: a colour-blind palette (good and bad
+  become blue and orange, and party colours are re-picked), a high-contrast
+  palette, and reduced motion (no spinning newspapers, fades or seat count,
+  and a still title scene). Text size and countdown timers are on the tab
+  too. All of it is saved with your settings.
+- `--colours colourblind|high-contrast` and `--reduced-motion` launch
+  flags, for trying them out and for screenshots.
+- A new conscience dilemma, "A Good Death": a backbench bill on assisted dying
+  for terminally ill adults. Back it, allow a free vote, whip against it or
+  promise a referendum, with a cabinet row, a hospice revolt or a campaigner's
+  last letter waiting down the line.
+- If the law passes, "The First Year" follows: a disputed case puts the
+  safeguards on trial, and you choose between a judge on every case, standing
+  by the law or paying for hospice care.
+- Reshuffle night: once a term, between decisions, you can sack a minister
+  from the phone window ("The reshuffle") and bring in the next in line, who
+  starts with a fresh relationship. It costs Press and Stability, but unlike
+  a resignation it doesn't count towards the cabinet walking out. Every
+  ministry now has a second replacement waiting.
+- A sacked minister doesn't go quietly: a new dilemma, "Out of Cabinet, Into
+  the Studio", asks what to do about their book.
+- `leader --reshuffle ID` sacks that minister after autoplay (for screenshots).
+- A playable prototype of a real-time cabinet room: start the game with
+  `--cabinet-room` to sit in on the Selm dock strike as your ministers argue
+  live in speech bubbles. Back a minister, cut one off, ask Aldo Fenn for
+  the numbers, or call it before the cameras arrive. It is a test scene
+  only and doesn't touch a real game.
+- Campaign promises: in the last quarter of each term the campaign asks for
+  a manifesto pledge (no new taxes, hands off pensions, no cuts to public
+  services, or nothing at all). A pledge wins over the voters it courts, and
+  breaking it later, with a tax rise, a pension reform or a cut, costs those
+  same voters and the press, shown "because of" the pledge. Standing
+  promises are listed in the re-election chance tooltip.
+- A hung parliament is now your call. When no party wins a majority, you
+  pick your coalition partners after election night and pay each one's
+  price (a pay rise, a rates cut, farm support or a coal closure date).
+  Parties whose voters are wary can still be courted, at double the cost
+  and with restless backbenchers later. If you are the largest party you
+  can govern alone as a minority, or you can refuse every deal and go into
+  opposition.
+- Gamepad play, Steam Deck included: the D-pad or left stick moves, A
+  decides and continues, B or Start goes back or opens the menu, and X
+  sleeps on it. While you play on a pad, the on-screen hints name pad
+  buttons instead of keys.
+- The "Form a government" card can now be played without a mouse: up and
+  down walk over the partners and the buttons, and Enter (or A) acts.
+- Day and night in the office: every turn now falls at an hour of the day.
+  Crises, urgent papers and bad news arrive at night under the desk lamp and
+  the cabinet room's wall lights; the quarterly report comes at dawn when the
+  news is good; quieter turns land by day or at dusk. The window shows the
+  matching sky, and the colourblind and high-contrast palettes keep their
+  text contrast.
+- The road you took: a new tab on the game-over card maps every decision
+  you made in order, with gold arcs where one choice led to a later
+  dilemma, dots for the delayed consequences ("because of …") and faded
+  "???" boxes for dilemmas another option would have brought to your desk.
+  Drag to move, scroll to zoom, hover a decision to see your choice, its
+  effects and what it led to.
+- A dirty-money arc: a developer offers the party two million with a
+  waterfront rezoning hanging over it. Take it openly, launder it through a
+  dining club, refuse it, or stall; the favour gets called in, a photograph
+  of your chief of staff leaving a hotel needs an answer, and if the money
+  surfaces a standards committee wants the books. Cynical options pay off
+  now and may be exposed later.
+- The election-night speech: after every election you survive, the first
+  thing on your desk is the speech. Reach out to the whole country, claim
+  the win, admit what went wrong, or (in coalition) share the stage with
+  your partner or name the red lines. Each choice moves voters, ministers
+  and your partners, and a year later the opposition plays it back to you.
+- The in-tray on the office desk now holds the papers you slept on: a folder
+  tied in red tape for each put-off dilemma. Click it to see what is waiting
+  and how many quarters until each lands on your desk again.
+- Play a whole game from the keyboard: `1`–`5` pick an option (the number is
+  on each slip's stub), the arrow keys or `W`/`S` move between options,
+  `Enter` or `Space` decides and turns the page past the morning paper, `Z`
+  sleeps on it, and `Esc` opens the menu. `Enter` also answers the first-game
+  guide's notes. A quiet line under the options lists the keys.
+- A legacy recap on the game-over card: the five decisions that moved the
+  country most, with the delayed consequences that traced back to them;
+  how the papers treated your politics; which ministers walked out and over
+  which decision; and how many dilemmas you never saw this time, naming one
+  you missed.
+- `--form-default` for screenshots: autoplay signs the default coalition
+  deal at a hung parliament so it can reach the game-over card.
+- Warnings before a meter sinks you: when the Treasury, Stability or the
+  Military is one typical bad decision from bringing the government down,
+  its gauge gets a red frame and the minister responsible warns you on the
+  desk (the Finance Minister for the Treasury, the Interior Minister for
+  Stability, the Chief of Staff for the generals). No numbers, so it works
+  with hidden stats.
+- Option slips that would cross a fail line say so: "Could bring the
+  government down (Treasury)".
+- Every nation and faction meter now shows where it is heading: a small line
+  of its last eight quarters and an arrow with the change since last quarter.
+  Hover it to see what moved it, including the steady drain on the Treasury.
+  With hidden stats you get only the arrow, sized roughly, and no numbers.
+- Replacement ministers brief in their own voice. Each successor has their
+  own honesty and slant, so the central banker who takes over Finance gives
+  you straighter figures than the minister they replaced, while the fixer
+  who takes over as Chief of Staff tells you what you want to hear.
+- Ministers brief the numbers: a new gameplay option (off by default) shows
+  each meter as the minister on that brief reported it this quarter, shaded
+  by their honesty, their department's slant, their hidden agenda and their
+  confidence in you. The briefing minister quotes their figures in the
+  cabinet room, each meter's tooltip says who briefed it, and when the game
+  ends a "What you were told" section shows how far off each briefing was.
+  The true values underneath are unchanged.
+- Each minister in the cabinet room wears their mood on their chair: a heart
+  when loyal, a plain face when onside, a grey cloud when uneasy and a
+  thundercloud with lightning when they are on the brink of resigning. Hover
+  it for the mood in words, and the exact confidence unless stats are hidden.
+- Events promised for a named month: when an outcome says something will
+  happen "in four months", the Chronicle lists it as expected and the
+  calendar pins its month. The joint statement on the Durmark cyber attack
+  is the first to use it.
+- Music and sound. A quiet theme plays on the title and the desk, and turns
+  tense when a meter is one bad call from its fail line or the election is
+  close. Clicks, a page turn for each new paper, a stamp when you decide,
+  and stings for election night, a minister's departure and the end of the
+  run. Every sound is made by the game itself, and the master, music and
+  effects volumes and "Mute all" in Options now control it. With no sound
+  device the game plays on silently.
+- Rebindable keys: a new Keys tab in the options lets you change the keys
+  for moving up and down, deciding or continuing, and sleeping on it. Pick
+  an action, press Enter or click it, then press the new key (Esc cancels).
+  A key already in use swaps over, Reset keys brings back W, S, Space and Z,
+  and the arrows, Enter, 1-9 and Esc always work. Your keys are saved with
+  your settings and also drive the title and pause menus.
+- The red box: each turn opens with your dispatch box on the desk. The key
+  turns, the latch flips, the lid lifts and the cabinet papers slide out
+  before the dilemma folder appears. It takes about a second; click or press
+  any key to skip it, and Reduce motion or the Classic layout leave it out.
+  `--red-box [S]` holds it at S seconds for screenshots.
+- The title screen shows the game's version and build (for example
+  `v0.0.3 (6e0a01e)`), so bug reports can say which build they came from.
+- Crash logs: if the game crashes it writes `crash-<time>.log` (the error,
+  where it happened, the version and the seed and turn of your game) to the
+  settings folder, and the next launch offers to open that folder.
+- A Credits page on the title menu.
+- Closing the window in the middle of a game now asks first, like "Quit to
+  desktop" does, and reminds you the game is saved.
+- Meters move: when a decision lands, each bar and dial glides to its new
+  reading over a moment and the change floats up beside it ("+3", "−5", or
+  arrows with hidden stats), flashing green or red.
+- Screens fade in when you move between the title, the desk, the report,
+  the calendar and the end of the game; on the classic desk a new paper
+  fades in. Reduced motion in Options turns all of this off.
+- A calendar between turns: a pixel-art wall calendar flips its pages from
+  the month of your last decision to the next, over the whole term laid out
+  month by month, with months gone crossed off, the election month marked
+  and a countdown to the vote. It moves on by itself after a few seconds;
+  click, Enter or Space to go on at once. With reduced motion the pages
+  don't flip.
+- The office window now shows the season and the country's mood: snow on the
+  roofs in winter, a street tree that blossoms, leafs and turns, a grey sky and
+  rain when Stability runs low (smoke over the rooftops when it boils over),
+  banners in the street when a faction is very angry, an election poster in the
+  last months before the vote, and fireworks when you win.
+
+### Changed
+
+- Taking the developer's donation on the register now costs a little more
+  with progressives.
+- The "sleep on it" hint names the key you bound, not always Z.
+- Election night is now a full-screen show of its own, after you have read
+  the term's last front page. The polls close, then Calder's regions declare
+  one by one, smallest first, with the chamber filling seat by seat and a
+  running count of your side against the 76 needed. The studio clock runs
+  through the night, the last region gets its own drum roll, and the
+  verdict lands as a stamp. It takes under a minute; click or press Space to skip
+  to the result. Reduced motion goes straight to the result.
+- The Dry Summer: putting farmers first now costs a little more with city
+  voters, and rationing a little less with farmers, so it is a closer call.
+- At large text sizes (Options → UI scale) the top bar moves the vote outlook
+  and view settings to a second row instead of letting them overlap.
+- The clock counts months now, not quarters. Each decision moves the
+  calendar on by one to five months (two crises can land a month apart,
+  then a quiet spell), and dates read as "March, Year 2" everywhere. A term
+  still has twelve decisions and the election still falls in the same
+  month, and the same seed always gives the same calendar.
+- Building on Linux now needs the ALSA headers (`libasound2-dev`).
+- New type: titles, headings, buttons, tabs and nameplates use a bundled
+  pixel font (Silkscreen) to match the art, and running text uses Atkinson
+  Hyperlegible, a font designed for easy reading. Text sizes now follow one
+  small scale, so every screen matches.
+- One frame style across the game: menus, the options and pause windows, the
+  first-game guide, the dilemma folder, option slips, the newspaper report,
+  street quotes, the chronicle notebook and speech bubbles now share square
+  pixel frames with a dark outline, a 2px bevel and hard shadows. Speech
+  bubbles get stepped pixel tails, and screen headings sit on brass
+  nameplates.
+- The top bar shows the date ("July, Year 1") instead of the quarter number,
+  which is still in its tooltip.
+- The interface around the pixel-art scenes now matches them: the top bar,
+  side panel, buttons, tick boxes, tabs and windows use the game's night,
+  plum and gold palette with square corners, instead of plain grey with a
+  blue highlight.
+
 ## [0.0.3] - 2026-12-01
 
 ### Added
