@@ -9,7 +9,7 @@ export PATH="/root/.cargo/bin:$PATH"
 mv /etc/apt/sources.list.d/docker* /tmp/ 2>/dev/null || true
 apt-get update -qq || true
 apt-get install -y -qq libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev \
-  libxcursor-dev libxrandr-dev libxi-dev libgl1-mesa-dev xvfb mesa-vulkan-drivers libvulkan1 >/dev/null || true
+  libxcursor-dev libxrandr-dev libxi-dev libgl1-mesa-dev libudev-dev xvfb mesa-vulkan-drivers libvulkan1 >/dev/null || true
 rustup component add rustfmt clippy || true
 mkdir -p /opt/cargo-target
 if [ -d TheWeightOfOfficeGame ]; then

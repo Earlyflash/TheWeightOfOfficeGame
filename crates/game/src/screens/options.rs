@@ -101,7 +101,7 @@ impl Tab {
             Tab::Audio => "There is no sound yet: these levels wait for it.",
             Tab::Gameplay => "Saved as you change them.",
             Tab::Access => "Colour is never the only sign: arrows and words show it too.",
-            Tab::Keys => "Arrows, Enter, 1-9 and Esc always work as well.",
+            Tab::Keys => "Arrows, Enter, 1-9, Esc and a gamepad always work as well.",
         }
     }
 }
@@ -301,9 +301,11 @@ impl LeaderApp {
                 ui.vertical_centered(|ui| {
                     ui.label(
                         egui::RichText::new(if self.options.listening.is_some() {
-                            "Press the new key · Esc to cancel"
+                            "Press the new key · Esc to cancel".to_string()
+                        } else if crate::pad::active(ui.ctx()) {
+                            "D-pad to change · B to go back".to_string()
                         } else {
-                            "Arrows to change · Esc to go back"
+                            "Arrows to change · Esc to go back".to_string()
                         })
                         .ty(Type::Caption)
                         .color(palette().muted),

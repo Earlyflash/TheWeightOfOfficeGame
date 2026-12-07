@@ -332,7 +332,16 @@ impl LeaderApp {
                             begin |= menu_button(ui, "Begin your term", w, true, t).clicked();
                         });
                         ui.label(
-                            RichText::new("Up/down to choose, Enter to begin, Esc to go back")
+                            RichText::new({
+                                use crate::pad::{Prompt, prompt};
+                                let c = ui.ctx();
+                                format!(
+                                    "{} to choose, {} to begin, {} to go back",
+                                    prompt(c, Prompt::Move),
+                                    prompt(c, Prompt::Confirm),
+                                    prompt(c, Prompt::Back)
+                                )
+                            })
                                 .small()
                                 .color(palette().muted),
                         );

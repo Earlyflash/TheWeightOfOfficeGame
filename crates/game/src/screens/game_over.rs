@@ -81,7 +81,8 @@ pub(crate) fn game_over_card(ui: &mut egui::Ui, game: &Game) -> bool {
         }
         legacy_recap(ui, game);
         ui.add_space(20.0);
-        if big_button(ui, "Return to title (Enter)").clicked() {
+        let enter = crate::pad::prompt(ui.ctx(), crate::pad::Prompt::Confirm);
+        if big_button(ui, &format!("Return to title ({enter})")).clicked() {
             back = true;
         }
     });

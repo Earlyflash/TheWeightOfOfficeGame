@@ -183,7 +183,10 @@ pub(crate) fn calendar(
         c.text(
             W / 2.0,
             H - 3.0,
-            "Click or press Space to go on",
+            &format!(
+                "Click or press {} to go on",
+                crate::pad::go_on_key(ui.ctx())
+            ),
             5.0,
             palette().muted,
         );

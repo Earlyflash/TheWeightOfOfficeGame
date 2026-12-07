@@ -190,9 +190,17 @@ impl LeaderApp {
                 ui.add_space(4.0);
                 ui.vertical_centered(|ui| {
                     ui.label(
-                        egui::RichText::new("Esc to go back · Enter to choose")
-                            .ty(Type::Caption)
-                            .color(palette().muted),
+                        egui::RichText::new({
+                            use crate::pad::{Prompt, prompt};
+                            let c = ui.ctx();
+                            format!(
+                                "{} to go back · {} to choose",
+                                prompt(c, Prompt::Back),
+                                prompt(c, Prompt::Confirm)
+                            )
+                        })
+                        .ty(Type::Caption)
+                        .color(palette().muted),
                     );
                 });
             });

@@ -322,9 +322,12 @@ pub(crate) fn election_night(
         ui.scope_builder(egui::UiBuilder::new().max_rect(bottom), |ui| {
             ui.vertical_centered(|ui| {
                 ui.label(
-                    RichText::new("Click or press Space to skip to the result")
-                        .ty(Type::Caption)
-                        .color(palette().muted),
+                    RichText::new(format!(
+                        "Click or press {} to skip to the result",
+                        crate::pad::go_on_key(ui.ctx())
+                    ))
+                    .ty(Type::Caption)
+                    .color(palette().muted),
                 );
             });
         });
@@ -468,11 +471,12 @@ fn header(
                     ui.label(RichText::new(text).ty(size).color(color));
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         let label = if ending {
-                            "The verdict (Enter)"
+                            "The verdict"
                         } else {
-                            "Back to work (Enter)"
+                            "Back to work"
                         };
-                        go_on = big_button(ui, label).clicked();
+                        let enter = crate::pad::prompt(ui.ctx(), crate::pad::Prompt::Confirm);
+                        go_on = big_button(ui, &format!("{label} ({enter})")).clicked();
                     });
                 });
             });

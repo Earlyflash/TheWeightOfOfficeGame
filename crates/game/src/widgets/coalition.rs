@@ -30,6 +30,31 @@ pub(crate) fn coalition_card(
     if let Some(o) = keys.number.and_then(|n| offers.get(n.wrapping_sub(1))) {
         toggle(&mut picked, &o.party);
     }
+    // Up and down (or a pad) walk a cursor over the partners and then the
+    // buttons; Enter acts on it. Until it moves, Enter signs.
+    let minority = game.minority_possible() && content.world.election.forming.is_some();
+    let rows = Rows {
+        offers: offers.len(),
+        minority,
+    };
+    let cursor_key = key.with("cursor");
+    let mut cursor: Option<usize> = ui.data(|m| m.get_temp(cursor_key)).flatten();
+    if keys.step != 0 {
+        let all: Vec<usize> = (0..rows.len()).collect();
+        let step = Keys {
+            step: keys.step,
+            ..Keys::default()
+        };
+        cursor = crate::keys::select(&all, cursor, step);
+        ui.data_mut(|m| m.insert_temp(cursor_key, cursor));
+    }
+    let row = cursor.map(|c| rows.row(c));
+    if keys.confirm
+        && let Some(Row::Offer(i)) = row
+    {
+        toggle(&mut picked, &offers[i].party);
+    }
+    let confirm_on = |r: Row| keys.confirm && row.is_none_or(|c| c == r);
     let mine = count.yours().seats;
     let seats = mine
         + offers
@@ -61,7 +86,9 @@ pub(crate) fn coalition_card(
 
         for (n, o) in offers.iter().enumerate() {
             let on = picked.contains(&o.party);
-            let stroke = if on {
+            let stroke = if row == Some(Row::Offer(n)) {
+                Stroke::new(3.0, palette().text)
+            } else if on {
                 Stroke::new(2.0, ACCENT)
             } else {
                 Stroke::new(1.0, palette().muted.gamma_multiply(0.5))
@@ -124,8 +151,9 @@ pub(crate) fn coalition_card(
             };
             let button = egui::Button::new(RichText::new(label).ty(Type::Label).strong())
                 .fill(ACCENT.gamma_multiply(if ready { 0.35 } else { 0.1 }))
-                .stroke(Stroke::new(1.5, ACCENT));
-            if ui.add_enabled(ready, button).clicked() || (ready && keys.confirm) {
+                .stroke(Stroke::new(1.5, ACCENT))
+                .selected(row == Some(Row::Sign));
+            if ui.add_enabled(ready, button).clicked() || (ready && confirm_on(Row::Sign)) {
                 chosen = Some(Government::Coalition {
                     partners: picked.clone(),
                 });
@@ -134,10 +162,14 @@ pub(crate) fn coalition_card(
                 && let Some(f) = &content.world.election.forming
             {
                 ui.add_space(8.0);
+                let button =
+                    egui::Button::new(RichText::new("Govern alone as a minority").ty(Type::Label))
+                        .selected(row == Some(Row::Minority));
                 if ui
-                    .button(RichText::new("Govern alone as a minority").ty(Type::Label))
+                    .add(button)
                     .on_hover_text(f.minority.ask.as_str())
                     .clicked()
+                    || (row == Some(Row::Minority) && keys.confirm)
                 {
                     chosen = Some(Government::Minority);
                 }
@@ -162,10 +194,10 @@ pub(crate) fn coalition_card(
             } else {
                 "Refuse every deal and go into opposition"
             };
-            if ui
-                .button(RichText::new(text).ty(Type::Small).color(palette().muted))
-                .clicked()
-            {
+            let button =
+                egui::Button::new(RichText::new(text).ty(Type::Small).color(palette().muted))
+                    .selected(row == Some(Row::Refuse));
+            if ui.add(button).clicked() || (row == Some(Row::Refuse) && keys.confirm) {
                 if sure {
                     chosen = Some(Government::Opposition);
                 } else {
@@ -175,8 +207,11 @@ pub(crate) fn coalition_card(
             ui.add_space(4.0);
             ui.label(
                 RichText::new(format!(
-                    "1–{} to pick partners · Enter to sign · Esc for the menu",
-                    offers.len()
+                    "1–{} or {} to pick partners · {} to sign · {} for the menu",
+                    offers.len(),
+                    crate::pad::prompt(ui.ctx(), crate::pad::Prompt::Move),
+                    crate::pad::prompt(ui.ctx(), crate::pad::Prompt::Confirm),
+                    crate::pad::prompt(ui.ctx(), crate::pad::Prompt::Back),
                 ))
                 .ty(Type::Small)
                 .color(palette().muted.gamma_multiply(0.8)),
@@ -186,6 +221,38 @@ pub(crate) fn coalition_card(
 
     ui.data_mut(|m| m.insert_temp(key, picked));
     chosen
+}
+
+/// What the cursor can rest on, top to bottom.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Row {
+    Offer(usize),
+    Sign,
+    Minority,
+    Refuse,
+}
+
+/// The card's rows: every offer, Sign, Minority when it is on offer, and
+/// Refuse.
+#[derive(Clone, Copy)]
+struct Rows {
+    offers: usize,
+    minority: bool,
+}
+
+impl Rows {
+    fn len(self) -> usize {
+        self.offers + 2 + usize::from(self.minority)
+    }
+
+    fn row(self, n: usize) -> Row {
+        match n.checked_sub(self.offers) {
+            None => Row::Offer(n),
+            Some(0) => Row::Sign,
+            Some(1) if self.minority => Row::Minority,
+            Some(_) => Row::Refuse,
+        }
+    }
 }
 
 /// Your seats, your partners' on top, and a mark at the majority line.
@@ -215,4 +282,35 @@ fn seat_bar(ui: &mut egui::Ui, mine: u32, with: u32, majority: u32, total: u32) 
         ],
         Stroke::new(2.0, line_color),
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rows_run_offers_then_buttons() {
+        let r = Rows {
+            offers: 2,
+            minority: true,
+        };
+        assert_eq!(r.len(), 5);
+        let all: Vec<Row> = (0..r.len()).map(|n| r.row(n)).collect();
+        assert_eq!(
+            all,
+            [
+                Row::Offer(0),
+                Row::Offer(1),
+                Row::Sign,
+                Row::Minority,
+                Row::Refuse
+            ]
+        );
+        let r = Rows {
+            offers: 1,
+            minority: false,
+        };
+        assert_eq!(r.len(), 3);
+        assert_eq!(r.row(2), Row::Refuse);
+    }
 }

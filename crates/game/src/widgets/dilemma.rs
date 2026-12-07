@@ -216,14 +216,20 @@ fn decide(
 /// A quiet line under the options naming the keys, for playing without a
 /// mouse.
 fn key_hint(ui: &mut egui::Ui, game: &Game, options: usize, selected: bool) {
-    let mut parts = vec![format!("1–{options} to pick")];
+    use crate::pad::{Prompt, active, prompt};
+    let ctx = ui.ctx().clone();
+    let mut parts = vec![if active(&ctx) {
+        format!("{} to pick", prompt(&ctx, Prompt::Move))
+    } else {
+        format!("1–{options} to pick")
+    }];
     if selected {
-        parts.push("Enter to decide".into());
+        parts.push(format!("{} to decide", prompt(&ctx, Prompt::Confirm)));
     }
     if game.can_defer() {
-        parts.push("Z to sleep on it".into());
+        parts.push(format!("{} to sleep on it", prompt(&ctx, Prompt::Defer)));
     }
-    parts.push("Esc for the menu".into());
+    parts.push(format!("{} for the menu", prompt(&ctx, Prompt::Back)));
     ui.add_space(4.0);
     ui.vertical_centered(|ui| {
         ui.label(
