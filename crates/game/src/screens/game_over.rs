@@ -2,7 +2,7 @@
 
 use crate::style::{ACCENT, palette};
 use crate::style::{Type, TypeExt};
-use crate::widgets::{big_button, card, changes_row_in, run_chart, section, when};
+use crate::widgets::{big_button, card, changes_row_in, decision_map, run_chart, section, when};
 use eframe::egui::{self, RichText};
 use sim::{Ending, Game};
 
@@ -90,7 +90,29 @@ pub(crate) fn game_over_card(ui: &mut egui::Ui, game: &Game, briefed: bool) -> b
             section(ui, "YOUR TIME IN OFFICE");
             run_chart(ui, game);
         }
-        legacy_recap(ui, game);
+        ui.add_space(14.0);
+        let id = ui.scope_id().with("over_tab");
+        let mut map = ui
+            .data(|d| d.get_temp::<bool>(id))
+            .unwrap_or(crate::screenshot::map_first());
+        ui.horizontal(|ui| {
+            if ui.selectable_label(!map, "Your legacy").clicked() {
+                map = false;
+            }
+            if ui.selectable_label(map, "The road you took").clicked() {
+                map = true;
+            }
+        });
+        ui.data_mut(|d| d.insert_temp(id, map));
+        if map {
+            ui.add_space(6.0);
+            if crate::screenshot::map_first() {
+                ui.scroll_to_cursor(Some(egui::Align::TOP));
+            }
+            decision_map(ui, game);
+        } else {
+            legacy_recap(ui, game);
+        }
         ui.add_space(20.0);
         let enter = crate::pad::prompt(ui.ctx(), crate::pad::Prompt::Confirm);
         if big_button(ui, &format!("Return to title ({enter})")).clicked() {

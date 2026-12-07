@@ -11,6 +11,7 @@ pub mod forming;
 pub mod game;
 pub mod legacy;
 pub mod newsroom;
+pub mod path;
 pub mod press;
 pub mod recap;
 pub mod replay;
