@@ -204,6 +204,13 @@ pub struct SuccessorDef {
     /// Hidden agenda. Defaults to loyalist: they owe you the job.
     #[serde(default)]
     pub agenda: Option<Agenda>,
+    /// Their own honesty when briefing you (0-100); defaults to the seat's.
+    #[serde(default)]
+    pub honesty: Option<i32>,
+    /// Which way they shade their figures; defaults to the seat's. A new
+    /// minister can brief the same department quite differently.
+    #[serde(default)]
+    pub slant: Option<Slant>,
 }
 
 /// A minister's hidden personal agenda: how honestly they brief you. Drawn
