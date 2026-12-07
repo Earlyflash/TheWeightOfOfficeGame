@@ -180,6 +180,8 @@ bio = "One line for the 'New Minister for …' announcement."
 confidence = 60       # optional; defaults to the seat's starting confidence
 resign_text = "Shown if they resign too (optional)."
 agenda = "loyalist"   # optional; successors default to loyalist (they owe you the job)
+honesty = 90          # optional; their own honesty when briefing, else the seat's
+slant = "rosy"        # optional; which way they shade figures, else the seat's
 ```
 
 **Successors.** When a minister resigns, the next `successors` entry takes the
@@ -188,6 +190,9 @@ fresh relationship: their own starting confidence, no loyalty streak, and
 `loyal_<id>`/`disloyal_<id>` cleared. The resignation still counts toward
 `max_resignations`, `resigned_<id>` stays set, and every other flag, meter and
 scheduled effect carries on. With no successors left, the seat stays empty.
+A successor's own `honesty` and `slant` replace the seat's in their
+briefings, so a new minister can report the same department quite
+differently; the validator rejects a successor honesty outside 0-100.
 
 Turning disloyal clears `loyal_<id>` and the reverse. The streak restarts once
 the flag is set, so an option that `clear_flags` it (a minister brought back

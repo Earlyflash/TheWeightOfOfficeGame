@@ -470,10 +470,14 @@ disloyal_text = "Ines Moravec has stopped defending your economic plans in cabin
 [[advisors.successors]]   # takes the seat if they resign
 name = "Hal Rennick"
 bio = "A former deputy governor of the central bank who has never stood for election and says so proudly."
+honesty = 90
+slant = "gloomy"   # a central banker: plain figures, a little cautious
 
 [[advisors.successors]]   # next in line after that
 name = "Odile Varga"
 bio = "A provincial treasurer who halved her region's debt and closed a hospital wing to do it."
+honesty = 60
+slant = "rosy"   # sells her cuts as already working
 
 [[advisors]]
 id = "interior"
@@ -489,10 +493,14 @@ disloyal_text = "Tomas Brand has gone quiet in cabinet. His department's briefin
 [[advisors.successors]]   # takes the seat if they resign
 name = "Sabine Kroll"
 bio = "A career police commissioner, promoted from the ranks, with a reputation for reading every file herself."
+honesty = 85
+slant = "gloomy"   # reads every file; shades only toward caution
 
 [[advisors.successors]]   # next in line after that
 name = "Kasimir Dahl"
 bio = "A retired army logistics colonel who believes most problems are supply problems."
+honesty = 50
+slant = "gloomy"   # sees a supply crisis round every corner
 
 [[advisors]]
 id = "labour"
@@ -508,10 +516,14 @@ disloyal_text = "Petra Halloran has started skipping your Monday meetings to spe
 [[advisors.successors]]   # takes the seat if they resign
 name = "Dario Mendes"
 bio = "A shipyard union negotiator who once kept a strike going for nine weeks and still talks about it."
+honesty = 45
+slant = "gloomy"   # a negotiator: hardship is his opening bid
 
 [[advisors.successors]]   # next in line after that
 name = "Yana Brecht"
 bio = "A care-home owner turned employers' negotiator, who has sat on both sides of the table and trusts neither."
+honesty = 70
+slant = "rosy"   # trusts neither side, tells you the deal is holding
 
 [[advisors]]
 id = "foreign"
@@ -525,10 +537,14 @@ resign_text = "Mira Castell resigns, citing 'irreconcilable differences on Calde
 [[advisors.successors]]   # takes the seat if they resign
 name = "Lucan Ferrer"
 bio = "An ambassador recalled from the northern capitals, fluent in four languages and patient in all of them."
+honesty = 90
+slant = "rosy"   # a diplomat's polish, but little of it
 
 [[advisors.successors]]   # next in line after that
 name = "Celia Marr"
 bio = "A trade envoy who measures every alliance in export orders."
+honesty = 55
+slant = "rosy"   # counts export orders, talks up every alliance
 
 [[advisors]]
 id = "health"
@@ -541,10 +557,14 @@ disloyal_text = "Dr. Oskar Lind has started answering health questions with 'you
 [[advisors.successors]]   # takes the seat if they resign
 name = "Greta Sorell"
 bio = "A hospital trust manager who balanced the books at the cost of two closed wards, and defends both."
+honesty = 65
+slant = "gloomy"   # plays up waiting lists to win budget
 
 [[advisors.successors]]   # next in line after that
 name = "Dr. Faris Holm"
 bio = "A public-health professor who wants fewer hospital beds and more prevention, and says so on the radio."
+honesty = 90
+slant = "gloomy"   # a clinician; reports what the wards report
 
 [[advisors]]
 id = "agriculture"
@@ -559,10 +579,14 @@ resign_text = "Jonas Wilk leaves the cabinet and drives home to the provinces. B
 [[advisors.successors]]   # takes the seat if they resign
 name = "Bram Oduya"
 bio = "A dairy farmer turned regional councillor, who still milks before cabinet on Mondays."
+honesty = 70
+slant = "rosy"   # wants the farm deals to look like his success
 
 [[advisors.successors]]   # next in line after that
 name = "Ilse Moor"
 bio = "Head of the farmers' co-operative bank, who knows which farms are one bad harvest from foreclosure."
+honesty = 50
+slant = "gloomy"   # pleads the farmers' case harder than Wilk did
 
 [[advisors]]
 id = "justice"
@@ -577,10 +601,14 @@ loyal_text = "Amara Vos has started defending you in cabinet before anyone else 
 [[advisors.successors]]   # takes the seat if they resign
 name = "Teodor Lisk"
 bio = "A defence barrister who made his name freeing the wrongly convicted, and wants the courts left alone."
+honesty = 75
+slant = "rosy"   # plays down the activists' anger to keep the peace
 
 [[advisors.successors]]   # next in line after that
 name = "Rosalind Achter"
 bio = "A former chief prosecutor with the highest conviction rate in Calder, and the most appeals."
+honesty = 60
+slant = "gloomy"   # warns of unrest to win time for reform
 
 [[advisors]]
 id = "chief_of_staff"
@@ -595,7 +623,11 @@ disloyal_text = "Aldo Fenn still runs your diary, but your office has noticed wh
 [[advisors.successors]]   # takes the seat if they resign
 name = "Nell Arvane"
 bio = "Your old campaign manager, loyal, tireless, and owed more favours than anyone in the building."
+honesty = 80
+slant = "gloomy"   # tells you the bad news first, on purpose
 
 [[advisors.successors]]   # next in line after that
 name = "Piet Sandor"
 bio = "A civil servant who has run four leaders' offices in thirty years and outlasted all of them."
+honesty = 40
+slant = "rosy"   # a fixer who tells you what you want to hear

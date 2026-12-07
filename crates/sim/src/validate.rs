@@ -387,6 +387,9 @@ pub fn validate(c: &Content) -> Vec<Issue> {
             if s.name.trim().is_empty() || s.bio.trim().is_empty() {
                 err(loc.clone(), "needs a name and a one-line bio".into());
             }
+            if let Some(h) = s.honesty.filter(|h| !(0..=100).contains(h)) {
+                err(loc.clone(), format!("honesty {h} must be 0-100"));
+            }
             if s.confidence.unwrap_or(a.confidence) <= cab.resign_below {
                 err(loc, "starts at or below resign_below".into());
             }
