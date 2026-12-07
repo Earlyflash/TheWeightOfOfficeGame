@@ -16,7 +16,7 @@ rustup component add rustfmt clippy
 
 # GUI build deps + a virtual display / software renderer for --screenshot.
 PKGS=(libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev libxcursor-dev
-  libxrandr-dev libxi-dev libgl1-mesa-dev libudev-dev xvfb mesa-vulkan-drivers libvulkan1)
+  libxrandr-dev libxi-dev libgl1-mesa-dev libudev-dev libasound2-dev xvfb mesa-vulkan-drivers libvulkan1)
 if command -v apt-get >/dev/null && ! dpkg -s "${PKGS[@]}" >/dev/null 2>&1; then
   # The docker.com apt source in cloud boxes can hang `apt-get update` for 20+
   # minutes; nothing here needs it.

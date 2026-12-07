@@ -4,6 +4,7 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod assets;
+mod audio;
 mod crash;
 mod daylight;
 mod keys;
@@ -307,6 +308,8 @@ struct LeaderApp {
     quitting: bool,
     /// Gamepads, read as key presses.
     pad: pad::Pad,
+    /// Music and sound effects (#61); silent without a device.
+    audio: audio::Audio,
 }
 
 impl LeaderApp {
@@ -405,6 +408,9 @@ impl LeaderApp {
             widgets::select_option(&cc.egui_ctx, game, n);
         }
         app.settings = settings;
+        if !app.args.automated() {
+            app.audio = audio::Audio::open();
+        }
         if app.args.cabinet_room {
             let still = app.args.screenshot.is_some();
             let skip = app
@@ -529,6 +535,7 @@ impl LeaderApp {
                 crashed: None,
                 quitting: false,
                 pad: Default::default(),
+                audio: audio::Audio::silent(),
             },
             Err(e) => Self {
                 content: None,
@@ -554,6 +561,7 @@ impl LeaderApp {
                 crashed: None,
                 quitting: false,
                 pad: Default::default(),
+                audio: audio::Audio::silent(),
             },
         }
     }
@@ -661,6 +669,9 @@ impl eframe::App for LeaderApp {
             }
         }
         widgets::motion::fade_in(ui.ctx(), t);
+        let clicked = ui.input(|i| i.pointer.primary_clicked());
+        self.audio
+            .update(&self.settings, &self.screen, self.game.as_ref(), clicked);
         self.handle_screenshot(ui.ctx());
     }
 }
