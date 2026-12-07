@@ -2,7 +2,8 @@
 //! (telephone, reading lamp, in-tray), a panelled wall with a tall window
 //! onto the capital, and the Calder flag on its pole. The window's sky and
 //! a wash of light over the room follow the turn's time of day (#213; see
-//! [`crate::daylight`]).
+//! [`crate::daylight`]); the season and the country's mood show outside
+//! it (#68; see [`super::outside`]).
 //!
 //! The scene is anchored to the panel's edges rather than scaled as one
 //! picture, so the window and flag sit in the margins either side of the
@@ -11,6 +12,7 @@
 //! and drawn with the same whole-number pixel scale as the title scene.
 //! Presentation only: nothing here touches the simulation.
 
+use super::outside::{self, Outside};
 use super::title_scene::{Canvas, h2, lerp};
 use crate::assets;
 use crate::daylight::{self, Light};
@@ -50,10 +52,17 @@ pub(crate) struct Desk {
 /// Draws the office into `rect` (the central panel). `card` is the width of
 /// the centred card in front of it, so the window and flag can stand in the
 /// margins either side of it when there is room. `waiting` is how many
-/// put-off dilemmas sit in the in-tray, each drawn as a tied folder.
+/// put-off dilemmas sit in the in-tray, each drawn as a tied folder, and
+/// `view` is what the window looks out on.
 /// Returns where the telephone and in-tray are, so the caller can make
 /// them clickable.
-pub(crate) fn draw(painter: &Painter, rect: Rect, card: f32, waiting: usize) -> Desk {
+pub(crate) fn draw(
+    painter: &Painter,
+    rect: Rect,
+    card: f32,
+    waiting: usize,
+    view: Outside,
+) -> Desk {
     let ppp = painter.pixels_per_point();
     let s = scale(rect.height(), ppp);
     let painter = painter.with_clip_rect(rect);
@@ -72,7 +81,7 @@ pub(crate) fn draw(painter: &Painter, rect: Rect, card: f32, waiting: usize) -> 
     let win_x = (margin / 2.0 - win_w / 2.0).max(12.0);
     let flag_x = (w - margin / 2.0 - flag_w / 2.0).min(w - flag_w - 6.0);
     let light = daylight::light();
-    window(&c, win_x, 18.0, win_w, desk - 70.0, light);
+    window(&c, win_x, 18.0, win_w, desk - 70.0, light, view);
     flag(&c, flag_x, 22.0, desk);
     desk_top(&c, w, desk, ht);
     lamp(&c, 8.0, desk);
@@ -205,10 +214,12 @@ fn sky(light: Light) -> (Color32, Color32, Color32, u32) {
 }
 
 /// A tall sash window onto the capital between red curtains, its sky
-/// matching the time of day.
-fn window(c: &Canvas, x: f32, y: f32, w: f32, ht: f32, light: Light) {
+/// matching the time of day and the weather, the season and the mood of
+/// the street outside.
+fn window(c: &Canvas, x: f32, y: f32, w: f32, ht: f32, light: Light, view: Outside) {
     let ht = ht.max(40.0);
     let (glass_top, glass_low, city, lit) = sky(light);
+    let (glass_top, glass_low) = (view.sky(glass_top), view.sky(glass_low));
     // Glass: the sky in bands, then stars and a moon after dark or the
     // sun by day, over the city.
     let bands = 6;
@@ -224,12 +235,15 @@ fn window(c: &Canvas, x: f32, y: f32, w: f32, ht: f32, light: Light) {
         );
     }
     match light {
+        _ if !view.clear() => {}
         Light::Night | Light::Dusk => stars_and_moon(c, x, y, w, ht, light, glass_top, glass_low),
         Light::Dawn => sun(c, x + w * 0.7, y + ht - 32.0),
         Light::Day => sun(c, x + w - 10.0, y + 6.0),
     }
+    outside::sky_layer(c, view, x, y, w, ht);
     // Rooftops with lit windows, and the parliament dome.
     let base = y + ht;
+    let mut roofs = Vec::new();
     let mut bx = 0.0;
     let mut i = 0;
     while bx < w {
@@ -237,6 +251,7 @@ fn window(c: &Canvas, x: f32, y: f32, w: f32, ht: f32, light: Light) {
         let bh = 6.0 + (h2(i, 5) % 12) as f32;
         let bw = bw.min(w - bx);
         c.rect(x + bx, base - bh, bw, bh, city);
+        roofs.push((bx, bw, bh));
         for wy in (2..bh as u32 - 1).step_by(3) {
             for wx in (1..bw as u32).step_by(2) {
                 if lit > 0 && h2(i * 31 + wx, wy).is_multiple_of(lit) {
@@ -254,6 +269,7 @@ fn window(c: &Canvas, x: f32, y: f32, w: f32, ht: f32, light: Light) {
     c.rect(dx - 6.0, base - 17.0, 12.0, 17.0, city);
     c.rect(dx, base - 25.0, 1.0, 3.0, city);
     c.px(dx, base - 26.0, palette().ember);
+    outside::street_layer(c, view, x, y, w, base, &roofs);
     frame_and_curtains(c, x, y, w, ht);
 }
 
