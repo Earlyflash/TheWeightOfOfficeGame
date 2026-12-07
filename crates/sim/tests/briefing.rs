@@ -168,3 +168,36 @@ fn validator_rejects_bad_honesty_and_unbriefed_meters() {
             .any(|e| e.contains("unknown meter 'gold'"))
     );
 }
+
+/// #67: a successor briefs with their own honesty and slant, so a new
+/// minister changes what you are told about the same department.
+#[test]
+fn a_successor_briefs_with_their_own_bias() {
+    let world = WORLD
+        .replace(
+            "agendas = { loyalist = 1 }",
+            "agendas = { loyalist = 1 }\nreshuffles_per_term = 1",
+        )
+        .replace(
+            "slant = \"gloomy\"\n",
+            "slant = \"gloomy\"\n\n[[advisors.successors]]\nname = \"Owl\"\nbio = \"Reads every ledger.\"\nhonesty = 100\nslant = \"rosy\"\n",
+        );
+    assert!(errors(&world).is_empty(), "{:?}", errors(&world));
+    let mut g = Game::new(content(&world), 3);
+    assert!(g.reported("treasury") < g.value("treasury"));
+    assert_eq!(g.seat_slant("hawk"), sim::content::Slant::Gloomy);
+    g.reshuffle("hawk").expect("Owl takes the seat");
+    assert_eq!(g.minister_name("hawk"), "Owl");
+    assert_eq!(g.seat_honesty("hawk"), 100);
+    assert_eq!(g.seat_slant("hawk"), sim::content::Slant::Rosy);
+    assert_eq!(g.reported("treasury"), g.value("treasury"));
+
+    let bad = world.replace("honesty = 100\nslant = \"rosy\"\n", "honesty = 140\n");
+    assert!(
+        errors(&bad)
+            .iter()
+            .any(|e| e.contains("honesty 140 must be 0-100")),
+        "{:?}",
+        errors(&bad)
+    );
+}

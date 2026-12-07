@@ -88,8 +88,8 @@ impl Game {
         let cfg = &self.content.world.briefings;
         let agenda = self.agenda(&a.id);
         let (mult, slant) = match agenda {
-            Agenda::Loyalist => (cfg.loyalist, a.slant),
-            Agenda::Careerist => (cfg.careerist, a.slant),
+            Agenda::Loyalist => (cfg.loyalist, self.seat_slant(&a.id)),
+            Agenda::Careerist => (cfg.careerist, self.seat_slant(&a.id)),
             Agenda::Plotter => (cfg.plotter, Slant::Rosy),
         };
         let widen = if self.confidence(&a.id) < cfg.low_confidence_below {
@@ -97,7 +97,7 @@ impl Game {
         } else {
             1.0
         };
-        let dishonesty = (100 - a.honesty.clamp(0, 100)) as f32 / 100.0;
+        let dishonesty = (100 - self.seat_honesty(&a.id).clamp(0, 100)) as f32 / 100.0;
         let mut rng = Rng::new(
             self.state.seed
                 ^ fnv(meter)
@@ -118,6 +118,24 @@ impl Game {
             reported,
             truth,
         })
+    }
+
+    /// Honesty of whoever holds `advisor`'s seat: a successor's own, if
+    /// they have one, else the seat's.
+    pub fn seat_honesty(&self, advisor: &str) -> i32 {
+        let seat = self.content.advisor(advisor).map_or(100, |a| a.honesty);
+        self.successor(advisor)
+            .and_then(|s| s.honesty)
+            .unwrap_or(seat)
+    }
+
+    /// Slant of whoever holds `advisor`'s seat, as for [`Self::seat_honesty`].
+    pub fn seat_slant(&self, advisor: &str) -> Slant {
+        let seat = self.content.advisor(advisor).map(|a| a.slant);
+        self.successor(advisor)
+            .and_then(|s| s.slant)
+            .or(seat)
+            .unwrap_or_default()
     }
 
     /// Everything `advisor` reported this quarter, in meter order.
