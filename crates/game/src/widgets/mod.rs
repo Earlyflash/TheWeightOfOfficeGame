@@ -78,6 +78,9 @@ pub(crate) struct View {
     /// The classic layout: plain panels and cards instead of the pixel-art
     /// office, folder, notebook and gauges. Easier to read for some players.
     pub classic: bool,
+    /// Ministers brief the numbers (#240): the meters and the briefing
+    /// minister's bubble show what you were told, not the truth.
+    pub briefed: bool,
     /// No countdown on breaking-news dilemmas (an accessibility option).
     pub no_timers: bool,
     /// The game is paused or the phone is up: countdowns stop.

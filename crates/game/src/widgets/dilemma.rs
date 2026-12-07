@@ -13,7 +13,7 @@ use crate::style::{Type, TypeExt};
 use eframe::egui::{self, Align, Align2, Layout, Pos2, RichText, Shape, Stroke};
 use eframe::egui::{Rect, Vec2, epaint::TextShape};
 use sim::Game;
-use sim::content::{Choice, Stance};
+use sim::content::{Choice, FACTION_BANDS, STAT_BANDS, Stance};
 
 /// What the player decided on the dilemma card.
 pub(crate) enum Decision {
@@ -77,12 +77,12 @@ pub(crate) fn dilemma_card(
         }
         ui.add_space(10.0);
         let briefer_id = briefer.map(|a| a.id.as_str());
-        let lines = room_lines(game, &options, selected, briefer_id);
+        let lines = room_lines(game, &options, selected, briefer_id, view);
         // Every option's speeches, so the room keeps one height for the
         // whole dilemma instead of jumping as the selection changes.
         let alternatives: Vec<_> = options
             .iter()
-            .map(|&(i, _)| room_lines(game, &options, Some(i), briefer_id))
+            .map(|&(i, _)| room_lines(game, &options, Some(i), briefer_id, view))
             .collect();
         cabinet_room(
             ui,
@@ -149,12 +149,13 @@ fn option_list(
 
 /// Who speaks in the cabinet room: with an option selected, each minister
 /// for or against it; before that, the briefing minister handing you the
-/// floor.
+/// floor (and, with "Ministers brief the numbers" on, their figures).
 fn room_lines<'a>(
     game: &'a Game,
     options: &[(usize, &'a Choice)],
     selected: Option<usize>,
     briefer: Option<&'a str>,
+    view: View,
 ) -> Vec<Line<'a>> {
     let Some(&(_, c)) = selected.and_then(|s| options.iter().find(|(i, _)| *i == s)) else {
         return briefer
@@ -163,7 +164,13 @@ fn room_lines<'a>(
                 Line {
                     advisor: id,
                     header: format!("{name} · {role}"),
-                    text: "The floor is yours. Pick an option and we'll each say our piece.".into(),
+                    text: match figures(game, id, view).filter(|_| view.briefed) {
+                        Some(f) => format!(
+                            "{f} The floor is yours. Pick an option and we'll each say our piece."
+                        ),
+                        None => "The floor is yours. Pick an option and we'll each say our piece."
+                            .into(),
+                    },
                     color: ACCENT,
                 }
             })
@@ -185,6 +192,31 @@ fn room_lines<'a>(
             }
         })
         .collect()
+}
+
+/// What `advisor` tells you about the meters on their brief this quarter,
+/// in their own bubble: numbers, or words under hidden stats.
+fn figures(game: &Game, advisor: &str, view: View) -> Option<String> {
+    let w = &game.content.world;
+    let said: Vec<String> = game
+        .briefings_by(advisor)
+        .iter()
+        .filter_map(|b| {
+            let (m, bands) = match w.stats.iter().find(|m| m.id == b.meter) {
+                Some(m) => (m, &STAT_BANDS[..]),
+                None => (
+                    w.factions.iter().find(|m| m.id == b.meter)?,
+                    &FACTION_BANDS[..],
+                ),
+            };
+            Some(if view.hidden_stats {
+                format!("{} {}", m.name, super::Band::of(m, b.reported, bands).word)
+            } else {
+                format!("{} {}", m.name, b.reported)
+            })
+        })
+        .collect();
+    (!said.is_empty()).then(|| format!("“My figures this quarter: {}.”", said.join(", ")))
 }
 
 /// The selected option's description and the button that commits it.

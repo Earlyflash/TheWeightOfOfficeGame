@@ -3,6 +3,7 @@
 //! front-end via godot-rust) drives the same [`Game`].
 
 pub mod balance;
+pub mod briefing;
 pub mod calendar;
 pub mod content;
 pub mod election;

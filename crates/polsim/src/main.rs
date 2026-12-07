@@ -895,6 +895,13 @@ fn play_loop(content: &Arc<Content>, game: &mut Game, reveal: bool) -> ExitCode 
         for line in game.agenda_reveal() {
             println!("  {line}");
         }
+        let told = game.briefing_reveal();
+        if !told.is_empty() {
+            println!("\nWhat your ministers told you, and the truth:");
+            for line in told {
+                println!("  {line}");
+            }
+        }
         for a in sim::legacy::legacy(game) {
             println!("\n── {} ── {}", a.title, a.byline);
             for p in &a.paragraphs {

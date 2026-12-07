@@ -38,6 +38,8 @@ struct Args {
     /// continuing to the next dilemma.
     stop_on_report: bool,
     estimates: bool,
+    /// `--briefed`: ministers brief the numbers (#240).
+    briefed: bool,
     /// `--hidden-stats` / `--show-stats`: words or exact numbers for this
     /// run, whatever the settings say.
     hidden_stats: Option<bool>,
@@ -130,6 +132,7 @@ impl Args {
                 "--autoplay" => a.autoplay = it.next().and_then(|v| v.parse().ok()).unwrap_or(0),
                 "--report" => a.stop_on_report = true,
                 "--estimates" => a.estimates = true,
+                "--briefed" => a.briefed = true,
                 "--hidden-stats" => a.hidden_stats = Some(true),
                 "--show-stats" => a.hidden_stats = Some(false),
                 "--poll" => a.poll = it.next(),
@@ -197,7 +200,7 @@ impl Args {
                 "--screenshot" => a.screenshot = it.next().map(Into::into),
                 "--help" | "-h" => {
                     println!(
-                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--hidden-stats] [--poll TIER] [--reshuffle ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N] [--chronicle] [--classic] [--no-timers] [--phone] [--tray] [--sleep N] [--pause] [--pause-options] [--options [TAB]] [--scenario ID] [--choose-start] [--guide [N]] [--how-to-play] [--credits] [--crash] [--replay FILE] [--seats F] [--form-default] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png]"
+                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER] [--reshuffle ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N] [--chronicle] [--classic] [--no-timers] [--phone] [--tray] [--sleep N] [--pause] [--pause-options] [--options [TAB]] [--scenario ID] [--choose-start] [--guide [N]] [--how-to-play] [--credits] [--crash] [--replay FILE] [--seats F] [--form-default] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png]"
                     );
                     println!(
                         "Hidden stats are on by default; --show-stats starts with exact numbers."
@@ -343,6 +346,7 @@ impl LeaderApp {
             phone: app.args.phone,
             tray: app.args.tray,
             classic: app.args.classic || s.classic,
+            briefed: app.args.briefed || s.briefed,
             no_timers: app.args.no_timers || !s.timers,
             paused: false,
             still: app.args.screenshot.is_some(),
@@ -430,6 +434,7 @@ impl LeaderApp {
         s.estimates = self.view.estimates;
         s.chronicle = self.view.chronicle;
         s.classic = self.view.classic;
+        s.briefed = self.view.briefed;
         s.timers = !self.view.no_timers;
         s.reduced_motion = self.view.reduced_motion;
         if let Some(dir) = settings::settings_dir(self.args.automated()) {
@@ -620,7 +625,13 @@ impl eframe::App for LeaderApp {
             _ => {
                 // The top bar's checkboxes are settings too: keep them.
                 let v = &self.view;
-                let before = (v.classic, v.chronicle, v.hidden_stats, v.estimates);
+                let before = (
+                    v.classic,
+                    v.chronicle,
+                    v.hidden_stats,
+                    v.estimates,
+                    v.briefed,
+                );
                 // The menu takes the keys while it is open; a guide note
                 // takes Enter before the dilemma does.
                 let mut keys = if self.pause.open {
@@ -634,7 +645,15 @@ impl eframe::App for LeaderApp {
                 }
                 self.game_screen(ui, keys);
                 let v = &self.view;
-                if before != (v.classic, v.chronicle, v.hidden_stats, v.estimates) {
+                if before
+                    != (
+                        v.classic,
+                        v.chronicle,
+                        v.hidden_stats,
+                        v.estimates,
+                        v.briefed,
+                    )
+                {
                     self.store_settings();
                 }
                 self.guide_note(ui.ctx());

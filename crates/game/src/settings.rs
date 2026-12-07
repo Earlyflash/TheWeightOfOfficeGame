@@ -71,6 +71,8 @@ pub(crate) struct Settings {
     pub estimates: bool,
     pub chronicle: bool,
     pub classic: bool,
+    /// Ministers brief the numbers (#240): meters show what you were told.
+    pub briefed: bool,
     /// Countdowns on breaking-news dilemmas.
     pub timers: bool,
     /// The first-game guide has been finished or skipped.
@@ -101,6 +103,7 @@ impl Default for Settings {
             estimates: false,
             chronicle: false,
             classic: false,
+            briefed: false,
             timers: true,
             guide_seen: false,
             colours: Colours::Standard,
