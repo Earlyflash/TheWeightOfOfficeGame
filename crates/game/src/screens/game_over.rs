@@ -6,7 +6,8 @@ use crate::widgets::{big_button, card, changes_row_in, run_chart, section, when}
 use eframe::egui::{self, RichText};
 use sim::{Ending, Game};
 
-pub(crate) fn game_over_card(ui: &mut egui::Ui, game: &Game) -> bool {
+/// With `briefed` on, the truth about your ministers' figures comes out.
+pub(crate) fn game_over_card(ui: &mut egui::Ui, game: &Game, briefed: bool) -> bool {
     let mut back = false;
     let content = &game.content;
     let cfg = &content.world.game;
@@ -72,6 +73,16 @@ pub(crate) fn game_over_card(ui: &mut egui::Ui, game: &Game) -> bool {
                 ))
                 .color(palette().muted),
             );
+        }
+        if briefed {
+            let told = game.briefing_reveal();
+            if !told.is_empty() {
+                ui.add_space(14.0);
+                section(ui, "WHAT YOU WERE TOLD");
+                for line in told {
+                    ui.label(RichText::new(line).ty(Type::Body));
+                }
+            }
         }
         history_books(ui, game);
         if game.state.trend.len() > 1 {

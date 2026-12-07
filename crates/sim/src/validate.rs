@@ -3,7 +3,7 @@
 
 use crate::content::{Content, Delayed, Difficulty, Requirements, Stance};
 use serde::Serialize;
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -325,6 +325,54 @@ pub fn validate(c: &Content) -> Vec<Issue> {
         err(
             "world.cabinet".into(),
             "agendas has no non-zero weight; remove it to make every minister a loyalist".into(),
+        );
+    }
+    // Briefed values (#240): honesty in range, briefs on real meters, each
+    // meter on at most one brief, and once anyone briefs, every meter does.
+    let meter_ids: Vec<&str> = c
+        .world
+        .stats
+        .iter()
+        .chain(&c.world.factions)
+        .map(|m| m.id.as_str())
+        .collect();
+    let mut briefed: BTreeMap<&str, &str> = BTreeMap::new();
+    for a in &c.world.advisors {
+        let loc = format!("advisor '{}'", a.id);
+        if !(0..=100).contains(&a.honesty) {
+            err(loc.clone(), format!("honesty {} must be 0-100", a.honesty));
+        }
+        for m in &a.briefs {
+            if !meter_ids.contains(&m.as_str()) {
+                err(loc.clone(), format!("briefs unknown meter '{m}'"));
+            } else if let Some(other) = briefed.insert(m, &a.id) {
+                err(
+                    loc.clone(),
+                    format!("meter '{m}' is already on '{other}''s brief"),
+                );
+            }
+        }
+    }
+    if !briefed.is_empty() {
+        for m in &meter_ids {
+            if !briefed.contains_key(m) {
+                err(
+                    format!("meter '{m}'"),
+                    "is claimed by no minister's briefs".into(),
+                );
+            }
+        }
+    }
+    let bc = &c.world.briefings;
+    let ok = [bc.max_skew, bc.loyalist, bc.careerist, bc.plotter]
+        .iter()
+        .all(|m| m.is_finite() && *m >= 0.0)
+        && bc.low_confidence_widen.is_finite()
+        && bc.low_confidence_widen >= 1.0;
+    if !ok {
+        err(
+            "world.briefings".into(),
+            "max_skew and agenda multipliers must be >= 0 and low_confidence_widen >= 1".into(),
         );
     }
     for a in &c.world.advisors {

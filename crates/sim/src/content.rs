@@ -169,6 +169,17 @@ pub struct AdvisorDef {
     /// start from `cabinet.agendas`.
     #[serde(default)]
     pub agenda: Option<Agenda>,
+    /// How straight this minister reports their figures (0-100; 100 never
+    /// shades a number). See [`crate::briefing`].
+    #[serde(default = "default_honesty")]
+    pub honesty: i32,
+    /// The meters on this minister's brief, which they report to you each
+    /// quarter. Each meter is on at most one brief.
+    #[serde(default)]
+    pub briefs: Vec<String>,
+    /// Which way their department shades the figures it reports.
+    #[serde(default)]
+    pub slant: Slant,
     /// Who takes over this ministry after a resignation, in order. Each
     /// starts with a fresh relationship (their own starting confidence, no
     /// grudge); flags, meters and scheduled effects carry on. Empty: the
@@ -228,6 +239,21 @@ impl Agenda {
             Agenda::Plotter => "wanted your job, and let you walk into trouble",
         }
     }
+}
+
+/// Which way a minister shades the figures on their brief: gloomy to win
+/// money or powers ("Finance overstates the deficit to win cuts"), rosy to
+/// look good. A plotter is always rosy, whatever their department.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Slant {
+    #[default]
+    Gloomy,
+    Rosy,
+}
+
+fn default_honesty() -> i32 {
+    100
 }
 
 fn default_confidence() -> i32 {
@@ -336,6 +362,9 @@ pub struct World {
     /// The press as a second player (see [`crate::newsroom`]).
     #[serde(default)]
     pub newsroom: crate::newsroom::Newsroom,
+    /// How ministers shade the figures they brief (see [`crate::briefing`]).
+    #[serde(default)]
+    pub briefings: crate::briefing::BriefingConfig,
 }
 
 /// "Sleep on it": putting a decision off for a while, at a price. See

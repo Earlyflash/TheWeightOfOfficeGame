@@ -187,7 +187,7 @@ impl LeaderApp {
         if egui::Panel::left("meters")
             .exact_size(250.0)
             .show(ui, |ui| {
-                meters_panel(ui, game, view.hidden_stats, view.classic)
+                meters_panel(ui, game, view.hidden_stats, view.classic, view.briefed)
             })
             .inner
         {
@@ -294,7 +294,7 @@ impl LeaderApp {
                             });
                         }
                     }
-                    Screen::Over if game_over_card(ui, game) | keys.confirm => {
+                    Screen::Over if game_over_card(ui, game, view.briefed) | keys.confirm => {
                         next = Some(Screen::Title);
                     }
                     _ => {}

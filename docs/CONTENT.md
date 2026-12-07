@@ -212,6 +212,37 @@ minister who minds being ignored is one way to catch them out. Write advice as u
 on a single minister being the only voice against an option, since a plotter
 may stay silent and that option then looks unopposed. That trap is the point.
 
+### Briefed values (`honesty`, `briefs`, `slant`, `[briefings]`)
+
+The first step of the core pillar (docs/DESIGN_PILLAR.md). Each advisor may
+report some meters to you each quarter:
+
+```toml
+[[advisors]]
+id = "finance"
+honesty = 65                                  # 0-100, default 100
+briefs = ["treasury", "economy", "business"]  # stats or factions
+slant = "gloomy"                              # or "rosy"; default gloomy
+
+[briefings]
+max_skew = 12              # points a fully dishonest minister shades by
+low_confidence_below = 40  # below this confidence in you...
+low_confidence_widen = 1.5 # ...the slant widens by this factor
+loyalist = 0.5             # multipliers by hidden agenda
+careerist = 1.0
+plotter = 1.5              # a plotter is always rosy
+```
+
+The reported value is the truth moved toward the slant by
+`max_skew * (100 - honesty) / 100 * agenda * widen * u`, with `u` drawn in
+[0.5, 1] from an Rng seeded by the game seed, turn and meter, so it is
+deterministic and never moves the game's own random stream. With the seat
+vacant the truth is reported. The truth itself never changes: bots and
+`polsim balance` read it, and the GUI shows reported values only with the
+"Ministers brief the numbers" option. The validator rejects honesty outside
+0-100, a brief on an unknown meter or a meter on two briefs, and (once any
+advisor briefs) a meter claimed by no minister.
+
 ## `world.toml` — polls
 
 Polls give a noisy reading of every faction and of the vote, each within
@@ -557,7 +588,8 @@ a fail line, empty text, bad turn ranges, **an effect without a `why`**,
 dilemma**, **free lunches** (an option with no cost now, later or via the
 past), lean outside -3..3, chance outside (0, 1], a `[defer]` that pays you
 or has a cost without a `why`, a `[dilemma.deferred]` block on a dilemma with
-`deferrable = false`.
+`deferrable = false`, honesty outside 0-100, a meter on two
+ministers' `briefs` or (once anyone briefs) on none.
 
 Warnings: overlong text/labels, missing outcome text, unreachable followups,
 every option gated, **dangling decisions** (a flag set but never read — every

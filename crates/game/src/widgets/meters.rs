@@ -17,8 +17,33 @@ use sim::content::{CABINET_BANDS, FACTION_BANDS, STAT_BANDS, band_index};
 /// to trouble. Every bar's tooltip says what it does to the game, and under
 /// each nation and faction meter a trend row shows where it is heading. Outside
 /// the classic layout the nation's stats are dial gauges, two to a row.
-pub(crate) fn meters_panel(ui: &mut egui::Ui, game: &Game, hidden: bool, classic: bool) -> bool {
+pub(crate) fn meters_panel(
+    ui: &mut egui::Ui,
+    game: &Game,
+    hidden: bool,
+    classic: bool,
+    briefed: bool,
+) -> bool {
     let content = &game.content;
+    // With "Ministers brief the numbers" on, every meter shows what its
+    // minister told you this quarter, and its tooltip says who told you.
+    let shown = |id: &str| {
+        if briefed {
+            game.reported(id)
+        } else {
+            game.value(id)
+        }
+    };
+    let told_by = |id: &str| match game.briefed(id).filter(|_| briefed) {
+        Some(b) => format!(
+            "As briefed by {} ({}).",
+            game.minister_name(&b.advisor),
+            game.briefer_of(id)
+                .map(|a| short_role(&a.role))
+                .unwrap_or_default()
+        ),
+        None => String::new(),
+    };
     let mut phone = false;
     egui::ScrollArea::vertical().show(ui, |ui| {
         ui.add_space(10.0);
@@ -29,11 +54,11 @@ pub(crate) fn meters_panel(ui: &mut egui::Ui, game: &Game, hidden: bool, classic
                     meter_bar(
                         ui,
                         &m.name,
-                        game.value(&m.id),
+                        shown(&m.id),
                         m.max,
                         m.fail_below,
-                        &meter_tip(m, ""),
-                        hidden.then(|| Band::of(m, game.value(&m.id), &STAT_BANDS)),
+                        &meter_tip(m, &told_by(&m.id)),
+                        hidden.then(|| Band::of(m, shown(&m.id), &STAT_BANDS)),
                     );
                 });
                 if game.in_danger(&m.id) {
@@ -52,7 +77,7 @@ pub(crate) fn meters_panel(ui: &mut egui::Ui, game: &Game, hidden: bool, classic
                         ui.add_space((ui.available_width() - GAUGE.x) / 2.0);
                     }
                     for m in row {
-                        let v = game.value(&m.id);
+                        let v = shown(&m.id);
                         let dial = gauge(
                             ui,
                             &m.name,
@@ -64,7 +89,7 @@ pub(crate) fn meters_panel(ui: &mut egui::Ui, game: &Game, hidden: bool, classic
                         if game.in_danger(&m.id) {
                             danger_outline(ui, dial.rect);
                         }
-                        dial.on_hover_text(meter_tip(m, ""));
+                        dial.on_hover_text(meter_tip(m, &told_by(&m.id)));
                     }
                 });
                 // Where each dial is heading, under it.
@@ -95,16 +120,18 @@ pub(crate) fn meters_panel(ui: &mut egui::Ui, game: &Game, hidden: bool, classic
             let bar = ui.vertical(|ui| meter_bar(
                 ui,
                 &format!("{}  ({share:.0}% of voters)", f.name),
-                game.value(&f.id),
+                shown(&f.id),
                 f.max,
                 f.fail_below,
                 &meter_tip(
                     f,
-                    &format!(
-                        "Their approval decides how {share:.0}% of voters lean at the election."
-                    ),
+                    format!(
+                        "Their approval decides how {share:.0}% of voters lean at the election. {}",
+                        told_by(&f.id)
+                    )
+                    .trim_end(),
                 ),
-                hidden.then(|| Band::of(f, game.value(&f.id), &FACTION_BANDS)),
+                hidden.then(|| Band::of(f, shown(&f.id), &FACTION_BANDS)),
             ));
             if game.in_danger(&f.id) {
                 danger_outline(ui, bar.response.rect);

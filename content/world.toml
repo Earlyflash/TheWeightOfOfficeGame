@@ -183,6 +183,22 @@ reshuffles_per_term = 1
 reshuffle_effects = { press = -4, stability = -2 }
 collapse_text = "A third minister walks out, and this time the others follow. By evening the coalition partners have withdrawn support; by morning Parliament has passed a motion of no confidence. Your government is over."
 
+# ------------------------------------------------------------ briefings ---
+# "You only see the world through your ministers" (docs/DESIGN_PILLAR.md).
+# Each advisor reports the meters on their `briefs` each quarter, shaded by
+# their `slant` and by up to max_skew points times (100 - honesty) / 100.
+# Hidden agendas scale that (a plotter is always rosy), and a minister whose
+# confidence in you is below low_confidence_below shades it further. Only
+# the view changes, and only with the "Ministers brief the numbers" option.
+
+[briefings]
+max_skew = 12
+low_confidence_below = 40
+low_confidence_widen = 1.5
+loyalist = 0.5
+careerist = 1.0
+plotter = 1.5
+
 # Every option carries a hidden lean (-3 left .. +3 right). This models a
 # press that is structurally harsher on left-leaning governments: being
 # 'nice' slowly costs you Press. DESIGN EXPERIMENT — set press_bias_left = 0
@@ -444,6 +460,9 @@ danger_text = "The officers' mess has stopped returning my calls. Cross the gene
 id = "finance"
 name = "Ines Moravec"
 role = "Minister of Finance"
+honesty = 65
+briefs = ["treasury", "economy", "business"]
+slant = "gloomy"   # overstates the deficit to win cuts
 faction = "business"
 resign_text = "Ines Moravec resigns, telling reporters she 'can no longer vouch for the public finances of this government'. The bond markets take note."
 disloyal_text = "Ines Moravec has stopped defending your economic plans in cabinet. Her officials have stopped returning your office's calls."
@@ -460,6 +479,9 @@ bio = "A provincial treasurer who halved her region's debt and closed a hospital
 id = "interior"
 name = "Tomas Brand"
 role = "Minister of the Interior"
+honesty = 55
+briefs = ["stability"]
+slant = "gloomy"   # inflates threats to win powers
 faction = "military"
 resign_text = "Tomas Brand resigns 'to protect the integrity of the security services'. Within a day, unattributed briefings about your 'naivety' fill the papers."
 disloyal_text = "Tomas Brand has gone quiet in cabinet. His department's briefings to you have got shorter, and its briefings to the opposition, you suspect, longer."
@@ -476,6 +498,9 @@ bio = "A retired army logistics colonel who believes most problems are supply pr
 id = "labour"
 name = "Petra Halloran"
 role = "Minister of Labour"
+honesty = 60
+briefs = ["workers"]
+slant = "gloomy"   # talks up hardship to win concessions
 faction = "workers"
 resign_text = "Petra Halloran resigns in a speech to the union congress. 'I did not come into government to manage decline,' she says, to a standing ovation."
 disloyal_text = "Petra Halloran has started skipping your Monday meetings to speak at union branches. Nobody in your office thinks that is a coincidence."
@@ -492,6 +517,9 @@ bio = "A care-home owner turned employers' negotiator, who has sat on both sides
 id = "foreign"
 name = "Mira Castell"
 role = "Foreign Minister"
+honesty = 75
+briefs = ["standing"]
+slant = "rosy"   # polishes the embassy cables
 resign_text = "Mira Castell resigns, citing 'irreconcilable differences on Calder's place in the world'. Three ambassadors cancel meetings that week."
 
 [[advisors.successors]]   # takes the seat if they resign
@@ -506,6 +534,7 @@ bio = "A trade envoy who measures every alliance in export orders."
 id = "health"
 name = "Dr. Oskar Lind"
 role = "Minister of Health"
+honesty = 85
 resign_text = "Dr. Oskar Lind resigns and returns to the wards. 'I will not lend a doctor's name to decisions doctors would not make,' he tells the cameras."
 disloyal_text = "Dr. Oskar Lind has started answering health questions with 'you would have to ask Number One'. The medical association has started inviting him to dinner."
 
@@ -521,6 +550,9 @@ bio = "A public-health professor who wants fewer hospital beds and more preventi
 id = "agriculture"
 name = "Jonas Wilk"
 role = "Minister of Agriculture and the Regions"
+honesty = 60
+briefs = ["rural"]
+slant = "gloomy"   # pleads the farmers' case
 faction = "rural"
 resign_text = "Jonas Wilk leaves the cabinet and drives home to the provinces. By the weekend he is addressing farmers' rallies — against you."
 
@@ -536,6 +568,9 @@ bio = "Head of the farmers' co-operative bank, who knows which farms are one bad
 id = "justice"
 name = "Amara Vos"
 role = "Minister of Justice"
+honesty = 80
+briefs = ["progressives"]
+slant = "gloomy"   # warns of the activists' anger
 resign_text = "Amara Vos resigns, publishing her resignation letter in full. It uses the phrase 'the rule of law' eleven times."
 loyal_text = "Amara Vos has started defending you in cabinet before anyone else speaks. Whatever comes, she has decided her career rises or falls with yours."
 
@@ -551,6 +586,9 @@ bio = "A former chief prosecutor with the highest conviction rate in Calder, and
 id = "chief_of_staff"
 name = "Aldo Fenn"
 role = "Chief of Staff"
+honesty = 50
+briefs = ["press", "military"]
+slant = "rosy"   # tells the boss what the boss wants to hear
 resign_text = "Aldo Fenn clears his desk. He has kept every memo, and every journalist in the capital knows it."
 disloyal_text = "Aldo Fenn still runs your diary, but your office has noticed whose calls he now takes in the corridor."
 
