@@ -100,8 +100,10 @@ batches, instead of merging every build PR one by one.
 
 - Versions follow [SemVer](https://semver.org/) and are tagged `vMAJOR.MINOR.PATCH`
   (first release: `v0.1.0`).
-- To release: run `scripts/prepare-release.sh <version>`, merge that PR,
-  then tag the merge commit from your own machine with `scripts/tag-release.sh [version]`
-  (no version means the latest tag's patch + 1; it asks before pushing).
-  The Release workflow builds Windows and Linux archives and publishes a
-  GitHub Release. Full steps in [RELEASING.md](RELEASING.md). Agents never push tags.
+- Releases are weekly and automatic: every Monday the Weekly release
+  workflow prepares, commits and tags whatever is unreleased on `main`
+  (next patch version), and the Release workflow builds Windows and Linux
+  archives and publishes a GitHub Release. By hand: run
+  `scripts/prepare-release.sh <version>`, merge that PR, then
+  `scripts/tag-release.sh [version]`. Full steps in [RELEASING.md](RELEASING.md).
+  Agents never push tags.
