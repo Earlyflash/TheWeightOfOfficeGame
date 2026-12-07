@@ -3,7 +3,14 @@
 use crate::LeaderApp;
 use eframe::egui;
 use std::sync::Arc;
-use std::sync::atomic::Ordering;
+use std::sync::atomic::{AtomicBool, Ordering};
+
+/// `--decision-map`: the game-over card opens on the decision map.
+pub(crate) static MAP_FIRST: AtomicBool = AtomicBool::new(false);
+
+pub(crate) fn map_first() -> bool {
+    MAP_FIRST.load(Ordering::Relaxed)
+}
 
 impl LeaderApp {
     pub(crate) fn handle_screenshot(&mut self, ctx: &egui::Context) {

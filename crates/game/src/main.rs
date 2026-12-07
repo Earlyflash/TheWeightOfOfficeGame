@@ -106,6 +106,9 @@ struct Args {
     /// Go on from an election turn's paper to election night (with
     /// `--autoplay` and `--report`), for screenshots.
     election_night: bool,
+    /// Open the game-over card on the decision map, scrolled to it, with
+    /// the busiest decision's tooltip showing, for screenshots.
+    decision_map: bool,
     /// After autoplay, show the calendar between the last two turns held
     /// at this many seconds (`--calendar [S]`), for screenshots.
     calendar: Option<f32>,
@@ -155,6 +158,7 @@ impl Args {
                     a.line_spacing = it.next().and_then(|v| style::LineSpacing::parse(&v));
                 }
                 "--election-night" => a.election_night = true,
+                "--decision-map" => a.decision_map = true,
                 "--phone" => a.phone = true,
                 "--tray" => a.tray = true,
                 "--sleep" => a.sleep = it.next().and_then(|v| v.parse().ok()).unwrap_or(0),
@@ -372,6 +376,9 @@ impl LeaderApp {
         app.crashed = settings::settings_dir(app.args.automated()).and_then(|d| crash::pending(&d));
         app.settings.guide_seen = settings.guide_seen;
         app.refresh_save_slot();
+        if app.args.decision_map {
+            screenshot::MAP_FIRST.store(true, std::sync::atomic::Ordering::Relaxed);
+        }
         if app.args.resume {
             app.continue_game();
         }
