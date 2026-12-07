@@ -50,12 +50,14 @@ pub(crate) fn report_card(
         cabinet_column(ui, game, portraits, r, hidden);
         ui.add_space(18.0);
         let label = if r.election.as_ref().is_some_and(|e| e.count.is_some()) {
-            "To election night (Enter)"
+            "To election night"
         } else if r.ending.is_some() {
-            "The verdict (Enter)"
+            "The verdict"
         } else {
-            "Continue (Enter)"
+            "Continue"
         };
+        let enter = crate::pad::prompt(ui.ctx(), crate::pad::Prompt::Confirm);
+        let label = &format!("{label} ({enter})");
         ui.vertical_centered(|ui| {
             // The button keeps the game's own dark look on the paper.
             ui.visuals_mut().override_text_color = None;

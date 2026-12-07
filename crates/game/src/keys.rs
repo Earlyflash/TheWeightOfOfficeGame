@@ -8,7 +8,7 @@
 //! The letter keys are the player's to change (#63): `W`, `S`, `Space` and
 //! `Z` are only defaults, kept in [`Bindings`] in the settings. The arrows,
 //! `Enter`, the number keys and `Esc` always work, so no binding can lock a
-//! player out of the menus.
+//! player out of the menus. A gamepad presses these same keys (`pad.rs`).
 
 use eframe::egui::{self, InputState, Key, Modifiers};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};

@@ -16,3 +16,4 @@ eframe.workspace = true
 png = "0.18"
 serde.workspace = true
 toml.workspace = true
+gilrs = "0.11.2"

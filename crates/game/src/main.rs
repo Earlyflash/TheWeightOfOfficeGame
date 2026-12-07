@@ -7,6 +7,7 @@ mod assets;
 mod crash;
 mod daylight;
 mod keys;
+mod pad;
 mod portraits;
 mod replay;
 mod save;
@@ -301,6 +302,8 @@ struct LeaderApp {
     crashed: Option<std::path::PathBuf>,
     /// The player confirmed quitting: let the window close.
     quitting: bool,
+    /// Gamepads, read as key presses.
+    pad: pad::Pad,
 }
 
 impl LeaderApp {
@@ -520,6 +523,7 @@ impl LeaderApp {
                 credits: credits.clone(),
                 crashed: None,
                 quitting: false,
+                pad: Default::default(),
             },
             Err(e) => Self {
                 content: None,
@@ -544,6 +548,7 @@ impl LeaderApp {
                 credits: credits.clone(),
                 crashed: None,
                 quitting: false,
+                pad: Default::default(),
             },
         }
     }
@@ -583,6 +588,10 @@ impl LeaderApp {
 }
 
 impl eframe::App for LeaderApp {
+    fn raw_input_hook(&mut self, ctx: &egui::Context, raw: &mut egui::RawInput) {
+        self.pad.feed(ctx, raw);
+    }
+
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         crash::note_game(self.game.as_ref());
         if self.args.crash {
