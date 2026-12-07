@@ -2,6 +2,7 @@
 
 use super::game_over::game_over_card;
 use super::office_scene;
+use super::outside;
 use crate::daylight;
 use crate::keys::Keys;
 use crate::style::{ACCENT, palette};
@@ -224,8 +225,13 @@ impl LeaderApp {
             daylight::set(daylight::Light::of(game, report));
             // The classic layout has no office, so no phone to pick up.
             if !view.classic {
-                let desk =
-                    office_scene::draw(ui.painter(), ui.clip_rect(), card, game.in_tray().len());
+                let desk = office_scene::draw(
+                    ui.painter(),
+                    ui.clip_rect(),
+                    card,
+                    game.in_tray().len(),
+                    outside::Outside::of(game),
+                );
                 phone = desk.phone;
                 tray = desk.tray;
                 desk_top = desk.top;

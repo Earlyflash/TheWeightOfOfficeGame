@@ -7,6 +7,7 @@ mod game_over;
 mod guide;
 mod office_scene;
 mod options;
+mod outside;
 mod pause;
 mod title;
 mod title_scene;
