@@ -15,6 +15,11 @@ fn play(game: &mut Game, choices: usize) {
         if game.is_over() {
             break;
         }
+        if game.forming_government().is_some() {
+            game.form_government(game.default_government())
+                .expect("valid government");
+            continue;
+        }
         let opts = game.available_options();
         let pick = opts[(game.state.turn as usize * 5 + 1) % opts.len()].0;
         game.choose(pick).expect("valid choice");

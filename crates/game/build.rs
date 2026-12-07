@@ -7,6 +7,10 @@
 //! - `content/portraits/`: moddable minister portraits (keyed `portraits/…`).
 //!
 //! The list is sorted so the generated file is identical on every machine.
+//!
+//! It also sets `LEADER_GIT_HASH`, the short commit hash shown beside the
+//! version on the title screen and in crash logs (#64). Release builds can
+//! set it themselves; outside a git checkout it is "unknown".
 
 use std::path::{Path, PathBuf};
 
@@ -39,6 +43,8 @@ fn main() {
     println!("cargo:rerun-if-changed={}", assets.display());
     println!("cargo:rerun-if-changed={}", portraits.display());
 
+    git_hash(&manifest);
+
     let mut files = Vec::new();
     pngs(&assets, &assets, &mut files);
     pngs(&content, &portraits, &mut files);
@@ -52,4 +58,33 @@ fn main() {
     src.push_str("];\n");
     let out = PathBuf::from(std::env::var("OUT_DIR").unwrap()).join("embedded_assets.rs");
     std::fs::write(out, src).unwrap();
+}
+
+/// Export the short commit hash, rebuilding when the checked-out commit moves.
+fn git_hash(manifest: &Path) {
+    println!("cargo:rerun-if-env-changed=LEADER_GIT_HASH");
+    let git = |args: &[&str]| {
+        std::process::Command::new("git")
+            .args(args)
+            .current_dir(manifest)
+            .output()
+            .ok()
+            .filter(|o| o.status.success())
+            .and_then(|o| String::from_utf8(o.stdout).ok())
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
+    };
+    if let Some(dir) = git(&["rev-parse", "--absolute-git-dir"]) {
+        let dir = PathBuf::from(dir);
+        println!("cargo:rerun-if-changed={}", dir.join("HEAD").display());
+        if let Some(head) = git(&["symbolic-ref", "-q", "HEAD"]) {
+            println!("cargo:rerun-if-changed={}", dir.join(head).display());
+        }
+    }
+    let hash = std::env::var("LEADER_GIT_HASH")
+        .ok()
+        .filter(|h| !h.is_empty())
+        .or_else(|| git(&["rev-parse", "--short=7", "HEAD"]))
+        .unwrap_or_else(|| "unknown".into());
+    println!("cargo:rustc-env=LEADER_GIT_HASH={hash}");
 }

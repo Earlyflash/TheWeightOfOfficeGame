@@ -2,8 +2,10 @@
 # the sim sets `coalition` and `partner_<party id>` (see [election] in
 # world.toml). The junior partner then has its own price, its own veto and,
 # if you break with it, a confidence vote.
+# Reads speech_shared_stage and speech_red_lines from speech.toml.
 # Flags: partner_appeased, coalition_strained (read by partner_veto),
-# coalition_broken (read by confidence_vote).
+# coalition_broken (read by confidence_vote). Reads coalition_courted, set
+# when you courted a reluctant partner after a hung parliament.
 
 [[dilemma]]
 id = "partner_demands"
@@ -27,6 +29,15 @@ text = "The Country League wants the rural bus and post office fund doubled. Eve
 [[dilemma.callbacks]]
 requires = { flags = ["partner_new_dawn"] }
 text = "New Dawn wants a date for closing the last coal plant. Their youth wing has promised to occupy the ministry if it slips."
+[[dilemma.callbacks]]
+requires = { flags = ["speech_shared_stage"] }
+text = "You let their leader speak first on election night. They took it as a promise of equal billing."
+[[dilemma.callbacks]]
+requires = { flags = ["speech_red_lines"] }
+text = "Their letter is careful to stay just outside the red lines you drew on election night, and to say so."
+[[dilemma.callbacks]]
+requires = { flags = ["coalition_courted"] }
+text = "Their members never wanted this coalition: you courted their leaders over the heads of their voters. Half their backbenchers would welcome an excuse to leave."
 
 [[dilemma.options]]
 label = "Pay their price in full"
@@ -115,6 +126,10 @@ in_turns = 2
 chance = 0.5
 text = "Your partners abstain on a routine bill to make a point. It falls by three votes."
 effects = { stability = -3 }
+[[dilemma.options.callbacks]]
+requires = { flags = ["coalition_courted"] }
+text = "Because you courted a party whose voters never wanted the deal, its backbenchers take the refusal as their excuse and stop turning up to vote."
+effects = { stability = -2 }
 
 [[dilemma]]
 id = "partner_veto"

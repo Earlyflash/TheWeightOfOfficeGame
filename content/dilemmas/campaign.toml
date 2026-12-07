@@ -1,0 +1,148 @@
+# ARC: The campaign. In the last quarter of each term the party wants a
+# headline promise for the manifesto. Promises win votes now; options
+# elsewhere tagged `breaks = [...]` cost the courted voters if you go back
+# on one later.
+# Promise flags: promise_no_tax, promise_pensions, promise_services.
+
+[[dilemma]]
+id = "manifesto_pledge"
+title = "The Manifesto Pledge"
+advisor = "chief_of_staff"
+campaign = true
+once = false
+cooldown = 4
+deferrable = false
+tags = ["politics", "campaign"]
+text = """
+The election is weeks away and the campaign team wants one big promise on the front of the manifesto, the line every candidate repeats on every doorstep. A promise wins votes. It also binds every budget you will ever write, and the voters you courted will remember it word for word.
+"""
+[[dilemma.callbacks]]
+requires = { any_flags = ["promise_no_tax", "promise_pensions", "promise_services"] }
+text = "Your last manifesto promise still stands, and the opposition has a researcher counting every vote you cast against it."
+
+[[dilemma.options]]
+label = "Pledge: no new taxes"
+headline_left = "A pledge for the comfortable, paid for by the clinics"
+headline_right = "Read the manifesto: not one new tax"
+lean = 2
+outcome = "Your candidates say it on every doorstep: not one new tax. Business leaders cheer. Your finance minister quietly redraws three years of plans."
+effects = { business = 4, rural = 2, progressives = -2 }
+[dilemma.options.why]
+business = "Employers and investors get the certainty they asked for."
+rural = "Small towns hear their fuel and land left alone."
+progressives = "They hear schools and climate plans left unfunded."
+[dilemma.options.promise]
+flag = "promise_no_tax"
+name = "No new taxes"
+text = "You promised no new taxes. Business and the provinces remember the pledge; the opposition prints it on a poster beside your new tax."
+effects = { business = -6, rural = -3, press = -4 }
+[dilemma.options.promise.why]
+business = "The one promise they voted for, broken."
+rural = "The provinces feel lied to."
+press = "Every paper runs the manifesto page next to the budget."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "You'd be writing three budgets with one hand tied. When the next shock comes, I will have nothing left to pull."
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "against"
+text = "No new taxes means no new money, and the waiting lists don't read manifestos."
+[[dilemma.options.delayed]]
+in_turns = 4
+chance = 0.4
+text = "The ratings agency notes the government has ruled out raising revenue. Borrowing costs tick up."
+effects = { treasury = -3 }
+
+[[dilemma.options]]
+label = "Pledge: hands off pensions"
+headline_left = "A promise to the people who built Calder"
+headline_right = "Pension pledge mortgages the young to buy the grey vote"
+lean = -1
+outcome = "You promise that no pensioner will lose a single crown and that the retirement age stays where it is. The pensioners' clubs applaud; the young do the arithmetic."
+effects = { workers = 3, rural = 2, business = -2 }
+[dilemma.options.why]
+workers = "A retirement they planned for, guaranteed."
+rural = "The provinces are older, and they vote."
+business = "Employers expect the bill to land on payroll."
+[dilemma.options.promise]
+flag = "promise_pensions"
+name = "Hands off pensions"
+text = "You promised to leave pensions alone. Pensioners' groups march on parliament with the manifesto on placards."
+effects = { workers = -6, rural = -3, press = -3 }
+[dilemma.options.promise.why]
+workers = "They were told their retirement was safe."
+rural = "Older voters feel cheated."
+press = "The manifesto page writes the headline for them."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "Pensions are the fastest-growing line in the budget. Promise this and you have promised that everything else gets cut."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "for"
+text = "People paid in all their lives. Telling them it's safe is the least we owe them."
+[[dilemma.options.delayed]]
+in_turns = 6
+chance = 0.5
+text = "With pensions ruled out of any savings, the cuts land on everything else."
+effects = { treasury = -3, economy = -1 }
+
+[[dilemma.options]]
+label = "Pledge: no cuts to public services"
+headline_left = "Schools and hospitals off the chopping block"
+headline_right = "A blank cheque for the state, signed in an election week"
+lean = -2
+outcome = "Every school, clinic and library stays open: that is the promise. Teachers' unions endorse you; the employers' federation publishes a costing that ends in a question mark."
+effects = { workers = 2, progressives = 3, business = -3 }
+[dilemma.options.why]
+workers = "Public-sector jobs feel safe."
+progressives = "A government that defends the state."
+business = "They see higher taxes coming to pay for it."
+[dilemma.options.promise]
+flag = "promise_services"
+name = "No cuts to public services"
+text = "You promised no cuts to public services. Teachers and nurses hold up the manifesto outside every closed library."
+effects = { progressives = -5, workers = -4, press = -3 }
+[dilemma.options.promise.why]
+progressives = "The promise that won them, broken."
+workers = "Public-sector workers feel betrayed."
+press = "The manifesto page, reprinted."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "Then you have promised that the only levers left are taxes and debt. Say which before the markets do."
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "for"
+text = "My hospitals can plan for the first time in a decade."
+[[dilemma.options.delayed]]
+in_turns = 5
+chance = 0.5
+text = "Departments, told nothing can be cut, stop looking for savings. Spending creeps up."
+effects = { treasury = -3 }
+
+[[dilemma.options]]
+label = "Run on your record, promise nothing"
+headline_left = "A campaign with nothing to say to working people"
+headline_right = "Refreshing honesty: no promises, no lies"
+lean = 0
+outcome = "The manifesto lists what you have done, not what you will do. Commentators call it honest. Then they call it dull, and the doorsteps are quiet."
+effects = { stability = 2, press = -2, workers = -1 }
+[dilemma.options.why]
+stability = "Markets and civil servants welcome a government that won't overpromise."
+press = "'The campaign that forgot to campaign.'"
+workers = "Nothing in it for them."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "against"
+text = "Elections are won with a sentence. Give the candidates nothing to say and they'll say something worse on their own."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "for"
+text = "The only promise I can cost is the one you don't make."
+[[dilemma.options.delayed]]
+in_turns = 1
+chance = 0.3
+text = "Without a pledge to rally around, your own activists stay home on polling day."
+effects = { workers = -2 }

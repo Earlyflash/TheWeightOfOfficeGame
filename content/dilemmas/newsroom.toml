@@ -4,6 +4,7 @@
 # dinner; handing a paper a story (leaked_to_press, also the press move
 # "Hand them a story") can be traced.
 # Flags: story_broke, denied_story, fought_press, leaked_to_press, press_deal.
+# Reads memoir_injunction (reshuffle.toml).
 
 [[dilemma]]
 id = "press_story_breaks"
@@ -16,6 +17,10 @@ tags = ["press", "scandal", "arc:newsroom"]
 text = """
 This morning's front page is the one you hoped would never be printed. The editor has the documents and a source inside government, and wants your comment by six. Every other outlet will follow by lunchtime, and your ministers are already asking each other which of them the paper means.
 """
+
+[[dilemma.callbacks]]
+requires = { flags = ["memoir_injunction"] }
+text = "The editor's note says the paper 'will not be gagged twice'. They have not forgotten the memoir."
 
 [[dilemma.options]]
 label = "Deny it and question their sources"

@@ -8,7 +8,7 @@
 //! Presentation only: nothing here changes the game.
 
 use super::gauges::{arc, on_arc};
-use crate::style::PALETTE;
+use crate::style::palette;
 use eframe::egui::{self, Pos2, Rect, Shape, Stroke, Vec2};
 use sim::Game;
 use sim::election::Count;
@@ -98,32 +98,36 @@ pub(crate) fn swingometer(ui: &mut egui::Ui, needle: f32) -> egui::Response {
         Pos2::new(centre.x - R - 2.0, centre.y - 1.0),
         Pos2::new(centre.x + R + 2.0, centre.y + 3.0),
     );
-    painter.rect_filled(plinth, 1.0, PALETTE.wood_dark);
+    painter.rect_filled(plinth, 1.0, palette().wood_dark);
     let mut face = arc(centre, R, 0.0, 1.0);
     face.push(centre);
-    painter.add(Shape::convex_polygon(face, PALETTE.parchment, Stroke::NONE));
+    painter.add(Shape::convex_polygon(
+        face,
+        palette().parchment,
+        Stroke::NONE,
+    ));
     // Losing half red, winning half green, the line between them in ink.
     painter.add(Shape::line(
         arc(centre, R - 4.0, 0.0, 0.5),
-        Stroke::new(4.0, PALETTE.ink_bad.gamma_multiply(0.85)),
+        Stroke::new(4.0, palette().ink_bad.gamma_multiply(0.85)),
     ));
     painter.add(Shape::line(
         arc(centre, R - 4.0, 0.5, 1.0),
-        Stroke::new(4.0, PALETTE.ink_good.gamma_multiply(0.85)),
+        Stroke::new(4.0, palette().ink_good.gamma_multiply(0.85)),
     ));
     painter.line_segment(
         [on_arc(centre, R - 9.0, 0.5), on_arc(centre, R + 1.0, 0.5)],
-        Stroke::new(1.5, PALETTE.ink),
+        Stroke::new(1.5, palette().ink),
     );
     painter.add(Shape::line(
         arc(centre, R, 0.0, 1.0),
-        Stroke::new(2.0, PALETTE.gold),
+        Stroke::new(2.0, palette().gold),
     ));
     painter.line_segment(
         [centre, on_arc(centre, R - 5.0, needle)],
-        Stroke::new(1.5, PALETTE.ink),
+        Stroke::new(1.5, palette().ink),
     );
-    painter.circle_filled(centre, 2.5, PALETTE.ink);
+    painter.circle_filled(centre, 2.5, palette().ink);
     response
 }
 

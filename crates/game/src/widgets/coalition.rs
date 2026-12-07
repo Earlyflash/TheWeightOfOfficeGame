@@ -1,0 +1,316 @@
+//! "Form a government": the card after a hung parliament. Pick partners
+//! (each with its price), govern alone as a minority, or walk away.
+
+use super::{View, changes_row_in};
+use crate::keys::Keys;
+use crate::style::{ACCENT, palette};
+use crate::style::{Type, TypeExt};
+use eframe::egui::{self, RichText, Stroke, Vec2};
+use sim::{Game, Government};
+
+/// Returns the government the player settled on, once they confirm it.
+pub(crate) fn coalition_card(
+    ui: &mut egui::Ui,
+    game: &Game,
+    view: View,
+    keys: Keys,
+) -> Option<Government> {
+    let count = game.forming_government()?;
+    let content = &game.content;
+    let offers = game.coalition_offers();
+    let key = egui::Id::unique(("forming", game.state.turn));
+    let mut picked: Vec<String> = ui.data(|m| m.get_temp(key)).unwrap_or_default();
+    let toggle = |picked: &mut Vec<String>, id: &str| {
+        if let Some(i) = picked.iter().position(|p| p == id) {
+            picked.remove(i);
+        } else {
+            picked.push(id.to_string());
+        }
+    };
+    if let Some(o) = keys.number.and_then(|n| offers.get(n.wrapping_sub(1))) {
+        toggle(&mut picked, &o.party);
+    }
+    // Up and down (or a pad) walk a cursor over the partners and then the
+    // buttons; Enter acts on it. Until it moves, Enter signs.
+    let minority = game.minority_possible() && content.world.election.forming.is_some();
+    let rows = Rows {
+        offers: offers.len(),
+        minority,
+    };
+    let cursor_key = key.with("cursor");
+    let mut cursor: Option<usize> = ui.data(|m| m.get_temp(cursor_key)).flatten();
+    if keys.step != 0 {
+        let all: Vec<usize> = (0..rows.len()).collect();
+        let step = Keys {
+            step: keys.step,
+            ..Keys::default()
+        };
+        cursor = crate::keys::select(&all, cursor, step);
+        ui.data_mut(|m| m.insert_temp(cursor_key, cursor));
+    }
+    let row = cursor.map(|c| rows.row(c));
+    if keys.confirm
+        && let Some(Row::Offer(i)) = row
+    {
+        toggle(&mut picked, &offers[i].party);
+    }
+    let confirm_on = |r: Row| keys.confirm && row.is_none_or(|c| c == r);
+    let mine = count.yours().seats;
+    let seats = mine
+        + offers
+            .iter()
+            .filter(|o| picked.contains(&o.party))
+            .map(|o| o.seats)
+            .sum::<u32>();
+    let party = &content.world.election.party;
+    let mut chosen = None;
+
+    super::card_sized(ui, super::DILEMMA_WIDTH, 28.0, |ui| {
+        ui.label(
+            RichText::new("Form a government")
+                .ty(Type::Heading)
+                .color(ACCENT),
+        );
+        ui.add_space(4.0);
+        ui.label(
+            RichText::new(format!(
+                "A hung parliament. {party} holds {mine} of {} seats; {} are needed to govern. \
+                 Every partner has a price, and you pay it the day you sign.",
+                count.total_seats, count.majority
+            ))
+            .ty(Type::Body),
+        );
+        ui.add_space(8.0);
+        seat_bar(ui, mine, seats, count.majority, count.total_seats);
+        ui.add_space(8.0);
+
+        for (n, o) in offers.iter().enumerate() {
+            let on = picked.contains(&o.party);
+            let stroke = if row == Some(Row::Offer(n)) {
+                Stroke::new(3.0, palette().text)
+            } else if on {
+                Stroke::new(2.0, ACCENT)
+            } else {
+                Stroke::new(1.0, palette().muted.gamma_multiply(0.5))
+            };
+            let row = egui::Frame::new()
+                .stroke(stroke)
+                .inner_margin(8)
+                .show(ui, |ui| {
+                    ui.set_width(ui.available_width());
+                    ui.horizontal(|ui| {
+                        let mut tick = on;
+                        if ui.checkbox(&mut tick, "").changed() {
+                            toggle(&mut picked, &o.party);
+                        }
+                        ui.label(
+                            RichText::new(format!("{}. {} · {} seats", n + 1, o.name, o.seats))
+                                .ty(Type::Label)
+                                .strong(),
+                        );
+                        if !o.willing {
+                            ui.label(
+                                RichText::new("courted: its voters are wary, so it costs more")
+                                    .ty(Type::Small)
+                                    .color(palette().bad),
+                            );
+                        }
+                    });
+                    ui.label(RichText::new(&o.ask).ty(Type::Body));
+                    changes_row_in(
+                        ui,
+                        content,
+                        &o.effects,
+                        view.hidden_stats,
+                        (palette().good, palette().bad),
+                    );
+                });
+            if row.response.interact(egui::Sense::click()).clicked() {
+                toggle(&mut picked, &o.party);
+            }
+            ui.add_space(4.0);
+        }
+
+        ui.add_space(6.0);
+        ui.vertical_centered(|ui| {
+            let names: Vec<&str> = offers
+                .iter()
+                .filter(|o| picked.contains(&o.party))
+                .map(|o| o.name.as_str())
+                .collect();
+            let ready = !names.is_empty() && seats >= count.majority;
+            let label = if names.is_empty() {
+                "Pick partners to form a coalition".to_string()
+            } else if ready {
+                format!("Sign with {} ({seats} seats)", names.join(" and "))
+            } else {
+                format!(
+                    "{seats} seats: {} short of a majority",
+                    count.majority - seats
+                )
+            };
+            let button = egui::Button::new(RichText::new(label).ty(Type::Label).strong())
+                .fill(ACCENT.gamma_multiply(if ready { 0.35 } else { 0.1 }))
+                .stroke(Stroke::new(1.5, ACCENT))
+                .selected(row == Some(Row::Sign));
+            if ui.add_enabled(ready, button).clicked() || (ready && confirm_on(Row::Sign)) {
+                chosen = Some(Government::Coalition {
+                    partners: picked.clone(),
+                });
+            }
+            if game.minority_possible()
+                && let Some(f) = &content.world.election.forming
+            {
+                ui.add_space(8.0);
+                let button =
+                    egui::Button::new(RichText::new("Govern alone as a minority").ty(Type::Label))
+                        .selected(row == Some(Row::Minority));
+                if ui
+                    .add(button)
+                    .on_hover_text(f.minority.ask.as_str())
+                    .clicked()
+                    || (row == Some(Row::Minority) && keys.confirm)
+                {
+                    chosen = Some(Government::Minority);
+                }
+                ui.label(
+                    RichText::new(f.minority.ask.as_str())
+                        .ty(Type::Small)
+                        .color(palette().muted),
+                );
+                changes_row_in(
+                    ui,
+                    content,
+                    &f.minority.effects,
+                    view.hidden_stats,
+                    (palette().good, palette().bad),
+                );
+            }
+            ui.add_space(8.0);
+            let sure_key = key.with("refuse");
+            let sure: bool = ui.data(|m| m.get_temp(sure_key)).unwrap_or(false);
+            let text = if sure {
+                "Click again to refuse every deal: the game ends in opposition"
+            } else {
+                "Refuse every deal and go into opposition"
+            };
+            let button =
+                egui::Button::new(RichText::new(text).ty(Type::Small).color(palette().muted))
+                    .selected(row == Some(Row::Refuse));
+            if ui.add(button).clicked() || (row == Some(Row::Refuse) && keys.confirm) {
+                if sure {
+                    chosen = Some(Government::Opposition);
+                } else {
+                    ui.data_mut(|m| m.insert_temp(sure_key, true));
+                }
+            }
+            ui.add_space(4.0);
+            ui.label(
+                RichText::new(format!(
+                    "1–{} or {} to pick partners · {} to sign · {} for the menu",
+                    offers.len(),
+                    crate::pad::prompt(ui.ctx(), crate::pad::Prompt::Move),
+                    crate::pad::prompt(ui.ctx(), crate::pad::Prompt::Confirm),
+                    crate::pad::prompt(ui.ctx(), crate::pad::Prompt::Back),
+                ))
+                .ty(Type::Small)
+                .color(palette().muted.gamma_multiply(0.8)),
+            );
+        });
+    });
+
+    ui.data_mut(|m| m.insert_temp(key, picked));
+    chosen
+}
+
+/// What the cursor can rest on, top to bottom.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Row {
+    Offer(usize),
+    Sign,
+    Minority,
+    Refuse,
+}
+
+/// The card's rows: every offer, Sign, Minority when it is on offer, and
+/// Refuse.
+#[derive(Clone, Copy)]
+struct Rows {
+    offers: usize,
+    minority: bool,
+}
+
+impl Rows {
+    fn len(self) -> usize {
+        self.offers + 2 + usize::from(self.minority)
+    }
+
+    fn row(self, n: usize) -> Row {
+        match n.checked_sub(self.offers) {
+            None => Row::Offer(n),
+            Some(0) => Row::Sign,
+            Some(1) if self.minority => Row::Minority,
+            Some(_) => Row::Refuse,
+        }
+    }
+}
+
+/// Your seats, your partners' on top, and a mark at the majority line.
+fn seat_bar(ui: &mut egui::Ui, mine: u32, with: u32, majority: u32, total: u32) {
+    let width = ui.available_width();
+    let (rect, _) = ui.allocate_exact_size(Vec2::new(width, 18.0), egui::Sense::hover());
+    let p = ui.painter();
+    let x = |s: u32| rect.left() + rect.width() * s as f32 / total.max(1) as f32;
+    p.rect_filled(rect, 0.0, palette().muted.gamma_multiply(0.25));
+    let ours = egui::Rect::from_min_max(rect.min, egui::pos2(x(mine), rect.bottom()));
+    p.rect_filled(ours, 0.0, ACCENT);
+    let theirs = egui::Rect::from_min_max(
+        egui::pos2(x(mine), rect.top()),
+        egui::pos2(x(with.min(total)), rect.bottom()),
+    );
+    p.rect_filled(theirs, 0.0, ACCENT.gamma_multiply(0.5));
+    let m = x(majority);
+    let line_color = if with >= majority {
+        palette().good
+    } else {
+        palette().bad
+    };
+    p.line_segment(
+        [
+            egui::pos2(m, rect.top() - 3.0),
+            egui::pos2(m, rect.bottom() + 3.0),
+        ],
+        Stroke::new(2.0, line_color),
+    );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rows_run_offers_then_buttons() {
+        let r = Rows {
+            offers: 2,
+            minority: true,
+        };
+        assert_eq!(r.len(), 5);
+        let all: Vec<Row> = (0..r.len()).map(|n| r.row(n)).collect();
+        assert_eq!(
+            all,
+            [
+                Row::Offer(0),
+                Row::Offer(1),
+                Row::Sign,
+                Row::Minority,
+                Row::Refuse
+            ]
+        );
+        let r = Rows {
+            offers: 1,
+            minority: false,
+        };
+        assert_eq!(r.len(), 3);
+        assert_eq!(r.row(2), Row::Refuse);
+    }
+}

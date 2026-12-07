@@ -9,11 +9,12 @@ step() { printf '\n\033[1m==> %s\033[0m\n' "$*"; }
 step "format";   cargo fmt --all -- --check
 step "lint";     cargo clippy --workspace --all-targets -- -D warnings
 step "test";     cargo test --workspace --quiet
-step "build polsim"; cargo build --release -p polsim --quiet
-step "validate content"; ./target/release/polsim validate
+step "build polsim"; cargo build --profile gate -p polsim --quiet
+POLSIM=target/gate/polsim  # profile in Cargo.toml: fast to rebuild, same results
+step "validate content"; "$POLSIM" validate
 # docs/DECISION_TREE.md is regenerated at release, not in PRs (they would all
 # conflict on it), so only check that the graph still builds.
-step "decision tree builds"; ./target/release/polsim graph > /dev/null
+step "decision tree builds"; "$POLSIM" graph > /dev/null
 step "changelog fragments"; scripts/changelog.sh > /dev/null
-step "balance";  ./target/release/polsim balance --runs "${BALANCE_RUNS:-3000}" --check > /dev/null
+step "balance";  "$POLSIM" balance --runs "${BALANCE_RUNS:-3000}" --check > /dev/null
 echo -e "\n\033[32mall checks passed\033[0m"

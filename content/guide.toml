@@ -22,7 +22,7 @@ turn = 0
 point = "ministers"
 title = "Your cabinet"
 text = """
-Every quarter a problem lands on your desk. Your ministers tell you what they \
+Every few months a problem lands on your desk. Your ministers tell you what they \
 think, and they argue from their own briefs: Finance guards the money, \
 Interior guards order. Someone always argues against. Pick the option \
 you can live with."""
@@ -50,19 +50,19 @@ turn = 2
 point = "chronicle"
 title = "Nothing is forgotten"
 text = """
-Decisions come back. Some effects land quarters later, marked "because of …", \
+Decisions come back. Some effects land months later, marked "because of …", \
 and old choices change the problems you meet. Tick Chronicle at the top to \
 keep a log of what has happened so far."""
 
 [[how_to_play]]
 heading = "Your job"
 text = """
-You lead the government of the Republic of Calder for a term of twelve \
-quarters, then face the voters. Survive the term, and win enough seats to \
+You lead the government of the Republic of Calder for a three-year \
+term of twelve decisions, then face the voters. Survive the term, and win enough seats to \
 keep governing."""
 
 [[how_to_play]]
-heading = "Each quarter"
+heading = "Each turn"
 text = """
 A dilemma lands on your desk. Read what your ministers say for and against \
 each option, then choose. There is rarely a right answer: someone gets hurt \
@@ -87,5 +87,5 @@ the phone on your desk to commission polls or work the press."""
 heading = "Consequences"
 text = """
 Every choice moves the meters, the factions and your ministers' trust. Some \
-effects arrive quarters later, marked "because of …" in the report, and \
+effects arrive months later, marked "because of …" in the report, and \
 earlier decisions shape which problems come next."""

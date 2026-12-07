@@ -36,9 +36,10 @@ text = "Since the station cameras went up, arrests for minor offences have nearl
 label = "Release low-risk prisoners at half sentence"
 lean = -1
 outcome = "Four thousand prisoners walk out over six weeks with tags on their ankles. The wings breathe again. Every tabloid prints the same photograph of the gates at Harl."
-effects = { treasury = 2, stability = -3, military = -2, progressives = 2 }
+effects = { treasury = 2, stability = -3, military = -2, progressives = 2, workers = -1 }
 set_flags = ["early_release"]
 [dilemma.options.why]
+workers = "The estates the released men go home to are the ones that worry about it most."
 treasury = "Every empty cell saves the prison service money."
 stability = "People see prisoners walking free early and wonder who's next."
 military = "The police and the security establishment feel their work undone."
@@ -120,7 +121,7 @@ effects = { rural = 2, treasury = -2 }
 label = "Stop jailing short sentences"
 lean = -2
 outcome = "From next month, anyone facing less than a year gets a community order instead: unpaid work, curfews, treatment. Vos calls it the end of the revolving door. Brand calls it the end of deterrence."
-effects = { treasury = 2, progressives = 2, business = -3, stability = -2 }
+effects = { treasury = 2, progressives = 2, business = -2, stability = -2 }
 [dilemma.options.why]
 treasury = "Community orders cost a fraction of a cell."
 progressives = "A justice system aimed at fixing people, not warehousing them."

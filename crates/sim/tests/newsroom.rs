@@ -28,6 +28,10 @@ fn with_secrets(content: &Arc<Content>, seed: u64) -> Game {
 fn play(content: &Arc<Content>, seed: u64, court: Option<&str>) -> Game {
     let mut game = with_secrets(content, seed);
     while !game.is_over() && game.state.turn < 16 {
+        if game.forming_government().is_some() {
+            game.form_government(game.default_government()).unwrap();
+            continue;
+        }
         if let Some(p) = court {
             let _ = game.press_move("interview", p);
         }
@@ -131,6 +135,10 @@ fn press_moves_replay_exactly() {
     let mut g = Game::new(Arc::clone(&c), 7);
     let moves = ["interview", "leak", "attack"];
     while !g.is_over() {
+        if g.forming_government().is_some() {
+            g.form_government(g.default_government()).unwrap();
+            continue;
+        }
         let t = g.state.turn as usize;
         let _ = g.press_move(
             moves[t % 3],

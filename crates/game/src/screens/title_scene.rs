@@ -9,7 +9,7 @@
 //! are byte-stable.
 
 use crate::assets;
-use crate::style::PALETTE;
+use crate::style::Palette;
 use eframe::egui::{Color32, Painter, Pos2, Rect, Vec2, vec2};
 
 /// Virtual canvas size in art pixels (16:9).
@@ -18,11 +18,11 @@ pub(crate) const H: f32 = 180.0;
 /// Where the plaza meets the sky.
 const GROUND: f32 = 132.0;
 
-pub(crate) const GOLD: Color32 = PALETTE.gold;
-pub(crate) const EMBER: Color32 = PALETTE.ember;
-pub(crate) const NIGHT: Color32 = PALETTE.night;
-pub(crate) const PLUM: Color32 = PALETTE.plum;
-pub(crate) const PARCHMENT: Color32 = PALETTE.parchment;
+pub(crate) const GOLD: Color32 = Palette::STANDARD.gold;
+pub(crate) const EMBER: Color32 = Palette::STANDARD.ember;
+pub(crate) const NIGHT: Color32 = Palette::STANDARD.night;
+pub(crate) const PLUM: Color32 = Palette::STANDARD.plum;
+pub(crate) const PARCHMENT: Color32 = Palette::STANDARD.parchment;
 
 const SKY: [Color32; 10] = [
     Color32::from_rgb(20, 15, 38),

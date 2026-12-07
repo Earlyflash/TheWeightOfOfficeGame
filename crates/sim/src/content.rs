@@ -26,13 +26,28 @@ pub struct GameConfig {
     /// Max random swing (+/-) applied to the vote on election day.
     #[serde(default = "default_election_noise")]
     pub election_noise: f32,
+    /// Months a turn moves the clock on, on average (see
+    /// [`crate::calendar`]). A term lasts `turns_per_term` times this.
+    #[serde(default = "default_months_per_turn")]
+    pub months_per_turn: u32,
+    /// Fewest and most months one turn can move the clock on. Equal
+    /// values give evenly spaced turns.
+    #[serde(default = "default_month_gap")]
+    pub month_gap: [u32; 2],
+}
+
+fn default_months_per_turn() -> u32 {
+    3
+}
+fn default_month_gap() -> [u32; 2] {
+    [1, 5]
 }
 
 fn default_leader_title() -> String {
     "President".into()
 }
 fn default_turn_label() -> String {
-    "Quarter".into()
+    "Turn".into()
 }
 fn default_election_noise() -> f32 {
     3.0
@@ -73,7 +88,18 @@ pub struct MeterDef {
     /// meter's kind ([`STAT_BANDS`] or [`FACTION_BANDS`]).
     #[serde(default)]
     pub bands: Vec<String>,
+    /// The minister (advisor id) who warns you when this meter is one hit
+    /// from its fail line (see [`Content::danger_margin`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub danger_advisor: Option<String>,
+    /// What they say. Empty: the desk shows a plain warning.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub danger_text: String,
 }
+
+/// The danger margin for a meter with a fail line that no option ever
+/// pushes toward it (see [`Content::danger_margin`]).
+pub const DEFAULT_DANGER_MARGIN: i32 = 5;
 
 /// Default band words for national stats, worst first.
 pub const STAT_BANDS: [&str; 4] = ["collapsing", "strained", "steady", "healthy"];
@@ -143,6 +169,17 @@ pub struct AdvisorDef {
     /// start from `cabinet.agendas`.
     #[serde(default)]
     pub agenda: Option<Agenda>,
+    /// How straight this minister reports their figures (0-100; 100 never
+    /// shades a number). See [`crate::briefing`].
+    #[serde(default = "default_honesty")]
+    pub honesty: i32,
+    /// The meters on this minister's brief, which they report to you each
+    /// quarter. Each meter is on at most one brief.
+    #[serde(default)]
+    pub briefs: Vec<String>,
+    /// Which way their department shades the figures it reports.
+    #[serde(default)]
+    pub slant: Slant,
     /// Who takes over this ministry after a resignation, in order. Each
     /// starts with a fresh relationship (their own starting confidence, no
     /// grudge); flags, meters and scheduled effects carry on. Empty: the
@@ -167,6 +204,13 @@ pub struct SuccessorDef {
     /// Hidden agenda. Defaults to loyalist: they owe you the job.
     #[serde(default)]
     pub agenda: Option<Agenda>,
+    /// Their own honesty when briefing you (0-100); defaults to the seat's.
+    #[serde(default)]
+    pub honesty: Option<i32>,
+    /// Which way they shade their figures; defaults to the seat's. A new
+    /// minister can brief the same department quite differently.
+    #[serde(default)]
+    pub slant: Option<Slant>,
 }
 
 /// A minister's hidden personal agenda: how honestly they brief you. Drawn
@@ -202,6 +246,21 @@ impl Agenda {
             Agenda::Plotter => "wanted your job, and let you walk into trouble",
         }
     }
+}
+
+/// Which way a minister shades the figures on their brief: gloomy to win
+/// money or powers ("Finance overstates the deficit to win cuts"), rosy to
+/// look good. A plotter is always rosy, whatever their department.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Slant {
+    #[default]
+    Gloomy,
+    Rosy,
+}
+
+fn default_honesty() -> i32 {
+    100
 }
 
 fn default_confidence() -> i32 {
@@ -240,6 +299,12 @@ pub struct CabinetConfig {
     pub agendas: BTreeMap<Agenda, u32>,
     /// At most this many plotters are drawn; extra draws become loyalists.
     pub max_plotters: u32,
+    /// Reshuffles allowed per term: sack a sitting minister and hand the
+    /// seat to its next successor. 0 switches reshuffles off. Sacking sets
+    /// `sacked_<id>` and does not count towards `max_resignations`.
+    pub reshuffles_per_term: u32,
+    /// Applied to meters each time you reshuffle (never positive).
+    pub reshuffle_effects: Effects,
 }
 
 impl Default for CabinetConfig {
@@ -259,6 +324,8 @@ impl Default for CabinetConfig {
             loyal_after: 0,
             agendas: BTreeMap::new(),
             max_plotters: 1,
+            reshuffles_per_term: 0,
+            reshuffle_effects: Effects::new(),
         }
     }
 }
@@ -302,6 +369,9 @@ pub struct World {
     /// The press as a second player (see [`crate::newsroom`]).
     #[serde(default)]
     pub newsroom: crate::newsroom::Newsroom,
+    /// How ministers shade the figures they brief (see [`crate::briefing`]).
+    #[serde(default)]
+    pub briefings: crate::briefing::BriefingConfig,
 }
 
 /// "Sleep on it": putting a decision off for a while, at a price. See
@@ -390,6 +460,55 @@ pub struct ElectionConfig {
     /// The results map as rows of characters: each region's `key` marks its
     /// cells and `.` is sea or abroad. Every row is the same length.
     pub map: Vec<String>,
+    /// Forming a government after a hung parliament: the player picks the
+    /// deal. None = the sim picks the biggest willing partners, as before.
+    pub forming: Option<FormingConfig>,
+}
+
+/// `[election.forming]`: what a hung parliament offers the player (see
+/// [`crate::game::Game::form_government`]).
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(deny_unknown_fields, default)]
+pub struct FormingConfig {
+    /// A party whose voters approve of you up to this many points below its
+    /// `partner_min` can still be courted, at a higher price.
+    pub court_margin: f32,
+    /// A courted party's deal costs this many times its usual price.
+    pub court_factor: f32,
+    /// Set when you court a party whose voters never wanted the deal.
+    pub court_flags: Vec<String>,
+    /// Governing alone without a majority; offered when you are the
+    /// largest party.
+    pub minority: Deal,
+    /// Log line when you refuse every deal and go into opposition.
+    pub refuse_text: String,
+}
+
+impl Default for FormingConfig {
+    fn default() -> Self {
+        Self {
+            court_margin: 0.0,
+            court_factor: 2.0,
+            court_flags: Vec::new(),
+            minority: Deal::default(),
+            refuse_text: String::new(),
+        }
+    }
+}
+
+/// The price of a way into government: what you give up and why.
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+#[serde(deny_unknown_fields, default)]
+pub struct Deal {
+    /// What they want, in a line, shown before you agree.
+    pub ask: String,
+    /// What happens when you agree, shown after.
+    pub text: String,
+    /// Paid the moment you agree.
+    pub effects: Effects,
+    /// meter id -> why it moved, one per effect.
+    pub why: Reasons,
+    pub set_flags: Vec<String>,
 }
 
 impl Default for ElectionConfig {
@@ -404,6 +523,7 @@ impl Default for ElectionConfig {
             honeymoon_text: String::new(),
             regions: Vec::new(),
             map: Vec::new(),
+            forming: None,
         }
     }
 }
@@ -436,6 +556,9 @@ pub struct PartyDef {
     /// by `appeal`) is at least this. None = never.
     #[serde(default)]
     pub partner_min: Option<f32>,
+    /// Its price for joining your government (see `[election.forming]`).
+    #[serde(default)]
+    pub deal: Option<Deal>,
 }
 
 /// Opinion polls: a noisy, paid-for look at faction approval and the vote.
@@ -539,7 +662,13 @@ impl Requirements {
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Delayed {
+    /// Turns until it lands. Give this or `in_months`, not both.
+    #[serde(default)]
     pub in_turns: u32,
+    /// Months until it lands, on the first turn on or after that month
+    /// ("the bridge opens in six months"). The game shows it coming.
+    #[serde(default)]
+    pub in_months: u32,
     #[serde(default)]
     pub text: String,
     #[serde(default)]
@@ -611,6 +740,10 @@ pub struct Choice {
     pub followup: Option<String>,
     #[serde(default = "one")]
     pub followup_in: u32,
+    /// Months until the followup lands, instead of `followup_in` turns
+    /// (0 = use `followup_in`).
+    #[serde(default)]
+    pub followup_in_months: u32,
     /// Option is hidden unless these hold.
     #[serde(default)]
     pub requires: Requirements,
@@ -621,6 +754,32 @@ pub struct Choice {
     /// The right-leaning paper's headline on this option.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub headline_right: Option<String>,
+    /// An election promise this option makes (campaign cards only): the sim
+    /// sets its flag, and an option that `breaks` it later pays its cost.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub promise: Option<PromiseDef>,
+    /// Promise flags this option breaks, if they were made: each broken
+    /// promise costs what its [`PromiseDef`] says, once.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub breaks: Vec<String>,
+}
+
+/// A campaign promise (`[dilemma.options.promise]`). Making it sets `flag`;
+/// picking any option with `breaks = [flag]` while it is set applies
+/// `effects` (each with a `why`), logs `text` "because of" the campaign
+/// choice and clears the flag.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct PromiseDef {
+    pub flag: String,
+    /// The promise in a few words, listed by the vote projection.
+    pub name: String,
+    /// Shown when the promise is broken.
+    pub text: String,
+    /// The cost of breaking it; never positive.
+    pub effects: Effects,
+    #[serde(default)]
+    pub why: Reasons,
 }
 
 fn one() -> u32 {
@@ -666,6 +825,15 @@ pub struct Dilemma {
     /// [`crate::Game::time_out`]. Urgent dilemmas can't be slept on.
     #[serde(default)]
     pub urgent: Option<UrgentDef>,
+    /// A campaign card: drawn only in the last quarter of a term, ahead of
+    /// everything else (followups wait a quarter). Must not be deferrable.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub campaign: bool,
+    /// A speech card: drawn only in the first quarter of a new term, right
+    /// after an election you survived, ahead of everything else (followups
+    /// wait a quarter). Must not be deferrable.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub speech: bool,
     pub options: Vec<Choice>,
     /// Filled in by the loader, not authored.
     #[serde(skip)]
@@ -978,6 +1146,15 @@ impl Content {
         self.dilemma_index.get(id).map(|&i| &self.dilemmas[i])
     }
 
+    /// The campaign promise that sets `flag`, if any.
+    pub fn promise(&self, flag: &str) -> Option<&PromiseDef> {
+        self.dilemmas
+            .iter()
+            .flat_map(|d| d.options.iter())
+            .filter_map(|o| o.promise.as_ref())
+            .find(|p| p.flag == flag)
+    }
+
     pub fn meter(&self, id: &str) -> Option<&MeterDef> {
         match self.meter_index.get(id)? {
             MeterRef::Stat(i) => Some(&self.world.stats[*i]),
@@ -991,6 +1168,42 @@ impl Content {
 
     pub fn meters(&self) -> impl Iterator<Item = &MeterDef> {
         self.world.stats.iter().chain(self.world.factions.iter())
+    }
+
+    /// How close to its fail line a meter has to be before one typical
+    /// bad decision could cross it: the upper quartile of the hits the
+    /// content's options deal it (immediate effects and callbacks), plus a
+    /// quarter's drift when that drift runs toward the line. `None` for a
+    /// meter without a fail line. Pure arithmetic over the content, so the
+    /// warning is the same on every machine.
+    pub fn danger_margin(&self, m: &MeterDef) -> Option<i32> {
+        let toward = match (m.fail_below, m.fail_above) {
+            (Some(_), _) => -1,
+            (None, Some(_)) => 1,
+            (None, None) => return None,
+        };
+        let mut hits: Vec<i32> = self
+            .dilemmas
+            .iter()
+            .flat_map(|d| &d.options)
+            .flat_map(|c| {
+                std::iter::once(&c.effects).chain(c.callbacks.iter().map(|cb| &cb.effects))
+            })
+            .filter_map(|e| e.get(&m.id))
+            .filter(|v| v.signum() == toward)
+            .map(|v| v.abs())
+            .collect();
+        hits.sort_unstable();
+        let typical = match hits.len() {
+            0 => DEFAULT_DANGER_MARGIN,
+            n => hits[(n * 3 / 4).min(n - 1)],
+        };
+        let drift = if m.per_turn.signum() == toward && m.drift_every <= 1 {
+            m.per_turn.abs()
+        } else {
+            0
+        };
+        Some(typical.max(1) + drift)
     }
 
     pub fn advisor(&self, id: &str) -> Option<&AdvisorDef> {

@@ -2,8 +2,8 @@
 //! sequence of choices, it always produces the same game. No I/O here.
 
 use crate::content::{
-    Advice, Agenda, Callback, Choice, Content, Delayed, Dilemma, Effects, MeterRef, PollTier,
-    Requirements, Stance, SuccessorDef, UrgentDef,
+    Advice, Agenda, Callback, Choice, Content, Delayed, Dilemma, Effects, MeterDef, MeterRef,
+    PollTier, PromiseDef, Requirements, Stance, SuccessorDef, UrgentDef,
 };
 use crate::election::{self, Count, RegionResult};
 use crate::newsroom::PressError;
@@ -56,6 +56,10 @@ pub struct ElectionResult {
     /// regions, or in saves from before regions existed).
     #[serde(default)]
     pub regions: Vec<RegionResult>,
+    /// No party won a majority alone, so you chose how to govern (see
+    /// [`Game::form_government`]).
+    #[serde(default)]
+    pub hung: bool,
 }
 
 /// Every meter and the projected vote at one point in the game, for the
@@ -70,6 +74,23 @@ pub struct Snapshot {
     /// Ministers who had resigned by then.
     #[serde(default)]
     pub resignations: u32,
+    /// How long the log was then, so the entries between two snapshots are
+    /// what moved the meters in between. 0 in saves made before it existed.
+    #[serde(default)]
+    pub log_len: usize,
+}
+
+/// How a meter moved over the last quarter (see [`Game::last_quarter`]).
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct QuarterChange {
+    /// The net change since the start of the previous turn.
+    pub delta: i32,
+    /// The logged events that moved it: (what happened, by how much), oldest
+    /// first.
+    pub moves: Vec<(String, i32)>,
+    /// The part of `delta` no logged event explains: the steady drift, or
+    /// clamping at the ends of the scale.
+    pub unexplained: i32,
 }
 
 /// A past decision, as the player would recognise it.
@@ -86,6 +107,15 @@ struct Scheduled {
     due: u32,
     delayed: Delayed,
     origin: Origin,
+}
+
+/// A consequence announced for a named month (see [`Game::upcoming`]).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Upcoming {
+    pub turn: u32,
+    pub month: u32,
+    /// Title of the dilemma whose decision set it in motion.
+    pub title: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -219,6 +249,53 @@ impl std::fmt::Display for PollError {
 
 impl std::error::Error for PollError {}
 
+/// Why a reshuffle can't happen right now.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ReshuffleError {
+    GameOver,
+    /// Reshuffles are switched off (`cabinet.reshuffles_per_term = 0`).
+    Off,
+    /// Only between decisions, with a dilemma on the desk.
+    NotNow,
+    /// This term's reshuffles are used up.
+    UsedThisTerm,
+    UnknownMinister,
+    /// The seat is empty.
+    Vacant,
+    /// Nobody is lined up to take the seat.
+    NoReplacement,
+    /// Paying would push a meter over its fail line.
+    CannotAfford,
+}
+
+impl std::fmt::Display for ReshuffleError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            ReshuffleError::GameOver => write!(f, "the game is over"),
+            ReshuffleError::Off => write!(f, "reshuffles are switched off"),
+            ReshuffleError::NotNow => write!(f, "not while a decision is being made"),
+            ReshuffleError::UsedThisTerm => write!(f, "you have already reshuffled this term"),
+            ReshuffleError::UnknownMinister => write!(f, "no such minister"),
+            ReshuffleError::Vacant => write!(f, "the seat is empty"),
+            ReshuffleError::NoReplacement => write!(f, "nobody is lined up to replace them"),
+            ReshuffleError::CannotAfford => write!(f, "can't afford the fallout"),
+        }
+    }
+}
+
+impl std::error::Error for ReshuffleError {}
+
+/// A minister sacked in a reshuffle.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Sacking {
+    pub turn: u32,
+    /// The seat (advisor id).
+    pub advisor: String,
+    /// Which holder of the seat went: 0 = the original minister.
+    pub holder: u32,
+    pub name: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum GameError {
     GameOver,
@@ -228,6 +305,10 @@ pub enum GameError {
     CannotDefer,
     /// The pending dilemma has no breaking-news timer.
     NotUrgent,
+    /// No hung parliament is waiting for a government.
+    NotForming,
+    /// That government can't be formed (see [`Game::can_form`]).
+    InvalidGovernment,
 }
 
 impl std::fmt::Display for GameError {
@@ -238,6 +319,8 @@ impl std::fmt::Display for GameError {
             GameError::InvalidOption(i) => write!(f, "option {i} is not available"),
             GameError::CannotDefer => write!(f, "this decision can't be put off"),
             GameError::NotUrgent => write!(f, "this decision has no time limit"),
+            GameError::NotForming => write!(f, "no government is being formed"),
+            GameError::InvalidGovernment => write!(f, "that government can't be formed"),
         }
     }
 }
@@ -289,6 +372,9 @@ pub struct GameState {
     /// advisor id -> successors appointed to that seat so far.
     #[serde(default)]
     pub appointed: BTreeMap<String, u32>,
+    /// Ministers sacked in reshuffles, oldest first.
+    #[serde(default)]
+    pub sacked: Vec<Sacking>,
     /// Every player action, in order, for replays (see [`crate::replay`]).
     /// Empty in saves made before replays existed.
     #[serde(default)]
@@ -312,6 +398,10 @@ pub struct GameState {
     /// Press moves you have made, oldest first.
     #[serde(default)]
     pub press_moves: Vec<crate::newsroom::MoveTaken>,
+    /// A hung parliament is waiting for you to form a government (see
+    /// [`Game::form_government`]); no dilemma is pending meanwhile.
+    #[serde(default)]
+    pub forming: bool,
     scheduled: Vec<Scheduled>,
     /// (due turn, dilemma id)
     queued: Vec<(u32, String)>,
@@ -366,12 +456,14 @@ impl Game {
                 high_quarters: BTreeMap::new(),
                 agendas,
                 appointed: BTreeMap::new(),
+                sacked: Vec::new(),
                 actions: Vec::new(),
                 trend: Vec::new(),
                 deferred: BTreeSet::new(),
                 press_goodwill: BTreeMap::new(),
                 stories: Vec::new(),
                 press_moves: Vec::new(),
+                forming: false,
                 scheduled: Vec::new(),
                 queued: Vec::new(),
                 rng: Rng::new(seed),
@@ -390,12 +482,65 @@ impl Game {
             values: self.state.values.clone(),
             vote: self.projected_election(0.0).yours().votes,
             resignations: self.state.resigned.len() as u32,
+            log_len: self.state.log.len(),
         }
+    }
+
+    /// A meter's value at the start of each of the last `n` turns, ending
+    /// with its value now (oldest first). Shorter early in the game.
+    pub fn recent_values(&self, meter: &str, n: usize) -> Vec<i32> {
+        let mut v: Vec<i32> = self
+            .state
+            .trend
+            .iter()
+            .filter_map(|s| s.values.get(meter).copied())
+            .collect();
+        // While a turn is in play its snapshot is the current state; once
+        // the game is over the last snapshot is the final state too.
+        if v.is_empty() {
+            v.push(self.value(meter));
+        }
+        let skip = v.len().saturating_sub(n);
+        v.split_off(skip)
+    }
+
+    /// How `meter` moved between the start of the previous turn and the
+    /// start of this one, and which logged events moved it. `None` on the
+    /// first turn.
+    pub fn last_quarter(&self, meter: &str) -> Option<QuarterChange> {
+        let trend = &self.state.trend;
+        let n = trend.len();
+        if n < 2 {
+            return None;
+        }
+        let now = &trend[n - 1];
+        // Quiet turns with no dilemma are filled with copies of the state
+        // that followed them; look past those to the last real turn start.
+        let before = trend[..n - 1]
+            .iter()
+            .rev()
+            .find(|s| s.log_len != now.log_len || s.values != now.values)
+            .unwrap_or(&trend[n - 2]);
+        let delta = now.values.get(meter)? - before.values.get(meter)?;
+        let range = before.log_len.min(now.log_len)..now.log_len.min(self.state.log.len());
+        let moves: Vec<(String, i32)> = self.state.log[range]
+            .iter()
+            .filter_map(|e| {
+                let d = e.changes.get(meter).copied().unwrap_or(0);
+                (d != 0).then(|| (e.text.clone(), d))
+            })
+            .collect();
+        let explained: i32 = moves.iter().map(|(_, d)| d).sum();
+        Some(QuarterChange {
+            delta,
+            moves,
+            unexplained: delta - explained,
+        })
     }
 
     /// Bring `trend` up to the current turn, and once the game is over make
     /// its last entry the final state. Reads state only; no randomness.
-    fn snapshot_turns(&mut self) {
+    pub(crate) fn snapshot_turns(&mut self) {
         let now = self.snapshot();
         while (self.state.trend.len() as u32) <= self.state.turn {
             let mut s = now.clone();
@@ -422,8 +567,14 @@ impl Game {
     }
 
     pub fn in_cabinet(&self, advisor: &str) -> bool {
-        let gone = self.state.resigned.iter().filter(|r| *r == advisor).count() as u32;
-        gone <= self.state.appointed.get(advisor).copied().unwrap_or(0)
+        let gone = self.state.resigned.iter().filter(|r| *r == advisor).count()
+            + self
+                .state
+                .sacked
+                .iter()
+                .filter(|s| s.advisor == advisor)
+                .count();
+        gone as u32 <= self.state.appointed.get(advisor).copied().unwrap_or(0)
     }
 
     /// The successor holding `advisor`'s seat, if one has been appointed.
@@ -466,6 +617,14 @@ impl Game {
             .iter()
             .map(|id| {
                 let nth = seen.entry(id).or_default();
+                while self
+                    .state
+                    .sacked
+                    .iter()
+                    .any(|s| &s.advisor == id && s.holder == *nth)
+                {
+                    *nth += 1;
+                }
                 let name = match (self.holder_def(id, *nth), self.content.advisor(id)) {
                     (Some(s), _) => s.name.clone(),
                     (None, Some(a)) => a.name.clone(),
@@ -499,6 +658,52 @@ impl Game {
     }
 
     /// 1-based term number.
+    /// Months since the game began (0 = January, Year 1) at `turn`; see
+    /// [`crate::calendar`].
+    pub fn month_at(&self, turn: u32) -> u32 {
+        crate::calendar::month_at(&self.content.world.game, self.state.seed, turn)
+    }
+
+    /// The month it is now.
+    pub fn month(&self) -> u32 {
+        self.month_at(self.state.turn)
+    }
+
+    /// "March, Year 2" for the month it is now.
+    pub fn date_label(&self) -> String {
+        crate::calendar::date_label(self.month())
+    }
+
+    /// The month of this term's election.
+    pub fn election_month(&self) -> u32 {
+        let n = self.content.world.game.turns_per_term.max(1);
+        self.month_at((self.state.turn / n + 1) * n)
+    }
+
+    /// The first turn after `from` at least `months` months later.
+    pub fn turn_after_months(&self, from: u32, months: u32) -> u32 {
+        crate::calendar::turn_after_months(&self.content.world.game, self.state.seed, from, months)
+    }
+
+    /// Announced events still to come: consequences scheduled for a named
+    /// month (`in_months`), soonest first. Chance-based surprises scheduled
+    /// in turns stay hidden. Some may not happen if their `requires` fail.
+    pub fn upcoming(&self) -> Vec<Upcoming> {
+        let mut v: Vec<Upcoming> = self
+            .state
+            .scheduled
+            .iter()
+            .filter(|s| s.delayed.in_months > 0 && s.due > self.state.turn)
+            .map(|s| Upcoming {
+                turn: s.due,
+                month: self.month_at(s.due),
+                title: s.origin.title.clone(),
+            })
+            .collect();
+        v.sort_by(|a, b| (a.turn, &a.title).cmp(&(b.turn, &b.title)));
+        v
+    }
+
     pub fn term(&self) -> u32 {
         self.state.turn / self.content.world.game.turns_per_term + 1
     }
@@ -671,7 +876,45 @@ impl Game {
                 add(&d.effects, d.chance as f64);
             }
         }
+        for p in self.broken_promises(c) {
+            add(&p.effects, 1.0);
+        }
         out
+    }
+
+    /// Campaign promises still standing (made and not yet broken), oldest
+    /// content first.
+    pub fn promises(&self) -> Vec<&PromiseDef> {
+        self.content
+            .dilemmas
+            .iter()
+            .flat_map(|d| d.options.iter())
+            .filter_map(|o| o.promise.as_ref())
+            .filter(|p| self.state.flags.contains(&p.flag))
+            .collect()
+    }
+
+    /// The standing promises `choice` would break if picked now.
+    pub fn broken_promises(&self, choice: &Choice) -> Vec<PromiseDef> {
+        choice
+            .breaks
+            .iter()
+            .filter(|f| self.state.flags.contains(*f))
+            .filter_map(|f| self.content.promise(f).cloned())
+            .collect()
+    }
+
+    /// True in the last quarter of a term, when campaign cards are drawn.
+    pub fn campaign_quarter(&self) -> bool {
+        let n = self.content.world.game.turns_per_term.max(1);
+        self.state.turn % n == n - 1
+    }
+
+    /// True in the first quarter of every term after the first, straight
+    /// after an election, when speech cards are drawn.
+    pub fn speech_quarter(&self) -> bool {
+        let n = self.content.world.game.turns_per_term.max(1);
+        self.state.turn > 0 && self.state.turn.is_multiple_of(n)
     }
 
     /// How an option lands with voters: faction effects by faction weight.
@@ -905,6 +1148,51 @@ impl Game {
         }
     }
 
+    /// Whether meter `id` is one typical bad decision from its fail line:
+    /// within [`Content::danger_margin`] of it, but not yet over.
+    pub fn in_danger(&self, id: &str) -> bool {
+        let Some(m) = self.content.meter(id) else {
+            return false;
+        };
+        let Some(margin) = self.content.danger_margin(m) else {
+            return false;
+        };
+        let v = self.value(id);
+        let gap = match (m.fail_below, m.fail_above) {
+            (Some(f), _) => v - f,
+            (None, Some(f)) => f - v,
+            (None, None) => return false,
+        };
+        gap > 0 && gap <= margin
+    }
+
+    /// Every meter in danger (see [`Game::in_danger`]), stats then factions.
+    pub fn meters_in_danger(&self) -> Vec<&MeterDef> {
+        if self.is_over() {
+            return Vec::new();
+        }
+        self.content
+            .meters()
+            .filter(|m| self.in_danger(&m.id))
+            .collect()
+    }
+
+    /// Meters whose fail line this option's direct effects (as they would
+    /// land now) would cross, ending the game. Callbacks stay hidden.
+    pub fn would_sink(&self, c: &Choice) -> Vec<&MeterDef> {
+        let effects = self.option_effects(c);
+        self.content
+            .meters()
+            .filter(|m| {
+                let Some(delta) = effects.get(&m.id) else {
+                    return false;
+                };
+                let after = (self.value(&m.id) + delta).clamp(m.min, m.max);
+                m.fail_below.is_some_and(|f| after <= f) || m.fail_above.is_some_and(|f| after >= f)
+            })
+            .collect()
+    }
+
     /// Whether "Sleep on it" is open for the pending dilemma: the world
     /// allows deferring, the dilemma is deferrable, it hasn't been put off
     /// already, it would come back before the last quarter, and paying the
@@ -1073,6 +1361,7 @@ impl Game {
             .filter(|c| self.meets(&c.requires))
             .collect();
         let cabinet = self.cabinet_deltas(dilemma, option);
+        let broken = self.broken_promises(choice);
 
         let direct = self.apply(&effects);
         let consequences = direct
@@ -1089,6 +1378,9 @@ impl Game {
         }
         for f in &choice.clear_flags {
             self.state.flags.remove(f);
+        }
+        if let Some(p) = &choice.promise {
+            self.state.flags.insert(p.flag.clone());
         }
         self.schedule(&choice.delayed, &origin);
 
@@ -1109,11 +1401,29 @@ impl Game {
                 origin: None,
             });
         }
+        for p in broken {
+            let flags = [p.flag.clone()];
+            let made = self.origin_of(&flags);
+            let c = self.apply(&p.effects);
+            for (k, v) in &c {
+                *changes.entry(k.clone()).or_default() += v;
+            }
+            self.state.flags.remove(&p.flag);
+            callbacks.push(LogEntry {
+                turn,
+                text: p.text.trim().to_string(),
+                changes: c,
+                origin: made,
+            });
+        }
 
         if let Some(next) = &choice.followup {
-            self.state
-                .queued
-                .push((turn + choice.followup_in.max(1), next.clone()));
+            let due = if choice.followup_in_months > 0 {
+                self.turn_after_months(turn, choice.followup_in_months)
+            } else {
+                turn + choice.followup_in.max(1)
+            };
+            self.state.queued.push((due, next.clone()));
         }
         self.state.log.push(LogEntry {
             turn,
@@ -1226,22 +1536,9 @@ impl Game {
         let Some(def) = content.advisor(advisor) else {
             return;
         };
-        let n = self.state.appointed.get(advisor).copied().unwrap_or(0);
-        let Some(next) = def.successors.get(n as usize) else {
+        let Some(next) = self.install_successor(advisor) else {
             return;
         };
-        self.state.appointed.insert(advisor.to_string(), n + 1);
-        self.state.confidence.insert(
-            advisor.to_string(),
-            next.confidence.unwrap_or(def.confidence),
-        );
-        self.state.low_quarters.remove(advisor);
-        self.state.high_quarters.remove(advisor);
-        self.state.flags.remove(&format!("loyal_{advisor}"));
-        self.state.flags.remove(&format!("disloyal_{advisor}"));
-        self.state
-            .agendas
-            .insert(advisor.to_string(), next.agenda.unwrap_or(Agenda::Loyalist));
         let entry = LogEntry {
             turn: self.state.turn,
             text: format!(
@@ -1263,7 +1560,130 @@ impl Game {
         });
     }
 
-    fn advance(&mut self, report: &mut TurnReport) {
+    /// Seat the next successor in `advisor`'s seat with a fresh
+    /// relationship: their own starting confidence, no loyalty or
+    /// disloyalty streak and no `loyal_`/`disloyal_` flag. `None` if nobody
+    /// is left in line.
+    fn install_successor(&mut self, advisor: &str) -> Option<SuccessorDef> {
+        let def = self.content.advisor(advisor)?;
+        let n = self.state.appointed.get(advisor).copied().unwrap_or(0);
+        let next = def.successors.get(n as usize)?.clone();
+        let confidence = next.confidence.unwrap_or(def.confidence);
+        self.state.appointed.insert(advisor.to_string(), n + 1);
+        self.state
+            .confidence
+            .insert(advisor.to_string(), confidence);
+        self.state.low_quarters.remove(advisor);
+        self.state.high_quarters.remove(advisor);
+        self.state.flags.remove(&format!("loyal_{advisor}"));
+        self.state.flags.remove(&format!("disloyal_{advisor}"));
+        self.state
+            .agendas
+            .insert(advisor.to_string(), next.agenda.unwrap_or(Agenda::Loyalist));
+        Some(next)
+    }
+
+    /// Reshuffles you may still make this term.
+    pub fn reshuffles_left(&self) -> u32 {
+        let per_term = self.content.world.cabinet.reshuffles_per_term;
+        let tpt = self.content.world.game.turns_per_term.max(1);
+        let term = self.state.turn / tpt;
+        let used = self
+            .state
+            .sacked
+            .iter()
+            .filter(|s| s.turn / tpt == term)
+            .count() as u32;
+        per_term.saturating_sub(used)
+    }
+
+    /// Whether the minister in `advisor`'s seat can be sacked right now,
+    /// and if not, why.
+    pub fn can_reshuffle(&self, advisor: &str) -> Result<(), ReshuffleError> {
+        let cab = &self.content.world.cabinet;
+        if self.is_over() {
+            return Err(ReshuffleError::GameOver);
+        }
+        if cab.reshuffles_per_term == 0 {
+            return Err(ReshuffleError::Off);
+        }
+        if self.state.forming || self.state.current.is_none() {
+            return Err(ReshuffleError::NotNow);
+        }
+        if self.reshuffles_left() == 0 {
+            return Err(ReshuffleError::UsedThisTerm);
+        }
+        let def = self
+            .content
+            .advisor(advisor)
+            .ok_or(ReshuffleError::UnknownMinister)?;
+        if !self.in_cabinet(advisor) {
+            return Err(ReshuffleError::Vacant);
+        }
+        let n = self.state.appointed.get(advisor).copied().unwrap_or(0);
+        if def.successors.get(n as usize).is_none() {
+            return Err(ReshuffleError::NoReplacement);
+        }
+        for (id, delta) in &cab.reshuffle_effects {
+            let Some(m) = self.content.meter(id) else {
+                continue;
+            };
+            let after = (self.value(id) + delta).clamp(m.min, m.max);
+            if m.fail_below.is_some_and(|f| after <= f) || m.fail_above.is_some_and(|f| after >= f)
+            {
+                return Err(ReshuffleError::CannotAfford);
+            }
+        }
+        Ok(())
+    }
+
+    /// Sack the minister in `advisor`'s seat and bring in the next in line.
+    /// Takes no turn. Costs `cabinet.reshuffle_effects`, sets
+    /// `sacked_<advisor>` for content to read, and does not count as a
+    /// resignation. The newcomer starts a fresh relationship.
+    pub fn reshuffle(&mut self, advisor: &str) -> Result<Appointment, ReshuffleError> {
+        self.can_reshuffle(advisor)?;
+        let content = Arc::clone(&self.content);
+        let def = content
+            .advisor(advisor)
+            .ok_or(ReshuffleError::UnknownMinister)?;
+        let name = self.minister_name(advisor).to_string();
+        let holder = self.state.appointed.get(advisor).copied().unwrap_or(0);
+        let changes = self.apply(&content.world.cabinet.reshuffle_effects);
+        self.state.sacked.push(Sacking {
+            turn: self.state.turn,
+            advisor: advisor.to_string(),
+            holder,
+            name: name.clone(),
+        });
+        self.state.flags.insert(format!("sacked_{advisor}"));
+        let next = self
+            .install_successor(advisor)
+            .ok_or(ReshuffleError::NoReplacement)?;
+        self.state.log.push(LogEntry {
+            turn: self.state.turn,
+            text: format!(
+                "Reshuffle: you sack {name} as {}. {} takes the seat. {}",
+                def.role,
+                next.name,
+                next.bio.trim()
+            ),
+            changes,
+            origin: None,
+        });
+        self.state.actions.push(Action::Reshuffle {
+            advisor: advisor.to_string(),
+        });
+        Ok(Appointment {
+            advisor: advisor.to_string(),
+            name: next.name.clone(),
+            role: def.role.clone(),
+            bio: next.bio.trim().to_string(),
+            replaces: name,
+        })
+    }
+
+    pub(crate) fn advance(&mut self, report: &mut TurnReport) {
         // Collapse can happen immediately from the choice itself.
         if self.check_collapse(report) {
             return;
@@ -1323,14 +1743,24 @@ impl Game {
             if turn.is_multiple_of(cfg.turns_per_term) {
                 let term = turn / cfg.turns_per_term;
                 let noise = self.state.rng.symmetric(cfg.election_noise);
-                let count = self.projected_election(noise);
+                let mut count = self.projected_election(noise);
                 let share = count.yours().votes;
+                // A hung parliament: you choose how to govern, unless the
+                // game ends with this term anyway.
+                let hung = term < cfg.terms
+                    && count.yours().seats < count.majority
+                    && self.can_form_any(&count);
+                if hung {
+                    count.won = false;
+                    count.coalition.clear();
+                }
                 let won = count.won;
                 let partners = count.coalition.clone();
                 let result = ElectionResult {
                     term,
                     share,
                     won,
+                    hung,
                     breakdown: self
                         .content
                         .world
@@ -1343,6 +1773,10 @@ impl Game {
                 };
                 self.state.elections.push(result.clone());
                 report.election = Some(result);
+                if hung {
+                    self.state.forming = true;
+                    return;
+                }
                 if !won {
                     self.end(Ending::LostElection { term, share }, report);
                     return;
@@ -1364,9 +1798,15 @@ impl Game {
     /// flags content reads (`coalition` and `partner_<party id>` when you
     /// govern with partners, cleared when you govern alone) and give the
     /// cabinet its honeymoon confidence boost.
-    fn take_office(&mut self, partners: &[String], report: &mut TurnReport) {
+    pub(crate) fn take_office(&mut self, partners: &[String], report: &mut TurnReport) {
         let ec = &self.content.world.election;
         self.state.flags.remove("coalition");
+        // How you got into office last time no longer holds.
+        if let Some(f) = &ec.forming {
+            for flag in f.minority.set_flags.iter().chain(&f.court_flags) {
+                self.state.flags.remove(flag);
+            }
+        }
         for p in &ec.parties {
             self.state.flags.remove(&format!("partner_{}", p.id));
         }
@@ -1570,10 +2010,9 @@ impl Game {
         self.state.history.iter().rev().find_map(|o| {
             let d = self.content.dilemma(&o.dilemma)?;
             let c = d.options.iter().find(|c| c.label == o.choice)?;
-            c.set_flags
-                .iter()
-                .any(|f| flags.contains(f))
-                .then(|| o.clone())
+            (c.set_flags.iter().any(|f| flags.contains(f))
+                || c.promise.as_ref().is_some_and(|p| flags.contains(&p.flag)))
+            .then(|| o.clone())
         })
     }
 
@@ -1688,15 +2127,20 @@ impl Game {
 
     fn schedule(&mut self, delayed: &[Delayed], origin: &Origin) {
         for d in delayed {
+            let due = if d.in_months > 0 {
+                self.turn_after_months(origin.turn, d.in_months)
+            } else {
+                origin.turn + d.in_turns.max(1)
+            };
             self.state.scheduled.push(Scheduled {
-                due: origin.turn + d.in_turns.max(1),
+                due,
                 delayed: d.clone(),
                 origin: origin.clone(),
             });
         }
     }
 
-    fn end(&mut self, ending: Ending, report: &mut TurnReport) {
+    pub(crate) fn end(&mut self, ending: Ending, report: &mut TurnReport) {
         self.state.ending = Some(ending.clone());
         self.state.current = None;
         report.ending = Some(ending);
@@ -1728,7 +2172,7 @@ impl Game {
     }
 
     /// Apply effects with clamping; returns the actual change per meter.
-    fn apply(&mut self, effects: &Effects) -> Effects {
+    pub(crate) fn apply(&mut self, effects: &Effects) -> Effects {
         let mut out = Effects::new();
         for (id, delta) in effects {
             let Some(def) = self.content.meter(id) else {
@@ -1757,7 +2201,11 @@ impl Game {
     }
 
     fn eligible(&self, d: &Dilemma) -> bool {
-        if d.followup_only || self.state.deferred.contains(&d.id) {
+        if d.followup_only
+            || self.state.deferred.contains(&d.id)
+            || (d.campaign && !self.campaign_quarter())
+            || (d.speech && !self.speech_quarter())
+        {
             return false;
         }
         if let Some(&last) = self.state.seen.get(&d.id)
@@ -1788,19 +2236,31 @@ impl Game {
     }
 
     /// Pick the next dilemma. Returns true if one is now pending.
-    fn draw_next(&mut self, events: &mut Vec<LogEntry>) -> bool {
+    pub(crate) fn draw_next(&mut self, events: &mut Vec<LogEntry>) -> bool {
         let turn = self.state.turn;
+
+        // A campaign card comes first in the last quarter of a term, and a
+        // speech card in the first quarter after an election; any followup
+        // due now waits a quarter.
+        let first = |d: &Dilemma| d.campaign || d.speech;
+        let campaign = self
+            .content
+            .dilemmas
+            .iter()
+            .any(|d| first(d) && self.eligible(d));
 
         // Followups take priority, oldest first.
         self.state.queued.sort();
-        if let Some(pos) = self.state.queued.iter().position(|(due, id)| {
-            *due <= turn
-                && self.content.dilemma(id).is_some_and(|d| {
-                    // A deferred dilemma always comes back: you only put
-                    // it off, it didn't go away.
-                    self.state.deferred.contains(id) || self.meets(&d.requires)
-                })
-        }) {
+        if !campaign
+            && let Some(pos) = self.state.queued.iter().position(|(due, id)| {
+                *due <= turn
+                    && self.content.dilemma(id).is_some_and(|d| {
+                        // A deferred dilemma always comes back: you only put
+                        // it off, it didn't go away.
+                        self.state.deferred.contains(id) || self.meets(&d.requires)
+                    })
+            })
+        {
             let (_, id) = self.state.queued.remove(pos);
             self.state.seen.insert(id.clone(), turn);
             self.state.current = Some(id);
@@ -1812,7 +2272,7 @@ impl Game {
             .dilemmas
             .iter()
             .enumerate()
-            .filter(|(_, d)| self.eligible(d))
+            .filter(|(_, d)| self.eligible(d) && (first(d) || !campaign))
             .map(|(i, d)| (i, d.weight.max(1)))
             .collect();
         let total: u64 = pool.iter().map(|(_, w)| *w as u64).sum();

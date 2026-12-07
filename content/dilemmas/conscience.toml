@@ -1,7 +1,8 @@
 # ARC: Conscience. Small, human cases where two real goods collide and the
 # numbers don't settle it. Effects are deliberately modest: the weight is in
 # the people. Flags: ransom_paid (read by the informant), informant_kept
-# (read by the hostage rescue), raske_unit (read by the last dose).
+# (read by the hostage rescue), raske_unit (read by the last dose),
+# assisted_dying_law and free_vote_split (read by the first-year review).
 # Reads from other arcs: cut_services, fever_wave, surveillance.
 
 [[dilemma]]
@@ -193,7 +194,7 @@ id = "informant_murder"
 title = "The Informant"
 advisor = "justice"
 requires = { min_turn = 4 }
-weight = 9
+weight = 11
 tags = ["justice", "security", "arc:conscience"]
 text = """
 For eight years Dario Kell has told the police what the Selm gangs were planning. Two bombings and a trafficking ring were stopped because of him. Now new DNA evidence ties him to the murder of a shopkeeper, Teo Varga, in 2017. Varga's widow has waited nine years. The police say charging Kell will end the best source they have ever had.
@@ -368,3 +369,201 @@ in_turns = 2
 chance = 0.5
 text = "The losing family sues the state, arguing that a lottery is not a medical decision. The case runs for a year."
 effects = { press = -2, treasury = -1 }
+
+# ----------------------------------------------------------------------
+
+[[dilemma]]
+id = "assisted_dying"
+title = "A Good Death"
+advisor = "justice"
+requires = { min_turn = 4 }
+weight = 11
+tags = ["health", "rights", "arc:conscience"]
+text = """
+A backbench bill to let terminally ill adults end their own lives, with two doctors and a waiting period, has its second reading next week. Its sponsor is Edda Brannock, a retired teacher with a wasting disease who may not live to see the vote. Hospice doctors and disability groups warn that the frail will feel a duty to die. Your cabinet is split down the middle, and both halves are waiting for you.
+"""
+
+[[dilemma.options]]
+label = "Back it with government time"
+lean = -2
+outcome = "The bill passes with your party's votes behind it. Edda Brannock watches from the gallery in a wheelchair. Outside, a silent vigil of disabled campaigners holds up the names of people they say a law like this would have failed."
+effects = { progressives = 3, rural = -2, stability = -1 }
+set_flags = ["assisted_dying_law"]
+[dilemma.options.why]
+progressives = "A choice at the end of life, finally in law."
+rural = "The churches and the village hospices feel the state has crossed a line."
+stability = "Disability groups say they were not heard."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "for"
+text = "Dying people are already making this choice abroad, or alone. The law can at least make sure someone checks."
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "against"
+text = "My doctors will be asked to assess whether a patient is under pressure in a twenty-minute appointment. Most of them don't want that job, and the hospices will tell you so."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.4
+text = "Forty hospice doctors sign an open letter saying they will refuse to take part, and two hospices threaten to give back their state funding rather than comply."
+effects = { stability = -2, rural = -1 }
+
+[[dilemma.options]]
+label = "Free vote, and stay neutral"
+lean = 0
+outcome = "The bill passes by six votes. Two of your ministers vote on opposite sides and say so on the evening news. You decline to say how you voted."
+effects = { progressives = 2, rural = -1, press = -1 }
+set_flags = ["assisted_dying_law", "free_vote_split"]
+[dilemma.options.why]
+progressives = "It passed, no thanks to you."
+rural = "You let it happen."
+press = "'The President who would not say.'"
+[[dilemma.options.advice]]
+advisor = "agriculture"
+stance = "for"
+text = "My voters would never forgive me for whipping either way. Let every member answer to their own conscience."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "against"
+text = "A free vote means the cabinet campaigns against itself for a week, on camera. Collective responsibility doesn't come back easily after that."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.5
+text = "The health and justice ministers keep campaigning long after the vote, and a radio row between them ends with one calling the other 'careless with the lives of the disabled'."
+effects = { stability = -2, press = -2 }
+
+[[dilemma.options]]
+label = "Whip the party against it"
+lean = 2
+outcome = "The bill falls by thirty votes. Edda Brannock thanks the members who backed her and says she will not be here for the next attempt."
+effects = { progressives = -3, rural = 2, press = -1 }
+[dilemma.options.why]
+progressives = "A free choice blocked by party discipline."
+rural = "The churches and the hospices are relieved."
+press = "Edda Brannock gives one more interview, and everyone runs it."
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "for"
+text = "Put the money into palliative care first. Nobody should be choosing to die because the good care ran out."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "against"
+text = "You'd be forcing members to vote against their consciences on the most personal law we will ever pass. The courts will be the next place this goes."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.5
+text = "Edda Brannock dies in a hospice in the capital. Her family publish her last letter to the members who voted against her bill, and it is read aloud in every progressive meeting hall."
+effects = { progressives = -2, workers = -1 }
+
+[[dilemma.options]]
+label = "Promise a referendum"
+lean = 1
+outcome = "You say the people should decide something this grave. The bill is paused, and a campaign of grief on both sides begins."
+effects = { treasury = -2, press = -1, progressives = -1 }
+[dilemma.options.why]
+treasury = "A national vote costs money the budget didn't plan for."
+press = "Both sides call it a way of ducking the decision."
+progressives = "Edda Brannock doesn't have a year."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "for"
+text = "A law this heavy needs a mandate nobody can argue with. Let the country own it."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "A national vote, a campaign, the counting: that's a hospital wing's worth of money to avoid a decision Parliament was elected to make."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "against"
+text = "For a year, every interview you give will be about death. Nothing else we do will get heard."
+[[dilemma.options.delayed]]
+in_turns = 4
+chance = 0.55
+text = "The referendum passes, fifty-three to forty-seven. The new law comes in with a mandate, and with a country that spent a year arguing about whose life was worth living."
+effects = { stability = -1, rural = -2 }
+set_flags = ["assisted_dying_law"]
+
+# ----------------------------------------------------------------------
+
+[[dilemma]]
+id = "assisted_dying_review"
+title = "The First Year"
+advisor = "health"
+requires = { min_turn = 6, flags = ["assisted_dying_law"] }
+weight = 10
+tags = ["health", "rights", "arc:conscience"]
+text = """
+A year into the assisted dying law, a coroner in the Varn valley has referred the case of Ruth Annor, seventy-nine. Her son says she chose to die because she was afraid of being a burden, not because of her illness. Hospice doctors want a judge to approve every case. Patients with weeks to live say another hurdle means dying in pain while the paperwork catches up.
+"""
+
+[[dilemma.callbacks]]
+requires = { flags = ["free_vote_split"] }
+text = "Dr. Oskar Lind voted against the law in the free vote and has never pretended otherwise. He has asked to brief you on the Annor case himself."
+
+[[dilemma.options]]
+label = "Add a judge to every case"
+lean = 1
+outcome = "Every request now goes before a judge. The hospice doctors return to the assessments. Campaigners count the weeks the hearings take."
+effects = { progressives = -2, stability = 2, treasury = -1 }
+[dilemma.options.why]
+progressives = "A hard-won right made slow and frightening to use."
+stability = "The doctors who walked away come back."
+treasury = "Judges, hearings and legal aid for the dying."
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "for"
+text = "If a judge had heard Ruth Annor's son, we'd know what happened in that room. My doctors will only take part if someone else signs too."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "against"
+text = "The family courts are already eight months behind. You're asking dying people to queue behind custody disputes."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.4
+text = "A man with motor-neurone disease dies in pain three days before his hearing date. His wife reads out the court's letter on television."
+effects = { progressives = -2, press = -2 }
+
+[[dilemma.options]]
+label = "Stand by the law as written"
+lean = -1
+outcome = "You say the safeguards worked as designed and the coroner will find the facts. Ruth Annor's son says the safeguards are a form with two signatures on it."
+effects = { progressives = 2, rural = -2, press = -1 }
+[dilemma.options.why]
+progressives = "The law they fought for stays as it is."
+rural = "In the valleys, Ruth Annor is everyone's grandmother."
+press = "Her son's photographs of her, smiling at Christmas, are on every front page."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "for"
+text = "One disputed case is for the coroner, not for Parliament. Rewrite a law every time it is tested and nobody trusts it."
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "against"
+text = "Ignore this and the hospice doctors walk out of the assessments entirely. Then the only people signing will be the ones who never say no."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.45
+text = "The hospice doctors' society withdraws from the scheme. Assessments fall to a handful of clinics, and the waiting lists double."
+effects = { stability = -2, rural = -1 }
+
+[[dilemma.options]]
+label = "Fund hospice care so fear isn't the reason"
+lean = -1
+outcome = "You announce two thousand new hospice places and home nursing for every terminal patient who asks for it. Nobody, you say, should choose death because care ran out."
+effects = { treasury = -3, workers = 2, rural = 1 }
+[dilemma.options.why]
+treasury = "Hospice places and night nurses, every year from now on."
+workers = "Families who were caring alone get help at last."
+rural = "The village hospices get the money they were begging for."
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "for"
+text = "This is the safeguard that actually works. People ask to die when they are frightened, and good care takes the fear away."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "A permanent bill for care, to answer one coroner's referral. And it doesn't settle what happened to Ruth Annor."
+[[dilemma.options.delayed]]
+in_turns = 4
+chance = 0.35
+text = "The new hospice places fill faster than they can be built. The health ministry asks for a second year of money, twice the size."
+effects = { treasury = -2 }

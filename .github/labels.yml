@@ -1,5 +1,5 @@
 # Labels kept in sync by .github/workflows/labels.yml (it never deletes any).
 # Ideas use the Idea issue type and issue fields (Priority, Effort, Area,
 # Overnight-Safe) instead of labels; see ideas/README.md.
-- { name: in-progress, color: "0052cc", description: "Claimed by a person or a build (fallback when the Stage field is missing); see the comment for the branch" }
+- { name: in-progress, color: "0052cc", description: "Claimed (fallback when the Stage field is missing); the issue comment names the branch" }
 - { name: in-test, color: "fbca04", description: "Merged into next; closes when next merges into main" }

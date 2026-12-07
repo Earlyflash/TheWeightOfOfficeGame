@@ -1,8 +1,10 @@
 //! Left panel: nation stats, faction approval, cabinet confidence.
 
+use super::danger::{danger_note, danger_outline};
 use super::gauges::{GAUGE, gauge};
+use super::trend::trend_row;
 use super::{Band, in_danger, meter_bar, meter_tip, section, short_role};
-use crate::style::{BAD, MUTED};
+use crate::style::palette;
 use eframe::egui::{self, RichText};
 use sim::Game;
 use sim::content::{CABINET_BANDS, FACTION_BANDS, STAT_BANDS, band_index};
@@ -12,25 +14,58 @@ use sim::content::{CABINET_BANDS, FACTION_BANDS, STAT_BANDS, band_index};
 /// Kept short on purpose (playtesters found the sides overwhelming): the
 /// nation's stats are always shown; factions and the cabinet sit in
 /// sections that start closed, and while closed list only the meters close
-/// to trouble. Every bar's tooltip says what it does to the game. Outside
+/// to trouble. Every bar's tooltip says what it does to the game, and under
+/// each nation and faction meter a trend row shows where it is heading. Outside
 /// the classic layout the nation's stats are dial gauges, two to a row.
-pub(crate) fn meters_panel(ui: &mut egui::Ui, game: &Game, hidden: bool, classic: bool) -> bool {
+pub(crate) fn meters_panel(
+    ui: &mut egui::Ui,
+    game: &Game,
+    hidden: bool,
+    classic: bool,
+    briefed: bool,
+) -> bool {
     let content = &game.content;
+    // With "Ministers brief the numbers" on, every meter shows what its
+    // minister told you this quarter, and its tooltip says who told you.
+    let shown = |id: &str| {
+        if briefed {
+            game.reported(id)
+        } else {
+            game.value(id)
+        }
+    };
+    let told_by = |id: &str| match game.briefed(id).filter(|_| briefed) {
+        Some(b) => format!(
+            "As briefed by {} ({}).",
+            game.minister_name(&b.advisor),
+            game.briefer_of(id)
+                .map(|a| short_role(&a.role))
+                .unwrap_or_default()
+        ),
+        None => String::new(),
+    };
     let mut phone = false;
     egui::ScrollArea::vertical().show(ui, |ui| {
         ui.add_space(10.0);
         section(ui, "THE NATION");
         if classic {
             for m in &content.world.stats {
-                meter_bar(
-                    ui,
-                    &m.name,
-                    game.value(&m.id),
-                    m.max,
-                    m.fail_below,
-                    &meter_tip(m, ""),
-                    hidden.then(|| Band::of(m, game.value(&m.id), &STAT_BANDS)),
-                );
+                let bar = ui.vertical(|ui| {
+                    meter_bar(
+                        ui,
+                        &m.name,
+                        shown(&m.id),
+                        m.max,
+                        m.fail_below,
+                        &meter_tip(m, &told_by(&m.id)),
+                        hidden.then(|| Band::of(m, shown(&m.id), &STAT_BANDS)),
+                    );
+                });
+                if game.in_danger(&m.id) {
+                    danger_outline(ui, bar.response.rect);
+                }
+                trend_row(ui, game, m, hidden, ui.available_width());
+                ui.add_space(2.0);
             }
         } else {
             let gap = (ui.available_width() - 2.0 * GAUGE.x).max(0.0);
@@ -42,38 +77,67 @@ pub(crate) fn meters_panel(ui: &mut egui::Ui, game: &Game, hidden: bool, classic
                         ui.add_space((ui.available_width() - GAUGE.x) / 2.0);
                     }
                     for m in row {
-                        let v = game.value(&m.id);
-                        gauge(
+                        let v = shown(&m.id);
+                        let dial = gauge(
                             ui,
                             &m.name,
                             v,
                             m.max,
                             m.fail_below,
                             hidden.then(|| Band::of(m, v, &STAT_BANDS)),
-                        )
-                        .on_hover_text(meter_tip(m, ""));
+                        );
+                        if game.in_danger(&m.id) {
+                            danger_outline(ui, dial.rect);
+                        }
+                        dial.on_hover_text(meter_tip(m, &told_by(&m.id)));
                     }
                 });
+                // Where each dial is heading, under it.
+                ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = gap;
+                    if row.len() == 1 {
+                        ui.add_space((ui.available_width() - GAUGE.x) / 2.0);
+                    }
+                    for m in row {
+                        trend_row(ui, game, m, hidden, GAUGE.x);
+                    }
+                });
+                ui.add_space(2.0);
+            }
+        }
+        // A minister warns about each meter one bad decision from the line.
+        let danger = game.meters_in_danger();
+        if !danger.is_empty() {
+            ui.add_space(4.0);
+            for m in danger {
+                danger_note(ui, game, m);
             }
         }
         ui.add_space(8.0);
         let total: f32 = content.world.factions.iter().map(|f| f.weight).sum();
         let faction = |ui: &mut egui::Ui, f: &sim::MeterDef| {
             let share = f.weight / total * 100.0;
-            meter_bar(
+            let bar = ui.vertical(|ui| meter_bar(
                 ui,
                 &format!("{}  ({share:.0}% of voters)", f.name),
-                game.value(&f.id),
+                shown(&f.id),
                 f.max,
                 f.fail_below,
                 &meter_tip(
                     f,
-                    &format!(
-                        "Their approval decides how {share:.0}% of voters lean at the election."
-                    ),
+                    format!(
+                        "Their approval decides how {share:.0}% of voters lean at the election. {}",
+                        told_by(&f.id)
+                    )
+                    .trim_end(),
                 ),
-                hidden.then(|| Band::of(f, game.value(&f.id), &FACTION_BANDS)),
-            );
+                hidden.then(|| Band::of(f, shown(&f.id), &FACTION_BANDS)),
+            ));
+            if game.in_danger(&f.id) {
+                danger_outline(ui, bar.response.rect);
+            }
+            trend_row(ui, game, f, hidden, ui.available_width());
+            ui.add_space(2.0);
         };
         let open = collapsible(ui, "FACTION APPROVAL", |ui| {
             for f in &content.world.factions {
@@ -82,7 +146,7 @@ pub(crate) fn meters_panel(ui: &mut egui::Ui, game: &Game, hidden: bool, classic
         });
         if !open {
             for f in &content.world.factions {
-                if in_danger(game.value(&f.id), f.fail_below) {
+                if in_danger(game.value(&f.id), f.fail_below) || game.in_danger(&f.id) {
                     faction(ui, f);
                 }
             }
@@ -135,7 +199,7 @@ pub(crate) fn meters_panel(ui: &mut egui::Ui, game: &Game, hidden: bool, classic
                     ui.label(
                         RichText::new(format!("{} — resigned", game.minister_name(&a.id)))
                             .strikethrough()
-                            .color(MUTED),
+                            .color(palette().muted),
                     );
                     ui.add_space(4.0);
                 }
@@ -158,14 +222,14 @@ pub(crate) fn meters_panel(ui: &mut egui::Ui, game: &Game, hidden: bool, classic
             ))
             .small()
             .color(if game.state.resigned.is_empty() {
-                MUTED
+                palette().muted
             } else {
-                BAD
+                palette().bad
             }),
         );
         if !game.state.history.is_empty() {
             ui.add_space(8.0);
-            ui.label(RichText::new(format!("Seen as: {}", game.lean_label())).color(MUTED))
+            ui.label(RichText::new(format!("Seen as: {}", game.lean_label())).color(palette().muted))
                 .on_hover_text(
                     "How commentators read your decisions so far. The press is not neutral about it.",
                 );
@@ -177,7 +241,7 @@ pub(crate) fn meters_panel(ui: &mut egui::Ui, game: &Game, hidden: bool, classic
 /// A section heading that opens and closes (closed at first). Returns
 /// whether it is open.
 fn collapsible(ui: &mut egui::Ui, title: &str, add: impl FnOnce(&mut egui::Ui)) -> bool {
-    egui::CollapsingHeader::new(RichText::new(title).color(MUTED).strong())
+    egui::CollapsingHeader::new(RichText::new(title).color(palette().muted).strong())
         .default_open(false)
         .show(ui, add)
         .body_returned

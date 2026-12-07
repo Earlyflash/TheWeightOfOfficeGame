@@ -5,14 +5,17 @@
 //! The game autosaves after every decision, so "Save game" is reassurance
 //! rather than a necessity.
 
-use crate::style::{MUTED, PALETTE};
+use crate::keys::{self, Action};
+use crate::style::{Palette, palette};
+use crate::style::{Type, TypeExt};
+use crate::widgets::{Kind, Pixel, plaque};
 use crate::{LeaderApp, Screen};
-use eframe::egui::{self, Align2, Color32, FontId, Key, Modifiers, Sense, Vec2, pos2, vec2};
+use eframe::egui::{self, Align2, Color32, Key, Modifiers, Sense, Vec2, pos2, vec2};
 
-const GOLD: Color32 = PALETTE.gold;
-const PARCHMENT: Color32 = PALETTE.parchment;
-const NIGHT: Color32 = PALETTE.night;
-const PLUM: Color32 = PALETTE.plum;
+const GOLD: Color32 = Palette::STANDARD.gold;
+const PARCHMENT: Color32 = Palette::STANDARD.parchment;
+const NIGHT: Color32 = Palette::STANDARD.night;
+const PLUM: Color32 = Palette::STANDARD.plum;
 const WIDTH: f32 = 340.0;
 
 /// Pause-menu state. Closed by default.
@@ -106,7 +109,9 @@ impl LeaderApp {
     /// the menu draws on top.
     pub(crate) fn pause_menu(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
-        if ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape)) {
+        // While the Keys tab waits for a key, Escape cancels that instead.
+        let waiting = self.options.listening.is_some();
+        if !waiting && ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape)) {
             if !self.pause.open {
                 // The phone and in-tray windows are the inner layer: close
                 // them first.
@@ -135,36 +140,35 @@ impl LeaderApp {
         let list = items(self.pause.page);
         self.pause.focus = self.pause.focus.min(list.len() - 1);
         let mut chosen = None;
+        let keys = keys::bindings(&ctx);
         ctx.input(|i| {
-            if i.key_pressed(Key::ArrowDown) || i.key_pressed(Key::S) {
+            if keys.pressed(i, Action::Down) {
                 self.pause.focus = (self.pause.focus + 1) % list.len();
             }
-            if i.key_pressed(Key::ArrowUp) || i.key_pressed(Key::W) {
+            if keys.pressed(i, Action::Up) {
                 self.pause.focus = (self.pause.focus + list.len() - 1) % list.len();
             }
-            if i.key_pressed(Key::Enter) || i.key_pressed(Key::Space) {
+            if keys.pressed(i, Action::Confirm) {
                 chosen = Some(list[self.pause.focus]);
             }
         });
 
         let (title, blurb) = self.pause_heading();
-        let frame = egui::Frame::new()
-            .fill(NIGHT)
-            .stroke(egui::Stroke::new(2.0, GOLD))
-            .inner_margin(egui::Margin::same(22));
-        egui::Modal::new(egui::Id::unique("pause-menu"))
+        let px = Pixel::new(Kind::Panel).fill(NIGHT).margin(20);
+        let frame = px.frame();
+        let modal = egui::Modal::new(egui::Id::unique("pause-menu"))
             .backdrop_color(Color32::from_black_alpha(170))
             .frame(frame)
             .show(&ctx, |ui| {
                 ui.set_width(WIDTH);
                 ui.vertical_centered(|ui| {
-                    ui.label(
-                        egui::RichText::new(title)
-                            .font(FontId::monospace(26.0))
-                            .color(GOLD),
-                    );
+                    plaque(ui, title);
                     ui.add_space(4.0);
-                    ui.label(egui::RichText::new(blurb).size(15.0).color(MUTED));
+                    ui.label(
+                        egui::RichText::new(blurb)
+                            .ty(Type::Small)
+                            .color(palette().muted),
+                    );
                 });
                 ui.add_space(14.0);
                 for (n, item) in list.iter().enumerate() {
@@ -180,18 +184,27 @@ impl LeaderApp {
                 if let Some(note) = &self.pause.note {
                     ui.add_space(4.0);
                     ui.vertical_centered(|ui| {
-                        ui.label(egui::RichText::new(note).size(14.0).color(PARCHMENT));
+                        ui.label(egui::RichText::new(note).ty(Type::Small).color(PARCHMENT));
                     });
                 }
                 ui.add_space(4.0);
                 ui.vertical_centered(|ui| {
                     ui.label(
-                        egui::RichText::new("Esc to go back · Enter to choose")
-                            .size(12.0)
-                            .color(MUTED),
+                        egui::RichText::new({
+                            use crate::pad::{Prompt, prompt};
+                            let c = ui.ctx();
+                            format!(
+                                "{} to go back · {} to choose",
+                                prompt(c, Prompt::Back),
+                                prompt(c, Prompt::Confirm)
+                            )
+                        })
+                        .ty(Type::Caption)
+                        .color(palette().muted),
                     );
                 });
             });
+        px.bevel_on(&ctx, &modal.response);
 
         if let Some(item) = chosen {
             self.pause_choose(&ctx, item);
@@ -266,6 +279,7 @@ impl LeaderApp {
             }
             Item::Confirm(Leave::Desktop) => {
                 self.autosave();
+                self.quitting = true;
                 ctx.send_viewport_cmd(egui::ViewportCommand::Close);
             }
         }
@@ -302,7 +316,7 @@ fn menu_button(ui: &mut egui::Ui, text: &str, focused: bool) -> egui::Response {
         pos2(rect.left() + 30.0, rect.center().y),
         Align2::LEFT_CENTER,
         text,
-        FontId::proportional(18.0),
+        Type::Label.font(),
         ink,
     );
     resp

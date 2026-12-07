@@ -7,7 +7,7 @@
 //! presentation only: nothing here touches the simulation.
 
 use crate::assets::{self, Art};
-use crate::style::PALETTE;
+use crate::style::palette;
 use eframe::egui::{self, Color32, Rect, Vec2};
 use std::path::Path;
 
@@ -78,14 +78,14 @@ fn placeholder(ui: &egui::Ui, rect: Rect, id: &str, name: &str, faded: bool) {
     p.rect_stroke(
         rect,
         0.0,
-        egui::Stroke::new(2.0, PALETTE.outline),
+        egui::Stroke::new(2.0, palette().outline),
         egui::StrokeKind::Inside,
     );
     p.text(
         rect.center(),
         egui::Align2::CENTER_CENTER,
         initials(name),
-        egui::FontId::proportional(rect.height() * 0.38),
+        crate::style::pixel_font(rect.height() * 0.38),
         Color32::from_gray(235),
     );
 }

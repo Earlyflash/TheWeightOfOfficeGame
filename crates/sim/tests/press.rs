@@ -17,6 +17,10 @@ fn headlines(content: &Arc<Content>, seed: u64) -> Vec<Vec<press::FrontPage>> {
     let mut i = seed as usize;
     let mut out = Vec::new();
     while !g.is_over() {
+        if g.forming_government().is_some() {
+            g.form_government(g.default_government()).unwrap();
+            continue;
+        }
         let opts = g.available_options();
         let pick = opts[i % opts.len()].0;
         out.push(g.choose(pick).unwrap().papers);

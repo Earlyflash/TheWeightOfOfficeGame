@@ -16,6 +16,10 @@ fn finished(content: &Arc<Content>, seed: u64) -> Game {
     let mut g = Game::new(Arc::clone(content), seed);
     let mut i = seed as usize;
     while !g.is_over() {
+        if g.forming_government().is_some() {
+            g.form_government(g.default_government()).unwrap();
+            continue;
+        }
         let opts = g.available_options();
         let pick = opts[i % opts.len()].0;
         g.choose(pick).unwrap();

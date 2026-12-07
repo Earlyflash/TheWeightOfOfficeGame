@@ -1,0 +1,291 @@
+# ARC: The speech on election night. After every election you survive, the
+# first thing on the desk is the speech (`speech = true`, see docs/CONTENT.md):
+# one card whose options depend on the result (alone, minority or coalition).
+# What you say comes back a year later.
+# Reads: coalition, partner_<party id>, minority_government, coalition_courted,
+#   promise_no_tax, promise_pensions, promise_services.
+# Flags: speech_unity, speech_mandate, speech_humble, speech_shared_stage,
+#   speech_red_lines (read by speech_played_back; speech_shared_stage and
+#   speech_red_lines also by partner_demands in coalition.toml).
+
+[[dilemma]]
+id = "election_speech"
+title = "The Election-Night Speech"
+advisor = "chief_of_staff"
+speech = true
+once = false
+cooldown = 4
+deferrable = false
+tags = ["politics", "election", "arc:speech"]
+text = """
+The count is in and you are still in office. In twenty minutes you walk out to the cameras, and the whole of Calder will hear what this term is for. Your activists want to hear that the fight was worth it. Nearly half the country voted for someone else, and they are listening for what that means for them.
+"""
+[[dilemma.callbacks]]
+requires = { flags = ["minority_government"] }
+text = "You govern without a majority. Every word tonight will be read on the benches whose votes you need for every bill."
+[[dilemma.callbacks]]
+requires = { any_flags = ["promise_no_tax", "promise_pensions", "promise_services"] }
+text = "Your manifesto pledge is a few weeks old. The papers will listen for whether you say it again."
+
+[[dilemma.callbacks]]
+requires = { flags = ["coalition"] }
+text = "You are back only because another party's voters put you there. Their leader is waiting in the wings, and their members want proof they weren't bought cheap."
+[[dilemma.callbacks]]
+requires = { flags = ["partner_common_cause"] }
+text = "Common Cause's leader is a union man, and the unions are already calling it their government."
+[[dilemma.callbacks]]
+requires = { flags = ["partner_enterprise"] }
+text = "The Enterprise Party's leader has told the business pages the grown-ups are now in charge."
+[[dilemma.callbacks]]
+requires = { flags = ["partner_country_league"] }
+text = "The Country League's leader is waiting in the corridor with a list of market towns."
+[[dilemma.callbacks]]
+requires = { flags = ["partner_new_dawn"] }
+text = "New Dawn's young leader has a speech of their own ready, and it mentions the coal plants."
+[[dilemma.callbacks]]
+requires = { flags = ["coalition_courted"] }
+text = "You courted their leaders over the heads of their members. Half of those members are watching to see if you meant it."
+
+[[dilemma.options]]
+label = "\"A government for all of Calder\""
+lean = -1
+headline_left = "A second term that reaches out"
+headline_right = "Fine words, and a bill to follow"
+outcome = "You thank the voters who chose someone else and promise them a fair hearing. The hall applauds politely. Across the country, people who never voted for you nod at their televisions."
+effects = { stability = 3, workers = 1, progressives = 1, business = -1 }
+set_flags = ["speech_unity"]
+confidence = { finance = -3 }
+followup = "speech_played_back"
+followup_in = 4
+[dilemma.options.why]
+stability = "A winner who reaches out takes the heat out of a bitter count."
+workers = "Families who expected to be forgotten hear their towns named."
+progressives = "They hear a government willing to listen."
+business = "Employers hear a second term of spending promises."
+[[dilemma.options.callbacks]]
+requires = { flags = ["minority_government"] }
+text = "The other benches hear an offer, and the whips find the first votes easier to count."
+effects = { stability = 2 }
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "Every speech 'for all of Calder' turns into a spending bill for all of Calder. I would rather you promised less."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "for"
+text = "Lower the temperature tonight and the first year is ours to spend on governing, not on fighting."
+[[dilemma.options.delayed]]
+in_turns = 5
+chance = 0.5
+text = "Opposition members quote your 'all of Calder' line every time a region misses out on funding."
+effects = { rural = -2, press = -1 }
+
+[[dilemma.options]]
+label = "Claim the win as yours"
+lean = 1
+headline_left = "Victory speech has no room for the losers"
+headline_right = "A mandate, and the nerve to use it"
+outcome = "You tell the hall the country has spoken and the manifesto will be delivered, line by line. The activists roar. The opposition benches take careful notes."
+effects = { business = 2, standing = 1, progressives = -2, press = -1 }
+set_flags = ["speech_mandate"]
+confidence = { labour = -3 }
+followup = "speech_played_back"
+followup_in = 4
+[dilemma.options.why]
+business = "Investors like a government that knows what it will do for three years."
+standing = "Foreign capitals see a leader with a clear hand on the wheel."
+progressives = "They hear a winner with no time for those who lost."
+press = "Commentators call it triumphal before you have left the stage."
+[[dilemma.options.callbacks]]
+requires = { flags = ["minority_government"] }
+text = "You claim a mandate the seat count doesn't show. The benches you need dig in for the first vote."
+effects = { stability = -3 }
+[[dilemma.options.callbacks]]
+requires = { flags = ["coalition"] }
+text = "You mention your partners once, near the end. Their members feel used before the cabinet has even met."
+effects = { stability = -3 }
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "against"
+text = "Half my members voted against you. Tell them they lost and they will show you what they think of it at the next pay round."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "against"
+text = "If we govern with partners, their whips decide whether my policing bill passes. Snub them tonight and I lose it in the spring."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "for"
+text = "The markets want to know the plan. Tell them, and tell them it won't change."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.5
+text = "'The country has spoken' becomes the opposition's favourite clip, played whenever a policy stalls."
+effects = { press = -2 }
+
+[[dilemma.options]]
+label = "\"We heard the doubters\""
+lean = 0
+headline_left = "A winner who admits mistakes"
+headline_right = "Second term opens with an apology"
+outcome = "You name the things your first term got wrong and promise to listen harder. The room goes quiet. Commentators call it brave; your backbenchers call it something else."
+effects = { press = 2, rural = 1, progressives = 1, standing = -1, stability = -1 }
+set_flags = ["speech_humble"]
+confidence = { chief_of_staff = -4 }
+followup = "speech_played_back"
+followup_in = 4
+[dilemma.options.why]
+press = "Humility on a winning night is rare enough to be news."
+rural = "The provinces that felt ignored hear themselves named."
+progressives = "They like a government that admits it can be wrong."
+standing = "Abroad, an apology on election night reads as a government unsure of itself."
+stability = "Your own benches wonder why they campaigned for a record you have just disowned."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "against"
+text = "You won. Apologise on live television and the backbenchers will spend a year asking what else you are sorry for."
+[[dilemma.options.advice]]
+advisor = "foreign"
+stance = "against"
+text = "Every embassy will cable home that the government has gone soft. My counterparts will test it within the month."
+[[dilemma.options.delayed]]
+in_turns = 4
+chance = 0.4
+text = "Backbenchers who never forgave the apology start briefing against the leadership."
+effects = { stability = -2 }
+
+[[dilemma.options]]
+label = "Share the stage with their leader"
+lean = 0
+requires = { flags = ["coalition"] }
+headline_left = "Two parties, one government"
+headline_right = "Who is in charge? Both of them, apparently"
+outcome = "You walk out together and let their leader speak first. The photo leads every front page. Your own party watches from the wings."
+effects = { stability = 3, press = 1, business = -1 }
+set_flags = ["speech_shared_stage"]
+confidence = { chief_of_staff = -3 }
+followup = "speech_played_back"
+followup_in = 4
+[dilemma.options.why]
+stability = "The partner's members see they were taken seriously."
+press = "A government that starts with a handshake is a good picture."
+business = "Investors read two leaders as two sets of demands."
+[[dilemma.options.callbacks]]
+requires = { flags = ["partner_common_cause"] }
+text = "Union families see their party's leader on the platform of government."
+effects = { workers = 1 }
+[[dilemma.options.callbacks]]
+requires = { flags = ["partner_country_league"] }
+text = "The market towns see their own leader beside you."
+effects = { rural = 1 }
+[[dilemma.options.callbacks]]
+requires = { flags = ["partner_new_dawn"] }
+text = "Young voters see New Dawn's leader at the top table."
+effects = { progressives = 1 }
+[[dilemma.options.callbacks]]
+requires = { flags = ["partner_enterprise"] }
+text = "The business pages see the Enterprise Party's leader at the top table."
+effects = { business = 1 }
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "against"
+text = "Put their leader beside you and every photo for three years says there are two of you. I will spend the term explaining who decides."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "for"
+text = "Their whips will decide whether my policing bill passes. A good night for them is a good spring for me."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.5
+text = "Your backbenchers grumble that the partner is taking the credit for your government's work."
+effects = { stability = -2 }
+
+[[dilemma.options]]
+label = "Name the coalition's red lines"
+lean = 0
+requires = { flags = ["coalition"] }
+headline_left = "Leader draws red lines on night one"
+headline_right = "Clear limits for an uneasy partnership"
+outcome = "You thank your partners, then tell the country three things this government will never do, whoever asks. Their leader smiles a little too widely."
+effects = { press = 2, business = 1, stability = -1, workers = -2 }
+set_flags = ["speech_red_lines"]
+confidence = { finance = 2 }
+followup = "speech_played_back"
+followup_in = 4
+[dilemma.options.why]
+press = "Clear limits make a clear story."
+business = "Investors like knowing what is off the table."
+stability = "The partner hears its own asks ruled out in public."
+workers = "The unions suspect a pay deal was one of the lines."
+[[dilemma.options.advice]]
+advisor = "agriculture"
+stance = "against"
+text = "Half the lines you'll draw are my regions' asks. Rule them out in public and I have nothing to trade with."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "for"
+text = "Draw the lines now and I won't have to fight for them in every budget."
+[[dilemma.options.delayed]]
+in_turns = 4
+chance = 0.5
+text = "A red line you drew on election night blocks a deal on the regional budget."
+effects = { rural = -2 }
+
+[[dilemma]]
+id = "speech_played_back"
+title = "Your Words, Played Back"
+advisor = "chief_of_staff"
+followup_only = true
+tags = ["politics", "press", "arc:speech"]
+text = """
+A year on, the opposition has made a film of your election-night speech and is playing it in every debate. It is well cut, and it is not entirely unfair. The studios want you on tonight to answer it.
+"""
+[[dilemma.callbacks]]
+requires = { flags = ["speech_unity"] }
+text = "'A government for all of Calder', they play, and then cut to the towns that got nothing."
+[[dilemma.callbacks]]
+requires = { flags = ["speech_mandate"] }
+text = "'The country has spoken', they play, and then show the count: most of the country spoke for someone else."
+[[dilemma.callbacks]]
+requires = { flags = ["speech_humble"] }
+text = "'We heard the doubters', they play, and then list the policies that never changed."
+[[dilemma.callbacks]]
+requires = { flags = ["speech_shared_stage"] }
+text = "They show you and your partner on the platform, then your partner's leader taking the credit for your budget."
+[[dilemma.callbacks]]
+requires = { flags = ["speech_red_lines"] }
+text = "They play your red lines, then the bill that quietly crossed one of them."
+
+[[dilemma.options]]
+label = "Stand by every word"
+lean = 0
+outcome = "You tell the studio you meant it then and mean it now. Your supporters share the clip. Everyone else shares the opposition's."
+effects = { stability = 2, press = -3 }
+[dilemma.options.why]
+stability = "Your party likes a leader who doesn't flinch."
+press = "Refusing to give an inch is the story, not the speech."
+[[dilemma.options.callbacks]]
+requires = { flags = ["speech_mandate"] }
+text = "Doubling down on 'the country has spoken' delights the hall and nobody else."
+effects = { progressives = -2 }
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "against"
+text = "Waiting lists don't care what you said on election night. Every hour on this film is an hour not spent on my wards."
+
+[[dilemma.options]]
+label = "Admit the speech promised too much"
+lean = 0
+outcome = "You concede that some of it was the night talking. The interviewer is caught off guard. Your backbenchers groan in unison."
+effects = { press = 3, stability = -2, standing = -1 }
+[dilemma.options.why]
+press = "A politician admitting a mistake is a rare thing on air."
+stability = "Your own side hears the leader disown the night they won."
+standing = "Abroad it looks like a government losing its nerve."
+[[dilemma.options.callbacks]]
+requires = { flags = ["speech_humble"] }
+text = "Apologising for the apology is a step too far even for your friends."
+effects = { stability = -2 }
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "against"
+text = "Concede once and they will make a film of every speech you've ever given. We'd never be off the back foot."

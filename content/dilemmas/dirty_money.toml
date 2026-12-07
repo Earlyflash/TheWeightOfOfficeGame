@@ -1,0 +1,420 @@
+# ARC: Dirty money. A developer's donation with a favour attached, the
+# favour called in, a photograph that suggests more than it shows, and the
+# day the register comes out. Cynical options pay now; exposure comes later
+# as delayed effects with a chance. Flags: donor_money (took it openly),
+# donor_hidden (took it through the Calder Forum), refused_donor,
+# waterfront_rezoned, photo_bought, donor_exposed (the money has surfaced;
+# read by the register).
+# Reads from other arcs: planning_deregulated, selm_deal, muzzled_press,
+# dorn_coverup.
+
+[[dilemma]]
+id = "donor_envelope"
+title = "The Donor's Envelope"
+advisor = "chief_of_staff"
+requires = { min_turn = 3 }
+weight = 10
+tags = ["scandal", "economy", "arc:dirty_money"]
+text = """
+Corin Abel, the Civic Union's treasurer, has an offer from Osric Venn, whose firm wants to rebuild the Selm waterfront. Venn will give the party two million, enough to fund the next campaign outright. Nobody has said the word "rezoning". Nobody has needed to.
+"""
+
+[[dilemma.callbacks]]
+requires = { flags = ["planning_deregulated"] }
+text = "Venn has already done well out of your planning reforms. Abel says he is 'grateful, and keen to stay friends'."
+
+[[dilemma.callbacks]]
+requires = { flags = ["selm_deal"] }
+text = "The waterfront sits beside the docks you settled. The dockers' union has its own plans for that land."
+
+[[dilemma.options]]
+label = "Take it, declared and on the register"
+lean = 1
+outcome = "The donation goes on the public register with Venn's name beside it. Abel books the campaign's billboards the same afternoon. Venn sends a bottle of something old and a note: 'Looking forward to working together.'"
+effects = { business = 3, progressives = -3 }
+set_flags = ["donor_money"]
+followup = "waterfront_vote"
+followup_in = 3
+[dilemma.options.why]
+business = "Investors read it as a government that is open for business."
+progressives = "A developer's millions behind the governing party, in plain sight."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "for"
+text = "It's legal, it's declared, and without it we fight the election with leaflets. Take it."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "against"
+text = "Declared isn't the same as clean. When the waterfront comes to cabinet, every vote we cast will be read against this cheque."
+[[dilemma.options.delayed]]
+in_turns = 4
+chance = 0.35
+requires = { not_flags = ["donor_exposed"] }
+text = "A campaign group lines up the register beside the planning calendar and publishes both. The dates sit uncomfortably close."
+effects = { press = -3, workers = -1 }
+set_flags = ["donor_exposed"]
+
+[[dilemma.options]]
+label = "Take it through the Calder Forum, off the books"
+lean = 2
+outcome = "The money arrives as two hundred memberships of a dining club nobody has heard of, each just under the reporting limit. Abel calls it 'tidy'. Your accounts show nothing at all."
+effects = { business = 4, stability = 1, progressives = -1 }
+set_flags = ["donor_hidden"]
+followup = "waterfront_vote"
+followup_in = 3
+[dilemma.options.why]
+business = "Venn tells his friends the government is someone you can deal with."
+stability = "A well-funded party looks like a party that will win."
+progressives = "Rumours about the Forum's guest list are already going round the student papers."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "for"
+text = "All the money, none of the headlines. The Forum has been doing this for parties since before either of us was born."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "against"
+text = "Splitting a donation to dodge the register is the offence, whatever the club is called. I'd be the one asked to prosecute it."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "My officials audit the party accounts at the end of the year. Don't ask them to stop counting."
+[[dilemma.options.delayed]]
+in_turns = 5
+chance = 0.6
+requires = { not_flags = ["donor_exposed"] }
+text = "A waiter at the Calder Forum keeps a list. Two hundred new members joined in one week, and every one of them works for Osric Venn. The papers have it by Sunday."
+effects = { press = -6, workers = -2, stability = -2 }
+set_flags = ["donor_exposed"]
+
+[[dilemma.options]]
+label = "Refuse, and publish the offer"
+lean = -1
+outcome = "You release Abel's notes of the meeting. Venn calls it a misunderstanding; the papers call it a rare thing. Abel tells the party's donors that the campaign will now be fought on goodwill and bake sales."
+effects = { business = -4, press = 3, progressives = 2 }
+set_flags = ["refused_donor"]
+[dilemma.options.why]
+business = "Developers see a government that would rather embarrass investors than talk to them."
+press = "A leader who turns down money and says so is a story the papers enjoy."
+progressives = "Proof that the party is not for sale."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "for"
+text = "Publish it. Then nobody can ever say we were asked and kept quiet."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "Venn employs four thousand people in Selm. Humiliating him in public is not an economic policy."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "against"
+text = "Lovely gesture. The other side will take his money instead, and we'll be outspent three to one."
+[[dilemma.options.delayed]]
+in_turns = 4
+chance = 0.5
+text = "Osric Venn's money turns up behind a wave of Enterprise Party adverts in the coastal towns. They are slick, and they are everywhere."
+effects = { business = -2, workers = -1 }
+
+[[dilemma.options]]
+label = "Stall: tell Abel to keep Venn warm"
+lean = 0
+outcome = "Abel tells Venn the party is 'very interested' and that the paperwork takes time. Venn is a patient man, for now. The money stays in his account and the question stays on your desk."
+effects = { business = 1, stability = -1 }
+[dilemma.options.why]
+business = "Venn hears 'not yet' and takes it as 'yes'."
+stability = "Party staff start to wonder whether there will be a campaign budget at all."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "against"
+text = "Dithering is the worst of both. He'll feel strung along and we'll still have no money."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.5
+text = "Tired of waiting, Venn takes his waterfront plans to the city council instead. They approve a smaller scheme, and send the bill for the new roads to the national government."
+effects = { treasury = -2, economy = 1 }
+
+# ----------------------------------------------------------------------
+
+[[dilemma]]
+id = "waterfront_vote"
+title = "The Waterfront Vote"
+advisor = "agriculture"
+followup_only = true
+tags = ["scandal", "economy", "arc:dirty_money"]
+text = """
+Osric Venn's plan for the Selm waterfront has reached cabinet: eight hundred flats, a marina and a hotel where the old fish market stands. The market traders and two hundred tenants would have to go. Venn has not mentioned his donation. He has not needed to.
+"""
+
+[[dilemma.callbacks]]
+requires = { flags = ["donor_hidden"] }
+text = "Corin Abel has had a polite call from Venn's office, asking how the Forum memberships are 'settling in'. It did not sound like a question."
+
+[[dilemma.callbacks]]
+requires = { flags = ["selm_deal"] }
+text = "The dockers' union says the fish market land was promised for their training college in the Selm settlement."
+
+[[dilemma.options]]
+label = "Approve it as it stands"
+lean = 2
+outcome = "Cabinet approves the scheme in eleven minutes. Bulldozers are at the fish market by summer. Venn thanks you in a speech at the topping-out, by name, twice."
+effects = { economy = 4, business = 3, workers = -3, progressives = -3 }
+set_flags = ["waterfront_rezoned"]
+[dilemma.options.why]
+economy = "Construction jobs, a marina and a hotel where there were empty sheds."
+business = "A big project approved quickly is what investors want to see."
+workers = "Market traders and tenants pushed out for flats they can't afford."
+progressives = "Public land handed to a party donor."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "for"
+text = "It's private money building on land that pays us nothing. Approve it before he changes his mind."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "against"
+text = "Two hundred families and sixty traders out, for flats none of them will ever live in. My members will see who paid for it."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.4
+requires = { flags = ["donor_hidden"], not_flags = ["donor_exposed"] }
+text = "A planning officer who wrote the report against the scheme is moved to a desk in Varn. She takes her notes, and her version of events, with her."
+effects = { press = -4 }
+set_flags = ["donor_exposed"]
+
+[[dilemma.options]]
+label = "Approve it, with homes for the tenants"
+lean = 0
+outcome = "You send it back with conditions: a third of the flats at social rent, and a covered market on the ground floor. Venn agrees through his teeth. The marina shrinks."
+effects = { economy = 2, treasury = -2, business = -1, workers = 1 }
+set_flags = ["waterfront_rezoned"]
+[dilemma.options.why]
+economy = "Still a big building project, still jobs."
+treasury = "The state tops up the social rents Venn says he can't afford."
+business = "Investors note that a donation buys you a hearing, not a free hand."
+workers = "The tenants get somewhere to go, and the traders get a market back."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "for"
+text = "If it has to happen, this is how. The families stay in Selm."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "So we pay for his tenants out of the public purse? He should be paying us for the land."
+
+[[dilemma.options]]
+label = "Turn it down"
+lean = -1
+outcome = "Cabinet rejects the scheme. The fish market stays. Venn leaves the building without a word and does not return Abel's calls."
+effects = { economy = -2, business = -4, workers = 2, progressives = 2 }
+[dilemma.options.why]
+economy = "The waterfront stays empty sheds and a dying market."
+business = "Investors see a government that takes the money and then says no."
+workers = "The tenants and traders keep their homes and stalls."
+progressives = "Proof that a donation can't buy a planning decision."
+[[dilemma.options.advice]]
+advisor = "agriculture"
+stance = "for"
+text = "The coast towns are sick of being bulldozed for people from the capital. Say no."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "against"
+text = "He gave us two million. If you say no, he'll make sure everyone knows why he was owed a yes."
+[[dilemma.options.callbacks]]
+requires = { flags = ["donor_hidden"] }
+text = "Because the money came through the Forum, Venn has something on you, and he lets the papers know he has it."
+effects = { press = -4 }
+
+# ----------------------------------------------------------------------
+
+[[dilemma]]
+id = "the_photograph"
+title = "The Photograph"
+advisor = "chief_of_staff"
+requires = { min_turn = 5, not_flags = ["resigned_chief_of_staff"] }
+weight = 9
+tags = ["scandal", "press", "arc:dirty_money"]
+text = """
+A freelance photographer has a picture of Aldo Fenn, your chief of staff, leaving a hotel at two in the morning with Livia Marr, a property lobbyist. It could be an affair. It could be a meeting. Fenn says it was a meeting, and won't say what about. The photographer wants an answer by Friday.
+"""
+
+[[dilemma.callbacks]]
+requires = { any_flags = ["donor_money", "donor_hidden"] }
+text = "Livia Marr works for Osric Venn. Whatever the meeting was about, it was about his money."
+
+[[dilemma.callbacks]]
+requires = { flags = ["refused_donor"] }
+text = "Marr has been working for Osric Venn since you turned his money down. Fenn says he was 'keeping a door open'."
+
+[[dilemma.callbacks]]
+requires = { flags = ["muzzled_press"] }
+text = "The photographer says no broadcaster will touch it under the new licence rules. The foreign papers will."
+
+[[dilemma.options]]
+label = "Buy the photograph"
+lean = 1
+outcome = "A party account pays a 'picture licence' for twice the going rate. The photographer hands over the files and signs a promise. Fenn thanks you, and still won't say what the meeting was about."
+effects = { press = 2, stability = 1, progressives = -1 }
+set_flags = ["photo_bought"]
+confidence = { chief_of_staff = 6 }
+[dilemma.options.why]
+press = "No story, no headlines, for now."
+stability = "Your inner office stays in one piece through a difficult quarter."
+progressives = "Word gets round the newsrooms that your office pays to kill pictures."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "for"
+text = "It's a picture of two people leaving a hotel. It isn't worth a government. Pay the man."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "against"
+text = "A payment to make a story go away is a story. It just runs later, and with your name in it."
+[[dilemma.options.delayed]]
+in_turns = 4
+chance = 0.5
+text = "The photographer kept a copy after all. It runs in a foreign paper beside the invoice your party paid him."
+effects = { press = -7, progressives = -2 }
+
+[[dilemma.options]]
+label = "Let it run and stand by Fenn"
+lean = 0
+outcome = "The picture is on every front page. You tell the cameras that your staff's private lives are their own. Fenn sends flowers to his wife and sleeps at the office for a week."
+effects = { press = -4, stability = -1 }
+confidence = { chief_of_staff = 8 }
+[dilemma.options.why]
+press = "The papers get their picture, and a week of guessing games."
+stability = "A scandal in your own office makes people wonder who is running things."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "against"
+text = "A man who meets lobbyists in hotels at two in the morning and won't say why is a security problem, whatever else he is."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.4
+text = "Livia Marr gives an interview. She says the meeting was about 'access', and that Fenn was very helpful. Nobody can quite pin down what she means."
+effects = { press = -2, business = 1 }
+
+[[dilemma.options]]
+label = "Leak it yourself, with your own story"
+lean = 0
+outcome = "Your office gets the picture to a friendly paper first, under a headline about a lobbyist's 'pressure campaign' on an honest official. It is not quite true. It is true enough to print."
+effects = { press = 1, business = -3 }
+confidence = { chief_of_staff = -6 }
+[dilemma.options.why]
+press = "You set the story before anyone else could."
+business = "The property lobby is furious at being painted as the villain."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "against"
+text = "You'd feed me to the papers to save a news cycle? Then don't expect me to tell you the next thing I know."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "The property lobby funds half the building in this country. Turning them into villains costs us more than a bad week."
+
+[[dilemma.options]]
+label = "Ask Fenn to step back"
+lean = -1
+outcome = "Fenn takes 'leave to spend time with his family'. His deputy runs your office for a month and gets lost twice in the building. The photograph runs anyway, but now it is about a man who has gone."
+effects = { press = 2, stability = -2, progressives = 1 }
+confidence = { chief_of_staff = -12 }
+[dilemma.options.why]
+press = "Decisive. The papers like decisive."
+stability = "Your office loses its fixer in a hard quarter."
+progressives = "No special treatment for the leader's own people."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "for"
+text = "He met a lobbyist in secret and won't explain it. That's enough to step back while we find out."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "against"
+text = "Twelve years I've kept this office running, and you hang me out over a photograph of a door?"
+
+# ----------------------------------------------------------------------
+
+[[dilemma]]
+id = "donor_register"
+title = "Following the Money"
+advisor = "justice"
+requires = { flags = ["donor_exposed"], min_turn = 6 }
+weight = 30
+deferrable = false   # the committee sits on Monday
+tags = ["scandal", "arc:dirty_money"]
+text = """
+Parliament's standards committee wants the Civic Union's books for the last two years and Corin Abel in the chair on Monday. Osric Venn's name is on every front page. Abel has asked you, privately, whether he should be expecting your support.
+"""
+
+[[dilemma.callbacks]]
+requires = { flags = ["donor_hidden"] }
+text = "The committee has the Calder Forum's membership list. Two hundred names, one employer."
+
+[[dilemma.callbacks]]
+requires = { flags = ["waterfront_rezoned"] }
+text = "The waterfront flats are going up. The committee has a photograph of the crane with Venn's logo on it."
+
+[[dilemma.callbacks]]
+requires = { flags = ["photo_bought"] }
+text = "The committee has also asked about a 'picture licence' paid from the same party account."
+
+[[dilemma.callbacks]]
+requires = { flags = ["dorn_coverup"] }
+text = "The opposition reminds the chamber that this government has buried a report before."
+
+[[dilemma.options]]
+label = "Open the books and give the money back"
+lean = -1
+outcome = "Every account goes to the committee, and two million goes back to Venn with a letter. The campaign fund is empty. The committee's report is short and almost kind."
+effects = { press = 3, progressives = 3, business = -2, stability = -1 }
+[dilemma.options.why]
+press = "Owning it outright takes the sting out of the story."
+progressives = "Proof that you'd rather lose the money than the argument."
+business = "Venn tells everyone who will listen how he was treated."
+stability = "The party heads into its next fight broke."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "for"
+text = "Give them everything. A committee that finds nothing hidden has nothing to find."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "against"
+text = "You're handing back the whole campaign over a story that would have been gone in a fortnight."
+
+[[dilemma.options]]
+label = "Let Abel take the fall"
+lean = 1
+outcome = "Abel resigns as treasurer 'to clear his name'. Your office says the leader knew nothing of the details. Abel does not say otherwise, yet."
+effects = { press = -1, stability = 1, workers = -1 }
+[dilemma.options.why]
+press = "The papers know a scapegoat when they see one, but they move on."
+stability = "The story stops at one man, and the government carries on."
+workers = "The party's own volunteers don't like what was done to Abel."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "for"
+text = "The treasurer handles the money. That's what treasurers are for."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "against"
+text = "If Abel ever decides to talk, a committee will ask what you knew. You'd better hope the answer is on paper."
+[[dilemma.options.delayed]]
+in_turns = 4
+chance = 0.4
+text = "Corin Abel's memoir of his years as treasurer is serialised in the Sunday papers. Chapter nine is called 'What the Leader Knew'."
+effects = { press = -5, stability = -2 }
+
+[[dilemma.options]]
+label = "Stonewall: no comment, no books"
+lean = 2
+outcome = "Your lawyers tell the committee that party accounts are a private matter. They are right about the law. The committee meets anyway, with an empty chair where Abel should be."
+effects = { press = -4, business = 1, stability = -1 }
+[dilemma.options.why]
+press = "An empty chair makes a better photograph than any answer."
+business = "Donors are relieved their names stay out of it."
+stability = "A government that won't open its books looks like it has something to hide."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "against"
+text = "Refuse a committee and you hand the opposition a cause. I'll have them outside the parliament by the weekend."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.5
+text = "The committee publishes its report without your evidence, and it is worse than the truth would have been."
+effects = { press = -3, progressives = -2 }

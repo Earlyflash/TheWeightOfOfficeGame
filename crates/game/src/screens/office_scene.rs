@@ -1,6 +1,9 @@
 //! The pixel-art office behind the game screen: your desk along the bottom
 //! (telephone, reading lamp, in-tray), a panelled wall with a tall window
-//! onto the capital at night, and the Calder flag on its pole.
+//! onto the capital, and the Calder flag on its pole. The window's sky and
+//! a wash of light over the room follow the turn's time of day (#213; see
+//! [`crate::daylight`]); the season and the country's mood show outside
+//! it (#68; see [`super::outside`]).
 //!
 //! The scene is anchored to the panel's edges rather than scaled as one
 //! picture, so the window and flag sit in the margins either side of the
@@ -9,9 +12,11 @@
 //! and drawn with the same whole-number pixel scale as the title scene.
 //! Presentation only: nothing here touches the simulation.
 
+use super::outside::{self, Outside};
 use super::title_scene::{Canvas, h2, lerp};
 use crate::assets;
-use crate::style::PALETTE;
+use crate::daylight::{self, Light};
+use crate::style::palette;
 use eframe::egui::{Color32, Painter, Rect, Stroke, StrokeKind, vec2};
 
 /// Art pixels the panel is at least this tall in, which sets the scale.
@@ -27,6 +32,7 @@ const BRASS: Color32 = Color32::from_rgb(200, 150, 60);
 const GLASS_TOP: Color32 = Color32::from_rgb(20, 15, 38);
 const GLASS_LOW: Color32 = Color32::from_rgb(58, 34, 80);
 const CITY: Color32 = Color32::from_rgb(30, 24, 48);
+const SUN: Color32 = Color32::from_rgb(255, 226, 150);
 const LAMP_GREEN: Color32 = Color32::from_rgb(46, 110, 70);
 const PAPER: Color32 = Color32::from_rgb(226, 218, 200);
 const PAPER_SHADE: Color32 = Color32::from_rgb(186, 176, 156);
@@ -39,15 +45,24 @@ pub(crate) struct Desk {
     pub phone: Rect,
     /// The in-tray and whatever is stacked in it.
     pub tray: Rect,
+    /// Screen y of the desk's top edge, where things stand (the red box).
+    pub top: f32,
 }
 
 /// Draws the office into `rect` (the central panel). `card` is the width of
 /// the centred card in front of it, so the window and flag can stand in the
 /// margins either side of it when there is room. `waiting` is how many
-/// put-off dilemmas sit in the in-tray, each drawn as a tied folder.
+/// put-off dilemmas sit in the in-tray, each drawn as a tied folder, and
+/// `view` is what the window looks out on.
 /// Returns where the telephone and in-tray are, so the caller can make
 /// them clickable.
-pub(crate) fn draw(painter: &Painter, rect: Rect, card: f32, waiting: usize) -> Desk {
+pub(crate) fn draw(
+    painter: &Painter,
+    rect: Rect,
+    card: f32,
+    waiting: usize,
+    view: Outside,
+) -> Desk {
     let ppp = painter.pixels_per_point();
     let s = scale(rect.height(), ppp);
     let painter = painter.with_clip_rect(rect);
@@ -65,17 +80,39 @@ pub(crate) fn draw(painter: &Painter, rect: Rect, card: f32, waiting: usize) -> 
     let (win_w, flag_w) = (34.0, 22.0);
     let win_x = (margin / 2.0 - win_w / 2.0).max(12.0);
     let flag_x = (w - margin / 2.0 - flag_w / 2.0).min(w - flag_w - 6.0);
-    window(&c, win_x, 18.0, win_w, desk - 70.0);
+    let light = daylight::light();
+    window(&c, win_x, 18.0, win_w, desk - 70.0, light, view);
     flag(&c, flag_x, 22.0, desk);
     desk_top(&c, w, desk, ht);
     lamp(&c, 8.0, desk);
     phone(&c, PHONE_X, desk);
     let tray_x = w - 46.0;
     let top = in_tray(&c, tray_x, desk, waiting);
+    // The hour's light over the whole room, then the lamp's pool on top
+    // of it, so after dark the desk is lit by the lamp alone.
+    if let Some(tint) = light.tint() {
+        c.rect(0.0, 0.0, w, ht, tint);
+    }
+    // A cone widening from the shade down to the desk, and a spill of
+    // light over the desk's edge.
+    let pool = light.lamplight();
+    let lamp_mid = 8.0 + 8.0;
+    for row in 0..14 {
+        let span = 16.0 + row as f32 * 2.0;
+        c.rect(
+            lamp_mid - span / 2.0,
+            desk - 14.0 + row as f32,
+            span,
+            1.0,
+            pool,
+        );
+    }
+    c.rect(lamp_mid - 22.0, desk, 44.0, 4.0, pool);
     let at = |x: f32, y: f32| c.origin + vec2(x, y) * s;
     Desk {
         phone: Rect::from_min_max(at(PHONE_X - 2.0, desk - 11.0), at(PHONE_X + 22.0, desk)),
         tray: Rect::from_min_max(at(tray_x, top), at(tray_x + 32.0, desk)),
+        top: at(0.0, desk).y,
     }
 }
 
@@ -101,8 +138,8 @@ fn scale(height: f32, ppp: f32) -> f32 {
 /// Striped wallpaper over a panelled wainscot, with a picture rail.
 fn wall(c: &Canvas, w: f32, desk: f32) {
     let rail = desk - 52.0;
-    c.rect(0.0, 0.0, w, desk, PALETTE.wall);
-    let stripe = lerp(PALETTE.wall, PALETTE.wall_dark, 0.6);
+    c.rect(0.0, 0.0, w, desk, palette().wall);
+    let stripe = lerp(palette().wall, palette().wall_dark, 0.6);
     let mut x = 3.0;
     while x < w {
         c.rect(x, 0.0, 1.0, rail, stripe);
@@ -122,31 +159,69 @@ fn wall(c: &Canvas, w: f32, desk: f32) {
         }
         x += 10.0;
     }
-    c.rect(0.0, 0.0, w, 3.0, PALETTE.wall_dark);
-    c.rect(0.0, 3.0, w, 1.0, PALETTE.outline);
+    c.rect(0.0, 0.0, w, 3.0, palette().wall_dark);
+    c.rect(0.0, 3.0, w, 1.0, palette().outline);
     // Wainscot: dark panels under a wooden rail.
-    c.rect(0.0, rail, w, desk - rail, PALETTE.wall_dark);
-    c.rect(0.0, rail, w, 3.0, PALETTE.wood_dark);
-    c.rect(0.0, rail, w, 1.0, PALETTE.wood);
+    c.rect(0.0, rail, w, desk - rail, palette().wall_dark);
+    c.rect(0.0, rail, w, 3.0, palette().wood_dark);
+    c.rect(0.0, rail, w, 1.0, palette().wood);
     let mut x = 4.0;
     while x + 30.0 < w {
-        outline(c, x, rail + 8.0, 30.0, desk - rail - 14.0, PALETTE.outline);
+        outline(
+            c,
+            x,
+            rail + 8.0,
+            30.0,
+            desk - rail - 14.0,
+            palette().outline,
+        );
         outline(
             c,
             x + 1.0,
             rail + 9.0,
             28.0,
             desk - rail - 16.0,
-            lerp(PALETTE.wall_dark, PALETTE.wall, 0.5),
+            lerp(palette().wall_dark, palette().wall, 0.5),
         );
         x += 36.0;
     }
 }
 
-/// A tall sash window onto the capital at night, between red curtains.
-fn window(c: &Canvas, x: f32, y: f32, w: f32, ht: f32) {
+/// The window's sky at each hour: the top and bottom of the glass, the
+/// city's rooftops, and one in how many of its windows is lit.
+fn sky(light: Light) -> (Color32, Color32, Color32, u32) {
+    match light {
+        Light::Night => (GLASS_TOP, GLASS_LOW, CITY, 3),
+        Light::Dusk => (
+            Color32::from_rgb(58, 40, 96),
+            Color32::from_rgb(228, 120, 84),
+            Color32::from_rgb(42, 30, 58),
+            5,
+        ),
+        Light::Dawn => (
+            Color32::from_rgb(92, 112, 172),
+            Color32::from_rgb(248, 190, 150),
+            Color32::from_rgb(64, 58, 88),
+            9,
+        ),
+        Light::Day => (
+            Color32::from_rgb(108, 168, 220),
+            Color32::from_rgb(192, 222, 240),
+            Color32::from_rgb(86, 94, 120),
+            0,
+        ),
+    }
+}
+
+/// A tall sash window onto the capital between red curtains, its sky
+/// matching the time of day and the weather, the season and the mood of
+/// the street outside.
+fn window(c: &Canvas, x: f32, y: f32, w: f32, ht: f32, light: Light, view: Outside) {
     let ht = ht.max(40.0);
-    // Glass: a night sky in bands, stars, a moon and the city's lights.
+    let (glass_top, glass_low, city, lit) = sky(light);
+    let (glass_top, glass_low) = (view.sky(glass_top), view.sky(glass_low));
+    // Glass: the sky in bands, then stars and a moon after dark or the
+    // sun by day, over the city.
     let bands = 6;
     for i in 0..bands {
         let k = i as f32 / (bands - 1) as f32;
@@ -156,20 +231,96 @@ fn window(c: &Canvas, x: f32, y: f32, w: f32, ht: f32) {
             top,
             w,
             ht / bands as f32 + 1.0,
-            lerp(GLASS_TOP, GLASS_LOW, k),
+            lerp(glass_top, glass_low, k),
         );
     }
+    match light {
+        _ if !view.clear() => {}
+        Light::Night | Light::Dusk => stars_and_moon(c, x, y, w, ht, light, glass_top, glass_low),
+        Light::Dawn => sun(c, x + w * 0.7, y + ht - 32.0),
+        Light::Day => sun(c, x + w - 10.0, y + 6.0),
+    }
+    outside::sky_layer(c, view, x, y, w, ht);
+    // Rooftops with lit windows, and the parliament dome.
+    let base = y + ht;
+    let mut roofs = Vec::new();
+    let mut bx = 0.0;
+    let mut i = 0;
+    while bx < w {
+        let bw = 4.0 + (h2(i, 3) % 5) as f32;
+        let bh = 6.0 + (h2(i, 5) % 12) as f32;
+        let bw = bw.min(w - bx);
+        c.rect(x + bx, base - bh, bw, bh, city);
+        roofs.push((bx, bw, bh));
+        for wy in (2..bh as u32 - 1).step_by(3) {
+            for wx in (1..bw as u32).step_by(2) {
+                if lit > 0 && h2(i * 31 + wx, wy).is_multiple_of(lit) {
+                    c.px(x + bx + wx as f32, base - bh + wy as f32, palette().gold);
+                }
+            }
+        }
+        bx += bw;
+        i += 1;
+    }
+    let dx = x + w * 0.35;
+    for (dy, span) in [(0.0, 2.0), (1.0, 4.0), (2.0, 8.0), (3.0, 10.0), (4.0, 10.0)] {
+        c.rect(dx - span / 2.0, base - 22.0 + dy, span, 1.0, city);
+    }
+    c.rect(dx - 6.0, base - 17.0, 12.0, 17.0, city);
+    c.rect(dx, base - 25.0, 1.0, 3.0, city);
+    c.px(dx, base - 26.0, palette().ember);
+    outside::street_layer(c, view, x, y, w, base, &roofs);
+    frame_and_curtains(c, x, y, w, ht);
+}
+
+/// A round sun, with a paler rim, centred on (`cx`, `cy`).
+fn sun(c: &Canvas, cx: f32, cy: f32) {
+    let rim = lerp(SUN, palette().parchment, 0.5);
+    for (dy, span) in [
+        (-3.0, 2.0),
+        (-2.0, 4.0),
+        (-1.0, 6.0),
+        (0.0, 6.0),
+        (1.0, 4.0),
+        (2.0, 2.0),
+    ] {
+        c.rect(cx - span / 2.0 - 1.0, cy + dy, span + 2.0, 1.0, rim);
+        c.rect(cx - span / 2.0, cy + dy, span, 1.0, SUN);
+    }
+}
+
+/// Stars and a crescent moon; at dusk only the brightest stars are out,
+/// high in the darkening sky.
+#[allow(clippy::too_many_arguments)]
+fn stars_and_moon(
+    c: &Canvas,
+    x: f32,
+    y: f32,
+    w: f32,
+    ht: f32,
+    light: Light,
+    glass_top: Color32,
+    glass_low: Color32,
+) {
+    let dusk = light == Light::Dusk;
+    let depth = if dusk { 4 } else { 2 };
     for i in 0..(w * ht / 40.0) as u32 {
         let r = h2(i, 7);
-        let (sx, sy) = ((r % w as u32) as f32, ((r >> 8) % (ht as u32 / 2)) as f32);
+        let (sx, sy) = (
+            (r % w as u32) as f32,
+            ((r >> 8) % (ht as u32 / depth)) as f32,
+        );
         let bright = (r >> 20).is_multiple_of(3);
+        if dusk && !bright {
+            continue;
+        }
         c.px(
             x + sx,
             y + sy,
             if bright {
-                PALETTE.parchment
+                palette().parchment
             } else {
-                PALETTE.muted
+                palette().muted
             },
         );
     }
@@ -181,7 +332,7 @@ fn window(c: &Canvas, x: f32, y: f32, w: f32, ht: f32) {
             my + dy,
             span,
             1.0,
-            PALETTE.parchment,
+            palette().parchment,
         );
     }
     for (dy, span) in [(1.0, 2.0), (2.0, 2.0), (3.0, 2.0)] {
@@ -190,67 +341,45 @@ fn window(c: &Canvas, x: f32, y: f32, w: f32, ht: f32) {
             my + dy,
             span,
             1.0,
-            lerp(GLASS_TOP, GLASS_LOW, 0.2),
+            lerp(glass_top, glass_low, 0.2),
         );
     }
-    // Rooftops with lit windows, and the parliament dome.
-    let base = y + ht;
-    let mut bx = 0.0;
-    let mut i = 0;
-    while bx < w {
-        let bw = 4.0 + (h2(i, 3) % 5) as f32;
-        let bh = 6.0 + (h2(i, 5) % 12) as f32;
-        let bw = bw.min(w - bx);
-        c.rect(x + bx, base - bh, bw, bh, CITY);
-        for wy in (2..bh as u32 - 1).step_by(3) {
-            for wx in (1..bw as u32).step_by(2) {
-                if h2(i * 31 + wx, wy).is_multiple_of(3) {
-                    c.px(x + bx + wx as f32, base - bh + wy as f32, PALETTE.gold);
-                }
-            }
-        }
-        bx += bw;
-        i += 1;
-    }
-    let dx = x + w * 0.35;
-    for (dy, span) in [(0.0, 2.0), (1.0, 4.0), (2.0, 8.0), (3.0, 10.0), (4.0, 10.0)] {
-        c.rect(dx - span / 2.0, base - 22.0 + dy, span, 1.0, CITY);
-    }
-    c.rect(dx - 6.0, base - 17.0, 12.0, 17.0, CITY);
-    c.rect(dx, base - 25.0, 1.0, 3.0, CITY);
-    c.px(dx, base - 26.0, PALETTE.ember);
+}
+
+/// The window's frame, glazing bars and sill, and the curtains.
+fn frame_and_curtains(c: &Canvas, x: f32, y: f32, w: f32, ht: f32) {
     // Frame, glazing bars and sill.
-    let frame = PALETTE.wood_dark;
+    let frame = palette().wood_dark;
     outline(c, x - 2.0, y - 2.0, w + 4.0, ht + 4.0, frame);
-    outline(c, x - 3.0, y - 3.0, w + 6.0, ht + 6.0, PALETTE.outline);
+    outline(c, x - 3.0, y - 3.0, w + 6.0, ht + 6.0, palette().outline);
     c.rect(x + w / 2.0 - 1.0, y, 2.0, ht, frame);
     c.rect(x, y + ht * 0.45, w, 2.0, frame);
-    c.rect(x - 5.0, y + ht + 1.0, w + 10.0, 3.0, PALETTE.wood);
-    c.rect(x - 5.0, y + ht + 4.0, w + 10.0, 1.0, PALETTE.outline);
+    c.rect(x - 5.0, y + ht + 1.0, w + 10.0, 3.0, palette().wood);
+    c.rect(x - 5.0, y + ht + 4.0, w + 10.0, 1.0, palette().outline);
     // Curtains, tied back, with a pelmet across the top.
     for cx in [x - 9.0, x + w + 2.0] {
-        c.rect(cx, y - 4.0, 7.0, ht + 2.0, PALETTE.leather);
+        c.rect(cx, y - 4.0, 7.0, ht + 2.0, palette().leather);
         for f in [2.0, 5.0] {
             c.rect(
                 cx + f,
                 y - 4.0,
                 1.0,
                 ht + 2.0,
-                lerp(PALETTE.leather, PALETTE.outline, 0.4),
+                lerp(palette().leather, palette().outline, 0.4),
             );
         }
-        c.rect(cx, y + ht * 0.6, 7.0, 2.0, PALETTE.gold);
+        c.rect(cx, y + ht * 0.6, 7.0, 2.0, palette().gold);
     }
-    c.rect(x - 10.0, y - 7.0, w + 20.0, 4.0, PALETTE.leather);
-    c.rect(x - 10.0, y - 4.0, w + 20.0, 1.0, PALETTE.gold);
+    c.rect(x - 10.0, y - 7.0, w + 20.0, 4.0, palette().leather);
+    c.rect(x - 10.0, y - 4.0, w + 20.0, 1.0, palette().gold);
 }
 
 /// The Calder flag (teal with a gold band) hanging from a brass-topped pole.
 fn flag(c: &Canvas, x: f32, top: f32, floor: f32) {
-    c.rect(x, top, 2.0, floor - top, PALETTE.wood_dark);
-    c.rect(x, top, 1.0, floor - top, PALETTE.wood);
-    c.rect(x - 1.0, top - 3.0, 4.0, 3.0, PALETTE.gold);
-    c.px(x, top - 4.0, PALETTE.gold);
+    c.rect(x, top, 2.0, floor - top, palette().wood_dark);
+    c.rect(x, top, 1.0, floor - top, palette().wood);
+    c.rect(x - 1.0, top - 3.0, 4.0, 3.0, palette().gold);
+    c.px(x, top - 4.0, palette().gold);
     // The cloth hangs in folds from a crossbar.
     let (fx, fw, fh) = (x + 2.0, 18.0, 34.0);
     c.rect(fx, top + 1.0, fw + 1.0, 1.0, BRASS);
@@ -261,7 +390,7 @@ fn flag(c: &Canvas, x: f32, top: f32, floor: f32) {
         for row in 0..len as u32 {
             let band = (14..19).contains(&row);
             let color = match (band, shaded) {
-                (true, false) => PALETTE.gold,
+                (true, false) => palette().gold,
                 (true, true) => BRASS,
                 (false, false) => TEAL,
                 (false, true) => TEAL_DARK,
@@ -270,36 +399,34 @@ fn flag(c: &Canvas, x: f32, top: f32, floor: f32) {
         }
     }
     // A tassel.
-    c.rect(fx + fw, top + 2.0, 1.0, 10.0, PALETTE.gold);
-    c.rect(fx + fw - 1.0, top + 12.0, 3.0, 3.0, PALETTE.gold);
+    c.rect(fx + fw, top + 2.0, 1.0, 10.0, palette().gold);
+    c.rect(fx + fw - 1.0, top + 12.0, 3.0, 3.0, palette().gold);
 }
 
 /// The desk: a lit edge over the dark front, with drawers.
 fn desk_top(c: &Canvas, w: f32, desk: f32, ht: f32) {
-    c.rect(0.0, desk, w, ht - desk, PALETTE.wood_dark);
-    c.rect(0.0, desk, w, 4.0, PALETTE.wood);
+    c.rect(0.0, desk, w, ht - desk, palette().wood_dark);
+    c.rect(0.0, desk, w, 4.0, palette().wood);
     c.rect(
         0.0,
         desk,
         w,
         1.0,
-        lerp(PALETTE.wood, PALETTE.parchment, 0.3),
+        lerp(palette().wood, palette().parchment, 0.3),
     );
-    c.rect(0.0, desk + 4.0, w, 1.0, PALETTE.outline);
+    c.rect(0.0, desk + 4.0, w, 1.0, palette().outline);
     // A green leather writing pad across the middle.
     c.rect(w * 0.25, desk + 1.0, w * 0.5, 2.0, LAMP_GREEN);
     let mut x = 6.0;
     while x + 40.0 < w {
-        outline(c, x, desk + 8.0, 40.0, 10.0, PALETTE.outline);
-        c.rect(x + 18.0, desk + 12.0, 4.0, 2.0, PALETTE.gold);
+        outline(c, x, desk + 8.0, 40.0, 10.0, palette().outline);
+        c.rect(x + 18.0, desk + 12.0, 4.0, 2.0, palette().gold);
         x += 48.0;
     }
 }
 
 /// A banker's lamp: brass stand, green shade and a pool of warm light.
 fn lamp(c: &Canvas, x: f32, desk: f32) {
-    let glow = Color32::from_rgba_unmultiplied(247, 196, 106, 18);
-    c.rect(x - 4.0, desk - 6.0, 26.0, 6.0, glow);
     c.rect(x, desk - 2.0, 14.0, 2.0, BRASS);
     c.rect(x + 6.0, desk - 14.0, 2.0, 12.0, BRASS);
     c.rect(x, desk - 19.0, 16.0, 5.0, LAMP_GREEN);
@@ -308,19 +435,19 @@ fn lamp(c: &Canvas, x: f32, desk: f32) {
         desk - 19.0,
         16.0,
         1.0,
-        lerp(LAMP_GREEN, PALETTE.parchment, 0.4),
+        lerp(LAMP_GREEN, palette().parchment, 0.4),
     );
-    c.rect(x + 1.0, desk - 14.0, 14.0, 1.0, PALETTE.gold);
+    c.rect(x + 1.0, desk - 14.0, 14.0, 1.0, palette().gold);
 }
 
 /// The desk telephone: handset resting on its cradle, and a dial.
 fn phone(c: &Canvas, x: f32, desk: f32) {
-    let body = PALETTE.leather;
-    let dark = lerp(PALETTE.leather, PALETTE.outline, 0.5);
+    let body = palette().leather;
+    let dark = lerp(palette().leather, palette().outline, 0.5);
     c.rect(x, desk - 6.0, 16.0, 6.0, body);
     c.rect(x + 1.0, desk - 7.0, 14.0, 1.0, body);
     c.rect(x, desk - 1.0, 16.0, 1.0, dark);
-    c.rect(x + 6.0, desk - 5.0, 4.0, 3.0, PALETTE.parchment);
+    c.rect(x + 6.0, desk - 5.0, 4.0, 3.0, palette().parchment);
     c.px(x + 7.0, desk - 4.0, dark);
     // Handset.
     c.rect(x - 1.0, desk - 10.0, 18.0, 2.0, dark);
@@ -350,14 +477,14 @@ fn in_tray(c: &Canvas, x: f32, desk: f32, waiting: usize) -> f32 {
             if i % 2 == 0 { PAPER } else { PAPER_SHADE },
         );
     }
-    c.rect(x + 5.0, desk - 11.0, 18.0, 1.0, PALETTE.ember);
+    c.rect(x + 5.0, desk - 11.0, 18.0, 1.0, palette().ember);
     outline(c, x, desk - 8.0, 32.0, 8.0, BRASS);
     c.rect(
         x + 1.0,
         desk - 1.0,
         30.0,
         1.0,
-        lerp(BRASS, PALETTE.outline, 0.4),
+        lerp(BRASS, palette().outline, 0.4),
     );
     let mut top = desk - 11.0;
     for i in 0..waiting.min(MAX_FOLDERS) {
@@ -367,7 +494,7 @@ fn in_tray(c: &Canvas, x: f32, desk: f32, waiting: usize) -> f32 {
         c.rect(x + 3.0 + off, y, 24.0, 3.0, FOLDER);
         c.rect(x + 3.0 + off, y + 2.0, 24.0, 1.0, FOLDER_SHADE);
         c.rect(x + 4.0 + off, y - 1.0, 7.0, 1.0, FOLDER);
-        c.rect(x + 14.0 + off, y, 2.0, 3.0, PALETTE.ember);
+        c.rect(x + 14.0 + off, y, 2.0, 3.0, palette().ember);
         top = y - 1.0;
     }
     top

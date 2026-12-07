@@ -7,7 +7,8 @@
 //! the phone to the pollsters). The "Countdown timers" option turns it off.
 
 use super::View;
-use crate::style::{MUTED, PALETTE};
+use crate::style::palette;
+use crate::style::{Type, TypeExt, pixel_font};
 use eframe::egui::{self, Color32, FontId, Pos2, Rect, Shape, Stroke, Vec2};
 use eframe::egui::{epaint::TextShape, vec2};
 use sim::Game;
@@ -25,8 +26,12 @@ pub(crate) fn breaking_news(ui: &mut egui::Ui, game: &Game, view: View) -> bool 
     };
     let key = egui::Id::unique(("urgent-clock", d.id.as_str(), game.state.turn));
     let dt = ui.ctx().input(|i| i.stable_dt).min(0.1);
-    // Screenshots skip the spin and show the paper already landed.
-    let start = if view.still { SPIN } else { 0.0 };
+    // Screenshots and reduced motion skip the spin: the paper has landed.
+    let start = if view.still || view.reduced_motion {
+        SPIN
+    } else {
+        0.0
+    };
     let mut elapsed: f32 = ui.data(|m| m.get_temp(key)).unwrap_or(start);
     // The spin-in always plays; the countdown only when timers are on.
     let running = !view.paused && (elapsed < SPIN || !view.no_timers);
@@ -98,19 +103,19 @@ fn newspaper(painter: &egui::Painter, c: Pos2, size: Vec2, angle: f32, headline:
     ));
     painter.add(Shape::convex_polygon(
         corners(0.0, 0.0, hw, hh),
-        PALETTE.parchment,
-        Stroke::new(2.0 * k, PALETTE.ink),
+        palette().parchment,
+        Stroke::new(2.0 * k, palette().ink),
     ));
     // Masthead band and column rules.
     painter.add(Shape::convex_polygon(
         corners(0.0, -hh + 11.0 * k, hw - 4.0 * k, 7.0 * k),
-        PALETTE.ink,
+        palette().ink,
         Stroke::NONE,
     ));
     for y in [hh - 14.0 * k, hh - 8.0 * k] {
         painter.line_segment(
             [at(-hw + 10.0 * k, y), at(hw - 10.0 * k, y)],
-            Stroke::new(1.5 * k, PALETTE.ink.gamma_multiply(0.35)),
+            Stroke::new(1.5 * k, palette().ink.gamma_multiply(0.35)),
         );
     }
     text(
@@ -118,8 +123,8 @@ fn newspaper(painter: &egui::Painter, c: Pos2, size: Vec2, angle: f32, headline:
         at(0.0, -hh + 11.0 * k),
         angle,
         "THE CALDER EVENING COURIER · LATE EDITION",
-        FontId::monospace(10.0 * k),
-        PALETTE.parchment,
+        pixel_font(10.0 * k),
+        palette().parchment,
         true,
     );
     text(
@@ -127,17 +132,17 @@ fn newspaper(painter: &egui::Painter, c: Pos2, size: Vec2, angle: f32, headline:
         at(-hw + 14.0 * k, 6.0 * k),
         angle,
         "BREAKING",
-        FontId::monospace(22.0 * k),
-        PALETTE.stamp,
+        pixel_font(22.0 * k),
+        palette().stamp,
         false,
     );
     text(
         painter,
-        at(-hw + 140.0 * k, 6.0 * k),
+        at(-hw + 160.0 * k, 6.0 * k),
         angle,
         &headline.to_uppercase(),
-        FontId::monospace(20.0 * k),
-        PALETTE.ink,
+        pixel_font(20.0 * k),
+        palette().ink,
         false,
     );
 }
@@ -169,20 +174,20 @@ fn countdown(ui: &mut egui::Ui, game: &Game, frac: f32, left: f32) {
     let width = ui.available_width();
     let (rect, _) = ui.allocate_exact_size(vec2(width, 14.0), egui::Sense::hover());
     let p = ui.painter();
-    p.rect_filled(rect, 0.0, PALETTE.ink.gamma_multiply(0.5));
+    p.rect_filled(rect, 0.0, palette().ink.gamma_multiply(0.5));
     let fill = if frac > 0.5 {
-        PALETTE.gold
+        palette().gold
     } else if frac > 0.2 {
-        PALETTE.ember
+        palette().ember
     } else {
-        PALETTE.bad
+        palette().bad
     };
     let bar = Rect::from_min_size(rect.min, vec2(rect.width() * frac.clamp(0.0, 1.0), 14.0));
     p.rect_filled(bar, 0.0, fill);
     p.rect_stroke(
         rect,
         0.0,
-        Stroke::new(1.5, PALETTE.ink),
+        Stroke::new(1.5, palette().ink),
         egui::StrokeKind::Inside,
     );
     let fallback = game
@@ -196,8 +201,8 @@ fn countdown(ui: &mut egui::Ui, game: &Game, frac: f32, left: f32) {
             "{:.0}s to decide. If you don't, events will: {fallback}.",
             left.ceil()
         ))
-        .size(14.0)
-        .color(MUTED),
+        .ty(Type::Small)
+        .color(palette().muted),
     );
     ui.add_space(6.0);
 }

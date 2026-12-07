@@ -200,6 +200,10 @@ fn same_seed_same_game() {
         let mut g = Game::new(content(), seed);
         let mut trace = Vec::new();
         while !g.is_over() {
+            if g.forming_government().is_some() {
+                g.form_government(g.default_government()).unwrap();
+                continue;
+            }
             trace.push(g.current_dilemma().unwrap().id.clone());
             g.choose(1).unwrap();
         }
@@ -576,5 +580,108 @@ fn validator_rejects_a_successor_without_a_bio() {
         validate(&c)
             .iter()
             .any(|i| i.message.contains("name and a one-line bio"))
+    );
+}
+
+/// The test world with reshuffles switched on and successors lined up.
+fn reshuffle_content(extra: &str) -> Arc<Content> {
+    let world = WORLD
+        .replace(
+            "resignation_effects = { press = -10 }\n",
+            &format!("resignation_effects = {{ press = -10 }}\nreshuffles_per_term = 1\n{extra}"),
+        )
+        .replace(
+            "role = \"Minister of Money\"\n",
+            "role = \"Minister of Money\"\n\n[[advisors.successors]]\nname = \"Kite\"\nbio = \"An auditor.\"\n",
+        )
+        .replace(
+            "role = \"Minister of Kindness\"\n",
+            "role = \"Minister of Kindness\"\n\n[[advisors.successors]]\nname = \"Wren\"\nbio = \"A whip.\"\n\n[[advisors.successors]]\nname = \"Finch\"\nbio = \"A nurse.\"\n",
+        );
+    Arc::new(Content::from_strs(&world, &[DILEMMAS]).unwrap())
+}
+
+/// Take the last option of whatever is on the desk (never the ruinous one).
+fn play_safe(g: &mut Game) {
+    let n = g.current_dilemma().unwrap().options.len();
+    g.choose(n - 1).unwrap();
+}
+
+#[test]
+fn a_reshuffle_swaps_a_minister_without_counting_as_a_resignation() {
+    let c = reshuffle_content("reshuffle_effects = { press = -5 }\n");
+    assert!(
+        validate(&c)
+            .iter()
+            .all(|i| i.severity != Severity::Error && !i.message.contains("reshuffle")),
+        "reshuffle config validates"
+    );
+    let mut g = Game::new(c, 1);
+    g.state.flags.insert("disloyal_dove".into());
+    g.state.confidence.insert("dove".into(), 25);
+    let a = g.reshuffle("dove").unwrap();
+    assert_eq!(a.name, "Wren");
+    assert_eq!(a.replaces, "Dove");
+    // The cost is paid, the grudge is gone, the seat is filled...
+    assert_eq!(g.value("press"), 45);
+    assert_eq!(g.minister_name("dove"), "Wren");
+    assert_eq!(g.confidence("dove"), 60);
+    assert!(g.in_cabinet("dove"));
+    assert!(!g.state.flags.contains("disloyal_dove"));
+    assert!(g.state.flags.contains("sacked_dove"));
+    // ...and nobody resigned.
+    assert!(g.state.resigned.is_empty());
+    assert!(!g.state.flags.contains("resigned_dove"));
+    // Once a term.
+    assert_eq!(
+        g.can_reshuffle("hawk"),
+        Err(sim::ReshuffleError::UsedThisTerm)
+    );
+    assert!(matches!(
+        g.state.actions.last(),
+        Some(sim::Action::Reshuffle { advisor }) if advisor == "dove"
+    ));
+    // A new term brings a new reshuffle; replays reproduce it.
+    while g.term() < 2 {
+        play_safe(&mut g);
+    }
+    assert_eq!(g.reshuffles_left(), 1);
+    g.reshuffle("hawk").unwrap();
+    assert_eq!(g.minister_name("hawk"), "Kite");
+    assert_eq!(
+        g.can_reshuffle("hawk"),
+        Err(sim::ReshuffleError::UsedThisTerm)
+    );
+    let replayed = g.to_replay().unwrap().run(Arc::clone(&g.content)).unwrap();
+    assert_eq!(
+        serde_json::to_string(&replayed.state).unwrap(),
+        serde_json::to_string(&g.state).unwrap()
+    );
+}
+
+#[test]
+fn a_sacked_ministers_successor_who_resigns_is_named_right() {
+    let mut g = Game::new(reshuffle_content(""), 1);
+    g.reshuffle("dove").unwrap();
+    // Wren is overruled on "Save" and walks out; Finch takes over.
+    g.state.confidence.insert("dove".into(), 25);
+    let r = g.choose(1).unwrap();
+    assert!(r.cabinet.iter().any(|c| c.advisor == "dove" && c.resigned));
+    assert_eq!(r.appointments[0].name, "Finch");
+    assert_eq!(r.appointments[0].replaces, "Wren");
+    assert_eq!(g.resigned_names(), vec!["Wren".to_string()]);
+    assert!(g.in_cabinet("dove"));
+}
+
+#[test]
+fn reshuffles_are_off_unless_configured_and_never_pay() {
+    let mut g = Game::new(content(), 1);
+    assert_eq!(g.can_reshuffle("dove"), Err(sim::ReshuffleError::Off));
+    assert!(g.reshuffle("dove").is_err());
+    let c = reshuffle_content("reshuffle_effects = { press = 5 }\n");
+    assert!(
+        validate(&c)
+            .iter()
+            .any(|i| i.severity == Severity::Error && i.message.contains("reshuffle effect"))
     );
 }

@@ -4,7 +4,7 @@
 
 use super::short_role;
 use crate::assets;
-use crate::style::PALETTE;
+use crate::style::palette;
 use eframe::egui::{Color32, Painter, Pos2, Rect, vec2};
 
 /// Icon size in art pixels (square).
@@ -156,14 +156,14 @@ fn grid(advisor: &str) -> &'static Grid {
 
 fn color(c: u8) -> Option<Color32> {
     Some(match c {
-        b'o' => PALETTE.outline,
-        b'y' => PALETTE.gold,
-        b'g' => PALETTE.manila_dark,
-        b'r' => PALETTE.ink_bad,
+        b'o' => palette().outline,
+        b'y' => palette().gold,
+        b'g' => palette().manila_dark,
+        b'r' => palette().ink_bad,
         b'w' => Color32::WHITE,
         b'b' => Color32::from_rgb(70, 110, 180),
-        b'n' => PALETTE.ink_good,
-        b'k' => PALETTE.wood_dark,
+        b'n' => palette().ink_good,
+        b'k' => palette().wood_dark,
         _ => return None,
     })
 }

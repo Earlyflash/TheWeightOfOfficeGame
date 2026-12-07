@@ -2,20 +2,20 @@
 //! a quarter you may make (court it, hand it a story, or attack it). Shown
 //! in the phone window under the polls. See `sim::newsroom`.
 
-use crate::style::{BAD, GOOD, MUTED};
+use crate::style::palette;
 use eframe::egui::{self, Color32, RichText};
 use sim::Game;
 
 /// A paper's goodwill in words: the pillar is that you never see the number.
 fn mood(goodwill: i32) -> (&'static str, Color32) {
     match goodwill {
-        i32::MIN..=-3 => ("at war with you", BAD),
-        -2 => ("hostile", BAD),
-        -1 => ("cool", MUTED),
-        0 => ("watching", MUTED),
-        1 => ("warm", GOOD),
-        2 => ("friendly", GOOD),
-        _ => ("on side", GOOD),
+        i32::MIN..=-3 => ("at war with you", palette().bad),
+        -2 => ("hostile", palette().bad),
+        -1 => ("cool", palette().muted),
+        0 => ("watching", palette().muted),
+        1 => ("warm", palette().good),
+        2 => ("friendly", palette().good),
+        _ => ("on side", palette().good),
     }
 }
 
@@ -40,9 +40,9 @@ pub(crate) fn press_section(ui: &mut egui::Ui, game: &Game) -> Option<(String, S
             .map(|x| x.label.to_lowercase())
             .unwrap_or_default();
         ui.label(
-            RichText::new(format!("Done this quarter: {label}."))
+            RichText::new(format!("Done this turn: {label}."))
                 .small()
-                .color(MUTED),
+                .color(palette().muted),
         );
     }
     for desk in &n.paper {

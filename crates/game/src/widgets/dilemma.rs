@@ -4,13 +4,16 @@
 //! paper slip in it; the one you pick gets a red rubber stamp.
 
 use super::cabinet::{Line, cabinet_room};
+use super::frame::{self, Kind, Pixel};
 use super::{View, advisor_name, changes_row_in};
+use crate::keys::Keys;
 use crate::portraits::Portraits;
-use crate::style::{ACCENT, BAD, CARD, ECHO, GOOD, MUTED, PALETTE};
-use eframe::egui::{self, Align, Align2, FontId, Layout, Pos2, RichText, Shape, Stroke};
+use crate::style::{ACCENT, ECHO, palette};
+use crate::style::{Type, TypeExt};
+use eframe::egui::{self, Align, Align2, Layout, Pos2, RichText, Shape, Stroke};
 use eframe::egui::{Rect, Vec2, epaint::TextShape};
 use sim::Game;
-use sim::content::{Choice, Stance};
+use sim::content::{Choice, FACTION_BANDS, STAT_BANDS, Stance};
 
 /// What the player decided on the dilemma card.
 pub(crate) enum Decision {
@@ -34,6 +37,7 @@ pub(crate) fn dilemma_card(
     game: &Game,
     portraits: &mut Portraits,
     view: View,
+    keys: Keys,
 ) -> Option<Decision> {
     let d = game.current_dilemma()?;
     let content = &game.content;
@@ -41,13 +45,15 @@ pub(crate) fn dilemma_card(
     // Remember the selection per dilemma (and turn, for repeatable ones).
     let key = selection_key(game);
     let mut selected: Option<usize> = ui.data(|m| m.get_temp(key));
+    let order: Vec<usize> = options.iter().map(|&(i, _)| i).collect();
+    selected = crate::keys::select(&order, selected, keys);
     let mut picked = None;
     let tab = format!("CABINET PAPER · No. {}", game.state.turn + 1);
     let body = |ui: &mut egui::Ui| {
         if super::breaking::breaking_news(ui, game, view) {
             picked = Some(Decision::TimeOut);
         }
-        ui.label(RichText::new(&d.title).size(24.0).color(ACCENT));
+        ui.label(RichText::new(&d.title).ty(Type::Heading).color(ACCENT));
         ui.add_space(6.0);
         let briefer = d.advisor.as_deref().and_then(|a| content.advisor(a));
         if let Some(a) = briefer {
@@ -63,35 +69,47 @@ pub(crate) fn dilemma_card(
         }
         for (i, para) in game.briefing().iter().enumerate() {
             if i == 0 {
-                ui.label(RichText::new(para).size(16.0));
+                ui.label(RichText::new(para).ty(Type::Body));
             } else {
                 ui.add_space(4.0);
-                ui.label(RichText::new(para).size(15.0).italics().color(ECHO));
+                ui.label(RichText::new(para).ty(Type::Small).italics().color(ECHO));
             }
         }
         ui.add_space(10.0);
         let briefer_id = briefer.map(|a| a.id.as_str());
-        let lines = room_lines(game, &options, selected, briefer_id);
+        let lines = room_lines(game, &options, selected, briefer_id, view);
         // Every option's speeches, so the room keeps one height for the
         // whole dilemma instead of jumping as the selection changes.
         let alternatives: Vec<_> = options
             .iter()
-            .map(|&(i, _)| room_lines(game, &options, Some(i), briefer_id))
+            .map(|&(i, _)| room_lines(game, &options, Some(i), briefer_id, view))
             .collect();
-        cabinet_room(ui, game, portraits, &lines, &alternatives);
+        cabinet_room(
+            ui,
+            game,
+            portraits,
+            &lines,
+            &alternatives,
+            view.hidden_stats,
+        );
         ui.add_space(10.0);
         option_list(ui, game, portraits, &options, view, &mut selected);
         if let Some(i) = decide(ui, &options, selected) {
             picked = Some(Decision::Choose(i));
         }
-        if sleep_on_it(ui, game) {
+        if sleep_on_it(ui, game) || (keys.defer && game.can_defer()) {
             picked = Some(Decision::Defer);
         }
+        key_hint(ui, game, options.len(), selected.is_some());
     };
     if view.classic {
         super::card_sized(ui, super::DILEMMA_WIDTH, 28.0, body);
     } else {
         folder(ui, super::DILEMMA_WIDTH, &tab, body);
+    }
+    // Enter takes the selected option, as the Decide button does.
+    if picked.is_none() && keys.confirm {
+        picked = selected.filter(|s| order.contains(s)).map(Decision::Choose);
     }
     ui.data_mut(|m| match selected {
         Some(s) => {
@@ -131,12 +149,13 @@ fn option_list(
 
 /// Who speaks in the cabinet room: with an option selected, each minister
 /// for or against it; before that, the briefing minister handing you the
-/// floor.
+/// floor (and, with "Ministers brief the numbers" on, their figures).
 fn room_lines<'a>(
     game: &'a Game,
     options: &[(usize, &'a Choice)],
     selected: Option<usize>,
     briefer: Option<&'a str>,
+    view: View,
 ) -> Vec<Line<'a>> {
     let Some(&(_, c)) = selected.and_then(|s| options.iter().find(|(i, _)| *i == s)) else {
         return briefer
@@ -145,7 +164,13 @@ fn room_lines<'a>(
                 Line {
                     advisor: id,
                     header: format!("{name} · {role}"),
-                    text: "The floor is yours. Pick an option and we'll each say our piece.".into(),
+                    text: match figures(game, id, view).filter(|_| view.briefed) {
+                        Some(f) => format!(
+                            "{f} The floor is yours. Pick an option and we'll each say our piece."
+                        ),
+                        None => "The floor is yours. Pick an option and we'll each say our piece."
+                            .into(),
+                    },
                     color: ACCENT,
                 }
             })
@@ -156,8 +181,8 @@ fn room_lines<'a>(
         .map(|a| {
             let (name, role) = advisor_name(game, &a.advisor);
             let (mark, color) = match a.stance {
-                Stance::For => ("✔ for", GOOD),
-                Stance::Against => ("✘ against", BAD),
+                Stance::For => ("✔ for", palette().good),
+                Stance::Against => ("✘ against", palette().bad),
             };
             Line {
                 advisor: &a.advisor,
@@ -167,6 +192,31 @@ fn room_lines<'a>(
             }
         })
         .collect()
+}
+
+/// What `advisor` tells you about the meters on their brief this quarter,
+/// in their own bubble: numbers, or words under hidden stats.
+fn figures(game: &Game, advisor: &str, view: View) -> Option<String> {
+    let w = &game.content.world;
+    let said: Vec<String> = game
+        .briefings_by(advisor)
+        .iter()
+        .filter_map(|b| {
+            let (m, bands) = match w.stats.iter().find(|m| m.id == b.meter) {
+                Some(m) => (m, &STAT_BANDS[..]),
+                None => (
+                    w.factions.iter().find(|m| m.id == b.meter)?,
+                    &FACTION_BANDS[..],
+                ),
+            };
+            Some(if view.hidden_stats {
+                format!("{} {}", m.name, super::Band::of(m, b.reported, bands).word)
+            } else {
+                format!("{} {}", m.name, b.reported)
+            })
+        })
+        .collect();
+    (!said.is_empty()).then(|| format!("“My figures this quarter: {}.”", said.join(", ")))
 }
 
 /// The selected option's description and the button that commits it.
@@ -181,11 +231,11 @@ fn decide(
     ui.add_space(4.0);
     ui.vertical_centered(|ui| {
         if !c.description.is_empty() {
-            ui.label(RichText::new(&c.description).color(MUTED));
+            ui.label(RichText::new(&c.description).color(palette().muted));
             ui.add_space(4.0);
         }
         let label = format!("Decide: {}", c.label);
-        let button = egui::Button::new(RichText::new(label).size(17.0).strong())
+        let button = egui::Button::new(RichText::new(label).ty(Type::Label).strong())
             .fill(ACCENT.gamma_multiply(0.35))
             .stroke(Stroke::new(1.5, ACCENT));
         if ui.add(button).clicked() {
@@ -193,6 +243,33 @@ fn decide(
         }
     });
     picked
+}
+
+/// A quiet line under the options naming the keys, for playing without a
+/// mouse.
+fn key_hint(ui: &mut egui::Ui, game: &Game, options: usize, selected: bool) {
+    use crate::pad::{Prompt, active, prompt};
+    let ctx = ui.ctx().clone();
+    let mut parts = vec![if active(&ctx) {
+        format!("{} to pick", prompt(&ctx, Prompt::Move))
+    } else {
+        format!("1–{options} to pick")
+    }];
+    if selected {
+        parts.push(format!("{} to decide", prompt(&ctx, Prompt::Confirm)));
+    }
+    if game.can_defer() {
+        parts.push(format!("{} to sleep on it", prompt(&ctx, Prompt::Defer)));
+    }
+    parts.push(format!("{} for the menu", prompt(&ctx, Prompt::Back)));
+    ui.add_space(4.0);
+    ui.vertical_centered(|ui| {
+        ui.label(
+            RichText::new(parts.join(" · "))
+                .ty(Type::Small)
+                .color(palette().muted.gamma_multiply(0.8)),
+        );
+    });
 }
 
 /// The quiet "Sleep on it" button under the options, when the dilemma can
@@ -205,9 +282,13 @@ fn sleep_on_it(ui: &mut egui::Ui, game: &Game) -> bool {
     let mut clicked = false;
     ui.add_space(6.0);
     ui.vertical_centered(|ui| {
-        let button = egui::Button::new(RichText::new("Sleep on it").size(14.0).color(MUTED))
-            .fill(egui::Color32::TRANSPARENT)
-            .stroke(Stroke::new(1.0, MUTED.gamma_multiply(0.6)));
+        let button = egui::Button::new(
+            RichText::new("Sleep on it")
+                .ty(Type::Small)
+                .color(palette().muted),
+        )
+        .fill(egui::Color32::TRANSPARENT)
+        .stroke(Stroke::new(1.0, palette().muted.gamma_multiply(0.6)));
         let cost: Vec<String> = cfg
             .cost
             .iter()
@@ -220,7 +301,7 @@ fn sleep_on_it(ui: &mut egui::Ui, game: &Game) -> bool {
             })
             .collect();
         let hint = format!(
-            "Put this off for {} quarters. Being seen to dither costs {} now, \
+            "Put this off for {} turns. Being seen to dither costs {} now, \
              and when it comes back every option will hurt more. You can only \
              put it off once.",
             cfg.in_turns,
@@ -245,34 +326,33 @@ fn option_row(
 ) -> bool {
     let content = &game.content;
     let stroke = if selected {
-        Stroke::new(2.0, PALETTE.stamp)
+        palette().stamp
     } else {
-        Stroke::new(1.0, PALETTE.manila_dark)
+        palette().outline
     };
     let paper = if selected {
-        PALETTE.parchment
+        palette().parchment
     } else {
-        PALETTE.parchment.gamma_multiply(0.9)
+        palette().parchment.gamma_multiply(0.9)
     };
-    let frame = egui::Frame::new()
+    let frame = Pixel::new(Kind::Paper)
         .fill(paper)
-        .stroke(stroke)
-        .corner_radius(2.0)
-        .inner_margin(egui::Margin {
-            left: STUB as i8 + 10,
-            right: 12,
-            top: 8,
-            bottom: 8,
+        .outline(stroke)
+        .margin(egui::Margin {
+            left: STUB as i8 + 8,
+            right: 10,
+            top: 6,
+            bottom: 6,
         })
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
-            ui.visuals_mut().override_text_color = Some(PALETTE.ink);
+            ui.visuals_mut().override_text_color = Some(palette().ink);
             ui.horizontal(|ui| {
                 ui.label(
                     RichText::new(&c.label)
-                        .size(17.0)
+                        .ty(Type::Label)
                         .strong()
-                        .color(PALETTE.ink),
+                        .color(palette().ink),
                 );
                 if selected {
                     stamp(ui, "CHOSEN");
@@ -281,8 +361,8 @@ fn option_row(
                     ui.spacing_mut().item_spacing.x = 2.0;
                     // Opponents rightmost, so the eye catches the cost first.
                     for (stance, color) in [
-                        (Stance::Against, PALETTE.ink_bad),
-                        (Stance::For, PALETTE.ink_good),
+                        (Stance::Against, palette().ink_bad),
+                        (Stance::For, palette().ink_good),
                     ] {
                         for a in game.advice(c).filter(|a| a.stance == stance) {
                             let (name, role) = advisor_name(game, &a.advisor);
@@ -310,8 +390,9 @@ fn option_row(
                     }
                 });
             });
+            super::danger::sink_line(ui, game, c, palette().ink_bad);
             if view.estimates {
-                let ink = (PALETTE.ink_good, PALETTE.ink_bad);
+                let ink = (palette().ink_good, palette().ink_bad);
                 changes_row_in(ui, content, &game.option_effects(c), view.hidden_stats, ink);
             }
         })
@@ -322,7 +403,7 @@ fn option_row(
         ui.painter().rect_stroke(
             frame.rect,
             2.0,
-            Stroke::new(1.5, PALETTE.ink.gamma_multiply(0.6)),
+            Stroke::new(1.5, palette().ink.gamma_multiply(0.6)),
             egui::StrokeKind::Inside,
         );
     }
@@ -341,7 +422,7 @@ fn tear_off_stub(painter: &egui::Painter, slip: Rect, number: usize) {
         let end = (y + 3.0).min(slip.max.y - 3.0);
         painter.line_segment(
             [Pos2::new(x, y), Pos2::new(x, end)],
-            Stroke::new(1.0, PALETTE.manila_dark),
+            Stroke::new(1.0, palette().manila_dark),
         );
         y += 6.0;
     }
@@ -349,16 +430,16 @@ fn tear_off_stub(painter: &egui::Painter, slip: Rect, number: usize) {
         Pos2::new(slip.min.x + STUB / 2.0, slip.center().y),
         Align2::CENTER_CENTER,
         number.to_string(),
-        FontId::proportional(15.0),
-        PALETTE.ink.gamma_multiply(0.7),
+        Type::Small.font(),
+        palette().ink.gamma_multiply(0.7),
     );
 }
 
 /// A red rubber stamp, slightly askew, laid inline after the slip's label.
 fn stamp(ui: &mut egui::Ui, text: &str) {
-    let galley =
-        ui.painter()
-            .layout_no_wrap(text.to_string(), FontId::monospace(13.0), PALETTE.stamp);
+    let galley = ui
+        .painter()
+        .layout_no_wrap(text.to_string(), Type::Label.font(), palette().stamp);
     let size = galley.size() + Vec2::new(14.0, 6.0);
     let (rect, _) = ui.allocate_exact_size(size + Vec2::new(8.0, 0.0), egui::Sense::hover());
     let centre = rect.center();
@@ -373,7 +454,7 @@ fn stamp(ui: &mut egui::Ui, text: &str) {
         Vec2::new(-half.x, half.y),
     ]
     .map(turn);
-    let ink = PALETTE.stamp.gamma_multiply(0.85);
+    let ink = palette().stamp.gamma_multiply(0.85);
     ui.painter()
         .add(Shape::closed_line(corners.to_vec(), Stroke::new(2.0, ink)));
     let text_pos = turn(-galley.size() / 2.0);
@@ -398,12 +479,12 @@ fn folder(ui: &mut egui::Ui, max_width: f32, tab: &str, add: impl FnOnce(&mut eg
                 bottom: EDGE,
             })
             .show(ui, |ui| {
-                egui::Frame::new()
-                    .fill(CARD)
-                    .inner_margin(SHEET_MARGIN)
-                    .corner_radius(3.0)
+                Pixel::new(Kind::Panel)
+                    .fill(palette().card)
+                    .margin(SHEET_MARGIN as i8 - frame::EDGE as i8)
+                    .flat()
                     .show(ui, |ui| {
-                        let inner = width - 2.0 * (EDGE as f32 + SHEET_MARGIN);
+                        let inner = width - 2.0 * (EDGE as f32 + SHEET_MARGIN + frame::EDGE);
                         ui.set_width(inner.max(0.0));
                         ui.with_layout(egui::Layout::top_down(egui::Align::Min), add);
                     });
@@ -411,30 +492,27 @@ fn folder(ui: &mut egui::Ui, max_width: f32, tab: &str, add: impl FnOnce(&mut eg
             .response
             .rect;
         let painter = ui.painter();
-        let galley = painter.layout_no_wrap(tab.to_string(), FontId::monospace(13.0), PALETTE.ink);
+        let galley = painter.layout_no_wrap(tab.to_string(), Type::Label.font(), palette().ink);
         let tab_rect = Rect::from_min_size(
             outer.min + Vec2::new(18.0, 0.0),
             Vec2::new(galley.size().x + 28.0, TAB_H + 6.0),
         );
         let body = Rect::from_min_max(outer.min + Vec2::new(0.0, TAB_H), outer.max);
-        let edge = Stroke::new(1.5, PALETTE.manila_dark);
-        let mut shapes = vec![
-            Shape::rect_filled(tab_rect, 4.0, PALETTE.manila),
-            Shape::rect_stroke(tab_rect, 4.0, edge, egui::StrokeKind::Inside),
-            Shape::rect_filled(body, 6.0, PALETTE.manila),
-            Shape::rect_stroke(body, 6.0, edge, egui::StrokeKind::Inside),
-        ];
-        // Cover the tab's bottom edge where it joins the folder.
+        let paper = Pixel::new(Kind::Paper);
+        let mut shapes = paper.flat().shapes(tab_rect);
+        shapes.extend(paper.shapes(body));
+        // Open the folder's top edge where the tab joins it.
+        let join = 2.0 * frame::EDGE;
         shapes.push(Shape::rect_filled(
             Rect::from_min_max(
-                Pos2::new(tab_rect.min.x + 1.5, body.min.y - 1.0),
-                Pos2::new(tab_rect.max.x - 1.5, body.min.y + 2.0),
+                Pos2::new(tab_rect.min.x + join, body.min.y - 1.0),
+                Pos2::new(tab_rect.max.x - join, body.min.y + join),
             ),
             0.0,
-            PALETTE.manila,
+            paper.fill,
         ));
         let label = tab_rect.min + Vec2::new(14.0, (TAB_H - galley.size().y) / 2.0 + 1.0);
-        shapes.push(Shape::galley(label, galley, PALETTE.ink));
+        shapes.push(Shape::galley(label, galley, palette().ink));
         painter.set(back, Shape::Vec(shapes));
     });
 }

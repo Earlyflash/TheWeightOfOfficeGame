@@ -5,8 +5,13 @@
 title = "The Weight of Office"
 country = "the Republic of Calder"
 leader_title = "President"
-turn_label = "Quarter"
-turns_per_term = 12   # quarters: a 3-year term
+turn_label = "Turn"
+turns_per_term = 12   # decisions per term: a 3-year term
+# The clock counts months (crates/sim/src/calendar.rs): each turn moves it
+# on a random 1 to 5 months, and a term's gaps always add up to 36, so the
+# election month never moves.
+months_per_turn = 3
+month_gap = [1, 5]
 terms = 2
 election_noise = 3.0
 
@@ -47,12 +52,35 @@ map = [
   "...........SS...............",
 ]
 
+# A hung parliament (no party has a majority alone): you choose how to govern.
+# Partners name a price (`deal` on each party below). A party whose voters
+# are up to `court_margin` points short of its `partner_min` can still be
+# courted, but its losses cost `court_factor` times as much and set
+# `court_flags`. The largest party may govern alone as a minority, at
+# `minority`'s price. Refusing every deal ends the game in opposition.
+[election.forming]
+court_margin = 6.0
+court_factor = 2.0
+court_flags = ["coalition_courted"]
+refuse_text = "You refuse every deal on offer and lead your party into opposition. The other parties form a government by the weekend."
+[election.forming.minority]
+ask = "Govern alone without a majority, and win every vote one at a time."
+text = "You form a minority government. Every bill will need friends from the other benches, and the whips have already cancelled their holidays."
+effects = { stability = -4, press = -1 }
+why = { stability = "A government without a majority can fall on any vote.", press = "The papers start a countdown to the first defeat." }
+set_flags = ["minority_government"]
+
 [[election.parties]]
 id = "common_cause"
 name = "Common Cause"
 description = "The unions' party: wages, pensions and public services."
 appeal = { workers = 3.0, progressives = 1.0, rural = 0.5 }
 partner_min = 53.0
+[election.parties.deal]
+ask = "A public-sector pay rise in the first budget, and a say on every wage bill."
+text = "Common Cause signs on the steps of the union hall. Nurses and bus drivers get their rise; the treasury and the chambers of commerce get the bill."
+effects = { treasury = -2, workers = 3, business = -2 }
+why = { treasury = "The pay rise has to be paid for.", workers = "Public-sector staff get the rise their party promised them.", business = "Employers fear the rise will spread to private wages." }
 
 [[election.parties]]
 id = "enterprise"
@@ -60,6 +88,11 @@ name = "Enterprise Party"
 description = "Low taxes, light rules and a strong currency."
 appeal = { business = 3.0, military = 1.0, rural = 0.5 }
 partner_min = 53.0
+[election.parties.deal]
+ask = "A cut in business rates, and the finance ministry's deputy post."
+text = "The Enterprise Party signs over lunch at the chamber of commerce. The rates cut is paid for by trimming grants nobody campaigns for; the unions call it a coalition of the boardroom."
+effects = { business = 3, workers = -2, press = -1 }
+why = { business = "Every shopfront pays less in rates.", workers = "The unions see a government bought by business.", press = "The papers ask who chose the finance ministry's deputy: the voters or the chambers of commerce." }
 
 [[election.parties]]
 id = "country_league"
@@ -67,6 +100,11 @@ name = "Country League"
 description = "Farmers, small towns, church and flag."
 appeal = { rural = 3.0, military = 1.5, workers = 0.5 }
 partner_min = 51.0
+[election.parties.deal]
+ask = "Farm support written into law, and the rural bus fund doubled."
+text = "The Country League signs in a village hall in the Varn valley. The hill towns get their buses; the cities ask why their fares went up."
+effects = { treasury = -1, rural = 3, progressives = -2 }
+why = { treasury = "Farm support and buses cost money every year.", rural = "Farmers and small towns get what they voted for.", progressives = "Green groups see subsidies for the farms that pollute most." }
 
 [[election.parties]]
 id = "new_dawn"
@@ -74,6 +112,11 @@ name = "New Dawn"
 description = "Young, green and in a hurry."
 appeal = { progressives = 3.0, workers = 0.5 }
 partner_min = 51.0
+[election.parties.deal]
+ask = "A date for closing the last coal plant, and a seat for their leader at the cabinet table."
+text = "New Dawn signs at a solar farm, live on every phone in Calder. The coal towns watch the closure date scroll across the bottom of the screen."
+effects = { stability = -2, progressives = 3, rural = -2 }
+why = { stability = "A fourth voice at the cabinet table makes every decision slower.", progressives = "The young and the green finally get a date.", rural = "Coal towns hear their jobs given an end date." }
 
 # Where the voters live, for election night's results map. `voters` is how
 # many of each faction's voters live in the region, in the same units as the
@@ -133,7 +176,28 @@ loyal_after = 3
 # brief honestly. Revealed only when the game ends.
 agendas = { loyalist = 4, careerist = 2, plotter = 1 }
 max_plotters = 1
+# Once a term you may sack a sitting minister between decisions; the next
+# successor in line takes the seat with a fresh relationship. Sacking sets
+# sacked_<id> (content reads it) and does not count as a resignation.
+reshuffles_per_term = 1
+reshuffle_effects = { press = -4, stability = -2 }
 collapse_text = "A third minister walks out, and this time the others follow. By evening the coalition partners have withdrawn support; by morning Parliament has passed a motion of no confidence. Your government is over."
+
+# ------------------------------------------------------------ briefings ---
+# "You only see the world through your ministers" (docs/DESIGN_PILLAR.md).
+# Each advisor reports the meters on their `briefs` each quarter, shaded by
+# their `slant` and by up to max_skew points times (100 - honesty) / 100.
+# Hidden agendas scale that (a plotter is always rosy), and a minister whose
+# confidence in you is below low_confidence_below shades it further. Only
+# the view changes, and only with the "Ministers brief the numbers" option.
+
+[briefings]
+max_skew = 12
+low_confidence_below = 40
+low_confidence_widen = 1.5
+loyalist = 0.5
+careerist = 1.0
+plotter = 1.5
 
 # Every option carries a hidden lean (-3 left .. +3 right). This models a
 # press that is structurally harsher on left-leaning governments: being
@@ -301,6 +365,8 @@ start = 40
 per_turn = -1
 fail_below = 0
 fail_text = "Calder misses a bond payment. Markets panic, the cabinet resigns, and a technocratic caretaker government is sworn in over your objections."
+danger_advisor = "finance"      # who warns you when one more hit could sink it
+danger_text = "Prime Minister, the Treasury cannot take another hit. One more unfunded promise and we miss a bond payment."
 
 [[stats]]
 id = "economy"
@@ -317,6 +383,8 @@ description = "Public order and faith that the state works."
 start = 55
 fail_below = 5
 fail_text = "Barricades go up in the capital. Parliament invokes emergency powers and strips you of office to restore order."
+danger_advisor = "interior"
+danger_text = "The police are stretched to breaking. Another spark and I cannot promise you the capital stays calm."
 
 [[stats]]
 id = "standing"
@@ -382,6 +450,8 @@ per_turn = -1
 drift_every = 5
 fail_below = 10
 fail_text = "Armoured cars ring the presidential palace at dawn. The generals announce a 'temporary council of national salvation'."
+danger_advisor = "chief_of_staff"
+danger_text = "The officers' mess has stopped returning my calls. Cross the generals once more and I would not sleep at the palace."
 
 # --------------------------------------------------------------- cabinet ---
 # Each minister argues from their department. None of them is simply right.
@@ -390,6 +460,9 @@ fail_text = "Armoured cars ring the presidential palace at dawn. The generals an
 id = "finance"
 name = "Ines Moravec"
 role = "Minister of Finance"
+honesty = 65
+briefs = ["treasury", "economy", "business"]
+slant = "gloomy"   # overstates the deficit to win cuts
 faction = "business"
 resign_text = "Ines Moravec resigns, telling reporters she 'can no longer vouch for the public finances of this government'. The bond markets take note."
 disloyal_text = "Ines Moravec has stopped defending your economic plans in cabinet. Her officials have stopped returning your office's calls."
@@ -397,11 +470,22 @@ disloyal_text = "Ines Moravec has stopped defending your economic plans in cabin
 [[advisors.successors]]   # takes the seat if they resign
 name = "Hal Rennick"
 bio = "A former deputy governor of the central bank who has never stood for election and says so proudly."
+honesty = 90
+slant = "gloomy"   # a central banker: plain figures, a little cautious
+
+[[advisors.successors]]   # next in line after that
+name = "Odile Varga"
+bio = "A provincial treasurer who halved her region's debt and closed a hospital wing to do it."
+honesty = 60
+slant = "rosy"   # sells her cuts as already working
 
 [[advisors]]
 id = "interior"
 name = "Tomas Brand"
 role = "Minister of the Interior"
+honesty = 55
+briefs = ["stability"]
+slant = "gloomy"   # inflates threats to win powers
 faction = "military"
 resign_text = "Tomas Brand resigns 'to protect the integrity of the security services'. Within a day, unattributed briefings about your 'naivety' fill the papers."
 disloyal_text = "Tomas Brand has gone quiet in cabinet. His department's briefings to you have got shorter, and its briefings to the opposition, you suspect, longer."
@@ -409,11 +493,22 @@ disloyal_text = "Tomas Brand has gone quiet in cabinet. His department's briefin
 [[advisors.successors]]   # takes the seat if they resign
 name = "Sabine Kroll"
 bio = "A career police commissioner, promoted from the ranks, with a reputation for reading every file herself."
+honesty = 85
+slant = "gloomy"   # reads every file; shades only toward caution
+
+[[advisors.successors]]   # next in line after that
+name = "Kasimir Dahl"
+bio = "A retired army logistics colonel who believes most problems are supply problems."
+honesty = 50
+slant = "gloomy"   # sees a supply crisis round every corner
 
 [[advisors]]
 id = "labour"
 name = "Petra Halloran"
 role = "Minister of Labour"
+honesty = 60
+briefs = ["workers"]
+slant = "gloomy"   # talks up hardship to win concessions
 faction = "workers"
 resign_text = "Petra Halloran resigns in a speech to the union congress. 'I did not come into government to manage decline,' she says, to a standing ovation."
 disloyal_text = "Petra Halloran has started skipping your Monday meetings to speak at union branches. Nobody in your office thinks that is a coincidence."
@@ -421,57 +516,118 @@ disloyal_text = "Petra Halloran has started skipping your Monday meetings to spe
 [[advisors.successors]]   # takes the seat if they resign
 name = "Dario Mendes"
 bio = "A shipyard union negotiator who once kept a strike going for nine weeks and still talks about it."
+honesty = 45
+slant = "gloomy"   # a negotiator: hardship is his opening bid
+
+[[advisors.successors]]   # next in line after that
+name = "Yana Brecht"
+bio = "A care-home owner turned employers' negotiator, who has sat on both sides of the table and trusts neither."
+honesty = 70
+slant = "rosy"   # trusts neither side, tells you the deal is holding
 
 [[advisors]]
 id = "foreign"
 name = "Mira Castell"
 role = "Foreign Minister"
+honesty = 75
+briefs = ["standing"]
+slant = "rosy"   # polishes the embassy cables
 resign_text = "Mira Castell resigns, citing 'irreconcilable differences on Calder's place in the world'. Three ambassadors cancel meetings that week."
 
 [[advisors.successors]]   # takes the seat if they resign
 name = "Lucan Ferrer"
 bio = "An ambassador recalled from the northern capitals, fluent in four languages and patient in all of them."
+honesty = 90
+slant = "rosy"   # a diplomat's polish, but little of it
+
+[[advisors.successors]]   # next in line after that
+name = "Celia Marr"
+bio = "A trade envoy who measures every alliance in export orders."
+honesty = 55
+slant = "rosy"   # counts export orders, talks up every alliance
 
 [[advisors]]
 id = "health"
 name = "Dr. Oskar Lind"
 role = "Minister of Health"
+honesty = 85
 resign_text = "Dr. Oskar Lind resigns and returns to the wards. 'I will not lend a doctor's name to decisions doctors would not make,' he tells the cameras."
 disloyal_text = "Dr. Oskar Lind has started answering health questions with 'you would have to ask Number One'. The medical association has started inviting him to dinner."
 
 [[advisors.successors]]   # takes the seat if they resign
 name = "Greta Sorell"
 bio = "A hospital trust manager who balanced the books at the cost of two closed wards, and defends both."
+honesty = 65
+slant = "gloomy"   # plays up waiting lists to win budget
+
+[[advisors.successors]]   # next in line after that
+name = "Dr. Faris Holm"
+bio = "A public-health professor who wants fewer hospital beds and more prevention, and says so on the radio."
+honesty = 90
+slant = "gloomy"   # a clinician; reports what the wards report
 
 [[advisors]]
 id = "agriculture"
 name = "Jonas Wilk"
 role = "Minister of Agriculture and the Regions"
+honesty = 60
+briefs = ["rural"]
+slant = "gloomy"   # pleads the farmers' case
 faction = "rural"
 resign_text = "Jonas Wilk leaves the cabinet and drives home to the provinces. By the weekend he is addressing farmers' rallies — against you."
 
 [[advisors.successors]]   # takes the seat if they resign
 name = "Bram Oduya"
 bio = "A dairy farmer turned regional councillor, who still milks before cabinet on Mondays."
+honesty = 70
+slant = "rosy"   # wants the farm deals to look like his success
+
+[[advisors.successors]]   # next in line after that
+name = "Ilse Moor"
+bio = "Head of the farmers' co-operative bank, who knows which farms are one bad harvest from foreclosure."
+honesty = 50
+slant = "gloomy"   # pleads the farmers' case harder than Wilk did
 
 [[advisors]]
 id = "justice"
 name = "Amara Vos"
 role = "Minister of Justice"
+honesty = 80
+briefs = ["progressives"]
+slant = "gloomy"   # warns of the activists' anger
 resign_text = "Amara Vos resigns, publishing her resignation letter in full. It uses the phrase 'the rule of law' eleven times."
 loyal_text = "Amara Vos has started defending you in cabinet before anyone else speaks. Whatever comes, she has decided her career rises or falls with yours."
 
 [[advisors.successors]]   # takes the seat if they resign
 name = "Teodor Lisk"
 bio = "A defence barrister who made his name freeing the wrongly convicted, and wants the courts left alone."
+honesty = 75
+slant = "rosy"   # plays down the activists' anger to keep the peace
+
+[[advisors.successors]]   # next in line after that
+name = "Rosalind Achter"
+bio = "A former chief prosecutor with the highest conviction rate in Calder, and the most appeals."
+honesty = 60
+slant = "gloomy"   # warns of unrest to win time for reform
 
 [[advisors]]
 id = "chief_of_staff"
 name = "Aldo Fenn"
 role = "Chief of Staff"
+honesty = 50
+briefs = ["press", "military"]
+slant = "rosy"   # tells the boss what the boss wants to hear
 resign_text = "Aldo Fenn clears his desk. He has kept every memo, and every journalist in the capital knows it."
 disloyal_text = "Aldo Fenn still runs your diary, but your office has noticed whose calls he now takes in the corridor."
 
 [[advisors.successors]]   # takes the seat if they resign
 name = "Nell Arvane"
 bio = "Your old campaign manager, loyal, tireless, and owed more favours than anyone in the building."
+honesty = 80
+slant = "gloomy"   # tells you the bad news first, on purpose
+
+[[advisors.successors]]   # next in line after that
+name = "Piet Sandor"
+bio = "A civil servant who has run four leaders' offices in thirty years and outlasted all of them."
+honesty = 40
+slant = "rosy"   # a fixer who tells you what you want to hear

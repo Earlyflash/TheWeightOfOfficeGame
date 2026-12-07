@@ -4,7 +4,10 @@
 //! come from a [`Palette`], so the game reads as one set and a colourblind
 //! variant can swap colours in one place (see `docs/ART.md`).
 
-use eframe::egui::{self, Color32, Vec2};
+use eframe::egui::{self, Color32, FontFamily, FontId, RichText, Vec2};
+use serde::{Deserialize, Serialize};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU8, Ordering};
 
 /// Named colours. Art and UI pick from these rather than hard-coding RGB.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -19,6 +22,11 @@ pub(crate) struct Palette {
     /// Body text: brighter than egui's default grey, for legibility.
     pub text: Color32,
     pub bubble: Color32,
+    /// Interface chrome: buttons at rest and under the pointer, and the
+    /// gold-brown fill of a selected tab or option.
+    pub button: Color32,
+    pub button_hover: Color32,
+    pub selected: Color32,
     // Pixel art
     /// Dark outline around sprites and tiles.
     pub outline: Color32,
@@ -73,6 +81,9 @@ impl Palette {
         card: Color32::from_rgb(34, 36, 44),
         text: Color32::from_rgb(226, 226, 232),
         bubble: Color32::from_rgb(48, 51, 62),
+        button: Color32::from_rgb(58, 40, 78),
+        button_hover: Color32::from_rgb(80, 56, 104),
+        selected: Color32::from_rgb(132, 96, 52),
         outline: Color32::from_rgb(28, 22, 34),
         gold: Color32::from_rgb(247, 196, 106),
         ember: Color32::from_rgb(242, 154, 85),
@@ -127,43 +138,504 @@ impl Palette {
         ink_worried: Color32::from_rgb(150, 100, 20),
     };
 
-    /// Hook for the colourblind option (#63): good/bad become blue/orange,
-    /// which stay distinct under the common red-green deficiencies. Not yet
-    /// selectable in the UI.
-    #[allow(dead_code)]
+    /// Colour-blind safe (#63): good and bad become blue and orange, which
+    /// stay distinct under the common red-green deficiencies, and the party
+    /// colours are re-picked from the same safe set.
     pub(crate) const COLOURBLIND: Palette = Palette {
         good: Color32::from_rgb(90, 160, 230),
         bad: Color32::from_rgb(235, 150, 50),
         ink_good: Color32::from_rgb(30, 84, 160),
         ink_bad: Color32::from_rgb(160, 84, 10),
+        ink_worried: Color32::from_rgb(110, 90, 40),
+        parties: [
+            Color32::from_rgb(247, 196, 106),
+            Color32::from_rgb(204, 121, 167),
+            Color32::from_rgb(86, 180, 233),
+            Color32::from_rgb(213, 94, 0),
+            Color32::from_rgb(0, 158, 115),
+        ],
         ..Palette::STANDARD
     };
+
+    /// High contrast (#63): white body text, brighter asides and good/bad,
+    /// darker cards and bubbles behind them, and black ink on paper.
+    pub(crate) const HIGH_CONTRAST: Palette = Palette {
+        good: Color32::from_rgb(120, 235, 140),
+        bad: Color32::from_rgb(255, 120, 105),
+        muted: Color32::from_rgb(218, 220, 228),
+        card: Color32::from_rgb(12, 12, 16),
+        text: Color32::WHITE,
+        bubble: Color32::from_rgb(20, 20, 26),
+        ink: Color32::from_rgb(0, 0, 0),
+        ink_good: Color32::from_rgb(0, 80, 30),
+        ink_bad: Color32::from_rgb(140, 0, 0),
+        ink_faded: Color32::from_rgb(56, 50, 48),
+        ink_echo: Color32::from_rgb(10, 36, 110),
+        ..Palette::STANDARD
+    };
+
+    /// The palette for a colour setting.
+    pub(crate) const fn of(colours: Colours) -> &'static Palette {
+        match colours {
+            Colours::Standard => &Palette::STANDARD,
+            Colours::Colourblind => &Palette::COLOURBLIND,
+            Colours::HighContrast => &Palette::HIGH_CONTRAST,
+        }
+    }
 }
 
-/// The palette in use. Constant for now; #63 makes it a setting.
-pub(crate) const PALETTE: Palette = Palette::STANDARD;
+/// The colour setting on the options screen (#63).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub(crate) enum Colours {
+    #[default]
+    Standard,
+    Colourblind,
+    HighContrast,
+}
 
-pub(crate) const ACCENT: Color32 = PALETTE.accent;
-pub(crate) const GOOD: Color32 = PALETTE.good;
-pub(crate) const BAD: Color32 = PALETTE.bad;
-pub(crate) const MUTED: Color32 = PALETTE.muted;
-pub(crate) const ECHO: Color32 = PALETTE.echo;
-pub(crate) const CARD: Color32 = PALETTE.card;
-pub(crate) const BUBBLE: Color32 = PALETTE.bubble;
+impl Colours {
+    pub(crate) const ALL: [Colours; 3] = [
+        Colours::Standard,
+        Colours::Colourblind,
+        Colours::HighContrast,
+    ];
+
+    pub(crate) fn label(self) -> &'static str {
+        match self {
+            Colours::Standard => "Standard",
+            Colours::Colourblind => "Colour-blind",
+            Colours::HighContrast => "High contrast",
+        }
+    }
+
+    /// Parse a `--colours` value: the setting's file name or its label.
+    pub(crate) fn parse(s: &str) -> Option<Colours> {
+        let s = s.to_ascii_lowercase().replace([' ', '_'], "-");
+        match s.as_str() {
+            "standard" => Some(Colours::Standard),
+            "colourblind" | "colour-blind" | "colorblind" | "color-blind" => {
+                Some(Colours::Colourblind)
+            }
+            "high-contrast" | "contrast" => Some(Colours::HighContrast),
+            _ => None,
+        }
+    }
+
+    fn index(self) -> u8 {
+        match self {
+            Colours::Standard => 0,
+            Colours::Colourblind => 1,
+            Colours::HighContrast => 2,
+        }
+    }
+}
+
+/// The colour setting in force, read by [`palette`] while painting. A
+/// process-wide switch rather than a parameter, because every widget paints
+/// from the palette; it only ever changes from the options screen or at
+/// launch.
+static COLOURS: AtomicU8 = AtomicU8::new(0);
+
+/// Switch the palette and re-theme egui's widgets to match.
+pub(crate) fn set_colours(ctx: &egui::Context, colours: Colours) {
+    COLOURS.store(colours.index(), Ordering::Relaxed);
+    ctx.set_visuals(visuals(palette()));
+}
+
+/// The player's colour setting (#63).
+pub(crate) fn colours() -> Colours {
+    Colours::ALL[COLOURS.load(Ordering::Relaxed) as usize % Colours::ALL.len()]
+}
+
+/// The palette in use: the player's colour setting (#63).
+pub(crate) fn palette() -> &'static Palette {
+    let c = Colours::ALL[COLOURS.load(Ordering::Relaxed) as usize % Colours::ALL.len()];
+    Palette::of(c)
+}
+
+pub(crate) const ACCENT: Color32 = Palette::STANDARD.accent;
+pub(crate) const ECHO: Color32 = Palette::STANDARD.echo;
 
 pub(crate) fn setup_style(ctx: &egui::Context) {
-    let mut v = egui::Visuals::dark();
-    // egui's default dark text is a mid grey; playtesters found it hard to
-    // read. Brighten plain text, and buttons' labels a touch more.
-    v.widgets.noninteractive.fg_stroke.color = PALETTE.text;
-    v.widgets.inactive.fg_stroke.color = PALETTE.text;
-    v.widgets.hovered.fg_stroke.color = Color32::WHITE;
-    v.widgets.active.fg_stroke.color = Color32::WHITE;
-    ctx.set_visuals(v);
+    ctx.set_fonts(fonts(BodyFont::Readable));
+    ctx.set_visuals(visuals(palette()));
     ctx.global_style_mut(|s| {
         s.spacing.item_spacing = Vec2::new(8.0, 6.0);
         s.spacing.button_padding = Vec2::new(14.0, 8.0);
+        s.text_styles = text_styles();
     });
+}
+
+// ---------------------------------------------------------------------------
+// Type: two bundled fonts and one small scale
+// ---------------------------------------------------------------------------
+
+/// The pixel display font (Silkscreen, OFL): titles, headings, nameplates,
+/// buttons and tabs. Drawn on an 8px grid, so its sizes are multiples of 8
+/// and it stays crisp.
+const PIXEL_FONT: &[u8] = include_bytes!("../assets/fonts/Silkscreen-Regular.ttf");
+/// The body font (Atkinson Hyperlegible, OFL): dilemma text, reports and
+/// speech bubbles. Chosen for letterforms that are hard to confuse.
+const BODY_FONT: &[u8] = include_bytes!("../assets/fonts/AtkinsonHyperlegible-Regular.ttf");
+
+/// The name of the pixel font's family in egui.
+const PIXEL: &str = "pixel";
+/// The family for running text ([`Type::Lead`] and smaller): the body font,
+/// or the player's reading font in front of it (#63). Chrome drawn with
+/// egui's plain text styles (top bar, tick boxes) stays on the body font, so
+/// a wide reading font can't push it out of its fixed layout.
+const READING: &str = "reading";
+
+/// The dyslexia-friendly body font (OpenDyslexic, OFL), offered on the
+/// Access tab (#63). Weighted, wider letterforms that resist flipping.
+const DYSLEXIC_FONT: &[u8] = include_bytes!("../assets/fonts/OpenDyslexic-Regular.otf");
+
+/// The font for running text, chosen on the Access tab (#63). Titles,
+/// buttons and nameplates keep the pixel font whatever is picked.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub(crate) enum BodyFont {
+    #[default]
+    Readable,
+    Dyslexic,
+}
+
+impl BodyFont {
+    pub(crate) const ALL: [BodyFont; 2] = [BodyFont::Readable, BodyFont::Dyslexic];
+
+    fn bytes(self) -> &'static [u8] {
+        match self {
+            BodyFont::Readable => BODY_FONT,
+            BodyFont::Dyslexic => DYSLEXIC_FONT,
+        }
+    }
+
+    pub(crate) fn label(self) -> &'static str {
+        match self {
+            BodyFont::Readable => "Hyperlegible",
+            BodyFont::Dyslexic => "OpenDyslexic",
+        }
+    }
+
+    /// Parse a `--font` value: the setting's file name or its label.
+    pub(crate) fn parse(s: &str) -> Option<BodyFont> {
+        match s.to_ascii_lowercase().as_str() {
+            "readable" | "hyperlegible" | "default" => Some(BodyFont::Readable),
+            "dyslexic" | "opendyslexic" => Some(BodyFont::Dyslexic),
+            _ => None,
+        }
+    }
+}
+
+/// Extra space between wrapped lines of running text (#63).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub(crate) enum LineSpacing {
+    #[default]
+    Normal,
+    Relaxed,
+    Wide,
+}
+
+impl LineSpacing {
+    pub(crate) const ALL: [LineSpacing; 3] =
+        [LineSpacing::Normal, LineSpacing::Relaxed, LineSpacing::Wide];
+
+    /// Line height as a multiple of the font size, or `None` for the
+    /// font's own spacing.
+    pub(crate) fn factor(self) -> Option<f32> {
+        match self {
+            LineSpacing::Normal => None,
+            LineSpacing::Relaxed => Some(1.5),
+            LineSpacing::Wide => Some(1.8),
+        }
+    }
+
+    pub(crate) fn label(self) -> &'static str {
+        match self {
+            LineSpacing::Normal => "Normal",
+            LineSpacing::Relaxed => "Relaxed",
+            LineSpacing::Wide => "Wide",
+        }
+    }
+
+    pub(crate) fn parse(s: &str) -> Option<LineSpacing> {
+        LineSpacing::ALL
+            .into_iter()
+            .find(|l| l.label().eq_ignore_ascii_case(s))
+    }
+
+    fn index(self) -> u8 {
+        match self {
+            LineSpacing::Normal => 0,
+            LineSpacing::Relaxed => 1,
+            LineSpacing::Wide => 2,
+        }
+    }
+}
+
+/// The line spacing in force, read by [`TypeExt::ty`] while laying out
+/// text. Process-wide for the same reason as the palette.
+static LINE_SPACING: AtomicU8 = AtomicU8::new(0);
+
+/// Switch the line spacing for running text.
+pub(crate) fn set_line_spacing(spacing: LineSpacing) {
+    LINE_SPACING.store(spacing.index(), Ordering::Relaxed);
+}
+
+/// The line spacing in use.
+pub(crate) fn line_spacing() -> LineSpacing {
+    LineSpacing::ALL[LINE_SPACING.load(Ordering::Relaxed) as usize % LineSpacing::ALL.len()]
+}
+
+/// Switch the reading font. egui rebuilds its font atlas on the next frame.
+pub(crate) fn set_body_font(ctx: &egui::Context, body: BodyFont) {
+    ctx.set_fonts(fonts(body));
+}
+
+/// egui's fonts with ours in front. The body font becomes the proportional
+/// family; the pixel font gets its own family. egui's own fonts stay behind
+/// both as fallbacks for symbols ours lack (arrows, ticks, emoji).
+pub(crate) fn fonts(body: BodyFont) -> egui::FontDefinitions {
+    let mut f = egui::FontDefinitions::default();
+    f.font_data.insert(
+        "body".into(),
+        Arc::new(egui::FontData::from_static(BODY_FONT)),
+    );
+    f.font_data.insert(
+        PIXEL.into(),
+        Arc::new(egui::FontData::from_static(PIXEL_FONT)),
+    );
+    let fallback = f
+        .families
+        .get(&FontFamily::Proportional)
+        .cloned()
+        .unwrap_or_default();
+    let mut body_family = vec!["body".to_string()];
+    body_family.extend(fallback.iter().cloned());
+    // The reading family: the player's choice, then the body font for any
+    // glyph it lacks.
+    let mut reading_family = body_family.clone();
+    if body != BodyFont::Readable {
+        f.font_data.insert(
+            READING.into(),
+            Arc::new(egui::FontData::from_static(body.bytes())),
+        );
+        reading_family.insert(0, READING.to_string());
+    }
+    let mut pixel_family = vec![PIXEL.to_string(), "body".to_string()];
+    pixel_family.extend(fallback);
+    f.families.insert(FontFamily::Proportional, body_family);
+    f.families
+        .insert(FontFamily::Name(READING.into()), reading_family);
+    f.families
+        .insert(FontFamily::Name(PIXEL.into()), pixel_family);
+    f
+}
+
+/// The type scale. Every piece of text picks one of these rather than an
+/// ad-hoc size, so screens match. Pixel sizes are whole multiples of the
+/// font's 8px grid.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Type {
+    /// Screen titles and the newspaper masthead (pixel).
+    Title,
+    /// Dilemma titles, headlines, big choices (pixel).
+    Heading,
+    /// Buttons, tabs, nameplates and small headings (pixel).
+    Label,
+    /// Emphasised running text: the lead quote, a strong speech bubble.
+    Lead,
+    /// Running text: dilemmas, reports, speech bubbles.
+    Body,
+    /// Secondary text: asides, deltas, hints.
+    Small,
+    /// The smallest print: chart labels, captions, bylines.
+    Caption,
+}
+
+impl Type {
+    #[cfg(test)]
+    pub(crate) const ALL: [Type; 7] = [
+        Type::Title,
+        Type::Heading,
+        Type::Label,
+        Type::Lead,
+        Type::Body,
+        Type::Small,
+        Type::Caption,
+    ];
+
+    pub(crate) fn size(self) -> f32 {
+        match self {
+            Type::Title => 32.0,
+            Type::Heading => 24.0,
+            Type::Label => 16.0,
+            Type::Lead => 20.0,
+            Type::Body => 16.0,
+            Type::Small => 14.0,
+            Type::Caption => 12.0,
+        }
+    }
+
+    pub(crate) fn is_pixel(self) -> bool {
+        matches!(self, Type::Title | Type::Heading | Type::Label)
+    }
+
+    pub(crate) fn family(self) -> FontFamily {
+        if self.is_pixel() {
+            FontFamily::Name(PIXEL.into())
+        } else {
+            FontFamily::Name(READING.into())
+        }
+    }
+
+    pub(crate) fn font(self) -> FontId {
+        FontId::new(self.size(), self.family())
+    }
+
+    /// This size on the body font whatever the reading font, for chrome
+    /// laid out to a fixed width (the top bar, nameplates).
+    pub(crate) fn chrome(self) -> FontId {
+        if self.is_pixel() {
+            self.font()
+        } else {
+            FontId::proportional(self.size())
+        }
+    }
+
+    /// The line height for this size under the player's line spacing, or
+    /// `None` for the font's own. Pixel text is never respaced: it is
+    /// short and drawn to fit its art.
+    pub(crate) fn line_height(self) -> Option<f32> {
+        self.line_height_with(line_spacing())
+    }
+
+    fn line_height_with(self, spacing: LineSpacing) -> Option<f32> {
+        if self.is_pixel() {
+            return None;
+        }
+        spacing.factor().map(|f| (self.size() * f).round())
+    }
+}
+
+/// The pixel font at an explicit size, for text drawn to fit art that
+/// scales with its frame (the title logo, the breaking-news card). Prefer [`Type`] everywhere else.
+pub(crate) fn pixel_font(size: f32) -> FontId {
+    FontId::new(size, FontFamily::Name(PIXEL.into()))
+}
+
+/// Shorthand: `RichText::new(s).ty(Type::Body)`.
+pub(crate) trait TypeExt {
+    fn ty(self, t: Type) -> Self;
+    /// Like [`TypeExt::ty`] but on [`Type::chrome`]: never the reading font.
+    fn chrome(self, t: Type) -> Self;
+}
+
+impl TypeExt for RichText {
+    fn ty(self, t: Type) -> Self {
+        let text = self.font(t.font());
+        match t.line_height() {
+            Some(h) => text.line_height(Some(h)),
+            None => text,
+        }
+    }
+
+    fn chrome(self, t: Type) -> Self {
+        self.font(t.chrome())
+    }
+}
+
+/// egui's named text styles mapped onto the scale, so plain labels,
+/// buttons and `.heading()` follow it too.
+fn text_styles() -> std::collections::BTreeMap<egui::TextStyle, FontId> {
+    use egui::TextStyle;
+    [
+        (TextStyle::Heading, Type::Heading.font()),
+        (TextStyle::Body, FontId::proportional(Type::Body.size())),
+        (TextStyle::Button, Type::Label.font()),
+        (TextStyle::Small, FontId::proportional(Type::Caption.size())),
+        // Kept for genuine numbers in tables only.
+        (TextStyle::Monospace, FontId::monospace(Type::Small.size())),
+    ]
+    .into()
+}
+
+/// egui's widgets themed from the palette, so the chrome around the pixel
+/// scenes (top bar, side panel, buttons, tabs, tick boxes, windows) reads as
+/// part of the same night-and-gold set instead of stock grey and blue.
+/// Square corners and hard, unblurred shadows suit the pixel art.
+pub(crate) fn visuals(p: &Palette) -> egui::Visuals {
+    use egui::{CornerRadius, Shadow, Stroke};
+    let square = CornerRadius::ZERO;
+    let mut v = egui::Visuals::dark();
+    v.panel_fill = p.wall_dark;
+    v.window_fill = p.night;
+    v.window_stroke = Stroke::new(2.0, p.accent);
+    v.window_corner_radius = square;
+    v.menu_corner_radius = square;
+    v.window_shadow = Shadow {
+        offset: [6, 6],
+        blur: 0,
+        spread: 0,
+        color: p.outline.gamma_multiply(0.8),
+    };
+    v.popup_shadow = Shadow {
+        offset: [3, 3],
+        blur: 0,
+        spread: 0,
+        color: p.outline.gamma_multiply(0.8),
+    };
+    v.faint_bg_color = p.wall;
+    v.extreme_bg_color = p.outline;
+    v.text_edit_bg_color = Some(p.outline);
+    v.code_bg_color = p.outline;
+    v.hyperlink_color = p.gold;
+    v.warn_fg_color = p.ember;
+    v.error_fg_color = p.bad;
+    v.selection.bg_fill = p.selected;
+    v.selection.stroke = Stroke::new(1.0, p.parchment);
+
+    let w = &mut v.widgets;
+    // Labels, separators and frames that don't react to the pointer.
+    w.noninteractive.bg_fill = p.wall_dark;
+    w.noninteractive.weak_bg_fill = p.wall_dark;
+    w.noninteractive.bg_stroke = Stroke::new(1.0, p.wall);
+    // egui's default dark text is a mid grey; playtesters found it hard to
+    // read. Brighten plain text, and buttons' labels a touch more.
+    w.noninteractive.fg_stroke.color = p.text;
+    // At rest: a plum button with a dim brass edge.
+    w.inactive.weak_bg_fill = p.button;
+    w.inactive.bg_fill = p.outline;
+    w.inactive.bg_stroke = Stroke::new(1.0, p.manila_dark);
+    w.inactive.fg_stroke.color = p.text;
+    // Under the pointer: lighter plum, gold edge.
+    w.hovered.weak_bg_fill = p.button_hover;
+    w.hovered.bg_fill = p.button_hover;
+    w.hovered.bg_stroke = Stroke::new(1.0, p.gold);
+    w.hovered.fg_stroke.color = Color32::WHITE;
+    // Pressed: sinks back to the outline colour with a gold edge.
+    w.active.weak_bg_fill = p.outline;
+    w.active.bg_fill = p.outline;
+    w.active.bg_stroke = Stroke::new(2.0, p.gold);
+    w.active.fg_stroke.color = Color32::WHITE;
+    // An open menu or combo box.
+    w.open.weak_bg_fill = p.button;
+    w.open.bg_fill = p.outline;
+    w.open.bg_stroke = Stroke::new(1.0, p.accent);
+    w.open.fg_stroke.color = p.gold;
+    for s in [
+        &mut w.noninteractive,
+        &mut w.inactive,
+        &mut w.hovered,
+        &mut w.active,
+        &mut w.open,
+    ] {
+        s.corner_radius = square;
+        s.expansion = 0.0;
+    }
+    v
 }
 
 #[cfg(test)]
@@ -176,5 +648,148 @@ mod tests {
         assert_ne!(p.good, p.bad);
         assert_ne!(p.good, Palette::STANDARD.good);
         assert_eq!(p.outline, Palette::STANDARD.outline);
+        // No red-green pair left: good is blue, bad orange.
+        assert!(p.good.b() > p.good.g() && p.bad.r() > p.bad.b());
+    }
+
+    /// Screens keep `const` copies of the chrome colours (gold, night...),
+    /// so the variants must leave those alone.
+    #[test]
+    fn variants_only_change_the_colours_they_mean_to() {
+        for c in Colours::ALL {
+            let p = Palette::of(c);
+            let s = Palette::STANDARD;
+            for (a, b) in [
+                (p.accent, s.accent),
+                (p.echo, s.echo),
+                (p.gold, s.gold),
+                (p.ember, s.ember),
+                (p.night, s.night),
+                (p.plum, s.plum),
+                (p.parchment, s.parchment),
+            ] {
+                assert_eq!(a, b, "{c:?} changed a const chrome colour");
+            }
+        }
+    }
+
+    /// Relative luminance, 0..1 (sRGB, roughly).
+    fn lum(c: Color32) -> f32 {
+        let f = |v: u8| (v as f32 / 255.0).powf(2.2);
+        0.2126 * f(c.r()) + 0.7152 * f(c.g()) + 0.0722 * f(c.b())
+    }
+
+    fn contrast(a: Color32, b: Color32) -> f32 {
+        let (x, y) = (lum(a), lum(b));
+        (x.max(y) + 0.05) / (x.min(y) + 0.05)
+    }
+
+    #[test]
+    fn high_contrast_raises_contrast_where_text_sits() {
+        let s = Palette::STANDARD;
+        let h = Palette::HIGH_CONTRAST;
+        for (name, f) in [
+            (
+                "text on card",
+                (|p: &Palette| contrast(p.text, p.card)) as fn(&Palette) -> f32,
+            ),
+            ("asides on card", |p| contrast(p.muted, p.card)),
+            ("good on card", |p| contrast(p.good, p.card)),
+            ("bad on card", |p| contrast(p.bad, p.card)),
+            ("ink on manila", |p| contrast(p.ink, p.manila)),
+            ("faded ink on newsprint", |p| {
+                contrast(p.ink_faded, p.newsprint)
+            }),
+        ] {
+            assert!(f(&h) > f(&s), "{name}: high contrast is no higher");
+            assert!(f(&h) >= 4.5, "{name}: below WCAG AA");
+        }
+    }
+
+    #[test]
+    fn colour_settings_parse_from_flags_and_round_trip() {
+        assert_eq!(Colours::parse("colourblind"), Some(Colours::Colourblind));
+        assert_eq!(Colours::parse("High contrast"), Some(Colours::HighContrast));
+        assert_eq!(Colours::parse("color-blind"), Some(Colours::Colourblind));
+        assert_eq!(Colours::parse("sepia"), None);
+        for c in Colours::ALL {
+            assert_eq!(Colours::ALL[c.index() as usize], c);
+            assert_eq!(Colours::parse(c.label()), Some(c));
+        }
+    }
+
+    #[test]
+    fn type_scale_is_ordered_and_pixel_sizes_sit_on_the_grid() {
+        for t in Type::ALL {
+            if t.is_pixel() {
+                assert_eq!(t.size() % 8.0, 0.0, "{t:?} is off the 8px grid");
+            }
+        }
+        assert!(Type::Title.size() > Type::Heading.size());
+        assert!(Type::Heading.size() > Type::Label.size());
+        assert!(Type::Lead.size() > Type::Body.size());
+        assert!(Type::Body.size() > Type::Small.size());
+        assert!(Type::Small.size() > Type::Caption.size());
+    }
+
+    #[test]
+    fn bundled_fonts_lead_their_families_with_fallbacks_behind() {
+        let f = fonts(BodyFont::Readable);
+        let prop = &f.families[&FontFamily::Proportional];
+        assert_eq!(prop[0], "body");
+        assert!(prop.len() > 1, "egui fallbacks kept for symbols");
+        let pixel = &f.families[&FontFamily::Name(PIXEL.into())];
+        assert_eq!(pixel[0], PIXEL);
+        assert!(f.font_data.contains_key("body"));
+        assert!(f.font_data.contains_key(PIXEL));
+        let reading = &f.families[&FontFamily::Name(READING.into())];
+        assert_eq!(reading, prop, "the default reading font is the body font");
+        let f = fonts(BodyFont::Dyslexic);
+        let reading = &f.families[&FontFamily::Name(READING.into())];
+        assert_eq!(reading[..2], [READING.to_string(), "body".to_string()]);
+        assert_eq!(f.families[&FontFamily::Proportional][0], "body");
+        // Both are real TrueType files; OpenDyslexic is OpenType (CFF).
+        for bytes in [PIXEL_FONT, BODY_FONT] {
+            assert_eq!(&bytes[..4], &[0, 1, 0, 0]);
+        }
+        assert_eq!(&DYSLEXIC_FONT[..4], b"OTTO");
+    }
+
+    #[test]
+    fn every_body_font_loads_and_lays_out_text() {
+        for body in BodyFont::ALL {
+            let mut f = egui::epaint::text::Fonts::new(Default::default(), fonts(body));
+            let galley = f.with_pixels_per_point(1.0).layout_no_wrap(
+                "The cabinet sits.".into(),
+                Type::Body.font(),
+                Color32::WHITE,
+            );
+            assert!(galley.size().x > 50.0, "{body:?} drew no glyphs");
+            assert_eq!(BodyFont::parse(body.label()), Some(body));
+        }
+    }
+
+    #[test]
+    fn line_spacing_respaces_running_text_but_not_pixel_text() {
+        for spacing in LineSpacing::ALL {
+            assert_eq!(LineSpacing::parse(spacing.label()), Some(spacing));
+        }
+        let wide = LineSpacing::Wide;
+        assert_eq!(Type::Body.line_height_with(wide), Some(29.0));
+        assert_eq!(Type::Heading.line_height_with(wide), None);
+        assert_eq!(Type::Body.line_height_with(LineSpacing::Normal), None);
+    }
+
+    #[test]
+    fn chrome_uses_the_palette_not_egui_defaults() {
+        let p = Palette::STANDARD;
+        let v = visuals(&p);
+        let stock = egui::Visuals::dark();
+        assert_eq!(v.selection.bg_fill, p.selected);
+        assert_ne!(v.selection.bg_fill, stock.selection.bg_fill);
+        assert_eq!(v.panel_fill, p.wall_dark);
+        assert_eq!(v.widgets.inactive.weak_bg_fill, p.button);
+        assert_eq!(v.window_shadow.blur, 0);
+        assert_eq!(v.widgets.hovered.corner_radius, egui::CornerRadius::ZERO);
     }
 }

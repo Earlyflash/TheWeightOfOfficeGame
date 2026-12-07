@@ -30,6 +30,10 @@ pub struct PartyResult {
     pub seats: u32,
     /// Its voters approve of you enough for it to join your government.
     pub willing: bool,
+    /// How much the factions it speaks for approve of you (appeal-weighted,
+    /// 0-100): what `partner_min` is compared with.
+    #[serde(default)]
+    pub mood: f32,
 }
 
 /// What an election (or a projection of one) produced.
@@ -240,6 +244,7 @@ pub fn count(content: &Content, approval: &BTreeMap<String, f32>, swing: f32) ->
         votes: you,
         seats: 0,
         willing: false,
+        mood: 0.0,
     }];
     if cfg.parties.is_empty() {
         parties.push(PartyResult {
@@ -248,6 +253,7 @@ pub fn count(content: &Content, approval: &BTreeMap<String, f32>, swing: f32) ->
             votes: opp[0],
             seats: 0,
             willing: false,
+            mood: 0.0,
         });
     } else {
         for (p, v) in cfg.parties.iter().zip(&opp) {
@@ -267,6 +273,7 @@ pub fn count(content: &Content, approval: &BTreeMap<String, f32>, swing: f32) ->
                 votes: *v,
                 seats: 0,
                 willing: p.partner_min.is_some_and(|m| mood >= m),
+                mood,
             });
         }
     }

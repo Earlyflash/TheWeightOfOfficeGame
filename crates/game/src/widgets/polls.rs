@@ -4,7 +4,7 @@
 //! on the factions.
 
 use super::YOUR_MARK;
-use crate::style::{ACCENT, BAD, GOOD, MUTED};
+use crate::style::{ACCENT, palette};
 use eframe::egui::{self, Color32, RichText};
 use sim::Game;
 use sim::content::FACTION_BANDS;
@@ -32,7 +32,7 @@ pub(crate) fn polls_section(ui: &mut egui::Ui, game: &Game) -> Option<String> {
         ui.label(
             RichText::new(format!("{name} (±{:.0}) · {age}", poll.margin))
                 .small()
-                .color(fade(MUTED)),
+                .color(fade(palette().muted)),
         );
         egui::Grid::new("poll").num_columns(2).show(ui, |ui| {
             for f in &content.world.factions {
@@ -65,9 +65,9 @@ pub(crate) fn polls_section(ui: &mut egui::Ui, game: &Game) -> Option<String> {
             let v = poll.vote;
             let [low_wins, mid_wins, high_wins] = poll.governs;
             let color = if low_wins {
-                GOOD
+                palette().good
             } else if !high_wins {
-                BAD
+                palette().bad
             } else {
                 ACCENT
             };
@@ -102,7 +102,7 @@ pub(crate) fn polls_section(ui: &mut egui::Ui, game: &Game) -> Option<String> {
                 "No polls yet. Until you commission one, the factions' moods are guesswork.",
             )
             .small()
-            .color(MUTED),
+            .color(palette().muted),
         );
     }
     let mut asked = None;

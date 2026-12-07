@@ -3,7 +3,8 @@
 //! left edge, and every entry written in ink.
 
 use super::{changes_row_in, section, when};
-use crate::style::{BAD, ECHO, GOOD, MUTED, PALETTE};
+use crate::style::{ECHO, palette};
+use crate::style::{Type, TypeExt};
 use eframe::egui::{self, Pos2, RichText, Stroke};
 use sim::Game;
 
@@ -14,8 +15,10 @@ const MARGIN: f32 = 30.0;
 
 /// The panel's frame: the notebook's paper, with room for the binding.
 pub(crate) fn notebook_frame() -> egui::Frame {
-    egui::Frame::new()
-        .fill(PALETTE.parchment)
+    super::Pixel::new(super::Kind::Paper)
+        .fill(palette().parchment)
+        .flat()
+        .frame()
         .inner_margin(egui::Margin {
             left: MARGIN as i8 + 8,
             right: 10,
@@ -27,28 +30,41 @@ pub(crate) fn notebook_frame() -> egui::Frame {
 pub(crate) fn log_panel(ui: &mut egui::Ui, game: &Game, hidden: bool, notebook: bool) {
     if notebook {
         notebook_page(ui);
-        ui.visuals_mut().override_text_color = Some(PALETTE.ink);
+        ui.visuals_mut().override_text_color = Some(palette().ink);
     }
     let (when_color, echo, inks) = if notebook {
         (
-            PALETTE.manila_dark,
-            PALETTE.ink_echo,
-            (PALETTE.ink_good, PALETTE.ink_bad),
+            palette().manila_dark,
+            palette().ink_echo,
+            (palette().ink_good, palette().ink_bad),
         )
     } else {
-        (MUTED, ECHO, (GOOD, BAD))
+        (palette().muted, ECHO, (palette().good, palette().bad))
     };
     ui.add_space(10.0);
     if notebook {
         ui.label(
             RichText::new("Chronicle")
-                .size(20.0)
+                .ty(Type::Label)
                 .italics()
-                .color(PALETTE.ink),
+                .color(palette().ink),
         );
         ui.add_space(4.0);
     } else {
         section(ui, "CHRONICLE");
+    }
+    // Announced for a named month (`in_months`): the calendar pins them too.
+    for u in game.upcoming() {
+        ui.label(
+            RichText::new(format!(
+                "Expected {}: news of “{}”",
+                sim::calendar::date_label(u.month),
+                u.title
+            ))
+            .small()
+            .italics()
+            .color(when_color),
+        );
     }
     egui::ScrollArea::vertical().show(ui, |ui| {
         for e in game.state.log.iter().rev() {
@@ -80,19 +96,23 @@ fn notebook_page(ui: &egui::Ui) {
     let painter = ui.painter();
     let mut y = page.min.y + 2.0 * RULE;
     while y < page.max.y {
-        painter.hline(left..=page.max.x + 10.0, y, Stroke::new(1.0, PALETTE.rule));
+        painter.hline(
+            left..=page.max.x + 10.0,
+            y,
+            Stroke::new(1.0, palette().rule),
+        );
         y += RULE;
     }
     let x = left + MARGIN;
-    painter.vline(x, page.y_range(), Stroke::new(1.0, PALETTE.margin));
+    painter.vline(x, page.y_range(), Stroke::new(1.0, palette().margin));
     // The spiral: a punched hole and a wire loop over the edge every rule.
     let mut y = page.min.y + RULE / 2.0;
     while y < page.max.y {
         let hole = Pos2::new(left + 12.0, y);
-        painter.circle_filled(hole, 3.5, PALETTE.wall_dark);
+        painter.circle_filled(hole, 3.5, palette().wall_dark);
         painter.line_segment(
             [Pos2::new(left - 1.0, y - 4.0), hole],
-            Stroke::new(2.0, PALETTE.muted),
+            Stroke::new(2.0, palette().muted),
         );
         y += RULE;
     }

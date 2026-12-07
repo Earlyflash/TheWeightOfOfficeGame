@@ -1,0 +1,116 @@
+# ARC: Reshuffle night. Once a term you may sack a minister between
+# decisions (world.toml [cabinet] reshuffles_per_term); the sim sets
+# sacked_<seat>. A sacked minister does not go quietly.
+# Flags: memoir_injunction (read by press_story_breaks).
+
+[[dilemma]]
+id = "sacked_minister_talks"
+title = "Out of Cabinet, Into the Studio"
+advisor = "chief_of_staff"
+weight = 30
+tags = ["cabinet", "press", "arc:reshuffle"]
+requires = { any_flags = ["sacked_finance", "sacked_interior", "sacked_labour", "sacked_foreign", "sacked_health", "sacked_agriculture", "sacked_justice", "sacked_chief_of_staff"] }
+text = """
+The minister you sacked has signed a book deal and given the Courier a long interview. Cabinet, they say, is theatre: the real decisions are taken by three people in your office. Half of it is spite. The other half your own staff recognise. The book is due out before the election.
+"""
+
+[[dilemma.callbacks]]
+requires = { flags = ["sacked_finance"] }
+text = "The chapter on the budget is the one the bond desks are waiting for."
+[[dilemma.callbacks]]
+requires = { flags = ["sacked_interior"] }
+text = "The security services have asked, politely, to read the chapter about them first."
+[[dilemma.callbacks]]
+requires = { flags = ["sacked_chief_of_staff"] }
+text = "Your former chief of staff kept a diary. The publisher's press release says so twice."
+
+[[dilemma.options]]
+label = "Offer them an embassy abroad"
+lean = 0
+outcome = "Your former minister accepts a posting to a pleasant capital a long flight away. The book is 'postponed indefinitely'. The Courier calls it the most expensive silence in Calder."
+effects = { treasury = -2, press = -2, stability = 2 }
+[dilemma.options.why]
+treasury = "A residence, a car and a staff of eleven."
+press = "Jobs for the people you sack: the papers know the trick."
+stability = "No book, no chapter-by-chapter row before the election."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "for"
+text = "An ambassador can't publish without clearance from the Foreign Ministry. That's us. Problem solved."
+[[dilemma.options.advice]]
+advisor = "foreign"
+stance = "against"
+text = "Our partners notice who we send them. An embassy is not a waiting room for people you'd rather keep quiet."
+[[dilemma.options.delayed]]
+in_turns = 4
+chance = 0.3
+text = "Because you posted your sacked minister abroad, they give a toast at a state dinner about 'the government I used to serve'. It is filmed."
+effects = { standing = -2, press = -2 }
+
+[[dilemma.options]]
+label = "Let them talk"
+lean = -1
+outcome = "You say a former colleague is free to write what they like. The book is a bestseller for three weeks. Your ministers read it on their phones under the cabinet table."
+effects = { press = -4, stability = -1 }
+[dilemma.options.why]
+press = "Every chapter is another weekend of headlines."
+stability = "Officials named in the book start asking for transfers."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "for"
+text = "A former minister writing a book is a free country working. Anything else looks like fear."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "against"
+text = "Every week it sits on the shelves is a week the Sunday papers write about us and not about anything we've done."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.4
+text = "Because you let the book run, the opposition reads a chapter of it into the parliamentary record. Two of your own backbenchers are seen nodding."
+effects = { standing = -1, business = -2 }
+
+[[dilemma.options]]
+label = "Invoke cabinet secrecy and go to court"
+lean = 1
+outcome = "Government lawyers seek an injunction under the cabinet confidentiality rules. The publisher's lawyers are delighted. So is the publisher's marketing department."
+effects = { press = -3, stability = 2, progressives = -3 }
+set_flags = ["memoir_injunction"]
+[dilemma.options.why]
+press = "A government suing to stop a book is a better story than the book."
+stability = "Serving officials see that cabinet secrets stay secret."
+progressives = "Gagging a critic is what the other lot do."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "for"
+text = "Some of what they sat in on was security business. The rules exist for exactly this, and they signed them."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "against"
+text = "Prior restraint on a former minister's memoir? The courts will hear it, and I will lose it in public."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.35
+text = "Because you went to court over the memoir, the judge throws the case out. The book's cover now carries the words 'The book the government tried to ban'."
+effects = { press = -4 }
+
+[[dilemma.options]]
+label = "Get your side out first"
+lean = 0
+outcome = "Your office briefs the lobby on why the minister really went: the missed deadlines, the leaks, the expenses. The Monday papers run your version. The cabinet reads it too."
+effects = { press = 2 }
+confidence = { labour = -6, health = -6, justice = -4 }
+[dilemma.options.why]
+press = "Editors like a government that gives them something."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "for"
+text = "They threw the first punch. If we don't tell the story, they will, and they'll tell it better."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "against"
+text = "Everyone still round the table is watching how you treat the ones who leave. I'd like to know what my file says."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.4
+text = "Because your office briefed against your former minister, a lobby journalist publishes the messages your staff sent her. They are not kind, and some are about ministers still in post."
+effects = { press = -3, stability = -1 }

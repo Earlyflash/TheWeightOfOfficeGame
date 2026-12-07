@@ -4,6 +4,11 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod assets;
+mod audio;
+mod crash;
+mod daylight;
+mod keys;
+mod pad;
 mod portraits;
 mod replay;
 mod save;
@@ -20,7 +25,7 @@ use settings::{Settings, WindowMode};
 use sim::{Content, Game, TurnReport};
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
-use style::{BAD, setup_style};
+use style::{palette, setup_style};
 use widgets::View;
 
 /// Command-line options. Mostly for automation: `--screenshot` lets agents
@@ -34,11 +39,15 @@ struct Args {
     /// continuing to the next dilemma.
     stop_on_report: bool,
     estimates: bool,
+    /// `--briefed`: ministers brief the numbers (#240).
+    briefed: bool,
     /// `--hidden-stats` / `--show-stats`: words or exact numbers for this
     /// run, whatever the settings say.
     hidden_stats: Option<bool>,
     /// Commission this poll tier after autoplay (for screenshots).
     poll: Option<String>,
+    /// Sack this minister (advisor id) in a reshuffle after autoplay.
+    reshuffle: Option<String>,
     /// Resume the saved game straight away, skipping the title screen.
     resume: bool,
     /// With `--screenshot`, capture the splash instead of the main menu.
@@ -55,6 +64,15 @@ struct Args {
     classic: bool,
     /// Turn off the countdown on breaking-news dilemmas.
     no_timers: bool,
+    /// `--colours colourblind|high-contrast|standard`: the palette for this
+    /// run, whatever the settings say.
+    colours: Option<style::Colours>,
+    /// Less animation for this run.
+    reduced_motion: bool,
+    /// `--font dyslexic|readable`: the body font for this run.
+    font: Option<style::BodyFont>,
+    /// `--line-spacing normal|relaxed|wide` for this run.
+    line_spacing: Option<style::LineSpacing>,
     /// Start new games in this scenario (an id from content/scenarios).
     scenario: Option<String>,
     /// Open on the "Choose your start" screen (for screenshots).
@@ -82,6 +100,29 @@ struct Args {
     /// Show this much of election night's seat count (0 to 1) instead of
     /// animating it. `--screenshot` defaults to the full count.
     seats: Option<f32>,
+    /// Autoplay through hung parliaments by signing the default deal, so
+    /// `--autoplay` can reach the game-over card.
+    form_default: bool,
+    /// Go on from an election turn's paper to election night (with
+    /// `--autoplay` and `--report`), for screenshots.
+    election_night: bool,
+    /// Open the game-over card on the decision map, scrolled to it, with
+    /// the busiest decision's tooltip showing, for screenshots.
+    decision_map: bool,
+    /// After autoplay, show the calendar between the last two turns held
+    /// at this many seconds (`--calendar [S]`), for screenshots.
+    calendar: Option<f32>,
+    /// Hold the red box at this many seconds into its opening
+    /// (`--red-box [S]`, default 0: shut), for screenshots.
+    red_box: Option<f32>,
+    /// Play the cabinet-room prototype instead of the game.
+    cabinet_room: bool,
+    /// Fast-forward the cabinet-room scene by this many seconds.
+    scene_time: Option<f32>,
+    /// Open the credits page on the title screen.
+    credits: bool,
+    /// Panic on the first frame, to test the crash log.
+    crash: bool,
     screenshot: Option<std::path::PathBuf>,
 }
 
@@ -95,9 +136,11 @@ impl Args {
                 "--autoplay" => a.autoplay = it.next().and_then(|v| v.parse().ok()).unwrap_or(0),
                 "--report" => a.stop_on_report = true,
                 "--estimates" => a.estimates = true,
+                "--briefed" => a.briefed = true,
                 "--hidden-stats" => a.hidden_stats = Some(true),
                 "--show-stats" => a.hidden_stats = Some(false),
                 "--poll" => a.poll = it.next(),
+                "--reshuffle" => a.reshuffle = it.next(),
                 "--continue" => a.resume = true,
                 "--splash" => a.splash = true,
                 "--ui-scale" => a.ui_scale = it.next().and_then(|v| v.parse().ok()),
@@ -106,6 +149,16 @@ impl Args {
                 "--chronicle" => a.chronicle = true,
                 "--classic" => a.classic = true,
                 "--no-timers" => a.no_timers = true,
+                "--colours" | "--colors" => {
+                    a.colours = it.next().and_then(|v| style::Colours::parse(&v));
+                }
+                "--reduced-motion" => a.reduced_motion = true,
+                "--font" => a.font = it.next().and_then(|v| style::BodyFont::parse(&v)),
+                "--line-spacing" => {
+                    a.line_spacing = it.next().and_then(|v| style::LineSpacing::parse(&v));
+                }
+                "--election-night" => a.election_night = true,
+                "--decision-map" => a.decision_map = true,
                 "--phone" => a.phone = true,
                 "--tray" => a.tray = true,
                 "--sleep" => a.sleep = it.next().and_then(|v| v.parse().ok()).unwrap_or(0),
@@ -126,14 +179,33 @@ impl Args {
                     a.guide = Some(n.unwrap_or(0));
                 }
                 "--how-to-play" => a.how_to_play = true,
+                "--credits" => a.credits = true,
+                "--crash" => a.crash = true,
                 "--replay" => a.replay = it.next().map(Into::into),
                 "--scenario" => a.scenario = it.next(),
+                "--calendar" => {
+                    let t = it.peek().and_then(|t| t.parse().ok());
+                    if t.is_some() {
+                        it.next();
+                    }
+                    a.calendar = Some(t.unwrap_or(f32::MAX));
+                }
+                "--red-box" => {
+                    let t = it.peek().and_then(|t| t.parse().ok());
+                    if t.is_some() {
+                        it.next();
+                    }
+                    a.red_box = Some(t.unwrap_or(0.0));
+                }
+                "--form-default" => a.form_default = true,
                 "--seats" => a.seats = it.next().and_then(|v| v.parse().ok()),
                 "--choose-start" => a.choose_start = true,
+                "--cabinet-room" => a.cabinet_room = true,
+                "--scene-time" => a.scene_time = it.next().and_then(|v| v.parse().ok()),
                 "--screenshot" => a.screenshot = it.next().map(Into::into),
                 "--help" | "-h" => {
                     println!(
-                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--hidden-stats] [--poll TIER] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N] [--chronicle] [--classic] [--no-timers] [--phone] [--tray] [--sleep N] [--pause] [--pause-options] [--options [TAB]] [--scenario ID] [--choose-start] [--guide [N]] [--how-to-play] [--replay FILE] [--seats F] [--screenshot out.png]"
+                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER] [--reshuffle ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N] [--chronicle] [--classic] [--no-timers] [--phone] [--tray] [--sleep N] [--pause] [--pause-options] [--options [TAB]] [--scenario ID] [--choose-start] [--guide [N]] [--how-to-play] [--credits] [--crash] [--replay FILE] [--seats F] [--form-default] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png]"
                     );
                     println!(
                         "Hidden stats are on by default; --show-stats starts with exact numbers."
@@ -160,6 +232,7 @@ fn parse_size(v: &str) -> Option<[f32; 2]> {
 
 fn main() -> eframe::Result {
     let args = Args::parse();
+    crash::install(settings::settings_dir(args.automated()));
     let settings = settings::settings_dir(args.automated())
         .map(|d| Settings::load_from(&d))
         .unwrap_or_default();
@@ -196,6 +269,11 @@ enum Screen {
     Playing,
     /// Showing the consequences of the last choice.
     Report(Box<TurnReport>),
+    /// Election night, full screen, after the term's last paper (#171).
+    Election,
+    /// The calendar between turns (#104), flipping on from the month of
+    /// turn `from` to the current one.
+    Calendar(u32),
     Over,
     Error(String),
 }
@@ -204,6 +282,9 @@ struct LeaderApp {
     content: Option<Arc<Content>>,
     game: Option<Game>,
     screen: Screen,
+    /// The turn whose dilemma was last on screen: the calendar flips on
+    /// from it once the clock has moved.
+    shown_turn: u32,
     save_slot: SaveSlot,
     seed: u64,
     view: View,
@@ -221,6 +302,18 @@ struct LeaderApp {
     /// Video and audio settings; the gameplay ones live in `view` while
     /// playing and are copied back by `store_settings`.
     settings: Settings,
+    /// The cabinet-room prototype, when started with `--cabinet-room`.
+    cabinet_room: Option<screens::CabinetRoom>,
+    /// The credits page's words.
+    credits: screens::Credits,
+    /// The last run's crash log, until the player opens or dismisses it.
+    crashed: Option<std::path::PathBuf>,
+    /// The player confirmed quitting: let the window close.
+    quitting: bool,
+    /// Gamepads, read as key presses.
+    pad: pad::Pad,
+    /// Music and sound effects (#61); silent without a device.
+    audio: audio::Audio,
 }
 
 impl LeaderApp {
@@ -234,6 +327,22 @@ impl LeaderApp {
         if let Some(z) = args.ui_scale.filter(|z| *z > 0.0) {
             settings.ui_scale = (z * 100.0).round() as u32;
         }
+        if let Some(c) = args.colours {
+            settings.colours = c;
+        }
+        settings.reduced_motion |= args.reduced_motion;
+        style::set_colours(&cc.egui_ctx, settings.colours);
+        if let Some(f) = args.font {
+            settings.font = f;
+        }
+        if let Some(l) = args.line_spacing {
+            settings.line_spacing = l;
+        }
+        if settings.font != style::BodyFont::default() {
+            style::set_body_font(&cc.egui_ctx, settings.font);
+        }
+        style::set_line_spacing(settings.line_spacing);
+        keys::set_bindings(&cc.egui_ctx, settings.keys);
         let mut app = Self::load(args.clone());
         app.args = args;
         let s = &settings;
@@ -244,10 +353,14 @@ impl LeaderApp {
             phone: app.args.phone,
             tray: app.args.tray,
             classic: app.args.classic || s.classic,
+            briefed: app.args.briefed || s.briefed,
             no_timers: app.args.no_timers || !s.timers,
             paused: false,
             still: app.args.screenshot.is_some(),
+            reduced_motion: s.reduced_motion,
         };
+        widgets::set_reduced_motion(&cc.egui_ctx, s.reduced_motion);
+        widgets::motion::set_still(&cc.egui_ctx, app.args.screenshot.is_some());
         if let Some(seed) = app.args.seed {
             app.seed = seed;
         }
@@ -259,8 +372,13 @@ impl LeaderApp {
         }
         app.title.choosing = app.args.choose_start;
         app.title.how_to_play = app.args.how_to_play;
+        app.title.credits = app.args.credits;
+        app.crashed = settings::settings_dir(app.args.automated()).and_then(|d| crash::pending(&d));
         app.settings.guide_seen = settings.guide_seen;
         app.refresh_save_slot();
+        if app.args.decision_map {
+            screenshot::MAP_FIRST.store(true, std::sync::atomic::Ordering::Relaxed);
+        }
         if app.args.resume {
             app.continue_game();
         }
@@ -273,6 +391,22 @@ impl LeaderApp {
             app.autoplay();
             app.autosave();
         }
+        if app.args.election_night
+            && let Screen::Report(r) = &app.screen
+            && r.election.as_ref().is_some_and(|e| e.count.is_some())
+        {
+            app.screen = Screen::Election;
+        }
+        if let (Some(t), Some(game)) = (app.args.calendar, &app.game)
+            && game.state.turn > 0
+            && !game.is_over()
+        {
+            app.screen = Screen::Calendar(game.state.turn - 1);
+            widgets::fix_calendar_time(&cc.egui_ctx, t);
+        }
+        if let Some(t) = app.args.red_box {
+            widgets::fix_red_box_time(&cc.egui_ctx, t);
+        }
         let seats = app.args.seats.or(app.args.screenshot.as_ref().map(|_| 1.0));
         if let Some(p) = seats {
             widgets::fix_seat_progress(&cc.egui_ctx, p);
@@ -281,6 +415,17 @@ impl LeaderApp {
             widgets::select_option(&cc.egui_ctx, game, n);
         }
         app.settings = settings;
+        if !app.args.automated() {
+            app.audio = audio::Audio::open();
+        }
+        if app.args.cabinet_room {
+            let still = app.args.screenshot.is_some();
+            let skip = app
+                .args
+                .scene_time
+                .unwrap_or(if still { 14.0 } else { 0.0 });
+            app.cabinet_room = Some(screens::CabinetRoom::new(app.seed, skip, still));
+        }
         if let (Some(page), Some(_)) = (app.args.pause, &app.game) {
             app.pause.open_at(page);
         }
@@ -302,7 +447,9 @@ impl LeaderApp {
         s.estimates = self.view.estimates;
         s.chronicle = self.view.chronicle;
         s.classic = self.view.classic;
+        s.briefed = self.view.briefed;
         s.timers = !self.view.no_timers;
+        s.reduced_motion = self.view.reduced_motion;
         if let Some(dir) = settings::settings_dir(self.args.automated()) {
             s.save_to(&dir);
         }
@@ -318,6 +465,17 @@ impl LeaderApp {
             if game.is_over() {
                 self.screen = Screen::Over;
                 return;
+            }
+            // A hung parliament is the player's call: stop there.
+            if game.forming_government().is_some() {
+                if !self.args.form_default {
+                    break;
+                }
+                let deal = game.default_government();
+                if game.form_government(deal).is_err() {
+                    break;
+                }
+                continue;
             }
             if sleeps > 0 && game.can_defer() {
                 sleeps -= 1;
@@ -337,6 +495,11 @@ impl LeaderApp {
         {
             eprintln!("--poll {tier}: {e}");
         }
+        if let Some(id) = &self.args.reshuffle
+            && let Err(e) = game.reshuffle(id)
+        {
+            eprintln!("--reshuffle {id}: {e}");
+        }
         if !self.args.stop_on_report {
             self.screen = if game.is_over() {
                 Screen::Over
@@ -350,6 +513,7 @@ impl LeaderApp {
         let dir = sim::find_content_dir();
         let portraits = Portraits::new(dir.as_deref());
         let guide = screens::Guide::load(dir.as_deref());
+        let credits = screens::Credits::load(dir.as_deref());
         let loaded = dir
             .ok_or_else(|| "Could not find the content/ folder.".to_string())
             .and_then(|d| Content::load_dir(d).map_err(|e| e.to_string()));
@@ -358,6 +522,7 @@ impl LeaderApp {
                 content: Some(Arc::new(c)),
                 game: None,
                 screen: Screen::Title,
+                shown_turn: 0,
                 save_slot: SaveSlot::Empty,
                 seed: seed_from_time(),
                 view: View::default(),
@@ -372,11 +537,18 @@ impl LeaderApp {
                 guide: guide.clone(),
                 guide_state: Default::default(),
                 settings: Settings::default(),
+                cabinet_room: None,
+                credits: credits.clone(),
+                crashed: None,
+                quitting: false,
+                pad: Default::default(),
+                audio: audio::Audio::silent(),
             },
             Err(e) => Self {
                 content: None,
                 game: None,
                 screen: Screen::Error(e),
+                shown_turn: 0,
                 save_slot: SaveSlot::Empty,
                 seed: 0,
                 view: View::default(),
@@ -391,7 +563,29 @@ impl LeaderApp {
                 guide: guide.clone(),
                 guide_state: Default::default(),
                 settings: Settings::default(),
+                cabinet_room: None,
+                credits: credits.clone(),
+                crashed: None,
+                quitting: false,
+                pad: Default::default(),
+                audio: audio::Audio::silent(),
             },
+        }
+    }
+
+    /// Closing the window mid-game asks first, like "Quit to desktop".
+    fn confirm_close(&mut self, ctx: &egui::Context) {
+        if self.quitting || !ctx.input(|i| i.viewport().close_requested()) {
+            return;
+        }
+        let mid_game = matches!(
+            self.screen,
+            Screen::Playing | Screen::Report(_) | Screen::Election | Screen::Calendar(_)
+        ) && self.game.as_ref().is_some_and(|g| !g.is_over());
+        if mid_game && self.cabinet_room.is_none() && self.args.screenshot.is_none() {
+            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+            self.pause
+                .open_at(screens::Page::Confirm(screens::Leave::Desktop));
         }
     }
 
@@ -414,12 +608,31 @@ impl LeaderApp {
 }
 
 impl eframe::App for LeaderApp {
+    fn raw_input_hook(&mut self, ctx: &egui::Context, raw: &mut egui::RawInput) {
+        self.pad.feed(ctx, raw);
+    }
+
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        crash::note_game(self.game.as_ref());
+        if self.args.crash {
+            panic!("forced crash (--crash), to test the crash log");
+        }
+        self.confirm_close(ui.ctx());
+        if let Some(room) = self.cabinet_room.as_mut() {
+            if room.ui(ui, &mut self.portraits) {
+                ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
+            }
+            self.handle_screenshot(ui.ctx());
+            return;
+        }
+        // Each new screen fades in from the desk's dark wood (#62).
+        let shown = egui::Id::unique(std::mem::discriminant(&self.screen));
+        let t = widgets::motion::arrival(ui.ctx(), "screen", shown);
         match &self.screen {
             Screen::Error(e) => {
                 let e = e.clone();
                 egui::CentralPanel::default().show(ui, |ui| {
-                    ui.heading(RichText::new("Failed to load game content").color(BAD));
+                    ui.heading(RichText::new("Failed to load game content").color(palette().bad));
                     ui.label(e);
                 });
             }
@@ -427,16 +640,45 @@ impl eframe::App for LeaderApp {
             _ => {
                 // The top bar's checkboxes are settings too: keep them.
                 let v = &self.view;
-                let before = (v.classic, v.chronicle, v.hidden_stats, v.estimates);
-                self.game_screen(ui);
+                let before = (
+                    v.classic,
+                    v.chronicle,
+                    v.hidden_stats,
+                    v.estimates,
+                    v.briefed,
+                );
+                // The menu takes the keys while it is open; a guide note
+                // takes Enter before the dilemma does.
+                let mut keys = if self.pause.open {
+                    keys::Keys::default()
+                } else {
+                    keys::Keys::read(ui.ctx())
+                };
+                if keys.confirm && self.guide_due() {
+                    keys.confirm = false;
+                    self.advance_guide();
+                }
+                self.game_screen(ui, keys);
                 let v = &self.view;
-                if before != (v.classic, v.chronicle, v.hidden_stats, v.estimates) {
+                if before
+                    != (
+                        v.classic,
+                        v.chronicle,
+                        v.hidden_stats,
+                        v.estimates,
+                        v.briefed,
+                    )
+                {
                     self.store_settings();
                 }
                 self.guide_note(ui.ctx());
                 self.pause_menu(ui);
             }
         }
+        widgets::motion::fade_in(ui.ctx(), t);
+        let clicked = ui.input(|i| i.pointer.primary_clicked());
+        self.audio
+            .update(&self.settings, &self.screen, self.game.as_ref(), clicked);
         self.handle_screenshot(ui.ctx());
     }
 }

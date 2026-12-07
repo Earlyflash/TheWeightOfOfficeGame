@@ -22,6 +22,13 @@ fn play(game: &mut Game, limit: usize) -> Vec<String> {
         if game.is_over() {
             break;
         }
+        if game.forming_government().is_some() {
+            let report = game
+                .form_government(game.default_government())
+                .expect("valid government");
+            out.push(report.outcome);
+            continue;
+        }
         let report = game.choose(pick(game)).expect("valid choice");
         out.push(serde_json::to_string(&report).unwrap());
     }

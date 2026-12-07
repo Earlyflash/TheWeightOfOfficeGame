@@ -169,7 +169,7 @@ advisor = "interior"
 stance = "against"
 text = "Four months is a long time to let them think they got away with it."
 [[dilemma.options.delayed]]
-in_turns = 4
+in_months = 4
 chance = 0.6
 text = "The joint statement comes out. Durmark is named by seven governments at once."
 effects = { standing = 2, stability = 1 }

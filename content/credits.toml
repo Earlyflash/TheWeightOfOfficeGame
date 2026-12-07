@@ -1,0 +1,39 @@
+# The credits page, opened from the title menu (crates/game, idea #64).
+# Read by the desktop front-end only; the simulation never sees it.
+#
+# [[section]]: one block of the page, shown in order.
+#   title = the heading
+#   names = one line each (at least one)
+#   note  = optional small print under the names, e.g. a licence
+
+[[section]]
+title = "The Weight of Office"
+names = ["Design and direction: Earlyflash"]
+
+[[section]]
+title = "Written and built with"
+names = ["Claude, working through the idea backlog one idea at a time"]
+
+[[section]]
+title = "Fonts"
+names = [
+    "Silkscreen, by The Silkscreen Project Authors",
+    "Atkinson Hyperlegible, by the Braille Institute of America",
+    "OpenDyslexic, by Abbie Gonzalez",
+]
+note = "All three under the SIL Open Font License 1.1."
+
+[[section]]
+title = "Music and sound"
+names = ["Synthesised in the game's own code, note by note"]
+note = "No recorded audio: nothing to license."
+
+[[section]]
+title = "Made with"
+names = ["Rust", "egui and eframe", "wgpu", "rodio and cpal"]
+note = "Open-source libraries under the MIT and Apache 2.0 licences."
+
+[[section]]
+title = "The Republic of Calder"
+names = ["Every person, party, paper and place in this game is fictional."]
+note = "Any resemblance to a real government is the nature of governing."

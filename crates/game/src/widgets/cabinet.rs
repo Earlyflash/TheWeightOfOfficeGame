@@ -1,13 +1,18 @@
 //! The cabinet room: every minister seated side by side at a pixel-art
 //! table, as in a meeting, with whoever is speaking saying their piece in a
 //! speech bubble directly above their head. Ministers who have resigned
-//! leave an empty chair. Presentation only: nothing here touches the
+//! leave an empty chair. A badge on each seated minister's chair shows
+//! their mood, from a heart to a thundercloud. Presentation only: nothing here touches the
 //! simulation.
 
+use super::frame::{self, Kind, Pixel};
 use super::ministry::{self, ICON};
+use super::mood::{MOOD, mood, mood_tip, paint_mood};
 use crate::assets;
+use crate::daylight::{self, Light};
 use crate::portraits::{NATIVE, Portraits};
-use crate::style::{BUBBLE, PALETTE};
+use crate::style::palette;
+use crate::style::{Type, TypeExt};
 use eframe::egui::{self, Color32, Rect, RichText, Shape, Stroke, pos2, vec2};
 use sim::Game;
 
@@ -34,13 +39,15 @@ const HEAD_MAX: f32 = 64.0;
 /// Draws the room across the full available width. `alternatives` are the
 /// other sets of lines the room may show for this dilemma (one per option):
 /// room is kept above the heads for the tallest of them, so the table and
-/// seats stay put whichever option is picked.
+/// seats stay put whichever option is picked. With `hidden` the mood
+/// badges' tooltips give words, not numbers.
 pub(crate) fn cabinet_room(
     ui: &mut egui::Ui,
     game: &Game,
     portraits: &mut Portraits,
     lines: &[Line],
     alternatives: &[Vec<Line>],
+    hidden: bool,
 ) {
     let advisors = &game.content.world.advisors;
     let ppp = ui.ctx().pixels_per_point();
@@ -87,6 +94,7 @@ pub(crate) fn cabinet_room(
     let card_w = (seat_w - 10.0).min(124.0);
     let bottom = card_top + card_h + 10.0;
     let p = ui.painter().clone();
+    let mood_px = (3.0 * ppp).round().max(1.0) / ppp;
     for (i, a) in advisors.iter().enumerate() {
         let x = seat_x(i);
         let face = Rect::from_min_size(
@@ -97,11 +105,11 @@ pub(crate) fn cabinet_room(
             pos2(face.left() - head * 0.12, face.top() - head * 0.14),
             pos2(face.right() + head * 0.12, table_top),
         );
-        p.rect_filled(chair, 3.0, PALETTE.leather);
+        p.rect_filled(chair, 3.0, palette().leather);
         p.rect_stroke(
             chair,
             3.0,
-            Stroke::new(2.0, PALETTE.outline),
+            Stroke::new(2.0, palette().outline),
             egui::StrokeKind::Inside,
         );
         let speaking = spoken.iter().any(|(_, l)| l.advisor == a.id);
@@ -113,20 +121,30 @@ pub(crate) fn cabinet_room(
                 Color32::from_gray(150)
             };
             portraits.paint(ui, face, &game.portrait_id(&a.id), name, tint);
+            let confidence = game.confidence(&a.id);
+            let resign = game.content.world.cabinet.resign_below;
+            let tip = mood_tip(name, confidence, resign, hidden);
             ui.interact(face, ui.scope_id().with(("seat", i)), egui::Sense::hover())
-                .on_hover_text(format!("{name} · {}", a.role));
+                .on_hover_text(format!("{name} · {}\n\n{tip}", a.role));
+            // The mood badge sits on the chair's top corner, clear of the
+            // bubble tail that comes down to the middle of the head.
+            let badge = MOOD as f32 * mood_px;
+            let at = pos2(chair.right() - badge * 0.7, chair.top() - badge * 0.3);
+            let area = paint_mood(&p, mood(confidence, resign), at, mood_px, ppp);
+            ui.interact(area, ui.scope_id().with(("mood", i)), egui::Sense::hover())
+                .on_hover_text(tip);
         }
     }
     // The table: a lit top edge over a darker front.
     let table = |y0: f32, y1: f32| {
         Rect::from_min_max(pos2(origin.x + 4.0, y0), pos2(origin.x + full - 4.0, y1))
     };
-    p.rect_filled(table(table_top, table_front), 0.0, PALETTE.wood);
-    p.rect_filled(table(table_front, bottom - 4.0), 0.0, PALETTE.wood_dark);
+    p.rect_filled(table(table_top, table_front), 0.0, palette().wood);
+    p.rect_filled(table(table_front, bottom - 4.0), 0.0, palette().wood_dark);
     p.rect_stroke(
         table(table_top, bottom - 4.0),
         0.0,
-        Stroke::new(2.0, PALETTE.outline),
+        Stroke::new(2.0, palette().outline),
         egui::StrokeKind::Inside,
     );
 
@@ -139,18 +157,18 @@ pub(crate) fn cabinet_room(
         let edge = spoken
             .iter()
             .find(|(_, l)| l.advisor == a.id)
-            .map_or(PALETTE.outline, |(_, l)| l.color);
-        p.rect_filled(card, 2.0, PALETTE.parchment);
+            .map_or(palette().outline, |(_, l)| l.color);
+        p.rect_filled(card, 2.0, palette().parchment);
         p.rect_stroke(card, 2.0, Stroke::new(2.0, edge), egui::StrokeKind::Inside);
         let icon_w = ICON as f32 * px;
         ministry::paint_icon(&p, &a.id, pos2(x - icon_w / 2.0, card.top() + 5.0), px, ppp);
         let ink = if game.in_cabinet(&a.id) {
-            PALETTE.ink
+            palette().ink
         } else {
-            PALETTE.manila_dark
+            palette().manila_dark
         };
         let name = game.minister_name(&a.id);
-        let font = egui::FontId::proportional(12.0);
+        let font = Type::Caption.chrome();
         let fits = ui
             .fonts_mut(|f| f.layout_no_wrap(name.into(), font.clone(), ink))
             .size()
@@ -173,54 +191,58 @@ pub(crate) fn cabinet_room(
             pos2(x, text_top + 15.0),
             egui::Align2::CENTER_TOP,
             ministry::card_name(&a.role),
-            egui::FontId::proportional(10.5),
-            PALETTE.manila_dark,
+            Type::Caption.chrome(),
+            palette().manila_dark,
         );
     }
 
     // Tails from each bubble down to its speaker's head, drawn over the
     // bubble's border so the two read as one shape.
     for ((x, line), bubble) in spoken.iter().zip(&bubbles) {
-        let stroke = Stroke::new(2.0, line.color);
         let base = x.clamp(bubble.left() + 14.0, bubble.right() - 14.0);
-        let (left, right) = (
-            pos2(base - 7.0, bubble.bottom()),
-            pos2(base + 7.0, bubble.bottom()),
-        );
         let tip = pos2(*x, heads_top - 4.0);
-        p.add(Shape::convex_polygon(
-            vec![
-                pos2(base - 6.0, bubble.bottom() - 2.0),
-                pos2(base + 6.0, bubble.bottom() - 2.0),
-                right,
-                tip,
-                left,
-            ],
-            BUBBLE,
-            Stroke::NONE,
-        ));
-        p.line_segment([left, tip], stroke);
-        p.line_segment([right, tip], stroke);
+        let fill = palette().bubble;
+        frame::tail(&p, pos2(base, bubble.bottom()), tip, 7.0, fill, line.color);
     }
 
     // The panelled wall behind it all.
     let room = Rect::from_min_max(origin, pos2(origin.x + full, bottom));
-    let mut wall = vec![Shape::rect_filled(room, 6.0, PALETTE.wall)];
+    let mut wall = vec![Shape::rect_filled(room, 6.0, palette().wall)];
     let wainscot = Rect::from_min_max(pos2(room.left(), heads_top + head * 0.35), room.max);
-    wall.push(Shape::rect_filled(wainscot, 0.0, PALETTE.wall_dark));
+    wall.push(Shape::rect_filled(wainscot, 0.0, palette().wall_dark));
     wall.push(Shape::line_segment(
         [
             pos2(room.left(), wainscot.top()),
             pos2(room.right(), wainscot.top()),
         ],
-        Stroke::new(2.0, PALETTE.gold.gamma_multiply(0.35)),
+        Stroke::new(2.0, palette().gold.gamma_multiply(0.35)),
     ));
     for i in 1..advisors.len() {
         let x = origin.x + seat_w * i as f32;
         wall.push(Shape::line_segment(
             [pos2(x, wainscot.top() + 6.0), pos2(x, table_top)],
-            Stroke::new(1.0, PALETTE.outline),
+            Stroke::new(1.0, palette().outline),
         ));
+    }
+    // The hour's light over the wall (#213), and wall lamps lit between
+    // the seats once it is dark. Only the wall: the cards, names and
+    // bubbles in front keep their contrast.
+    let light = daylight::light();
+    if let Some(tint) = light.tint() {
+        wall.push(Shape::rect_filled(room, 6.0, tint));
+    }
+    if matches!(light, Light::Dusk | Light::Night) {
+        let glow = light.lamplight();
+        for i in 1..advisors.len() {
+            let at = pos2(origin.x + seat_w * i as f32, origin.y + 26.0);
+            wall.push(Shape::circle_filled(at, 22.0, glow));
+            wall.push(Shape::circle_filled(at, 12.0, glow));
+            wall.push(Shape::rect_filled(
+                Rect::from_center_size(at, vec2(6.0, 8.0)),
+                1.0,
+                palette().gold,
+            ));
+        }
     }
     ui.painter().set(backdrop, Shape::Vec(wall));
     ui.allocate_rect(room, egui::Sense::hover());
@@ -257,14 +279,13 @@ fn bubble(ui: &mut egui::Ui, at: egui::Pos2, bw: f32, line: &Line, visible: bool
         builder = builder.invisible();
     }
     let mut child = ui.new_child(builder);
-    egui::Frame::new()
-        .fill(BUBBLE)
-        .stroke(Stroke::new(2.0, line.color))
-        .inner_margin(egui::Margin::symmetric(PAD, 8))
+    Pixel::new(Kind::Bubble)
+        .outline(line.color)
+        .margin(egui::Margin::symmetric(PAD - frame::EDGE as i8, 6))
         .show(&mut child, |ui| {
             ui.set_width(bw - 2.0 * f32::from(PAD) - 4.0);
             ui.label(RichText::new(&line.header).color(line.color).strong());
-            ui.label(RichText::new(&line.text).size(15.0).italics());
+            ui.label(RichText::new(&line.text).ty(Type::Small).italics());
         })
         .response
         .rect

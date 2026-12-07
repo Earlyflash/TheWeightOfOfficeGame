@@ -3,25 +3,34 @@
 //! top of the arc and a legend of seats underneath.
 
 use super::YOUR_MARK;
-use crate::style::{GOOD, MUTED, PALETTE};
+use crate::style::palette;
+use crate::style::{Type, TypeExt};
 use eframe::egui::{self, Color32, Pos2, RichText, Sense, Stroke, Vec2};
 use sim::Game;
 use sim::election::{Count, PartyResult, YOUR_PARTY};
 use sim::game::ElectionResult;
 use std::f32::consts::PI;
 
-/// Seconds for the chamber to fill.
-const FILL_SECS: f64 = 4.0;
 /// Inner radius of the arc, as a fraction of the outer.
 const INNER: f32 = 0.38;
 
-/// Fix how much of the count is shown (0 = nothing declared, 1 = all), for
-/// screenshots. Without it the chart animates and a click skips to the end.
+/// Fix how far through election night the screen is (0 = the polls just
+/// closed, 1 = the verdict), for screenshots. Without it the night plays out
+/// and a click or Space skips to the end.
 pub(crate) fn fix_seat_progress(ctx: &egui::Context, progress: f32) {
     ctx.data_mut(|m| m.insert_temp(fixed_key(), progress.clamp(0.0, 1.0)));
 }
 
-fn fixed_key() -> egui::Id {
+/// Reduced motion (#63): every count shows its result at once.
+pub(crate) fn set_reduced_motion(ctx: &egui::Context, on: bool) {
+    ctx.data_mut(|m| m.insert_temp(calm_key(), on));
+}
+
+pub(super) fn calm_key() -> egui::Id {
+    egui::Id::unique("seat_chart_reduced_motion")
+}
+
+pub(super) fn fixed_key() -> egui::Id {
     egui::Id::unique("seat_chart_fixed_progress")
 }
 
@@ -108,7 +117,7 @@ fn seating_order(count: &Count) -> Vec<usize> {
     let rank = |p: &PartyResult| {
         if p.id == YOUR_PARTY {
             0
-        } else if count.coalition.contains(&p.id) {
+        } else if count.coalition.contains(&p.id) || p.willing {
             1
         } else {
             2
@@ -124,46 +133,41 @@ fn seating_order(count: &Count) -> Vec<usize> {
     order
 }
 
+/// On your side of the count: your party, and while the count is on every
+/// party willing to partner you (together they make a majority exactly when
+/// you win); once it is done, your actual partners.
+pub(super) fn on_side(count: &Count, p: &PartyResult, done: bool) -> bool {
+    p.id == YOUR_PARTY
+        || if done {
+            count.coalition.contains(&p.id)
+        } else {
+            p.willing
+        }
+}
+
 pub(super) fn party_colour(index: usize) -> Color32 {
-    PALETTE.parties[index % PALETTE.parties.len()]
+    palette().parties[index % palette().parties.len()]
 }
 
-/// How far the count has got, 0..1. Starts the clock the first time this
-/// election is shown; a click on the chart skips to the end.
-pub(super) fn progress(ui: &egui::Ui, el: &ElectionResult, clicked: bool) -> f32 {
-    if let Some(p) = ui.ctx().data(|m| m.get_temp::<f32>(fixed_key())) {
-        return p;
-    }
-    let key = egui::Id::unique(("seat_chart_start", el.term));
-    let now = ui.input(|i| i.time);
-    let start = ui.ctx().data_mut(|m| *m.get_temp_mut_or(key, now));
-    if clicked {
-        ui.ctx()
-            .data_mut(|m| m.insert_temp(key, now - FILL_SECS - 1.0));
-        return 1.0;
-    }
-    let t = ((now - start) / FILL_SECS).clamp(0.0, 1.0) as f32;
-    if t < 1.0 {
-        ui.ctx().request_repaint();
-    }
-    // Ease out: results pour in, then the last few seats trickle.
-    1.0 - (1.0 - t).powi(2)
-}
-
-/// Seats declared so far for a party with `seats`, at `progress`.
-fn declared(seats: u32, progress: f32) -> u32 {
-    ((seats as f32 * progress).floor() as u32).min(seats)
-}
-
-/// Title, chamber and legend for an election result.
-pub(crate) fn seat_chart(ui: &mut egui::Ui, game: &Game, el: &ElectionResult, count: &Count) {
+/// Title, chamber and legend for an election result, with `seats[i]` of
+/// party `i`'s seats declared so far (all of them once `done`). The chamber
+/// is at most `max_width` wide. Returns true when the chamber is clicked.
+pub(crate) fn seat_chart(
+    ui: &mut egui::Ui,
+    game: &Game,
+    el: &ElectionResult,
+    count: &Count,
+    seats: &[u32],
+    done: bool,
+    max_width: f32,
+) -> bool {
     let country = &game.content.world.game.country;
     let place = country
         .trim_start_matches("the ")
         .trim_start_matches("Republic of ");
     ui.label(
         RichText::new(format!("{place} general election: result"))
-            .size(20.0)
+            .ty(Type::Label)
             .strong(),
     );
     ui.label(
@@ -171,18 +175,20 @@ pub(crate) fn seat_chart(ui: &mut egui::Ui, game: &Game, el: &ElectionResult, co
             "{} seats, {} for a majority",
             count.total_seats, count.majority
         ))
-        .color(MUTED),
+        .color(palette().muted),
     );
     ui.add_space(6.0);
 
-    let width = ui.available_width().min(560.0);
+    let width = ui.available_width().min(max_width);
     let height = width * 0.5 + 34.0;
     let (rect, resp) =
         ui.allocate_exact_size(Vec2::new(ui.available_width(), height), Sense::click());
-    let shown = progress(ui, el, resp.clicked());
-    if shown < 1.0 {
-        resp.on_hover_text("Click to skip to the final result");
-    }
+    let resp = if done {
+        resp
+    } else {
+        resp.on_hover_text("Click to skip to the final result")
+    };
+    let declared = |i: usize| seats.get(i).copied().unwrap_or(0);
 
     let order = seating_order(count);
     let layout = seat_layout(count.total_seats);
@@ -196,21 +202,21 @@ pub(crate) fn seat_chart(ui: &mut egui::Ui, game: &Game, el: &ElectionResult, co
     let top = Pos2::new(centre.x, centre.y - radius - dot - 14.0);
     painter.line_segment(
         [Pos2::new(centre.x, centre.y - radius * INNER + dot), top],
-        Stroke::new(2.0, PALETTE.parchment.gamma_multiply(0.7)),
+        Stroke::new(2.0, palette().parchment.gamma_multiply(0.7)),
     );
     painter.text(
         top + Vec2::new(4.0, 0.0),
         egui::Align2::LEFT_TOP,
         count.majority.to_string(),
-        egui::FontId::proportional(13.0),
-        PALETTE.parchment,
+        Type::Caption.font(),
+        palette().parchment,
     );
 
     let mut seat = 0usize;
     for &pi in &order {
         let p = &count.parties[pi];
-        let ours = p.id == YOUR_PARTY || count.coalition.contains(&p.id);
-        let lit = declared(p.seats, shown);
+        let ours = on_side(count, p, done);
+        let lit = declared(pi);
         for k in 0..p.seats {
             let Some(&(x, y)) = layout.get(seat) else {
                 break;
@@ -222,44 +228,56 @@ pub(crate) fn seat_chart(ui: &mut egui::Ui, game: &Game, el: &ElectionResult, co
                 let rim = if ours {
                     Stroke::new(1.5, Color32::WHITE)
                 } else {
-                    Stroke::new(1.0, PALETTE.outline)
+                    Stroke::new(1.0, palette().outline)
                 };
                 painter.circle_stroke(pos, dot, rim);
             } else {
-                painter.circle_stroke(pos, dot, Stroke::new(1.0, MUTED.gamma_multiply(0.35)));
+                painter.circle_stroke(
+                    pos,
+                    dot,
+                    Stroke::new(1.0, palette().muted.gamma_multiply(0.35)),
+                );
             }
         }
     }
 
-    // Running tally in the bowl of the arc.
-    let declared_total: u32 = count.parties.iter().map(|p| declared(p.seats, shown)).sum();
+    // Running tally in the bowl of the arc: your side against the line.
+    let declared_total: u32 = (0..count.parties.len()).map(declared).sum();
     let govt: u32 = order
         .iter()
-        .map(|&i| &count.parties[i])
-        .filter(|p| p.id == YOUR_PARTY || count.coalition.contains(&p.id))
-        .map(|p| declared(p.seats, shown))
+        .filter(|&&i| on_side(count, &count.parties[i], done))
+        .map(|&i| declared(i))
         .sum();
-    let tally = if shown < 1.0 {
+    let big = (width / 9.0).clamp(22.0, 56.0);
+    painter.text(
+        Pos2::new(centre.x, centre.y - 22.0),
+        egui::Align2::CENTER_BOTTOM,
+        govt.to_string(),
+        egui::FontId::new(big, Type::Title.font().family),
+        if govt >= count.majority {
+            palette().good
+        } else {
+            palette().text
+        },
+    );
+    let under = if !done {
         format!("{declared_total} of {} declared", count.total_seats)
     } else if count.coalition.is_empty() {
-        format!("Your party: {govt}")
+        "your party".to_string()
     } else {
-        format!("Your coalition: {govt}")
+        "your coalition".to_string()
     };
     painter.text(
         Pos2::new(centre.x, centre.y - 4.0),
         egui::Align2::CENTER_BOTTOM,
-        tally,
-        egui::FontId::proportional(16.0),
-        if shown >= 1.0 && govt >= count.majority {
-            GOOD
-        } else {
-            PALETTE.text
-        },
+        under,
+        Type::Caption.font(),
+        palette().muted,
     );
 
     ui.add_space(8.0);
-    legend(ui, game, el, count, &order, shown);
+    legend(ui, game, el, count, &order, seats, done);
+    resp.clicked()
 }
 
 /// One row per party: colour, name, votes, seats and change since the last
@@ -270,7 +288,8 @@ fn legend(
     el: &ElectionResult,
     count: &Count,
     order: &[usize],
-    shown: f32,
+    seats: &[u32],
+    done: bool,
 ) {
     let before = previous_count(game, el);
     egui::Grid::new(("seat_legend", el.term))
@@ -280,39 +299,46 @@ fn legend(
             for &i in order {
                 let p = &count.parties[i];
                 let yours = p.id == YOUR_PARTY;
-                let partner = count.coalition.contains(&p.id);
+                let partner = !yours && on_side(count, p, done);
                 let (rect, _) = ui.allocate_exact_size(Vec2::splat(14.0), Sense::hover());
                 ui.painter()
                     .rect_filled(rect.shrink(1.0), 2.0, party_colour(i));
                 let name = if yours {
                     format!("{YOUR_MARK} {} (your party)", p.name)
-                } else if partner {
+                } else if partner && done {
                     format!("{} (partner)", p.name)
+                } else if partner {
+                    format!("{} (would partner you)", p.name)
                 } else {
                     p.name.clone()
                 };
-                let color = if yours || partner { GOOD } else { PALETTE.text };
+                let color = if yours || partner {
+                    palette().good
+                } else {
+                    palette().text
+                };
                 let cell = |text: String| {
                     let t = RichText::new(text).color(color);
                     if yours { t.strong() } else { t }
                 };
                 ui.label(cell(name));
                 ui.label(cell(format!("{:.1}%", p.votes)));
-                ui.label(cell(format!("{} seats", declared(p.seats, shown))));
+                let lit = seats.get(i).copied().unwrap_or(0);
+                ui.label(cell(format!("{lit} seats")));
                 let change = before
                     .and_then(|c| c.parties.iter().find(|q| q.id == p.id))
                     .map(|q| p.seats as i32 - q.seats as i32);
                 let text = match change {
-                    _ if shown < 1.0 => String::new(),
+                    _ if !done => String::new(),
                     Some(0) => "no change".into(),
                     Some(d) => format!("{d:+}"),
                     None => String::new(),
                 };
-                ui.label(RichText::new(text).color(MUTED));
+                ui.label(RichText::new(text).color(palette().muted));
                 ui.end_row();
             }
         });
-    if shown >= 1.0 {
+    if done {
         let govt = count.coalition_seats();
         let (text, color) = if count.won {
             (
@@ -321,7 +347,7 @@ fn legend(
                     govt - count.majority,
                     count.majority
                 ),
-                GOOD,
+                palette().good,
             )
         } else {
             (
@@ -329,7 +355,7 @@ fn legend(
                     "Short of a majority: {govt} seats against the {} needed.",
                     count.majority
                 ),
-                crate::style::BAD,
+                crate::style::palette().bad,
             )
         };
         ui.add_space(4.0);

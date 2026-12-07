@@ -648,6 +648,10 @@ fn cmd_replay(content: Arc<Content>, file: &std::path::Path, turns: Option<usize
                     fmt_fx(&content, &e.changes)
                 )
             }
+            Ok(sim::Step::Reshuffled(a)) => println!(
+                "{header} · reshuffle: {} out as {}, {} in",
+                a.replaces, a.role, a.name
+            ),
             Ok(sim::Step::Chose(report)) => {
                 decisions += 1;
                 let label = game
@@ -667,7 +671,7 @@ fn cmd_replay(content: Arc<Content>, file: &std::path::Path, turns: Option<usize
                     println!(
                         "  *** ELECTION: {:.1}% — {} ***",
                         el.share,
-                        if el.won { "re-elected" } else { "defeated" }
+                        verdict_word(el)
                     );
                 }
             }
@@ -719,6 +723,24 @@ fn play_loop(content: &Arc<Content>, game: &mut Game, reveal: bool) -> ExitCode 
     let stdin = std::io::stdin();
     let mut lines = stdin.lock().lines();
     while !game.is_over() {
+        if game.forming_government().is_some() {
+            let Some(report) = form_prompt(game, &mut lines) else {
+                return ExitCode::SUCCESS;
+            };
+            println!("\n→ {}", report.outcome);
+            for c in &report.consequences {
+                let m = content
+                    .meter(&c.meter)
+                    .map(|m| m.name.as_str())
+                    .unwrap_or(&c.meter);
+                println!("   {m} {:+}: {}", c.delta, c.why);
+            }
+            for e in &report.events {
+                println!("  • {}  {}", e.text, fmt_fx(content, &e.changes));
+            }
+            println!();
+            continue;
+        }
         let Some(d) = game.current_dilemma() else {
             break;
         };
@@ -842,7 +864,7 @@ fn play_loop(content: &Arc<Content>, game: &mut Game, reveal: bool) -> ExitCode 
             println!(
                 "\n*** ELECTION: {:.1}% — {} ***",
                 el.share,
-                if el.won { "re-elected" } else { "defeated" }
+                verdict_word(el)
             );
             if let Some(count) = &el.count {
                 for p in &count.parties {
@@ -873,6 +895,13 @@ fn play_loop(content: &Arc<Content>, game: &mut Game, reveal: bool) -> ExitCode 
         for line in game.agenda_reveal() {
             println!("  {line}");
         }
+        let told = game.briefing_reveal();
+        if !told.is_empty() {
+            println!("\nWhat your ministers told you, and the truth:");
+            for line in told {
+                println!("  {line}");
+            }
+        }
         for a in sim::legacy::legacy(game) {
             println!("\n── {} ── {}", a.title, a.byline);
             for p in &a.paragraphs {
@@ -897,6 +926,7 @@ fn cmd_graph(content: &Content) -> ExitCode {
             for cb in &o.callbacks {
                 flags.extend(cb.set_flags.iter().map(String::as_str));
             }
+            flags.extend(o.promise.iter().map(|p| p.flag.as_str()));
             for f in flags {
                 setters.entry(f).or_default().insert(d.id.as_str());
             }
@@ -933,6 +963,7 @@ fn cmd_graph(content: &Content) -> ExitCode {
             for cb in &o.callbacks {
                 reads.extend(cb.requires.flags.iter().map(String::as_str));
             }
+            reads.extend(o.breaks.iter().map(String::as_str));
         }
         for f in reads {
             for src in setters.get(f).into_iter().flatten() {
@@ -1175,6 +1206,86 @@ fn truncate(s: &str, n: usize) -> String {
         let mut t: String = s.chars().take(n - 1).collect();
         t.push('…');
         t
+    }
+}
+
+/// A hung parliament in `play`: list the deals and read the player's pick.
+/// None = quit.
+fn form_prompt(
+    game: &mut Game,
+    lines: &mut impl Iterator<Item = std::io::Result<String>>,
+) -> Option<sim::TurnReport> {
+    let content = Arc::clone(&game.content);
+    let count = game.forming_government()?.clone();
+    println!(
+        "## Form a government: you hold {} of {} seats; {} are needed.",
+        count.yours().seats,
+        count.total_seats,
+        count.majority
+    );
+    let offers = game.coalition_offers();
+    for (n, o) in offers.iter().enumerate() {
+        let courted = if o.willing { "" } else { " (courted: dearer)" };
+        println!(
+            "  [{}] {} ({} seats){courted}: {}  {}",
+            n + 1,
+            o.name,
+            o.seats,
+            o.ask,
+            fmt_fx(&content, &o.effects)
+        );
+    }
+    if game.minority_possible()
+        && let Some(f) = &content.world.election.forming
+    {
+        println!(
+            "  [m] Govern alone as a minority: {}  {}",
+            f.minority.ask,
+            fmt_fx(&content, &f.minority.effects)
+        );
+    }
+    println!("  [o] Refuse every deal and go into opposition (ends the game)");
+    println!("Partners: numbers separated by spaces, e.g. \"1 2\".");
+    loop {
+        print!("> ");
+        std::io::stdout().flush().ok();
+        let line = lines.next()?.ok()?;
+        let line = line.trim();
+        let government = match line {
+            "q" => return None,
+            "m" => sim::Government::Minority,
+            "o" => sim::Government::Opposition,
+            _ => {
+                let picked: Option<Vec<String>> = line
+                    .split_whitespace()
+                    .map(|w| {
+                        let n = w.parse::<usize>().ok()?;
+                        offers.get(n.checked_sub(1)?).map(|o| o.party.clone())
+                    })
+                    .collect();
+                match picked {
+                    Some(partners) => sim::Government::Coalition { partners },
+                    None => {
+                        println!("pick partners by number, m, o or q");
+                        continue;
+                    }
+                }
+            }
+        };
+        match game.form_government(government) {
+            Ok(r) => return Some(r),
+            Err(e) => println!("{e}: together you need {} seats", count.majority),
+        }
+    }
+}
+
+fn verdict_word(el: &sim::game::ElectionResult) -> &'static str {
+    if el.hung {
+        "hung parliament"
+    } else if el.won {
+        "re-elected"
+    } else {
+        "defeated"
     }
 }
 

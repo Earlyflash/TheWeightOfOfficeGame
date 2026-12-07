@@ -19,6 +19,10 @@ fn play(content: &Arc<Content>, seed: u64) -> Game {
         .map(|t| t.id.clone())
         .collect();
     while !game.is_over() {
+        if game.forming_government().is_some() {
+            game.form_government(game.default_government()).unwrap();
+            continue;
+        }
         let turn = game.state.turn as usize;
         if turn % 3 == 1
             && let Some(tier) = tiers.get(turn % tiers.len().max(1))
@@ -47,7 +51,14 @@ fn replay_reproduces_the_final_state() {
         assert_eq!(replay.format, REPLAY_FORMAT);
         assert_eq!(
             replay.actions.len(),
-            game.state.history.len() + game.state.polls.len()
+            game.state.history.len()
+                + game.state.polls.len()
+                + game
+                    .state
+                    .actions
+                    .iter()
+                    .filter(|a| matches!(a, sim::Action::Form { .. }))
+                    .count()
         );
         // Through JSON, as a tester's file would go.
         let replay = Replay::from_json(&replay.to_json()).expect("round-trips");

@@ -21,3 +21,11 @@ sim = { path = "crates/sim" }
 lto = "thin"
 codegen-units = 1
 strip = true
+
+# What scripts/check.sh builds polsim with: release speed for the balance
+# simulation (same results), but rebuilds after an edit take seconds, not ~50s.
+[profile.gate]
+inherits = "release"
+lto = false
+codegen-units = 16
+incremental = true

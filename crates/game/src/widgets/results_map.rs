@@ -1,108 +1,73 @@
-//! Election night's results map and swingometer, above the chamber.
+//! Election night's results map, swingometer and list of declarations,
+//! drawn by the full-screen election night (`super::election_night`).
 //!
 //! The map is a pixel-art Calder drawn from `[election] map` in content:
 //! regions colour in one at a time as they "declare", smallest first, in
-//! the colour of the party that carried them. Beside it a big swingometer
-//! swings from your last result to tonight's, wobbling while the count is
-//! on. Both run on the same clock as the seat chart, so a click on any of
-//! them skips to the final result. Presentation only: the regions are a
-//! breakdown of the national vote (`sim::election::regions`), not a second
-//! model.
+//! the colour of the party that carried them, and the region still
+//! counting pulses. The big swingometer swings from your last result to
+//! tonight's, wobbling while the count is on. Presentation only: the
+//! regions are a breakdown of the national vote (`sim::election::regions`),
+//! not a second model.
 
 use super::gauges::{arc, on_arc};
-use super::hemicycle::{party_colour, progress};
-use crate::style::{GOOD, MUTED, PALETTE};
+use super::hemicycle::{on_side, party_colour};
+use crate::style::palette;
+use crate::style::{Type, TypeExt};
 use eframe::egui::{self, Color32, Pos2, Rect, RichText, Sense, Shape, Stroke, Vec2};
 use sim::Game;
 use sim::election::{Count, RegionResult};
 use sim::game::ElectionResult;
 
-/// Largest map cell, in points.
-const CELL: f32 = 12.0;
 /// Swing, in points of vote share, at which the needle hits the end stop.
 const SWING_RANGE: f32 = 10.0;
-const DIAL: Vec2 = Vec2::new(200.0, 132.0);
+pub(super) const DIAL: Vec2 = Vec2::new(200.0, 132.0);
 
-/// The map, the swingometer and the list of declared regions. Draws nothing
-/// when the world or the save has no regions.
-pub(super) fn election_night(ui: &mut egui::Ui, game: &Game, el: &ElectionResult, count: &Count) {
+/// True when the world and this result have a map to draw.
+pub(super) fn has_map(game: &Game, el: &ElectionResult) -> bool {
     let defs = &game.content.world.election.regions;
-    let map = &game.content.world.election.map;
-    if el.regions.is_empty() || el.regions.len() != defs.len() || map.is_empty() {
-        return;
-    }
-    let order = declare_order(&el.regions);
-    let mut clicked = false;
-    let shown = progress(ui, el, false);
-    let declared = declared_regions(order.len(), shown);
-
-    ui.horizontal_top(|ui| {
-        clicked |= draw_map(
-            ui,
-            game,
-            el,
-            &order[..declared],
-            if shown < 1.0 {
-                order.get(declared.wrapping_sub(1))
-            } else {
-                None
-            },
-        );
-        ui.add_space(12.0);
-        ui.vertical(|ui| {
-            clicked |= draw_swingometer(ui, game, el, count, shown);
-            ui.add_space(6.0);
-            tally(ui, game, el, count, &order[..declared]);
-        });
-    });
-    if clicked {
-        progress(ui, el, true);
-    }
+    !el.regions.is_empty()
+        && el.regions.len() == defs.len()
+        && !game.content.world.election.map.is_empty()
 }
 
 /// Regions in the order they declare: smallest first, as on a real night
 /// when the big cities count last. Ties keep content order.
-fn declare_order(regions: &[RegionResult]) -> Vec<usize> {
+pub(super) fn declare_order(regions: &[RegionResult]) -> Vec<usize> {
     let mut order: Vec<usize> = (0..regions.len()).collect();
     order.sort_by(|&a, &b| regions[a].size.total_cmp(&regions[b].size).then(a.cmp(&b)));
     order
 }
 
-/// How many of `n` regions have declared at `progress` (0..1).
-fn declared_regions(n: usize, progress: f32) -> usize {
-    if progress >= 1.0 {
-        n
-    } else {
-        ((n as f32 * progress).floor() as usize).min(n)
-    }
-}
-
-/// The pixel map. `latest` is the region that declared last, outlined.
-/// Returns true when clicked.
-fn draw_map(
+/// The pixel map, at most `max` in size. `counting` is the region still
+/// counting, outlined in a pulsing white (`pulse` 0..1). Returns true when
+/// clicked.
+pub(super) fn draw_map(
     ui: &mut egui::Ui,
     game: &Game,
     el: &ElectionResult,
     declared: &[usize],
-    latest: Option<&usize>,
+    counting: Option<usize>,
+    pulse: f32,
+    max: Vec2,
 ) -> bool {
     let world = &game.content.world.election;
     let rows: Vec<Vec<char>> = world.map.iter().map(|r| r.chars().collect()).collect();
     let (w, h) = (rows[0].len(), rows.len());
-    let cell = ((ui.available_width() - DIAL.x - 24.0) / w as f32)
-        .clamp(4.0, CELL)
+    let cell = (max.x / w as f32)
+        .min(max.y / h as f32)
+        .clamp(4.0, 40.0)
         .floor();
     let size = Vec2::new(w as f32 * cell, h as f32 * cell);
     let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
     let painter = ui.painter_at(rect);
-    painter.rect_filled(rect, 3.0, PALETTE.night);
+    painter.rect_filled(rect, 3.0, palette().night);
 
     let region_of = |ch: char| world.regions.iter().position(|r| r.key == ch);
     let fill = |ri: usize| -> Color32 {
         if declared.contains(&ri) {
             party_colour(el.regions[ri].winner())
         } else {
-            PALETTE.wall
+            palette().wall
         }
     };
     let at = |x: usize, y: usize| {
@@ -124,15 +89,18 @@ fn draw_map(
                 painter.rect_stroke(
                     r.shrink(cell * 0.3),
                     0.0,
-                    Stroke::new(1.0, PALETTE.wall_dark),
+                    Stroke::new(1.0, palette().wall_dark),
                     egui::StrokeKind::Inside,
                 );
             }
         }
     }
     // Borders: an edge between two different cells (or land and sea).
-    let border = Stroke::new((cell / 6.0).max(1.0), PALETTE.outline);
-    let highlight = Stroke::new((cell / 4.0).max(1.5), Color32::WHITE);
+    let border = Stroke::new((cell / 6.0).max(1.0), palette().outline);
+    let highlight = Stroke::new(
+        (cell / 4.0).max(1.5),
+        Color32::WHITE.gamma_multiply(0.35 + 0.65 * pulse),
+    );
     let key_at = |x: isize, y: isize| -> char {
         if x < 0 || y < 0 {
             return '.';
@@ -142,7 +110,7 @@ fn draw_map(
             .copied()
             .unwrap_or('.')
     };
-    let latest_key = latest.map(|&i| world.regions[i].key);
+    let latest_key = counting.map(|i| world.regions[i].key);
     for (y, row) in rows.iter().enumerate() {
         for (x, &ch) in row.iter().enumerate() {
             if ch == '.' {
@@ -175,6 +143,8 @@ fn draw_map(
             let text = if declared.contains(&i) {
                 let p = r.winner();
                 format!("{}: {} {:.0}%", def.name, party_name(game, p), r.votes[p])
+            } else if counting == Some(i) {
+                format!("{}: counting now", def.name)
             } else {
                 format!("{}: still counting", def.name)
             };
@@ -185,8 +155,9 @@ fn draw_map(
 }
 
 /// The big swingometer: the needle on the swing in your vote share since
-/// your last result (or since you took office). Returns true when clicked.
-fn draw_swingometer(
+/// your last result (or since you took office), `shown` (0..1) of the way
+/// there. Returns true when clicked.
+pub(super) fn draw_swingometer(
     ui: &mut egui::Ui,
     game: &Game,
     el: &ElectionResult,
@@ -223,7 +194,7 @@ fn draw_swingometer(
     }
     painter.add(Shape::line(
         arc(centre, radius, 0.0, 1.0),
-        Stroke::new(2.0, PALETTE.outline),
+        Stroke::new(2.0, palette().outline),
     ));
     // Ticks every 5 points.
     let mut s = -SWING_RANGE;
@@ -234,15 +205,15 @@ fn draw_swingometer(
                 on_arc(centre, radius - band, t),
                 on_arc(centre, radius + 4.0, t),
             ],
-            Stroke::new(if s == 0.0 { 2.5 } else { 1.5 }, PALETTE.outline),
+            Stroke::new(if s == 0.0 { 2.5 } else { 1.5 }, palette().outline),
         );
         if s != 0.0 {
             painter.text(
                 on_arc(centre, radius + 6.0, t),
                 egui::Align2::CENTER_BOTTOM,
                 format!("{s:+.0}"),
-                egui::FontId::proportional(11.0),
-                MUTED,
+                Type::Caption.font(),
+                palette().muted,
             );
         }
         s += 5.0;
@@ -253,15 +224,15 @@ fn draw_swingometer(
     let reading = (swing * shown + wobble).clamp(-SWING_RANGE, SWING_RANGE);
     let t = 0.5 + reading / (2.0 * SWING_RANGE);
     let tip = on_arc(centre, radius - 4.0, t);
-    painter.line_segment([centre, tip], Stroke::new(4.0, PALETTE.outline));
-    painter.line_segment([centre, tip], Stroke::new(2.0, PALETTE.parchment));
-    painter.circle_filled(centre, 6.0, PALETTE.gold);
-    painter.circle_stroke(centre, 6.0, Stroke::new(1.5, PALETTE.outline));
+    painter.line_segment([centre, tip], Stroke::new(4.0, palette().outline));
+    painter.line_segment([centre, tip], Stroke::new(2.0, palette().parchment));
+    painter.circle_filled(centre, 6.0, palette().gold);
+    painter.circle_stroke(centre, 6.0, Stroke::new(1.5, palette().outline));
 
     ui.label(
         RichText::new("Swing since the last vote")
-            .color(MUTED)
-            .size(13.0),
+            .color(palette().muted)
+            .ty(Type::Caption),
     );
     let party = &game.content.world.election.party;
     let text = if shown < 1.0 {
@@ -273,9 +244,9 @@ fn draw_swingometer(
         RichText::new(text)
             .strong()
             .color(if shown >= 1.0 && swing >= 0.0 {
-                GOOD
+                palette().good
             } else {
-                PALETTE.text
+                palette().text
             }),
     );
     ui.label(
@@ -284,20 +255,31 @@ fn draw_swingometer(
             since(game, el),
             count.yours().votes
         ))
-        .color(MUTED)
-        .size(13.0),
+        .color(palette().muted)
+        .ty(Type::Caption),
     );
     resp.clicked()
 }
 
 /// Regions declared so far, latest first, and who carried each.
-fn tally(ui: &mut egui::Ui, game: &Game, el: &ElectionResult, count: &Count, declared: &[usize]) {
+pub(super) fn tally(
+    ui: &mut egui::Ui,
+    game: &Game,
+    el: &ElectionResult,
+    count: &Count,
+    declared: &[usize],
+) {
     let defs = &game.content.world.election.regions;
-    let counted: f32 = declared.iter().map(|&i| el.regions[i].size).sum();
+    // `max` also turns the empty sum's -0 into 0.
+    let counted: f32 = declared
+        .iter()
+        .map(|&i| el.regions[i].size)
+        .sum::<f32>()
+        .max(0.0);
     ui.label(
         RichText::new(format!("{counted:.0}% of the vote counted"))
-            .color(MUTED)
-            .size(13.0),
+            .color(palette().muted)
+            .ty(Type::Caption),
     );
     for &i in declared.iter().rev() {
         let r = &el.regions[i];
@@ -305,17 +287,17 @@ fn tally(ui: &mut egui::Ui, game: &Game, el: &ElectionResult, count: &Count, dec
         ui.horizontal(|ui| {
             let (sw, _) = ui.allocate_exact_size(Vec2::splat(10.0), Sense::hover());
             ui.painter().rect_filled(sw, 1.0, party_colour(p));
-            let ours = p == 0 || count.coalition.contains(&count.parties[p].id);
+            let ours = p == 0 || on_side(count, &count.parties[p], false);
             ui.label(
                 RichText::new(format!("{}: {}", defs[i].name, party_name(game, p)))
-                    .size(14.0)
-                    .color(if ours { GOOD } else { PALETTE.text }),
+                    .ty(Type::Small)
+                    .color(if ours { palette().good } else { palette().text }),
             );
         });
     }
 }
 
-fn party_name(game: &Game, index: usize) -> String {
+pub(super) fn party_name(game: &Game, index: usize) -> String {
     let el = &game.content.world.election;
     if index == 0 {
         el.party.clone()
@@ -351,7 +333,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn regions_declare_smallest_first_and_all_by_the_end() {
+    fn regions_declare_smallest_first() {
         let r = |size: f32| RegionResult {
             id: String::new(),
             size,
@@ -359,9 +341,5 @@ mod tests {
         };
         let regions = [r(30.0), r(10.0), r(20.0), r(10.0)];
         assert_eq!(declare_order(&regions), vec![1, 3, 2, 0]);
-        assert_eq!(declared_regions(4, 0.0), 0);
-        assert_eq!(declared_regions(4, 0.5), 2);
-        assert_eq!(declared_regions(4, 0.99), 3);
-        assert_eq!(declared_regions(4, 1.0), 4);
     }
 }

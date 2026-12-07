@@ -118,6 +118,10 @@ fn a_won_election_starts_a_honeymoon_and_sets_coalition_flags() {
             let (i, _) = g.available_options()[0];
             g.choose(i).unwrap();
         }
+        // A hung parliament: govern as the sim used to choose.
+        if g.forming_government().is_some() {
+            g.form_government(g.default_government()).unwrap();
+        }
         let Some(e) = g.state.elections.first() else {
             continue;
         };

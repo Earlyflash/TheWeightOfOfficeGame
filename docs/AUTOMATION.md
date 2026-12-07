@@ -108,3 +108,21 @@ ever merges into `main`.
 - [ ] Screenshot diffing in CI for GUI changes.
 - [x] Auto-merge build PRs into `next`; Paul batch-merges `next` into `main`.
 - [x] Track balance metrics over time (append JSON to `reports/`).
+
+## Cloud build box
+
+Claude Code cloud sessions run on the cloud environment's setup script,
+`scripts/cloud-env-setup.sh`, pasted into the environment's **Setup script**
+box. It installs the GUI and screenshot packages (with the docker apt source,
+which can hang `apt-get update`, moved aside) and compiles every dependency
+into `/opt/cargo-target`. The platform snapshots the box afterwards, so new
+sessions start with all of that done. Each session still runs
+`scripts/cloud-setup.sh`, which links `./target` to the cache and compiles
+just the workspace crates: about 10 seconds instead of about 3 minutes.
+
+`scripts/check.sh` builds polsim with the `gate` profile (release speed, no
+LTO, incremental), so a rebuild after an edit takes seconds rather than ~50.
+The balance results are identical to a `--release` build.
+
+Paste the script again when it changes. The snapshot also refreshes itself
+about once a week.

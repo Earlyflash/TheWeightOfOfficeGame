@@ -180,6 +180,7 @@ text = "Means tests miss the people we most need to reach: the old woman who nev
 
 [[dilemma.options]]
 label = "Tax the energy firms' windfall to fund help"
+breaks = ["promise_no_tax"]
 lean = -1
 outcome = "The levy passes. Two firms announce they are 'reviewing' new gas fields in Calder's waters."
 effects = { treasury = 1, business = -6, workers = 4, economy = -2 }

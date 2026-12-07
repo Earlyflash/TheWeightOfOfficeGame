@@ -3,7 +3,9 @@
 //! page on the title screen. The words live in `content/guide.toml`.
 
 use super::title_scene::{GOLD, PARCHMENT};
-use crate::style::MUTED;
+use crate::style::palette;
+use crate::style::{Type, TypeExt};
+use crate::widgets::{Kind, Pixel};
 use crate::{LeaderApp, Screen};
 use eframe::egui::{self, Align2, Color32, Key, RichText, vec2};
 use serde::Deserialize;
@@ -164,22 +166,15 @@ impl LeaderApp {
             .pivot(pivot)
             .fixed_pos(pos)
             .show(ctx, |ui| {
-                egui::Frame::new()
+                Pixel::new(Kind::Panel)
                     .fill(Color32::from_rgba_unmultiplied(20, 15, 38, 240))
-                    .stroke(egui::Stroke::new(2.0, GOLD))
-                    .inner_margin(14.0)
-                    .shadow(egui::Shadow {
-                        offset: [5, 5],
-                        blur: 0,
-                        spread: 0,
-                        color: Color32::from_black_alpha(140),
-                    })
+                    .margin(12)
                     .show(ui, |ui| {
                         ui.set_width(300.0);
                         ui.horizontal(|ui| {
                             ui.label(
                                 RichText::new(format!("{pointer}{}", step.title))
-                                    .size(17.0)
+                                    .ty(Type::Label)
                                     .strong()
                                     .color(GOLD),
                             );
@@ -192,7 +187,7 @@ impl LeaderApp {
                                             self.guide_state.step + 1
                                         ))
                                         .small()
-                                        .color(MUTED),
+                                        .color(palette().muted),
                                     );
                                 },
                             );
@@ -215,10 +210,31 @@ impl LeaderApp {
         if skip {
             self.finish_guide();
         } else if next {
-            self.guide_state.step += 1;
-            if self.guide_state.step >= total {
-                self.finish_guide();
-            }
+            self.advance_guide();
+        }
+    }
+
+    /// Whether a guide note is on screen now (so Enter means "Got it").
+    pub(crate) fn guide_due(&self) -> bool {
+        let Some(game) = &self.game else {
+            return false;
+        };
+        let turn = game.state.turn;
+        self.guide_state.on
+            && matches!(self.screen, Screen::Playing)
+            && turn <= LAST_TURN
+            && self
+                .guide
+                .step
+                .get(self.guide_state.step)
+                .is_some_and(|s| s.turn <= turn)
+    }
+
+    /// "Got it": on to the next note, or the guide is done.
+    pub(crate) fn advance_guide(&mut self) {
+        self.guide_state.step += 1;
+        if self.guide_state.step >= self.guide.step.len() {
+            self.finish_guide();
         }
     }
 
@@ -248,7 +264,12 @@ impl LeaderApp {
                     .max_height(ctx.content_rect().height() - 160.0)
                     .show(ui, |ui| {
                         for s in &self.guide.how_to_play {
-                            ui.label(RichText::new(&s.heading).size(17.0).strong().color(GOLD));
+                            ui.label(
+                                RichText::new(&s.heading)
+                                    .ty(Type::Label)
+                                    .strong()
+                                    .color(GOLD),
+                            );
                             ui.label(RichText::new(s.text.trim()).color(PARCHMENT));
                             ui.add_space(10.0);
                         }

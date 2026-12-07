@@ -28,9 +28,13 @@ text = "The union leaders you invited to the budget table are in the room. They 
 [[dilemma.callbacks]]
 requires = { flags = ["durmark_standoff"] }
 text = "The frozen front with Durmark is eating the defence budget alive. Every option on the table starts with a hole."
+[[dilemma.callbacks]]
+requires = { flags = ["minority_government"] }
+text = "You govern without a majority, so this budget has to pass with votes from the other benches. The whips have a list of what each of them wants."
 
 [[dilemma.options]]
 label = "Raise taxes on the wealthy"
+breaks = ["promise_no_tax"]
 headline_left = "Fair share at last: the rich asked to pay their way"
 headline_right = "Soak-the-rich budget sends investors packing"
 lean = -2
@@ -53,6 +57,7 @@ text = "The truly rich will move their money, and the merely comfortable will pa
 
 [[dilemma.options]]
 label = "Cut public services"
+breaks = ["promise_services"]
 headline_left = "Axe falls on schools and clinics to balance the books"
 headline_right = "Belt-tightening budget puts the nation's house in order"
 lean = 2
@@ -72,6 +77,10 @@ text = "Every ministry has fat. Most of it is in maintenance budgets nobody look
 advisor = "health"
 stance = "against"
 text = "'Deferred maintenance' is how hospital roofs fall in. And bridges."
+[[dilemma.options.callbacks]]
+requires = { flags = ["minority_government"] }
+text = "With no majority of your own, the cuts pass only after the opposition carves out its own districts' schools. The savings shrink and everyone notices who was spared."
+effects = { treasury = -3, stability = -2 }
 
 [[dilemma.options]]
 label = "Borrow and invest"
@@ -300,6 +309,7 @@ text = "The actuaries have run the numbers again: every year of delay makes the 
 
 [[dilemma.options]]
 label = "Raise the retirement age"
+breaks = ["promise_pensions"]
 lean = 2
 outcome = "Retirement at 66 by the end of the decade. The unions call a general strike for one day. It's well attended."
 effects = { treasury = 6, workers = -9, business = 4, stability = -3 }
@@ -320,6 +330,7 @@ text = "A bricklayer's knees don't live longer. Tell them they're the price of t
 
 [[dilemma.options]]
 label = "Raise it, except for manual workers"
+breaks = ["promise_pensions"]
 lean = 0
 outcome = "A two-tier system, with exemptions argued over trade by trade. Lawyers become very rich."
 effects = { treasury = 3, workers = -3, business = 1, press = -2 }
@@ -340,6 +351,7 @@ text = "Every profession in Calder will lobby to be 'manual'. The savings will v
 
 [[dilemma.options]]
 label = "Raise contributions instead"
+breaks = ["promise_no_tax"]
 lean = -1
 outcome = "Paycheques shrink by 2%. Retirement stays at 63."
 effects = { treasury = 4, business = -5, workers = -3, economy = -2 }
@@ -463,6 +475,7 @@ text = "You'll concrete over the countryside so investors can buy flats they nev
 
 [[dilemma.options]]
 label = "Tax empty homes and foreign buyers"
+breaks = ["promise_no_tax"]
 lean = -1
 outcome = "Empty-homes tax: 3% a year. Foreign buyers pay 15% stamp duty. Some flats come onto the market; some investors complain to their embassies."
 effects = { treasury = 3, progressives = 4, business = -4, standing = -2 }

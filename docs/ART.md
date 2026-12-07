@@ -37,15 +37,22 @@ done
 
 ## Palette
 
-All colours come from `style::Palette`, UI and art alike: `PALETTE.gold`,
-`PALETTE.outline` and so on. Don't hard-code RGB in new art code; add a
+All colours come from `style::Palette`, UI and art alike: `palette().gold`,
+`palette().outline` and so on (`palette()` is the player's choice). Don't hard-code RGB in new art code; add a
 named colour to the palette instead. Scenes may build local ramps (such as
 the title sky's ten bands) as long as their key colours come from the
 palette.
 
-`Palette::COLOURBLIND` is the hook for the colourblind option (#63): it
-swaps good/bad green and red for blue and orange. PNG art should not rely
-on red against green alone to carry meaning.
+The Access tab of the options screen (#63) picks the palette:
+`Palette::STANDARD`, `Palette::COLOURBLIND` (good/bad become blue and
+orange, party colours come from a colour-blind safe set) or
+`Palette::HIGH_CONTRAST` (white text, brighter asides, darker cards and
+black ink on paper). Read colours through `palette()` while painting, not
+in a `const`, so the switch reaches them; only the chrome colours the
+variants never change (gold, ember, night, plum, parchment, accent, echo)
+may be copied into constants, and a test holds that. Try a screen with
+`--colours colourblind` or `--colours high-contrast`. PNG art should not
+rely on red against green alone to carry meaning.
 
 Outlines are `outline` (#1C1622), one pixel wide, on the outside of the
 figure.

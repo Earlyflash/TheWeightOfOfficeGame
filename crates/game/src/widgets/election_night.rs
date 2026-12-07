@@ -1,0 +1,623 @@
+//! Election night, full screen (#171): the count as a show of its own after
+//! the term's last front page has been read.
+//!
+//! The night runs on a clock. "Polls have closed" opens it; then each region
+//! counts in turn, smallest first, its seats lighting up in the chamber
+//! while it pulses on the map, with a pause for the next region and a longer
+//! one before the last. The tally of your side against the majority line
+//! tells you when the night is won or out of reach. After a final hold comes
+//! the verdict and the way on. A click, Enter or Space skips to the verdict;
+//! reduced motion starts there.
+//!
+//! Presentation only. Seats come in region by region in proportion to where
+//! each party's votes are (`sim::election::regions`), and every party ends
+//! on exactly its national seats.
+
+use super::hemicycle::{calm_key, fixed_key, on_side, party_colour, seat_chart};
+use super::results_map::{
+    DIAL, declare_order, draw_map, draw_swingometer, has_map, party_name, tally,
+};
+use super::{Kind, Pixel, big_button};
+use crate::style::palette;
+use crate::style::{Type, TypeExt};
+use eframe::egui::{self, Color32, RichText, Vec2};
+use sim::Game;
+use sim::election::Count;
+use sim::game::ElectionResult;
+
+/// "Polls have closed": before the first result.
+const INTRO: f64 = 4.5;
+/// The wait before each region starts declaring.
+const GAP: f64 = 2.0;
+/// The wait before the last region: the night comes down to it.
+const LAST_GAP: f64 = 4.0;
+/// Seconds of declaring for the whole country, shared out by region size.
+const DECLARING: f64 = 26.0;
+/// No region declares faster than this.
+const MIN_DECLARE: f64 = 2.5;
+/// The last region declares this much slower.
+const LAST_SLOW: f64 = 1.5;
+/// After the last seat, before the verdict.
+const HOLD: f64 = 3.0;
+/// The night's clock runs from 10 pm to about 4 am.
+const CLOCK_START_MINS: f64 = 22.0 * 60.0;
+const CLOCK_MINS: f64 = 6.0 * 60.0;
+
+/// One region's turn to declare (or the whole country, without regions).
+struct Step {
+    region: Option<usize>,
+    gap: f64,
+    declare: f64,
+}
+
+/// Where the night has got to.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Phase {
+    Intro,
+    /// Waiting for step `n` to start declaring.
+    Waiting(usize),
+    /// Step `n` is declaring.
+    Declaring(usize),
+    Hold,
+    Verdict,
+}
+
+/// The night at one moment: the phase and every party's declared seats.
+struct Night {
+    phase: Phase,
+    /// Seats declared so far, per party (index into `Count::parties`).
+    seats: Vec<u32>,
+    /// Share of all seats declared, 0..1.
+    progress: f32,
+    /// Seconds into the night, and the whole night's length.
+    t: f64,
+    total: f64,
+}
+
+fn steps(game: &Game, el: &ElectionResult) -> Vec<Step> {
+    let regions: Vec<(Option<usize>, f64)> = if has_map(game, el) {
+        declare_order(&el.regions)
+            .into_iter()
+            .map(|i| (Some(i), f64::from(el.regions[i].size)))
+            .collect()
+    } else {
+        vec![(None, 100.0)]
+    };
+    let sizes: f64 = regions.iter().map(|r| r.1).sum::<f64>().max(1.0);
+    let last = regions.len() - 1;
+    regions
+        .into_iter()
+        .enumerate()
+        .map(|(k, (region, size))| {
+            let declare = (DECLARING * size / sizes).max(MIN_DECLARE);
+            Step {
+                region,
+                gap: if k == last && k > 0 { LAST_GAP } else { GAP },
+                declare: if k == last {
+                    declare * LAST_SLOW
+                } else {
+                    declare
+                },
+            }
+        })
+        .collect()
+}
+
+fn length(steps: &[Step]) -> f64 {
+    INTRO + steps.iter().map(|s| s.gap + s.declare).sum::<f64>() + HOLD
+}
+
+/// Each party's seats once the first `k` steps have declared: its national
+/// seats in proportion to the share of its votes counted.
+fn seats_after(el: &ElectionResult, count: &Count, steps: &[Step], k: usize) -> Vec<u32> {
+    if k >= steps.len() {
+        return count.parties.iter().map(|p| p.seats).collect();
+    }
+    let mass = |step: &Step, p: usize| -> f32 {
+        match step.region {
+            Some(r) => {
+                let reg = &el.regions[r];
+                reg.size * reg.votes.get(p).copied().unwrap_or(0.0)
+            }
+            None => count.parties[p].votes,
+        }
+    };
+    count
+        .parties
+        .iter()
+        .enumerate()
+        .map(|(p, party)| {
+            let total: f32 = steps.iter().map(|s| mass(s, p)).sum();
+            if total <= 0.0 {
+                return 0;
+            }
+            let counted: f32 = steps[..k].iter().map(|s| mass(s, p)).sum();
+            ((party.seats as f32 * counted / total).floor() as u32).min(party.seats)
+        })
+        .collect()
+}
+
+impl Night {
+    fn at(t: f64, el: &ElectionResult, count: &Count, steps: &[Step]) -> Self {
+        let total = length(steps);
+        let mut phase = Phase::Verdict;
+        let mut fill = 1.0f32;
+        let mut done = steps.len();
+        let mut clock = INTRO;
+        if t < INTRO {
+            phase = Phase::Intro;
+            done = 0;
+        } else {
+            for (k, s) in steps.iter().enumerate() {
+                if t < clock + s.gap {
+                    phase = Phase::Waiting(k);
+                    done = k;
+                    break;
+                }
+                clock += s.gap;
+                if t < clock + s.declare {
+                    phase = Phase::Declaring(k);
+                    // Ease in and out: a trickle, a flood, the last few.
+                    let x = ((t - clock) / s.declare) as f32;
+                    fill = x * x * (3.0 - 2.0 * x);
+                    done = k;
+                    break;
+                }
+                clock += s.declare;
+            }
+            if phase == Phase::Verdict && t < total {
+                phase = Phase::Hold;
+            }
+        }
+        let before = seats_after(el, count, steps, done);
+        let seats = if let Phase::Declaring(k) = phase {
+            let after = seats_after(el, count, steps, k + 1);
+            before
+                .iter()
+                .zip(&after)
+                .map(|(&b, &a)| b + ((a - b) as f32 * fill).floor() as u32)
+                .collect()
+        } else {
+            before
+        };
+        let progress = seats.iter().sum::<u32>() as f32 / count.total_seats.max(1) as f32;
+        Night {
+            phase,
+            seats,
+            progress,
+            t,
+            total,
+        }
+    }
+
+    fn done(&self) -> bool {
+        self.phase == Phase::Verdict
+    }
+
+    /// Regions (indices into `ElectionResult::regions`) fully declared.
+    fn declared(&self, steps: &[Step]) -> Vec<usize> {
+        let n = match self.phase {
+            Phase::Intro => 0,
+            Phase::Waiting(k) | Phase::Declaring(k) => k,
+            Phase::Hold | Phase::Verdict => steps.len(),
+        };
+        steps[..n].iter().filter_map(|s| s.region).collect()
+    }
+
+    /// The time on the studio clock, e.g. "1:42 am".
+    fn clock(&self) -> String {
+        let f = (self.t / self.total.max(1.0)).clamp(0.0, 1.0);
+        let mins = (CLOCK_START_MINS + CLOCK_MINS * f) as u32 % (24 * 60);
+        let (h, m) = (mins / 60, mins % 60);
+        let (h12, ampm) = match h {
+            0 => (12, "am"),
+            1..=11 => (h, "am"),
+            12 => (12, "pm"),
+            _ => (h - 12, "pm"),
+        };
+        format!("{h12}:{m:02} {ampm}")
+    }
+}
+
+/// How far into the night the screen is, in seconds: the fixed point for
+/// screenshots, the end with reduced motion, otherwise the clock (a skip
+/// moves the clock to the end).
+fn night_time(ctx: &egui::Context, el: &ElectionResult, total: f64, skip: bool) -> f64 {
+    if let Some(p) = ctx.data(|m| m.get_temp::<f32>(fixed_key())) {
+        return f64::from(p) * total;
+    }
+    if ctx.data(|m| m.get_temp::<bool>(calm_key())) == Some(true) {
+        return total;
+    }
+    let key = egui::Id::unique(("election_night_start", el.term));
+    let now = ctx.input(|i| i.time);
+    let start = ctx.data_mut(|m| *m.get_temp_mut_or(key, now));
+    if skip {
+        ctx.data_mut(|m| m.insert_temp(key, now - total));
+        return total;
+    }
+    let t = now - start;
+    if t < total {
+        ctx.request_repaint();
+    }
+    t.min(total)
+}
+
+/// The whole window as election night. `confirm` is Enter or Space this
+/// frame: it skips to the verdict, then moves on. Returns true to move on.
+pub(crate) fn election_night(
+    ui: &mut egui::Ui,
+    game: &Game,
+    el: &ElectionResult,
+    confirm: bool,
+    ending: bool,
+) -> bool {
+    let Some(count) = &el.count else {
+        return confirm;
+    };
+    let steps = steps(game, el);
+    let total = length(&steps);
+    let t = night_time(ui.ctx(), el, total, false);
+    let night = Night::at(t, el, count, &steps);
+    if confirm && !night.done() {
+        night_time(ui.ctx(), el, total, true);
+        return false;
+    }
+    let mut skip = false;
+    let mut go_on = confirm;
+
+    let full = ui.available_rect_before_wrap();
+    ui.painter().rect_filled(full, 0.0, palette().night);
+
+    go_on |= header(ui, game, el, count, &night, &steps, ending);
+    ui.add_space(10.0);
+
+    let foot = if night.done() { 0.0 } else { 50.0 };
+    let body_h = (ui.available_height() - foot).max(200.0);
+    let wide = ui.available_width();
+    let map_w = if has_map(game, el) { wide * 0.44 } else { 0.0 };
+    ui.horizontal_top(|ui| {
+        if map_w > 0.0 {
+            ui.allocate_ui(Vec2::new(map_w, body_h), |ui| {
+                ui.vertical(|ui| {
+                    let declared = night.declared(&steps);
+                    let counting = match night.phase {
+                        Phase::Declaring(k) => steps[k].region,
+                        _ => None,
+                    };
+                    let pulse = (0.5 + 0.5 * (night.t * 5.0).sin()) as f32;
+                    let max = Vec2::new(map_w, (body_h - DIAL.y - 10.0).min(map_w * 0.6));
+                    skip |= draw_map(ui, game, el, &declared, counting, pulse, max);
+                    ui.add_space(8.0);
+                    ui.horizontal_top(|ui| {
+                        ui.vertical(|ui| {
+                            skip |= draw_swingometer(ui, game, el, count, night.progress);
+                        });
+                        ui.add_space(12.0);
+                        ui.vertical(|ui| tally(ui, game, el, count, &declared));
+                    });
+                    if night.done() {
+                        explain(ui, game, count);
+                    }
+                });
+            });
+            ui.add_space(20.0);
+        }
+        ui.vertical(|ui| {
+            // Room under the chamber for its title, legend and verdict line.
+            let max = (body_h - 230.0) * 2.0;
+            skip |= seat_chart(ui, game, el, count, &night.seats, night.done(), max);
+            if night.done() && map_w == 0.0 {
+                explain(ui, game, count);
+            }
+        });
+    });
+
+    // Until the verdict, how to skip; the way on is on the verdict.
+    if !night.done() {
+        let bottom = egui::Rect::from_min_max(
+            egui::pos2(full.left(), full.bottom() - 30.0),
+            full.right_bottom(),
+        );
+        ui.scope_builder(egui::UiBuilder::new().max_rect(bottom), |ui| {
+            ui.vertical_centered(|ui| {
+                ui.label(
+                    RichText::new(format!(
+                        "Click or press {} to skip to the result",
+                        crate::pad::go_on_key(ui.ctx())
+                    ))
+                    .ty(Type::Caption)
+                    .color(palette().muted),
+                );
+            });
+        });
+    }
+
+    if skip && !night.done() {
+        night_time(ui.ctx(), el, total, true);
+    }
+    go_on && night.done()
+}
+
+/// What the result means, in words, under the verdict.
+fn explain(ui: &mut egui::Ui, game: &Game, count: &Count) {
+    ui.add_space(8.0);
+    let mut lines = count.explain(&game.content);
+    // A hung parliament: who could join you is the next screen's business.
+    if game.forming_government().is_some_and(|c| c == count) {
+        lines.truncate(1);
+        lines.push("No party has a majority. Next, you choose how to govern.".into());
+    }
+    for line in lines {
+        ui.label(RichText::new(line).ty(Type::Body));
+    }
+}
+
+/// Title, studio clock and the line of the moment: the polls closing, who
+/// is declaring, how close your side is to the majority, or the verdict
+/// with the way on. Returns true when the way on is clicked.
+fn header(
+    ui: &mut egui::Ui,
+    game: &Game,
+    el: &ElectionResult,
+    count: &Count,
+    night: &Night,
+    steps: &[Step],
+    ending: bool,
+) -> bool {
+    let mut go_on = false;
+    let world = &game.content.world;
+    let place = world
+        .game
+        .country
+        .trim_start_matches("the ")
+        .trim_start_matches("Republic of ");
+    ui.horizontal(|ui| {
+        ui.label(
+            RichText::new(format!("{} DECIDES", place.to_uppercase()))
+                .ty(Type::Title)
+                .color(palette().gold),
+        );
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            ui.label(
+                RichText::new(night.clock())
+                    .ty(Type::Heading)
+                    .color(palette().parchment),
+            );
+            ui.label(
+                RichText::new("Election night ·")
+                    .ty(Type::Body)
+                    .color(palette().muted),
+            );
+        });
+    });
+
+    let govt: u32 = count
+        .parties
+        .iter()
+        .zip(&night.seats)
+        .filter(|(p, _)| on_side(count, p, false))
+        .map(|(_, s)| *s)
+        .sum();
+    let declared: u32 = night.seats.iter().sum();
+    let left = count.total_seats - declared.min(count.total_seats);
+    let region_name = |k: usize| -> String {
+        steps[k]
+            .region
+            .map(|r| world.election.regions[r].name.clone())
+            .unwrap_or_else(|| "the country".into())
+    };
+    let (text, color) = match night.phase {
+        Phase::Intro => (
+            "The polls have closed. The count begins.".to_string(),
+            palette().parchment,
+        ),
+        _ if night.done() => verdict(game, count),
+        Phase::Hold => (
+            "Every seat is in. The returning officer steps up…".to_string(),
+            palette().gold,
+        ),
+        _ if govt >= count.majority => (
+            format!(
+                "MAJORITY! Your side passes {} with {left} seats still to come.",
+                count.majority
+            ),
+            palette().good,
+        ),
+        _ if govt + left < count.majority => (
+            format!(
+                "Out of reach: even all {left} seats left would leave you short of {}.",
+                count.majority
+            ),
+            palette().bad,
+        ),
+        Phase::Waiting(k) if k + 1 == steps.len() && k > 0 => (
+            format!(
+                "It comes down to {}: {} more seats needed, {left} still to declare.",
+                region_name(k),
+                count.majority - govt
+            ),
+            palette().gold,
+        ),
+        Phase::Waiting(k) => (
+            format!("Waiting on {}…", region_name(k)),
+            palette().parchment,
+        ),
+        Phase::Declaring(k) => (
+            format!(
+                "{} declaring. Your side: {govt}, needing {}.",
+                region_name(k),
+                count.majority
+            ),
+            palette().parchment,
+        ),
+        Phase::Verdict => verdict(game, count),
+    };
+    // The verdict lands as a stamp; the rest is the running caption.
+    if night.done() {
+        ui.add_space(4.0);
+        Pixel::new(Kind::Panel)
+            .fill(palette().card)
+            .margin(10)
+            .show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                ui.horizontal(|ui| {
+                    // Long coalitions take the smaller size, beside the button.
+                    let size = if text.len() > 40 {
+                        Type::Heading
+                    } else {
+                        Type::Title
+                    };
+                    ui.label(RichText::new(text).ty(size).color(color));
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        let label = if ending {
+                            "The verdict"
+                        } else {
+                            "Back to work"
+                        };
+                        let enter = crate::pad::prompt(ui.ctx(), crate::pad::Prompt::Confirm);
+                        go_on = big_button(ui, &format!("{label} ({enter})")).clicked();
+                    });
+                });
+            });
+    } else {
+        let blink =
+            matches!(night.phase, Phase::Intro | Phase::Hold) && (night.t * 2.0).fract() < 0.5;
+        let color = if blink {
+            color.gamma_multiply(0.6)
+        } else {
+            color
+        };
+        ui.label(RichText::new(text).ty(Type::Heading).color(color));
+        let latest = match night.phase {
+            Phase::Waiting(k) | Phase::Declaring(k) if k > 0 => Some(k - 1),
+            _ => None,
+        };
+        if let Some(r) = latest.and_then(|k| steps[k].region) {
+            let w = el.regions[r].winner();
+            ui.horizontal(|ui| {
+                let (sw, _) = ui.allocate_exact_size(Vec2::splat(12.0), egui::Sense::hover());
+                ui.painter().rect_filled(sw, 1.0, party_colour(w));
+                ui.label(
+                    RichText::new(format!(
+                        "Last declared: {} for {}",
+                        world.election.regions[r].name,
+                        party_name(game, w)
+                    ))
+                    .ty(Type::Body)
+                    .color(palette().muted),
+                );
+            });
+        }
+    }
+    go_on
+}
+
+/// The night's headline: the verdict, in the colour of the result.
+fn verdict(game: &Game, count: &Count) -> (String, Color32) {
+    let names: Vec<&str> = count
+        .parties
+        .iter()
+        .filter(|p| count.coalition.contains(&p.id))
+        .map(|p| p.name.as_str())
+        .collect();
+    let party = &game.content.world.election.party;
+    // Waiting for you to form a government: no verdict yet.
+    if game.forming_government().is_some_and(|c| c == count) {
+        (
+            format!("HUNG PARLIAMENT: {party} must make a deal"),
+            palette().gold,
+        )
+    } else if !count.won {
+        (format!("DEFEATED: {party} falls short"), palette().bad)
+    } else if names.is_empty() {
+        (
+            format!("RE-ELECTED: a majority for {party}"),
+            palette().good,
+        )
+    } else {
+        (
+            format!("RE-ELECTED in coalition with {}", names.join(" and ")),
+            palette().good,
+        )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn clock_runs_through_the_night() {
+        let n = |t: f64| Night {
+            phase: Phase::Intro,
+            seats: vec![],
+            progress: 0.0,
+            t,
+            total: 60.0,
+        };
+        assert_eq!(n(0.0).clock(), "10:00 pm");
+        assert_eq!(n(20.0).clock(), "12:00 am");
+        assert_eq!(n(60.0).clock(), "4:00 am");
+    }
+
+    #[test]
+    fn seats_come_in_by_region_and_end_on_the_national_count() {
+        use sim::election::{PartyResult, RegionResult};
+        let party = |id: &str, seats: u32| PartyResult {
+            id: id.into(),
+            name: id.into(),
+            votes: 0.0,
+            seats,
+            willing: false,
+            mood: 0.0,
+        };
+        let count = Count {
+            parties: vec![party(sim::election::YOUR_PARTY, 80), party("b", 71)],
+            total_seats: 151,
+            majority: 76,
+            coalition: vec![],
+            won: true,
+            costliest: vec![],
+        };
+        let region = |size: f32, ours: f32| RegionResult {
+            id: String::new(),
+            size,
+            votes: vec![ours, 100.0 - ours],
+        };
+        let el = ElectionResult {
+            term: 1,
+            share: 50.0,
+            won: true,
+            breakdown: Default::default(),
+            count: Some(count.clone()),
+            regions: vec![region(20.0, 70.0), region(80.0, 45.0)],
+            hung: false,
+        };
+        let steps: Vec<Step> = [0, 1]
+            .into_iter()
+            .map(|r| Step {
+                region: Some(r),
+                gap: GAP,
+                declare: MIN_DECLARE,
+            })
+            .collect();
+        let mut last = vec![0, 0];
+        for k in 0..=steps.len() {
+            let s = seats_after(&el, &count, &steps, k);
+            assert!(s.iter().zip(&last).all(|(a, b)| a >= b), "never goes back");
+            last = s;
+        }
+        assert_eq!(last, vec![80, 71]);
+        // The first region leans your way, so you lead after it.
+        let first = seats_after(&el, &count, &steps, 1);
+        assert!(first[0] > first[1], "{first:?}");
+        // The night ends on the verdict with every seat in.
+        let end = Night::at(length(&steps), &el, &count, &steps);
+        assert!(end.done());
+        assert_eq!(end.seats, vec![80, 71]);
+        let start = Night::at(0.0, &el, &count, &steps);
+        assert_eq!(start.phase, Phase::Intro);
+        assert_eq!(start.seats, vec![0, 0]);
+    }
+}

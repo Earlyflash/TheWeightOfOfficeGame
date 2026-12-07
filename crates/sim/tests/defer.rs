@@ -196,6 +196,10 @@ fn a_deferred_dilemma_returns_once_with_escalated_losses() {
 fn deferring_closes_when_the_paper_would_return_after_the_last_quarter() {
     let mut g = Game::new(content(), 1);
     while !g.is_over() {
+        if g.forming_government().is_some() {
+            g.form_government(g.default_government()).unwrap();
+            continue;
+        }
         let late = g.state.turn + 2 >= g.content.total_turns();
         if g.state.current.as_deref() == Some("filler") {
             assert_eq!(g.can_defer(), !late, "turn {}", g.state.turn);
@@ -211,6 +215,10 @@ fn a_game_with_a_deferral_replays_and_saves_exactly() {
     let mut g = Game::new(Arc::clone(&c), 9);
     g.defer().unwrap();
     while !g.is_over() {
+        if g.forming_government().is_some() {
+            g.form_government(g.default_government()).unwrap();
+            continue;
+        }
         g.choose(g.available_options()[0].0).unwrap();
     }
     let replay = g.to_replay().expect("complete record");
