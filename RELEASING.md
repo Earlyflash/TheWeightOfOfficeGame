@@ -7,8 +7,9 @@ release workflow (below), and Paul. Agents never push tags.
 
 ## Weekly releases
 
-`.github/workflows/weekly-release.yml` runs every Monday at 07:00 UTC. If
-`main` has fragments in `changes/` that haven't been released, it:
+`.github/workflows/weekly-release.yml` runs every Tuesday at 07:00 UTC. If
+a `next` -> `main` batch PR has been merged since the last tag, and `main`
+has fragments in `changes/` that haven't been released, it:
 
 1. runs `scripts/prepare-release.sh` for the latest tag's patch + 1;
 2. runs `scripts/check.sh` on the result (it stops here if the gate fails);
@@ -16,13 +17,14 @@ release workflow (below), and Paul. Agents never push tags.
    (`scripts/auto/api-commit.sh`, so GitHub signs it);
 4. tags that commit, which starts the Release workflow below.
 
-A week with nothing new on `main` is skipped. You still decide what
-reaches `main` by merging the `next` -> `main` batch PR; the workflow only
-releases it. If `main` holds a release commit that was never tagged (you
+Otherwise the week is skipped: a PR merged straight into `main` (an
+`admin/` one, say) doesn't start a release on its own. You still decide what
+reaches `main` by merging the batch PR; the workflow only releases it. If `main` holds a release commit that was never tagged (you
 merged one by hand, or a run stopped half way), the next run just tags it.
 
 To release now, or a minor/major version, use **Actions -> Weekly release ->
-Run workflow** (optionally with a version such as `0.1.0`). The manual steps
+Run workflow**. Given a version such as `0.1.0` it releases whatever is
+unreleased on `main` even without a batch merge. The manual steps
 under "Cutting a release" still work too.
 
 ### Setup (once)
@@ -53,7 +55,7 @@ get past `main`'s ruleset and a tag it pushes doesn't start other workflows.
      gh api -X PUT repos/{owner}/{repo}/rulesets/28347539 --input -
    ```
 5. Test it: **Actions -> Weekly release -> Run workflow**. With nothing new on
-   `main` it reports "no release this week" and stops; that proves the token.
+   `main` it reports "No release this week" and stops; that proves the token.
 
 ## What the workflow does
 

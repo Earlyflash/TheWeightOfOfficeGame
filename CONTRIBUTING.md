@@ -100,8 +100,9 @@ batches, instead of merging every build PR one by one.
 
 - Versions follow [SemVer](https://semver.org/) and are tagged `vMAJOR.MINOR.PATCH`
   (first release: `v0.1.0`).
-- Releases are weekly and automatic: every Monday the Weekly release
-  workflow prepares, commits and tags whatever is unreleased on `main`
+- Releases are weekly and automatic: every Tuesday, if a `next` -> `main`
+  batch has been merged since the last release, the Weekly release workflow
+  prepares, commits and tags what is unreleased on `main`
   (next patch version), and the Release workflow builds Windows and Linux
   archives and publishes a GitHub Release. By hand: run
   `scripts/prepare-release.sh <version>`, merge that PR, then

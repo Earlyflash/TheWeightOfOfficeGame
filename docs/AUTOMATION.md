@@ -100,8 +100,8 @@ puts stuck or abandoned ideas back to Todo, and runs
 `scripts/auto/promote-next.sh` to refresh the batch PR into `main`. Neither
 ever merges into `main`.
 
-On GitHub, the Weekly release workflow (Mondays 07:00 UTC) releases whatever
-Paul has merged into `main` since the last tag; see `RELEASING.md`. The next
+On GitHub, the Weekly release workflow (Tuesdays 07:00 UTC) releases what
+Paul has merged into `main` from `next` since the last tag; see `RELEASING.md`. The next
 06:05 tidy-up then syncs that release commit back into `next`.
 
 ## Next steps
