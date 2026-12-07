@@ -61,7 +61,7 @@ pub(crate) struct Settings {
     pub vsync: bool,
     /// UI zoom in percent (100 = normal).
     pub ui_scale: u32,
-    /// Volumes, 0 to 100. There is no sound yet; #61 and #76 will read them.
+    /// Volumes, 0 to 100, read by `audio` (#61); voice waits for #76.
     pub master: u8,
     pub music: u8,
     pub effects: u8,

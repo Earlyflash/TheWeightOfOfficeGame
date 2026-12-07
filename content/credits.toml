@@ -24,8 +24,13 @@ names = [
 note = "All three under the SIL Open Font License 1.1."
 
 [[section]]
+title = "Music and sound"
+names = ["Synthesised in the game's own code, note by note"]
+note = "No recorded audio: nothing to license."
+
+[[section]]
 title = "Made with"
-names = ["Rust", "egui and eframe", "wgpu"]
+names = ["Rust", "egui and eframe", "wgpu", "rodio and cpal"]
 note = "Open-source libraries under the MIT and Apache 2.0 licences."
 
 [[section]]

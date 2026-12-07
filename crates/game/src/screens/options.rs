@@ -99,7 +99,7 @@ impl Tab {
     fn note(self) -> &'static str {
         match self {
             Tab::Video => "Saved as you change them. VSync applies on restart.",
-            Tab::Audio => "There is no sound yet: these levels wait for it.",
+            Tab::Audio => "Saved as you change them. Voice waits for narration.",
             Tab::Gameplay => "Saved as you change them.",
             Tab::Access => "Colour is never the only sign: arrows and words show it too.",
             Tab::Keys => "Arrows, Enter, 1-9, Esc and a gamepad always work as well.",
