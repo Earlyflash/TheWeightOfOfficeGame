@@ -2,8 +2,60 @@
 
 Tester builds are published as GitHub Releases by
 `.github/workflows/release.yml` whenever a SemVer tag `v*` is pushed. Nothing
-is released from a branch push, and agents never push tags: a human cuts every
-release.
+is released from a branch push. Tags come from two places only: the weekly
+release workflow (below), and Paul. Agents never push tags.
+
+## Weekly releases
+
+`.github/workflows/weekly-release.yml` runs every Tuesday at 07:00 UTC. If
+a `next` -> `main` batch PR has been merged since the last tag, and `main`
+has fragments in `changes/` that haven't been released, it:
+
+1. runs `scripts/prepare-release.sh` for the latest tag's patch + 1;
+2. runs `scripts/check.sh` on the result (it stops here if the gate fails);
+3. commits `admin: release vX.Y.Z` straight to `main` through the API
+   (`scripts/auto/api-commit.sh`, so GitHub signs it);
+4. tags that commit, which starts the Release workflow below.
+
+Otherwise the week is skipped: a PR merged straight into `main` (an
+`admin/` one, say) doesn't start a release on its own. You still decide what
+reaches `main` by merging the batch PR; the workflow only releases it. If `main` holds a release commit that was never tagged (you
+merged one by hand, or a run stopped half way), the next run just tags it.
+
+To release now, or a minor/major version, use **Actions -> Weekly release ->
+Run workflow**. Given a version such as `0.1.0` it releases whatever is
+unreleased on `main` even without a batch merge. The manual steps
+under "Cutting a release" still work too.
+
+### Setup (once)
+
+The workflow acts as a GitHub App, because the default `GITHUB_TOKEN` can't
+get past `main`'s ruleset and a tag it pushes doesn't start other workflows.
+
+1. **Create the app:** GitHub -> Settings -> Developer settings -> GitHub Apps
+   -> New GitHub App. Name it e.g. "Weight of Office release bot", any
+   homepage URL, untick **Webhook -> Active**. Repository permissions:
+   **Contents: Read and write** (Metadata: read-only is added for you).
+   "Only on this account". Create it, note the **App ID**, then **Generate a
+   private key** (a `.pem` downloads).
+2. **Install it** (the app's page -> Install App) on this repository only.
+3. **Store the credentials** in the repo:
+   ```sh
+   gh variable set RELEASE_APP_ID --body <app id>
+   gh secret set RELEASE_APP_PRIVATE_KEY < path/to/key.pem
+   ```
+   then delete the `.pem`.
+4. **Let it past `main`'s ruleset:** Settings -> Rules -> Rulesets ->
+   "Default Rules" -> Bypass list -> Add bypass -> the app, **Always allow**.
+   Or with `gh`:
+   ```sh
+   APP_ID=<app id>
+   gh api repos/{owner}/{repo}/rulesets/28347539 --jq '{bypass_actors}' |
+     jq --argjson id "$APP_ID" '.bypass_actors += [{actor_id: $id, actor_type: "Integration", bypass_mode: "always"}]' |
+     gh api -X PUT repos/{owner}/{repo}/rulesets/28347539 --input -
+   ```
+5. Test it: **Actions -> Weekly release -> Run workflow**. With nothing new on
+   `main` it reports "No release this week" and stops; that proves the token.
 
 ## What the workflow does
 
