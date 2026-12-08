@@ -1,0 +1,35 @@
+{
+  "about": "HMAC-SHA256 request signing vectors (telemetry/worker/src/sign.ts). The game's client tests check against these too.",
+  "cases": [
+    {
+      "key": "test-key-one-0123456789",
+      "timestamp": "1765152000",
+      "method": "POST",
+      "path": "/v1/upload",
+      "body": "{\"schema_version\":1}",
+      "body_sha256": "a9d5f6d002d956b8af5787a05e0ca000d45c03977ffa54ee8fbed719fed5fd23",
+      "canonical": "1765152000\nPOST\n/v1/upload\na9d5f6d002d956b8af5787a05e0ca000d45c03977ffa54ee8fbed719fed5fd23",
+      "signature": "81262a9550f323018d5736a76a3301cbc8d5c0a06e94d4b493dc11670c21537a"
+    },
+    {
+      "key": "test-key-two-0123456789",
+      "timestamp": "1765152300",
+      "method": "DELETE",
+      "path": "/v1/install/0b6e4f1c-6a8e-4c1e-9d43-5b2f3a1c7e90",
+      "body": "",
+      "body_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "canonical": "1765152300\nDELETE\n/v1/install/0b6e4f1c-6a8e-4c1e-9d43-5b2f3a1c7e90\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "signature": "ac5b0c98f6fc0bb2703a87a5392e558d90265ebb3429ad61e949db60cda1ca69"
+    },
+    {
+      "key": "another key with spaces & ünïcode",
+      "timestamp": "0",
+      "method": "GET",
+      "path": "/v1/health",
+      "body": "",
+      "body_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "canonical": "0\nGET\n/v1/health\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "signature": "a0617b665e85417085fa4f711d28cd286129601d9d6f57a607004fa9e8347935"
+    }
+  ]
+}
