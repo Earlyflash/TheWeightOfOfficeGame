@@ -54,6 +54,16 @@ fn named(p: &Palette) -> Vec<(String, Color32)> {
         hair,
         clothes,
         ink_worried,
+        menu_lit,
+        menu_hover,
+        menu_edge,
+        menu_well,
+        menu_chosen,
+        icon_white,
+        icon_red,
+        icon_blue,
+        icon_light,
+        icon_dark,
     } = *p;
     let mut out: Vec<(String, Color32)> = [
         ("accent", accent),
@@ -90,6 +100,16 @@ fn named(p: &Palette) -> Vec<(String, Color32)> {
         ("newsprint", newsprint),
         ("ink-faded", ink_faded),
         ("ink-worried", ink_worried),
+        ("menu-lit", menu_lit),
+        ("menu-hover", menu_hover),
+        ("menu-edge", menu_edge),
+        ("menu-well", menu_well),
+        ("menu-chosen", menu_chosen),
+        ("icon-white", icon_white),
+        ("icon-red", icon_red),
+        ("icon-blue", icon_blue),
+        ("icon-light", icon_light),
+        ("icon-dark", icon_dark),
     ]
     .into_iter()
     .map(|(n, c)| (n.to_string(), c))

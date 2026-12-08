@@ -116,9 +116,9 @@ pub(crate) fn cabinet_room(
         if game.in_cabinet(&a.id) {
             let name = game.minister_name(&a.id);
             let tint = if speaking || spoken.is_empty() {
-                Color32::WHITE
+                crate::style::TINT_NONE
             } else {
-                Color32::from_gray(150)
+                crate::style::TINT_DIM
             };
             portraits.paint(ui, face, &game.portrait_id(&a.id), name, tint);
             let confidence = game.confidence(&a.id);

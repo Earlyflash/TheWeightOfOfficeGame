@@ -60,6 +60,7 @@ impl LeaderApp {
         let cfg = &content.world.game;
 
         egui::Panel::top("top").show(ui, |ui| {
+            crate::style::chrome_ui(ui);
             ui.add_space(6.0);
             // At large text sizes the bar doesn't fit on one line: the
             // settings and the vote outlook move to a second row.

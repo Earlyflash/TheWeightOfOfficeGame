@@ -177,7 +177,7 @@ fn legacy_recap(ui: &mut egui::Ui, game: &Game) {
             for (turn, text, fx) in &d.echoes {
                 ui.label(
                     RichText::new(format!("{}  because of it: {text}", when(game, *turn)))
-                        .small()
+                        .ty(Type::Caption)
                         .color(pal.echo),
                 );
                 changes_row_in(ui, &game.content, fx, false, inks);
@@ -248,7 +248,7 @@ fn legacy_recap(ui: &mut egui::Ui, game: &Game) {
                             o.title,
                             o.choice
                         ))
-                        .small(),
+                        .ty(Type::Caption),
                     );
                 }
             });

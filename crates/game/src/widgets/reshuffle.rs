@@ -3,6 +3,7 @@
 //! `sim::Game::reshuffle`.
 
 use crate::style::palette;
+use crate::style::{Type, TypeExt};
 use eframe::egui::{self, RichText};
 use sim::{Game, ReshuffleError};
 
@@ -13,11 +14,11 @@ pub(crate) fn reshuffle_section(ui: &mut egui::Ui, game: &Game) -> Option<String
     if cab.reshuffles_per_term == 0 {
         return None;
     }
-    ui.label(RichText::new("The reshuffle").strong());
+    ui.label(crate::style::section_text("The reshuffle"));
     if game.reshuffles_left() == 0 {
         ui.label(
             RichText::new("Done for this term.")
-                .small()
+                .ty(Type::Caption)
                 .color(palette().muted),
         );
         return None;
@@ -37,7 +38,7 @@ pub(crate) fn reshuffle_section(ui: &mut egui::Ui, game: &Game) -> Option<String
         RichText::new(format!(
             "Once a term: sack a minister and bring in the next in line. Costs {hurts}."
         ))
-        .small()
+        .ty(Type::Caption)
         .color(palette().muted),
     );
     let seats: Vec<_> = game
@@ -63,12 +64,16 @@ pub(crate) fn reshuffle_section(ui: &mut egui::Ui, game: &Game) -> Option<String
             .as_deref()
             .map_or("Choose a minister", |id| game.minister_name(id));
         egui::ComboBox::from_id_salt("reshuffle-pick")
-            .selected_text(RichText::new(shown).small())
+            .selected_text(RichText::new(shown).ty(Type::Body))
             .width(170.0)
             .show_ui(ui, |ui| {
                 for a in &seats {
                     let text = format!("{} ({})", game.minister_name(&a.id), a.role);
-                    ui.selectable_value(picked, Some(a.id.clone()), RichText::new(text).small());
+                    ui.selectable_value(
+                        picked,
+                        Some(a.id.clone()),
+                        RichText::new(text).ty(Type::Body),
+                    );
                 }
             });
         let ok = picked.as_deref().map(|id| game.can_reshuffle(id));
@@ -82,10 +87,7 @@ pub(crate) fn reshuffle_section(ui: &mut egui::Ui, game: &Game) -> Option<String
             (Some(Ok(())), None) => String::new(),
         };
         let b = ui
-            .add_enabled(
-                matches!(ok, Some(Ok(()))),
-                egui::Button::new(RichText::new("Sack").small()),
-            )
+            .add_enabled(matches!(ok, Some(Ok(()))), crate::style::button("Sack"))
             .on_hover_text(&hover)
             .on_disabled_hover_text(&hover);
         if b.clicked() {

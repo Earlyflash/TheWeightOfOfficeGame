@@ -23,8 +23,8 @@ pub(crate) fn warn_icon(ui: &mut egui::Ui, color: egui::Color32) {
         Pos2::new(c.x, c.y + 1.5),
         Align2::CENTER_CENTER,
         "!",
-        egui::FontId::monospace(9.0),
-        egui::Color32::WHITE,
+        crate::style::pixel_font(8.0),
+        crate::style::palette().icon_white,
     );
 }
 

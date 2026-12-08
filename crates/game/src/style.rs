@@ -69,6 +69,21 @@ pub(crate) struct Palette {
     pub clothes: [Color32; 6],
     /// The "worried" quote card, between good and bad ink.
     pub ink_worried: Color32,
+    /// The pixel menu rows (title, pause, options, privacy): the fill of the
+    /// focused row, a hovered row, the rest edge, the dark well behind a
+    /// keycap or level block, and a chosen (ticked) row.
+    pub menu_lit: Color32,
+    pub menu_hover: Color32,
+    pub menu_edge: Color32,
+    pub menu_well: Color32,
+    pub menu_chosen: Color32,
+    /// Extra colours for the small pixel icons (moods, ministries): white,
+    /// red, blue and two greys.
+    pub icon_white: Color32,
+    pub icon_red: Color32,
+    pub icon_blue: Color32,
+    pub icon_light: Color32,
+    pub icon_dark: Color32,
 }
 
 impl Palette {
@@ -136,6 +151,16 @@ impl Palette {
             Color32::from_rgb(178, 96, 60),
         ],
         ink_worried: Color32::from_rgb(150, 100, 20),
+        menu_lit: Color32::from_rgb(58, 34, 80),
+        menu_hover: Color32::from_rgb(46, 30, 70),
+        menu_edge: Color32::from_rgb(74, 34, 87),
+        menu_well: Color32::from_rgb(40, 24, 56),
+        menu_chosen: Color32::from_rgb(70, 46, 30),
+        icon_white: Color32::from_rgb(255, 255, 255),
+        icon_red: Color32::from_rgb(214, 64, 84),
+        icon_blue: Color32::from_rgb(70, 110, 180),
+        icon_light: Color32::from_rgb(186, 186, 186),
+        icon_dark: Color32::from_rgb(92, 92, 92),
     };
 
     /// Colour-blind safe (#63): good and bad become blue and orange, which
@@ -526,6 +551,107 @@ pub(crate) fn pixel_font(size: f32) -> FontId {
     FontId::new(size, FontFamily::Name(PIXEL.into()))
 }
 
+/// The body (reading) font at an explicit size, for text drawn to fit art
+/// that scales with its frame (the title strapline, the zoomed decision
+/// map). Prefer [`Type`] everywhere else.
+pub(crate) fn body_font(size: f32) -> FontId {
+    FontId::new(size, Type::Body.family())
+}
+
+/// A fixed-width font for raw data shown as-is (the telemetry payload on
+/// the privacy screen). Not for prose or numbers in running text.
+pub(crate) fn code_font() -> FontId {
+    FontId::monospace(Type::Small.size())
+}
+
+/// The one look for a section heading on a panel, window or card ("THE
+/// NATION", "THE PRESS OFFICE"): pixel capitals at [`Type::Label`] in the
+/// muted colour. Use it, or [`section_text`] inside a collapsing header,
+/// rather than styling headings by hand.
+pub(crate) fn section_text(title: &str) -> RichText {
+    RichText::new(title.to_uppercase())
+        .ty(Type::Label)
+        .color(palette().muted)
+}
+
+/// Lay this `ui`'s plain text in the body font whatever the reading font,
+/// for chrome laid out to a fixed width (the top bar): the reading font is
+/// for running text, and OpenDyslexic's wide letters overflow the bar.
+pub(crate) fn chrome_ui(ui: &mut egui::Ui) {
+    let s = &mut ui.style_mut().text_styles;
+    s.insert(egui::TextStyle::Body, Type::Body.chrome());
+    s.insert(egui::TextStyle::Small, Type::Caption.chrome());
+}
+
+/// An image tint that leaves the image as drawn.
+pub(crate) const TINT_NONE: Color32 = Color32::WHITE;
+/// The tint for a portrait that isn't speaking: dimmed into the background.
+pub(crate) const TINT_DIM: Color32 = Color32::from_gray(150);
+/// The tint for a portrait that has left office: darker still.
+pub(crate) const TINT_GONE: Color32 = Color32::from_gray(90);
+
+/// `c` at `alpha` (0 to 255), for veils and glows over a scene.
+pub(crate) fn veil(c: Color32, alpha: u8) -> Color32 {
+    Color32::from_rgba_unmultiplied(c.r(), c.g(), c.b(), alpha)
+}
+
+/// Black at `alpha`: a shade laid over a scene to dim it.
+pub(crate) fn shade(alpha: u8) -> Color32 {
+    Color32::from_black_alpha(alpha)
+}
+
+/// The hard drop shadow under pixel panels and menu rows.
+pub(crate) fn drop_shadow() -> Color32 {
+    shade(140)
+}
+
+/// The backdrop behind a modal (pause, options, privacy).
+pub(crate) fn scrim() -> Color32 {
+    shade(170)
+}
+
+/// How a pixel menu row is drawn: fill, border and ink.
+pub(crate) struct MenuLook {
+    pub fill: Color32,
+    pub border: Color32,
+    pub ink: Color32,
+}
+
+/// The state of a pixel menu row.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Menu {
+    Rest,
+    /// Under the pointer but not focused (title scenario cards).
+    Hover,
+    /// Focused or under the pointer.
+    Lit,
+    /// Picked (a ticked choice).
+    Chosen,
+    Disabled,
+}
+
+/// The one look for pixel menu rows, shared by the title, pause, options
+/// and privacy screens so they match.
+pub(crate) fn menu_look(state: Menu) -> MenuLook {
+    let p = palette();
+    let (fill, border, ink) = match state {
+        Menu::Rest => (p.plum, p.menu_edge, p.parchment),
+        Menu::Hover => (p.menu_hover, veil(p.gold, 153), p.parchment),
+        Menu::Lit => (p.menu_lit, p.gold, p.gold),
+        Menu::Chosen => (p.menu_chosen, p.gold, p.gold),
+        Menu::Disabled => (p.plum, p.menu_edge, p.muted),
+    };
+    MenuLook { fill, border, ink }
+}
+
+/// A button in the one button style: [`Type::Label`] pixel text. Use it
+/// (`ui.add(style::button("Back"))`) rather than `ui.button("Back")`: egui
+/// 0.37 lays out a plain-string label in the body font, so plain-string
+/// buttons came out in a different font from the rest.
+pub(crate) fn button(text: impl Into<String>) -> egui::Button<'static> {
+    egui::Button::new(RichText::new(text).ty(Type::Label))
+}
+
 /// Shorthand: `RichText::new(s).ty(Type::Body)`.
 pub(crate) trait TypeExt {
     fn ty(self, t: Type) -> Self;
@@ -553,9 +679,9 @@ fn text_styles() -> std::collections::BTreeMap<egui::TextStyle, FontId> {
     use egui::TextStyle;
     [
         (TextStyle::Heading, Type::Heading.font()),
-        (TextStyle::Body, FontId::proportional(Type::Body.size())),
+        (TextStyle::Body, Type::Body.font()),
         (TextStyle::Button, Type::Label.font()),
-        (TextStyle::Small, FontId::proportional(Type::Caption.size())),
+        (TextStyle::Small, Type::Caption.font()),
         // Kept for genuine numbers in tables only.
         (TextStyle::Monospace, FontId::monospace(Type::Small.size())),
     ]

@@ -273,7 +273,7 @@ impl LeaderApp {
         let px = Pixel::new(Kind::Panel).fill(NIGHT).margin(20);
         let frame = px.frame();
         let modal = egui::Modal::new(egui::Id::unique("options-window"))
-            .backdrop_color(Color32::from_black_alpha(170))
+            .backdrop_color(crate::style::scrim())
             .frame(frame)
             .show(ctx, |ui| {
                 ui.set_width(WIDTH);
@@ -676,16 +676,17 @@ fn value_rect(row: Rect) -> Rect {
 }
 
 fn tab_button(p: &egui::Painter, r: Rect, text: &str, current: bool, lit: bool) {
+    let pal = palette();
     let (fill, border, ink) = match (current, lit) {
-        (true, true) => (Color32::from_rgb(58, 34, 80), GOLD, GOLD),
-        (true, false) => (Color32::from_rgb(58, 34, 80), GOLD, PARCHMENT),
+        (true, true) => (pal.menu_lit, GOLD, GOLD),
+        (true, false) => (pal.menu_lit, GOLD, PARCHMENT),
         (false, true) => (PLUM, GOLD, GOLD),
-        (false, false) => (PLUM, Color32::from_rgb(74, 34, 87), palette().muted),
+        (false, false) => (PLUM, pal.menu_edge, pal.muted),
     };
     p.rect_filled(
         r.translate(vec2(3.0, 3.0)),
         0.0,
-        Color32::from_black_alpha(140),
+        crate::style::drop_shadow(),
     );
     p.rect_filled(r, 0.0, fill);
     p.rect_stroke(
@@ -713,11 +714,9 @@ fn option_row(
     let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), ROW), Sense::click());
     let on = focused || resp.hovered();
     let p = ui.painter();
-    let (fill, border) = if on {
-        (Color32::from_rgb(58, 34, 80), GOLD)
-    } else {
-        (PLUM, Color32::from_rgb(74, 34, 87))
-    };
+    use crate::style::{Menu, menu_look};
+    let look = menu_look(if on { Menu::Lit } else { Menu::Rest });
+    let (fill, border) = (look.fill, look.border);
     let ink = match (enabled, on) {
         (false, _) => palette().muted,
         (true, true) => GOLD,
@@ -726,7 +725,7 @@ fn option_row(
     p.rect_filled(
         rect.translate(vec2(4.0, 4.0)),
         0.0,
-        Color32::from_black_alpha(140),
+        crate::style::drop_shadow(),
     );
     p.rect_filled(rect, 0.0, fill);
     p.rect_stroke(
@@ -791,14 +790,14 @@ fn option_row(
             let cap =
                 Rect::from_center_size(area.center(), vec2(area.width() * 0.7, area.height()));
             let (fill, ink) = if *waiting {
-                (Color32::from_rgb(58, 34, 80), GOLD)
+                (palette().menu_lit, GOLD)
             } else {
-                (Color32::from_rgb(40, 24, 56), PARCHMENT)
+                (palette().menu_well, PARCHMENT)
             };
             p.rect_filled(
                 cap.translate(vec2(0.0, 3.0)),
                 0.0,
-                Color32::from_black_alpha(140),
+                crate::style::drop_shadow(),
             );
             p.rect_filled(cap, 0.0, fill);
             p.rect_stroke(
@@ -841,15 +840,7 @@ fn option_row(
                 let block =
                     Rect::from_min_size(pos2(x, bar.top() + 4.0), vec2(w, bar.height() - 8.0));
                 let lit = n < level / VOLUME_STEP;
-                p.rect_filled(
-                    block,
-                    0.0,
-                    if lit {
-                        GOLD
-                    } else {
-                        Color32::from_rgb(40, 24, 56)
-                    },
-                );
+                p.rect_filled(block, 0.0, if lit { GOLD } else { palette().menu_well });
             }
             p.text(
                 pos2(area.right(), area.center().y),
@@ -867,15 +858,13 @@ fn back_button(ui: &mut egui::Ui, focused: bool) -> egui::Response {
     let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 40.0), Sense::click());
     let on = focused || resp.hovered();
     let p = ui.painter();
-    let (fill, border, ink) = if on {
-        (Color32::from_rgb(58, 34, 80), GOLD, GOLD)
-    } else {
-        (PLUM, Color32::from_rgb(74, 34, 87), PARCHMENT)
-    };
+    use crate::style::{Menu, menu_look};
+    let look = menu_look(if on { Menu::Lit } else { Menu::Rest });
+    let (fill, border, ink) = (look.fill, look.border, look.ink);
     p.rect_filled(
         rect.translate(vec2(4.0, 4.0)),
         0.0,
-        Color32::from_black_alpha(140),
+        crate::style::drop_shadow(),
     );
     p.rect_filled(rect, 0.0, fill);
     p.rect_stroke(

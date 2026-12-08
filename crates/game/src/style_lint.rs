@@ -11,7 +11,9 @@
 //!   literal `.size(12.0)` on text;
 //! - egui's own text styles, which skip the reading font and the scale:
 //!   `.small()`, `.heading()`, `.monospace()`, `.text_style(…)`,
-//!   `ui.heading(…)`;
+//!   `ui.heading(…)`, `.small_button(…)`, and `ui.button(…)` or
+//!   `Button::new("…")`, whose plain text egui 0.37 lays out in the body
+//!   font instead of the button font (use `style::button(…)`);
 //! - a raw colour: `Color32::from_rgb(1, 2, 3)` and the other literal
 //!   constructors, or a named constant such as `Color32::WHITE`.
 //!
@@ -25,6 +27,8 @@
 //! added. Its counts may only go down: the test fails when a file has more
 //! than its count (a new problem) and when it has fewer (lower the count,
 //! so the fix stays fixed). The goal is an empty table.
+//! `STYLE_LINT_ALL=1 cargo test -p game style_lint` lists every finding,
+//! baseline or not.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -32,36 +36,9 @@ use std::path::{Path, PathBuf};
 /// Files that predate the lint, with how many findings each may still
 /// have. Lower a count when you fix one; never raise it.
 const BASELINE: &[(&str, usize)] = &[
-    ("daylight.rs", 1),
-    ("portraits.rs", 4),
-    ("screens/cabinet_room.rs", 3),
-    ("screens/credits.rs", 2),
-    ("screens/game_over.rs", 2),
-    ("screens/guide.rs", 2),
     ("screens/office_scene.rs", 21),
-    ("screens/options.rs", 15),
     ("screens/outside.rs", 9),
-    ("screens/pause.rs", 4),
-    ("screens/privacy.rs", 11),
-    ("screens/title.rs", 16),
     ("screens/title_scene.rs", 42),
-    ("widgets/breaking.rs", 1),
-    ("widgets/cabinet.rs", 2),
-    ("widgets/danger.rs", 2),
-    ("widgets/decision_map.rs", 6),
-    ("widgets/hemicycle.rs", 2),
-    ("widgets/log.rs", 3),
-    ("widgets/meters.rs", 1),
-    ("widgets/ministry.rs", 2),
-    ("widgets/mod.rs", 1),
-    ("widgets/mood.rs", 4),
-    ("widgets/motion.rs", 1),
-    ("widgets/polls.rs", 5),
-    ("widgets/press_office.rs", 4),
-    ("widgets/report.rs", 1),
-    ("widgets/reshuffle.rs", 5),
-    ("widgets/results_map.rs", 1),
-    ("widgets/run_chart.rs", 2),
 ];
 
 /// Files the lint does not scan: the theme itself, and this file.
@@ -104,6 +81,15 @@ const EGUI_TEXT: &[(&str, &str)] = &[
         "ui.heading(",
         "ui.heading(): use a label with .ty(Type::Heading)",
     ),
+    (
+        ".small_button(",
+        "small_button(): use ui.add(style::button(…))",
+    ),
+    (
+        ".button(",
+        "ui.button(): plain text falls back to the body font; use ui.add(style::button(…))",
+    ),
+    ("Button::new(\"", "Button::new(\"…\"): use style::button(…)"),
     (
         "FontId::",
         "raw FontId: use Type::X.font() or style::pixel_font",
@@ -229,6 +215,8 @@ fn ui_code_takes_fonts_sizes_and_colours_from_the_theme() {
     let baseline: BTreeMap<&str, usize> = BASELINE.iter().copied().collect();
     let mut problems = Vec::new();
     let mut seen = BTreeMap::new();
+    // STYLE_LINT_ALL=1 lists every finding, baseline or not.
+    let list_all = std::env::var_os("STYLE_LINT_ALL").is_some();
     for rel in sources(&src) {
         // Forward slashes on every OS, to match BASELINE.
         let name = rel
@@ -241,7 +229,11 @@ fn ui_code_takes_fonts_sizes_and_colours_from_the_theme() {
         }
         let text = std::fs::read_to_string(src.join(&rel)).expect("read source");
         let found = scan(&text);
-        let allowed = baseline.get(name.as_str()).copied().unwrap_or(0);
+        let allowed = if list_all {
+            0
+        } else {
+            baseline.get(name.as_str()).copied().unwrap_or(0)
+        };
         seen.insert(name.clone(), found.len());
         if found.len() > allowed {
             let mut msg = format!(
@@ -252,7 +244,7 @@ fn ui_code_takes_fonts_sizes_and_colours_from_the_theme() {
                 msg += &format!("  {name}:{}: {} — {}\n", f.line, f.rule, f.text);
             }
             problems.push(msg);
-        } else if found.len() < allowed {
+        } else if found.len() < allowed && !list_all {
             problems.push(format!(
                 "{name}: now has {} style finding(s); lower its BASELINE count from {allowed} to {} in style_lint.rs\n",
                 found.len(),

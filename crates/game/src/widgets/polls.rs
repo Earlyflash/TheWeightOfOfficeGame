@@ -5,6 +5,7 @@
 
 use super::YOUR_MARK;
 use crate::style::{ACCENT, palette};
+use crate::style::{Type, TypeExt};
 use eframe::egui::{self, Color32, RichText};
 use sim::Game;
 use sim::content::FACTION_BANDS;
@@ -31,13 +32,13 @@ pub(crate) fn polls_section(ui: &mut egui::Ui, game: &Game) -> Option<String> {
         };
         ui.label(
             RichText::new(format!("{name} (±{:.0}) · {age}", poll.margin))
-                .small()
+                .ty(Type::Caption)
                 .color(fade(palette().muted)),
         );
         egui::Grid::new("poll").num_columns(2).show(ui, |ui| {
             for f in &content.world.factions {
                 if let Some(r) = poll.factions.get(&f.id) {
-                    ui.label(RichText::new(&f.name).color(fade(Color32::LIGHT_GRAY)));
+                    ui.label(RichText::new(&f.name).color(fade(palette().muted)));
                     ui.label(
                         RichText::new(format!("{:.0}% ±{:.0}", r.estimate, poll.margin))
                             .color(fade(ACCENT)),
@@ -74,7 +75,7 @@ pub(crate) fn polls_section(ui: &mut egui::Ui, game: &Game) -> Option<String> {
             ui.label(
                 RichText::new(format!("{YOUR_MARK} {} vote", content.world.election.party))
                     .strong()
-                    .color(fade(Color32::LIGHT_GRAY)),
+                    .color(fade(palette().muted)),
             )
             .on_hover_text("Your party's share of the national vote.");
             ui.label(
@@ -101,7 +102,7 @@ pub(crate) fn polls_section(ui: &mut egui::Ui, game: &Game) -> Option<String> {
             RichText::new(
                 "No polls yet. Until you commission one, the factions' moods are guesswork.",
             )
-            .small()
+            .ty(Type::Caption)
             .color(palette().muted),
         );
     }
@@ -131,7 +132,7 @@ pub(crate) fn polls_section(ui: &mut egui::Ui, game: &Game) -> Option<String> {
                 hover.push_str(&format!("\nNot now: {e}."));
             }
             let b = ui
-                .add_enabled(ok.is_ok(), egui::Button::new(RichText::new(label).small()))
+                .add_enabled(ok.is_ok(), crate::style::button(label))
                 .on_hover_text(&hover)
                 .on_disabled_hover_text(&hover);
             if b.clicked() {

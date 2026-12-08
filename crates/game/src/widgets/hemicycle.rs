@@ -253,7 +253,7 @@ pub(crate) fn seat_chart(
         if let Some(pi) = who {
             painter.circle_filled(pos, dot, party_colour(pi));
             let rim = if on_side(count, &count.parties[pi], done) {
-                Stroke::new(1.5, Color32::WHITE)
+                Stroke::new(1.5, palette().icon_white)
             } else {
                 Stroke::new(1.0, palette().outline)
             };
@@ -279,7 +279,7 @@ pub(crate) fn seat_chart(
         Pos2::new(centre.x, centre.y - 22.0),
         egui::Align2::CENTER_BOTTOM,
         govt.to_string(),
-        egui::FontId::new(big, Type::Title.font().family),
+        crate::style::pixel_font(big),
         if govt >= count.majority {
             palette().good
         } else {
