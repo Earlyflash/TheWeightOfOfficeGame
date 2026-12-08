@@ -14,7 +14,12 @@ default.
 
 ## Backend
 
-A Worker with one D1 database (event rows) and one R2 bucket (files). It
+A Worker with one D1 database, which holds both the event rows and the
+files. Everything runs on Cloudflare's free plan, with **no payment method
+on the account**: at its limits (100,000 rows written a day, 500 MB per
+database) requests fail, and nothing can be billed. 500 MB holds roughly
+100,000 games' replays. If Steam ever outgrows it, files move to R2, which
+needs a card, and that would be a deliberate decision. It
 only accepts writes: **no endpoint returns stored data**. Reading happens
 outside the Worker, with Cloudflare credentials only Paul holds.
 
@@ -97,11 +102,8 @@ independently. The game's tests must match them too.
 |---|---|
 | `installs` | Install ID, the secret's hash, first day |
 | `events` | One row per event: `type`, `game_id`, `game_version`, the day received and the day reported, and `payload` (the `data` JSON) |
-| `files` | An index of R2 objects, used for pulling, deleting and retention |
+| `files` | One row per file: `kind`, `id`, `content_type`, `game_version`, the day uploaded, its size and `body` (the file's text). Uploading the same kind and ID again replaces the row |
 | `daily_usage` | Counters for the daily caps, kept 7 days |
-
-**R2 keys:** `{kind}/{install_id}/{id}.json` (or `.log` for crash logs), with
-the game version in the object's metadata.
 
 **Retention:** a cron trigger runs daily at 03:17 UTC and deletes rows and
 files older than 18 months.
@@ -120,12 +122,13 @@ The design assumes that.
 
 | Threat | Defence |
 |---|---|
-| Reading collected data | Impossible through the Worker: there's no read endpoint, and the R2 bucket has no public access. |
+| Reading collected data | Impossible through the Worker: there's no read endpoint, and D1 has no public access. |
 | Scanners and drive-by spam | Signed requests only. Everything else gets a bare `404`, so the endpoint looks dead. |
 | Replaying captured requests | The signature covers the body, method, path and a timestamp, and requests outside ±5 minutes are refused. |
 | A leaked or abused key | Rotate it (below). Old builds stop sending, which is acceptable for tester builds. |
 | Deleting or polluting another player's data | Install secrets: only the install's owner can upload as it or delete it. |
-| A Cloudflare bill or outage | The Workers free plan fails requests over its daily limit instead of billing. Rate and size limits also apply. |
+| A Cloudflare bill | Impossible: the account has no payment method, and the Workers and D1 free plans fail requests at their limits instead of billing. |
+| Filling the database | Rate, size and per-install caps slow it down. At worst telemetry stops (`503`) until retention or a clean-up frees room; nothing else is affected. |
 | Fake data skewing analysis | #256 treats every upload as untrusted: replays must replay exactly on the tagged content, and each install's weight is capped. |
 | Leaked Cloudflare credentials | Least-privilege, short-lived deploy tokens, and no Cloudflare credentials in GitHub (below). |
 
@@ -148,45 +151,64 @@ authentication. The build key stays for tester builds only.
   - Permissions, all Account-level:
     - **Workers Scripts: Edit**
     - **D1: Edit**
-    - **Workers R2 Storage: Edit**
     - **Account Settings: Read**
   - **No Zone permissions at all.** It can't see or change DNS.
   - Account Resources: **Include → only the telemetry account**.
   - Client IP Address Filtering: your current IP.
-  - TTL: expires **tomorrow**. Make a new token for the next deploy.
+  - TTL: expires **tomorrow**. Make a new token for the next deploy. Check
+    the summary page shows an end date: `tokens/verify` reports
+    `expires_on`, which shouldn't be null.
 
   Even scoped like this, the token can edit *every* Worker, D1 database and
-  R2 bucket in that account. That's why a separate account is best.
+  database in that account. That's why a separate account is best.
 - **Keep the token out of chats and the shell history.** Save it with an
   editor to `~/.config/weight-of-office/cf-token` (`chmod 600`) and pass it
   per command, as below.
 
-**Commands, from `telemetry/worker/`:**
+**What exists now** (set up on 8 Dec 2026):
+
+| | |
+|---|---|
+| Account | A separate Cloudflare account (its own email login), free plan, no payment method. Its account ID is on the dashboard and in Paul's notes, not here |
+| Worker | `telemetry`, at **https://telemetry.weight-of-office.workers.dev** (`weight-of-office` is the account's workers.dev subdomain) |
+| D1 | `weight-of-office-telemetry` (ID in `wrangler.toml`), Western Europe |
+| Worker secret | `TELEMETRY_KEYS`, with key ID `k202612` |
+| GitHub | secret `LEADER_TELEMETRY_KEY` (`id:key`) and variable `LEADER_TELEMETRY_URL`, both for release builds (#254) |
+
+**Commands, from `telemetry/worker/`** (also how to redo it from scratch):
 
 ```sh
-cf() { CLOUDFLARE_API_TOKEN="$(cat ~/.config/weight-of-office/cf-token)" \
-       CLOUDFLARE_ACCOUNT_ID=<telemetry account id> npx wrangler "$@"; }
+cf() { CLOUDFLARE_API_TOKEN="$(tr -d '[:space:]' < ~/.config/weight-of-office/cf-token)" \
+       CLOUDFLARE_ACCOUNT_ID=<telemetry account id> \
+       WRANGLER_SEND_METRICS=false npx wrangler "$@"; }
 
 npm ci
 cf d1 create weight-of-office-telemetry      # put the database_id into wrangler.toml
-cf r2 bucket create weight-of-office-telemetry
 cf d1 migrations apply weight-of-office-telemetry --remote
+# A new account needs a workers.dev subdomain once (or open Workers & Pages in the dashboard):
+#   curl -X PUT -H "Authorization: Bearer $(cat ~/.config/weight-of-office/cf-token)" \
+#     -H 'content-type: application/json' --data '{"subdomain":"weight-of-office"}' \
+#     https://api.cloudflare.com/client/v4/accounts/<account id>/workers/subdomain
+cf deploy                                     # prints the workers.dev URL
 
-# A signing key: shown once, goes to two places, then is cleared.
-KEY="k$(date +%Y%m):$(openssl rand -base64 32 | tr -d '=+/' | cut -c1-40)"
+# The signing key, in one go: it is never shown and is gone when the shell
+# ends. Neither Cloudflare nor GitHub gives a secret back, so to smoke-test
+# again later, rotate in a new key the same way.
+KEY="k$(date +%Y%m):$(openssl rand -base64 48 | tr -d '=+/\n' | cut -c1-40)"
 printf '{"%s":"%s"}' "${KEY%%:*}" "${KEY#*:}" | cf secret put TELEMETRY_KEYS
 printf '%s' "$KEY" | gh secret set LEADER_TELEMETRY_KEY
-cf deploy                                     # prints the workers.dev URL
-gh variable set LEADER_TELEMETRY_URL --body https://<worker>.workers.dev
-TELEMETRY_KEY="$KEY" npm run smoke -- https://<worker>.workers.dev
+gh variable set LEADER_TELEMETRY_URL --body https://telemetry.weight-of-office.workers.dev
+TELEMETRY_KEY="$KEY" npm run smoke -- https://telemetry.weight-of-office.workers.dev
 unset KEY
 ```
 
-Then, in the Cloudflare dashboard:
-- check the R2 bucket's Settings shows **Public access: Disabled**, with no
-  custom domain;
-- once it's set up, delete the API token: deploys are rare, and a new
-  short-lived token is a minute's work.
+Then, in the Cloudflare dashboard, delete the API token once it's set up.
+Deploys are rare, and a new short-lived token is a minute's work. Don't add
+a payment method to the account: without one, nothing can be billed.
+
+Schema changes are new files in `migrations/`. Apply them with
+`cf d1 migrations apply weight-of-office-telemetry --remote` before
+deploying the Worker that needs them.
 
 GitHub holds no Cloudflare credentials. CI only runs the Worker's tests
 locally, in the required `gates (ubuntu-latest)` check, when `telemetry/`
@@ -208,7 +230,7 @@ sending at once.
 ```sh
 cd telemetry/worker
 npm ci
-npm test            # vitest in the Workers runtime, with local D1 and R2
+npm test            # vitest in the Workers runtime, with a local D1
 npm run typecheck
 ```
 

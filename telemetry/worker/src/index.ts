@@ -1,5 +1,6 @@
 // The telemetry Worker (#253): a write-only endpoint for the game's opt-in
-// telemetry. Events go to D1, files (replays, timings, crash logs) to R2.
+// telemetry. Events and files (replays, timings, crash logs) both go to D1:
+// on the free plan D1 and Workers fail at their limits rather than bill.
 //
 //   POST   /v1/upload              a batch of events and files
 //   DELETE /v1/install/{id}        delete everything from one install
@@ -15,7 +16,6 @@ import { parseKeys, sha256Hex, verify } from "./sign";
 
 export interface Env {
   DB: D1Database;
-  FILES: R2Bucket;
   LIMITER?: RateLimit;
   /** Worker secret: JSON `{"key id": "key"}`. */
   TELEMETRY_KEYS?: string;
@@ -35,10 +35,6 @@ function json(status: number, body: unknown): Response {
 
 export function day(d: Date): string {
   return d.toISOString().slice(0, 10);
-}
-
-export function r2Key(kind: string, installId: string, id: string): string {
-  return `${kind}/${installId}/${id}.${FILE_KINDS[kind].ext}`;
 }
 
 type Route = { kind: "upload" } | { kind: "delete"; installId: string } | { kind: "health" };
@@ -93,7 +89,12 @@ export default {
         }
         const v = validate(parsed, now);
         if ("error" in v) return json(400, { error: v.error });
-        return upload(env, v.batch, now);
+        try {
+          return await upload(env, v.batch, now);
+        } catch {
+          // Most likely the free plan's daily writes or the database size.
+          return json(503, { error: "storage unavailable; try again later" });
+        }
       }
     }
   },
@@ -124,24 +125,16 @@ async function upload(env: Env, batch: Batch, now: Date): Promise<Response> {
   if ((usage?.files ?? 0) + batch.files.length > LIMITS.filesPerDay)
     return json(429, { error: `daily limit of ${LIMITS.filesPerDay} files reached` });
 
-  // Files first: if D1 then fails, a retry rewrites the same keys.
-  for (const f of batch.files) {
-    const kind = FILE_KINDS[f.kind];
-    await env.FILES.put(r2Key(f.kind, batch.install_id, f.id), f.body, {
-      httpMetadata: { contentType: kind.contentType },
-      customMetadata: { game_version: batch.game_version },
-    });
-  }
-
   const insertEvent = env.DB.prepare(
     `INSERT OR IGNORE INTO events (install_id, seq, received_day, event_day, game_version, type, game_id, payload)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
   );
   const upsertFile = env.DB.prepare(
-    `INSERT INTO files (install_id, kind, id, r2_key, game_version, uploaded_day, bytes) VALUES (?, ?, ?, ?, ?, ?, ?)
+    `INSERT INTO files (install_id, kind, id, content_type, game_version, uploaded_day, bytes, body)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT (install_id, kind, id) DO UPDATE SET
-       r2_key = excluded.r2_key, game_version = excluded.game_version,
-       uploaded_day = excluded.uploaded_day, bytes = excluded.bytes`,
+       content_type = excluded.content_type, game_version = excluded.game_version,
+       uploaded_day = excluded.uploaded_day, bytes = excluded.bytes, body = excluded.body`,
   );
   const statements = [
     ...batch.events.map((e) =>
@@ -161,10 +154,11 @@ async function upload(env: Env, batch: Batch, now: Date): Promise<Response> {
         batch.install_id,
         f.kind,
         f.id,
-        r2Key(f.kind, batch.install_id, f.id),
+        FILE_KINDS[f.kind].contentType,
         batch.game_version,
         today,
         new TextEncoder().encode(f.body).length,
+        f.body,
       ),
     ),
     env.DB.prepare(
@@ -191,12 +185,6 @@ async function deleteInstall(env: Env, installId: string, secret: string | null)
   // Unknown install or wrong secret look the same: nothing to delete.
   if (!owner || owner.secret_hash !== (await sha256Hex(secret))) return new Response(null, { status: 204 });
 
-  const files = await env.DB.prepare("SELECT r2_key FROM files WHERE install_id = ?")
-    .bind(installId)
-    .all<{ r2_key: string }>();
-  const keys = files.results.map((f) => f.r2_key);
-  for (let i = 0; i < keys.length; i += 1000) await env.FILES.delete(keys.slice(i, i + 1000));
-
   await env.DB.batch(
     ["events", "files", "daily_usage", "installs"].map((t) =>
       env.DB.prepare(`DELETE FROM ${t} WHERE install_id = ?`).bind(installId),
@@ -212,21 +200,8 @@ export async function sweep(env: Env, now: Date): Promise<void> {
   const cutoff = day(cutoffDate);
   const usageCutoff = day(new Date(now.getTime() - USAGE_KEEP_DAYS * 86_400_000));
 
-  for (;;) {
-    const old = await env.DB.prepare(
-      "SELECT install_id, kind, id, r2_key FROM files WHERE uploaded_day < ? LIMIT 1000",
-    )
-      .bind(cutoff)
-      .all<{ install_id: string; kind: string; id: string; r2_key: string }>();
-    if (old.results.length === 0) break;
-    await env.FILES.delete(old.results.map((f) => f.r2_key));
-    await env.DB.batch(
-      old.results.map((f) =>
-        env.DB.prepare("DELETE FROM files WHERE install_id = ? AND kind = ? AND id = ?").bind(f.install_id, f.kind, f.id),
-      ),
-    );
-  }
   await env.DB.batch([
+    env.DB.prepare("DELETE FROM files WHERE uploaded_day < ?").bind(cutoff),
     env.DB.prepare("DELETE FROM events WHERE received_day < ?").bind(cutoff),
     env.DB.prepare("DELETE FROM daily_usage WHERE day < ?").bind(usageCutoff),
     env.DB.prepare(

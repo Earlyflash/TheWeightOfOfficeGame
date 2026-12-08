@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { sweep, r2Key } from "../src/index";
+import { sweep } from "../src/index";
 import { LIMITS } from "../src/schema";
 import { sign } from "../src/sign";
 import vectors from "./vectors.json";
@@ -61,6 +61,14 @@ function batch(over: Record<string, unknown> = {}) {
   };
 }
 
+/** A stored file's body, or null. */
+const file = async (install: string, kind: string, id: string) =>
+  (
+    await env.DB.prepare("SELECT body FROM files WHERE install_id = ? AND kind = ? AND id = ?")
+      .bind(install, kind, id)
+      .first<{ body: string }>()
+  )?.body ?? null;
+
 const count = async (table: string) =>
   (await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${table}`).first<{ n: number }>())!.n;
 
@@ -119,7 +127,7 @@ describe("signing", () => {
 });
 
 describe("upload", () => {
-  it("stores events in D1 and files in R2", async () => {
+  it("stores events and files", async () => {
     const res = await call("POST", "/v1/upload", batch());
     expect(res.status).toBe(202);
     expect(await res.json()).toEqual({ events: 2, duplicate_events: 0, files: 2 });
@@ -129,10 +137,11 @@ describe("upload", () => {
       { seq: 1, type: "session_start", game_id: null, payload: '{"os":"linux","ui_scale":1.25,"hidden_stats":false}', game_version: "v0.0.4 (26a8736)" },
       { seq: 2, type: "game_over", game_id: GAME, payload: '{"cause":"treasury","turn":17,"elections_won":1}', game_version: "v0.0.4 (26a8736)" },
     ]);
-    const obj = await env.FILES.get(r2Key("replay", INSTALL, GAME));
-    expect(await obj!.text()).toBe(replay);
-    expect(obj!.customMetadata).toEqual({ game_version: "v0.0.4 (26a8736)" });
-    expect(await count("files")).toBe(2);
+    const stored = await env.DB.prepare("SELECT kind, content_type, game_version, bytes, body FROM files ORDER BY kind").all();
+    expect(stored.results).toEqual([
+      { kind: "replay", content_type: "application/json", game_version: "v0.0.4 (26a8736)", bytes: replay.length, body: replay },
+      { kind: "timing", content_type: "application/json", game_version: "v0.0.4 (26a8736)", bytes: 13, body: "[12.5, 40, 3]" },
+    ]);
     const installs = await env.DB.prepare("SELECT install_id, secret_hash FROM installs").all();
     expect(installs.results).toHaveLength(1);
     expect(installs.results[0].secret_hash).not.toBe(SECRET);
@@ -151,7 +160,8 @@ describe("upload", () => {
     await call("POST", "/v1/upload", batch());
     const later = JSON.stringify({ format: 1, content_version: "abc123", seed: 7, actions: [] });
     await call("POST", "/v1/upload", batch({ events: [], files: [{ kind: "replay", id: GAME, body: later }] }));
-    expect(await (await env.FILES.get(r2Key("replay", INSTALL, GAME)))!.text()).toBe(later);
+    expect(await file(INSTALL, "replay", GAME)).toBe(later);
+    expect(await count("files")).toBe(2);
   });
 
   const invalid: [string, object, RegExp][] = [
@@ -207,7 +217,7 @@ describe("delete", () => {
     expect((await call("DELETE", path)).status).toBe(400);
     expect((await call("DELETE", path, "", { headers: { "x-install-secret": "b".repeat(64) } })).status).toBe(204);
     expect(await count("events")).toBe(2);
-    expect(await env.FILES.get(r2Key("replay", INSTALL, GAME))).not.toBeNull();
+    expect(await file(INSTALL, "replay", GAME)).not.toBeNull();
   });
 
   it("removes every row and file for that install only", async () => {
@@ -221,8 +231,7 @@ describe("delete", () => {
       const n = await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${t} WHERE install_id = ?`).bind(INSTALL).first<{ n: number }>();
       expect(n!.n, t).toBe(0);
     }
-    expect(await env.FILES.get(r2Key("replay", INSTALL, GAME))).toBeNull();
-    expect(await env.FILES.get(r2Key("replay", other, GAME))).not.toBeNull();
+    expect(await file(other, "replay", GAME)).not.toBeNull();
   });
 
   it("needs a signature like everything else", async () => {
@@ -246,8 +255,8 @@ describe("retention", () => {
 
     const seqs = await env.DB.prepare("SELECT seq FROM events").all<{ seq: number }>();
     expect(seqs.results.map((r) => r.seq)).toEqual([2]);
-    expect(await env.FILES.get(r2Key("replay", INSTALL, oldGame))).toBeNull();
-    expect(await env.FILES.get(r2Key("replay", INSTALL, GAME))).not.toBeNull();
+    expect(await file(INSTALL, "replay", oldGame)).toBeNull();
+    expect(await file(INSTALL, "replay", GAME)).not.toBeNull();
     expect(await count("files")).toBe(2);
     expect(await count("daily_usage")).toBe(1);
   });
