@@ -65,7 +65,10 @@ for i in issues:
         continue
     if str(f.get("area", "")).strip().lower() in busy_areas:
         continue
-    m = re.search(r'(?im)^depends on:(.*)$', i.get("body") or "")
+    # "Depends on: #12, #34" (the documented line) or the Idea form's
+    # "### Depends on" heading with "#12, #34" on the next line. Only a list
+    # of issues at the start counts: "None. Related to #44" is no dependency.
+    m = re.search(r'(?im)^(?:#+[ \t]*)?depends on[ \t]*:?[ \t]*\n?(?:[ \t]*\n)*[ \t]*((?:#\d+[ \t,]*)+)', i.get("body") or "")
     deps = {int(n) for n in re.findall(r'#(\d+)', m.group(1))} if m else set()
     if deps - closed:
         continue
