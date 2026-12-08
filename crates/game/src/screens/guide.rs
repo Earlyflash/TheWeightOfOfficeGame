@@ -186,7 +186,7 @@ impl LeaderApp {
                                             "{} of {total}",
                                             self.guide_state.step + 1
                                         ))
-                                        .small()
+                                        .ty(Type::Caption)
                                         .color(palette().muted),
                                     );
                                 },
@@ -196,9 +196,9 @@ impl LeaderApp {
                         ui.label(RichText::new(step.text.trim()).color(PARCHMENT));
                         ui.add_space(8.0);
                         ui.horizontal(|ui| {
-                            next = ui.button("Got it").clicked();
+                            next = ui.add(crate::style::button("Got it")).clicked();
                             skip = ui
-                                .button("Skip the guide")
+                                .add(crate::style::button("Skip the guide"))
                                 .on_hover_text("Turn the guide off. It won't come back.")
                                 .clicked();
                         });
@@ -275,7 +275,7 @@ impl LeaderApp {
                         }
                     });
                 ui.add_space(4.0);
-                close |= ui.button("Back").clicked();
+                close |= ui.add(crate::style::button("Back")).clicked();
             });
         close || !open
     }

@@ -9,7 +9,7 @@ use crate::crash;
 use crate::keys::{self, Action};
 use crate::save::SaveSlot;
 use crate::style::palette;
-use crate::style::{Type, pixel_font};
+use crate::style::{Type, TypeExt, pixel_font};
 use crate::widgets::{Kind, Pixel, plaque};
 use eframe::egui::{self, Align2, Color32, FontId, Key, RichText, Sense, Vec2, pos2, vec2};
 use sim::Difficulty;
@@ -195,7 +195,7 @@ impl LeaderApp {
                                     if let (MenuItem::Continue, SaveSlot::Ready(summary)) =
                                         (item, &self.save_slot)
                                     {
-                                        ui.label(RichText::new(summary).small().color(palette().muted));
+                                        ui.label(RichText::new(summary).ty(Type::Caption).color(palette().muted));
                                     }
                                     ui.add_space(4.0);
                                 }
@@ -362,7 +362,7 @@ impl LeaderApp {
                                     prompt(c, Prompt::Back)
                                 )
                             })
-                                .small()
+                                .ty(Type::Caption)
                                 .color(palette().muted),
                         );
                     });
@@ -395,15 +395,15 @@ fn crash_note(ui: &mut egui::Ui, log: &Path) -> Option<bool> {
     );
     ui.label(
         RichText::new(name.unwrap_or_default())
-            .small()
+            .ty(Type::Caption)
             .color(palette().muted),
     );
     let mut choice = None;
     ui.horizontal(|ui| {
-        if ui.button("Open folder").clicked() {
+        if ui.add(crate::style::button("Open folder")).clicked() {
             choice = Some(true);
         }
-        if ui.button("Dismiss").clicked() {
+        if ui.add(crate::style::button("Dismiss")).clicked() {
             choice = Some(false);
         }
     });
@@ -531,7 +531,7 @@ fn logo(painter: &egui::Painter, screen: egui::Rect, t: f32, title: &str, countr
         painter,
         sub,
         spaced.trim_end(),
-        FontId::proportional((size * 0.24).max(14.0)),
+        crate::style::body_font((size * 0.24).max(14.0)),
         PARCHMENT,
         1.0,
     );

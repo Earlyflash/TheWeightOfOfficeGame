@@ -293,7 +293,11 @@ impl LeaderApp {
                     .max_height(max_h.max(160.0))
                     .show(ui, |ui| {
                         ui.set_width(PAGE_W - 16.0);
-                        ui.label(RichText::new(text).monospace().color(PARCHMENT));
+                        ui.label(
+                            RichText::new(text)
+                                .font(crate::style::code_font())
+                                .color(PARCHMENT),
+                        );
                     });
                 ui.add_space(10.0);
                 if button(ui, "Back", vec2(PAGE_W, 40.0), false, false, true).clicked() {
@@ -558,7 +562,7 @@ fn markdown(ui: &mut egui::Ui, md: &str) {
                             let text = RichText::new(cell).ty(Type::Small);
                             let text = match (r, c) {
                                 (0, _) => text.color(GOLD),
-                                (_, 0) => text.color(GOLD).monospace(),
+                                (_, 0) => text.color(GOLD).font(crate::style::code_font()),
                                 _ => text.color(PARCHMENT),
                             };
                             ui.allocate_ui_with_layout(

@@ -526,6 +526,46 @@ pub(crate) fn pixel_font(size: f32) -> FontId {
     FontId::new(size, FontFamily::Name(PIXEL.into()))
 }
 
+/// The body (reading) font at an explicit size, for text drawn to fit art
+/// that scales with its frame (the title strapline, the zoomed decision
+/// map). Prefer [`Type`] everywhere else.
+pub(crate) fn body_font(size: f32) -> FontId {
+    FontId::new(size, Type::Body.family())
+}
+
+/// A fixed-width font for raw data shown as-is (the telemetry payload on
+/// the privacy screen). Not for prose or numbers in running text.
+pub(crate) fn code_font() -> FontId {
+    FontId::monospace(Type::Small.size())
+}
+
+/// The one look for a section heading on a panel, window or card ("THE
+/// NATION", "THE PRESS OFFICE"): pixel capitals at [`Type::Label`] in the
+/// muted colour. Use it, or [`section_text`] inside a collapsing header,
+/// rather than styling headings by hand.
+pub(crate) fn section_text(title: &str) -> RichText {
+    RichText::new(title.to_uppercase())
+        .ty(Type::Label)
+        .color(palette().muted)
+}
+
+/// Lay this `ui`'s plain text in the body font whatever the reading font,
+/// for chrome laid out to a fixed width (the top bar): the reading font is
+/// for running text, and OpenDyslexic's wide letters overflow the bar.
+pub(crate) fn chrome_ui(ui: &mut egui::Ui) {
+    let s = &mut ui.style_mut().text_styles;
+    s.insert(egui::TextStyle::Body, Type::Body.chrome());
+    s.insert(egui::TextStyle::Small, Type::Caption.chrome());
+}
+
+/// A button in the one button style: [`Type::Label`] pixel text. Use it
+/// (`ui.add(style::button("Back"))`) rather than `ui.button("Back")`: egui
+/// 0.37 lays out a plain-string label in the body font, so plain-string
+/// buttons came out in a different font from the rest.
+pub(crate) fn button(text: impl Into<String>) -> egui::Button<'static> {
+    egui::Button::new(RichText::new(text).ty(Type::Label))
+}
+
 /// Shorthand: `RichText::new(s).ty(Type::Body)`.
 pub(crate) trait TypeExt {
     fn ty(self, t: Type) -> Self;
@@ -553,9 +593,9 @@ fn text_styles() -> std::collections::BTreeMap<egui::TextStyle, FontId> {
     use egui::TextStyle;
     [
         (TextStyle::Heading, Type::Heading.font()),
-        (TextStyle::Body, FontId::proportional(Type::Body.size())),
+        (TextStyle::Body, Type::Body.font()),
         (TextStyle::Button, Type::Label.font()),
-        (TextStyle::Small, FontId::proportional(Type::Caption.size())),
+        (TextStyle::Small, Type::Caption.font()),
         // Kept for genuine numbers in tables only.
         (TextStyle::Monospace, FontId::monospace(Type::Small.size())),
     ]

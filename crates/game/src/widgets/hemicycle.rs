@@ -279,7 +279,7 @@ pub(crate) fn seat_chart(
         Pos2::new(centre.x, centre.y - 22.0),
         egui::Align2::CENTER_BOTTOM,
         govt.to_string(),
-        egui::FontId::new(big, Type::Title.font().family),
+        crate::style::pixel_font(big),
         if govt >= count.majority {
             palette().good
         } else {

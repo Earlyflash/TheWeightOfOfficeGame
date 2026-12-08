@@ -3,8 +3,8 @@
 //! crate); hover for the values in a quarter, click a chip to show or hide
 //! a line.
 
-use crate::style::Type;
 use crate::style::palette;
+use crate::style::{Type, TypeExt};
 use eframe::egui::{self, Color32, Pos2, Rect, RichText, Sense, Stroke, Vec2};
 use sim::Game;
 use std::collections::BTreeSet;
@@ -91,11 +91,13 @@ pub(crate) fn run_chart(ui: &mut egui::Ui, game: &Game) {
         ui.spacing_mut().item_spacing = Vec2::new(6.0, 4.0);
         for s in &all {
             let on = !off.contains(&s.id);
-            let text = RichText::new(format!("● {}", s.name)).small().color(if on {
-                s.colour
-            } else {
-                palette().muted.gamma_multiply(0.6)
-            });
+            let text = RichText::new(format!("● {}", s.name))
+                .ty(Type::Caption)
+                .color(if on {
+                    s.colour
+                } else {
+                    palette().muted.gamma_multiply(0.6)
+                });
             let chip = egui::Button::new(text)
                 .fill(if on {
                     palette().bubble
