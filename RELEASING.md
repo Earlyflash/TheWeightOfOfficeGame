@@ -63,8 +63,9 @@ get past `main`'s ruleset and a tag it pushes doesn't start other workflows.
    workspace `version` in `Cargo.toml`, and `CHANGELOG.md` must have a
    non-empty `## [0.1.0]` section. Otherwise it stops before building.
 2. **build**, on Windows and Linux (Ubuntu 22.04, for an older glibc):
-   `scripts/check.sh` (the same gate as CI), then `scripts/package.sh`, then
-   an archive:
+   `scripts/package.sh`, then an archive. It doesn't rerun `scripts/check.sh`:
+   the tagged commit already passed it, in its PR's CI or in the weekly
+   release workflow (CI skips the `admin: release v…` commit for that reason):
    - `the-weight-of-office-v0.1.0-windows-x86_64.zip`
    - `the-weight-of-office-v0.1.0-linux-x86_64.tar.gz`
 

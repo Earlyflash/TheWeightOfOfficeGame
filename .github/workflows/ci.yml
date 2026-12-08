@@ -67,6 +67,9 @@ jobs:
   # and the 3,000-game balance simulation (scripts/check.sh), on both OSes.
   check:
     name: gates (${{ matrix.os }})
+    # The weekly release's own commit to main is already checked by
+    # weekly-release.yml, and its tag is built by release.yml: skip it here.
+    if: "!startsWith(github.event.head_commit.message, 'admin: release v')"
     strategy:
       fail-fast: false
       matrix:
@@ -152,7 +155,8 @@ jobs:
     # No matrix value in the name: GitHub appends "(ubuntu-latest)" etc. itself,
     # and a skipped job on a PR then shows as plain "Tester build".
     name: Tester build
-    if: github.event_name != 'pull_request' && !inputs.gates_only
+    # Not for release commits: release.yml builds those from the tag.
+    if: "github.event_name != 'pull_request' && !inputs.gates_only && !startsWith(github.event.head_commit.message, 'admin: release v')"
     strategy:
       fail-fast: false
       matrix:
