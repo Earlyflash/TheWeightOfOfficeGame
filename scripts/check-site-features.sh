@@ -43,6 +43,7 @@ check_card() { # card number, then the card's field lines
 n=0
 card=()
 while IFS= read -r line || [[ -n $line ]]; do
+  line=${line%$'\r'} # Windows checkouts have CRLF line endings
   case $line in
     '[[feature]]')
       ((n > 0)) && check_card "$n" "${card[@]}"
