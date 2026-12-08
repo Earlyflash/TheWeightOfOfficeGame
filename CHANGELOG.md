@@ -12,6 +12,33 @@ version and deletes them; `scripts/changelog.sh` previews what is unreleased.
 
 ## [Unreleased]
 
+## [0.0.5] - 2026-12-08
+
+### Added
+
+- A website for the game, in its own pixel-art style: a home page with the
+  office window passing from day to night, the cabinet and a download
+  button for the latest tester build, plus Testers, Privacy and Press kit
+  pages. Its colours come straight from the game, with the same
+  colour-blind, high-contrast and dyslexia-friendly options.
+- "Your voters" on the left panel: the factions as a donut, each slice as
+  wide as its share of the vote and filled as far as its approval reaches,
+  in the meters' good, middling and bad colours. Hover a slice or its legend
+  line for the details. With hidden stats the fill stops mid-band, so it
+  never gives away a number. The classic layout is unchanged.
+- Opt-in telemetry for testers. The first time you start the game, it asks
+  two questions, "Share how I play?" and "Send crash reports?", with
+  nothing picked for you. Nothing is collected unless you say yes. Sharing
+  sends the choices you make and how your games end, never your name or
+  anything you type. "Exactly what we collect" lists every field, and
+  **Options → Privacy** lets you change your answers, see what's waiting to
+  be sent, reset your ID or delete everything you've sent. Only released
+  versions send anything. Crash reports themselves come in a later version.
+- The website has a Features page: a card for each of the game's features
+  with a screenshot from the game, a filter by area, "New in" badges for the
+  latest release, and a lightbox for the screenshots that works from the
+  keyboard.
+
 ## [0.0.4] - 2026-12-07
 
 ### Added
