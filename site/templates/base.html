@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en" data-palette="standard">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ config.title }}{% endblock title %}</title>
+  <meta name="description" content="{% block description %}{{ config.description }}{% endblock description %}">
+  <link rel="stylesheet" href="{{ get_url(path='generated/palette.css', cachebust=true) }}">
+  <link rel="stylesheet" href="{{ get_url(path='site.css', cachebust=true) }}">
+  <link rel="icon" href="{{ get_url(path='cast/chief_of_staff.png') }}">
+  <script src="{{ get_url(path='js/site.js', cachebust=true) }}"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <a class="brand" href="{{ get_url(path='/') }}">The Weight of Office</a>
+    <nav aria-label="Site">
+      <ul>
+        {% set here = current_path | default(value="") %}
+        {% for item in [["/", "Home"], ["/features/", "Features"], ["/testers/", "Testers"], ["/press/", "Press kit"], ["/privacy/", "Privacy"]] %}
+        <li><a href="{{ get_url(path=item[0]) }}"{% if here == item[0] %} aria-current="page"{% endif %}>{{ item[1] }}</a></li>
+        {% endfor %}
+      </ul>
+    </nav>
+  </header>
+  <main id="main" tabindex="-1">
+  {% block content %}{% endblock content %}
+  </main>
+  <footer class="footer">
+    <form class="access frame" aria-label="Accessibility">
+      <span class="nameplate small">Access</span>
+      <label>Colours
+        <select id="palette">
+          <option value="standard">Standard</option>
+          <option value="colourblind">Colour-blind</option>
+          <option value="high-contrast">High contrast</option>
+        </select>
+      </label>
+      <label><input type="checkbox" id="dyslexic"> Dyslexia-friendly font</label>
+    </form>
+    <p>The Weight of Office is set in the fictional Republic of Calder. Any resemblance to real politicians is accidental.</p>
+    <p><a href="{{ config.extra.repo }}">Source on GitHub</a> · This site uses no cookies, trackers or third-party scripts.</p>
+  </footer>
+</body>
+</html>

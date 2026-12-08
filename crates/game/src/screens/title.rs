@@ -91,6 +91,26 @@ impl LeaderApp {
             return;
         }
 
+        // First run: the telemetry consent card comes before the menu.
+        if self.consent_due() {
+            egui::CentralPanel::default()
+                .frame(egui::Frame::NONE)
+                .show(ui, |ui| {
+                    let screen = ui.max_rect();
+                    let painter = &ui.painter().clone();
+                    title_scene::draw(painter, screen, scene_time as f32, Vec2::ZERO);
+                    logo(
+                        painter,
+                        screen,
+                        scene_time as f32,
+                        &c.world.game.title,
+                        &c.world.game.country,
+                    );
+                });
+            self.consent_card(ui.ctx());
+            return;
+        }
+
         let mut chosen = None;
         let mut store = false;
         let mut crashed = None;

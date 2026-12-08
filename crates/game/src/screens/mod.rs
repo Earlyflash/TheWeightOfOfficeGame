@@ -9,14 +9,17 @@ mod office_scene;
 mod options;
 mod outside;
 mod pause;
+mod privacy;
 mod title;
 mod title_scene;
 
 pub(crate) use cabinet_room::CabinetRoom;
 pub(crate) use credits::Credits;
 pub(crate) use guide::{Guide, GuideState};
+pub(crate) use office_scene::Still;
 pub(crate) use options::{OptionsState, Tab};
 pub(crate) use pause::{Leave, Page, PauseState};
+pub(crate) use privacy::{PrivacyState, take_escape};
 
 /// Title-screen state: when the splash gave way to the menu (seconds of UI
 /// time; `None` while the splash shows), which menu item has focus and the

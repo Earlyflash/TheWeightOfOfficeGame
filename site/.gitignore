@@ -1,0 +1,10 @@
+# Build output and sources copied in by scripts/build-site.sh.
+/public/
+/static/fonts/
+/static/cast/
+/static/shots/
+/static/presskit.zip
+/content/privacy.md
+/content/testers.md
+/data/world.toml
+/data/release.toml

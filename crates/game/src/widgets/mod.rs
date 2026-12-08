@@ -26,6 +26,7 @@ mod run_chart;
 mod street;
 mod swingometer;
 mod trend;
+mod voters;
 
 pub(crate) use calendar::{calendar, fix_calendar_time};
 pub(crate) use coalition::coalition_card;

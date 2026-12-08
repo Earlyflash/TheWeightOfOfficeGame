@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}{{ page.title }} · {{ config.title }}{% endblock title %}
+{% block description %}{{ page.description | default(value=config.description) }}{% endblock description %}
+{% block content %}
+<div class="banner" style="--banner: url('{{ get_url(path=page.extra.banner | default(value='generated/renders/office-autumn-dusk.png')) }}')" role="img" aria-label="{{ page.extra.banner_alt | default(value='The leader’s office, drawn by the game') }}"></div>
+<article class="page frame paper">
+  <h1 class="nameplate">{{ page.title }}</h1>
+  {{ page.content | safe }}
+</article>
+{% endblock content %}
