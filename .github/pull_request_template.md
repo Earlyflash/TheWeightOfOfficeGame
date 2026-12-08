@@ -28,6 +28,7 @@ Closes #
 
 <!-- UI changes only:
      xvfb-run -a cargo run -p game -- --seed 3 --autoplay 2 --estimates --screenshot shot.png
+     Then check the screenshots against docs/UI_CHECKLIST.md and say so here.
      Delete this section if the UI did not change. -->
 
 ## Checklist
@@ -39,4 +40,5 @@ Closes #
 - [ ] Content changes: every option has a `why`, an `outcome`, a minister against it and an honest `lean`; no dangling flags
 - [ ] `balance.toml` and `docs/DECISION_TREE.md` not edited (both are updated at release)
 - [ ] Body links the issue with `Closes #N` (or `Part of #N`); idea PRs have an `## Outcome` section
+- [ ] UI changes: screenshots checked against `docs/UI_CHECKLIST.md`
 - [ ] No secrets, `.env` files or build output committed
