@@ -1,0 +1,14 @@
+# Cloudflare Workers Builds deploys the built site as an assets-only Worker
+# (#264). Settings in the dashboard: docs/WEBSITE.md.
+name = "site"
+compatibility_date = "2026-12-01"
+send_metrics = false
+workers_dev = true
+
+[assets]
+# Relative to this file: site/public, written by scripts/build-site.sh.
+directory = "./public"
+not_found_handling = "404-page"
+
+[observability]
+enabled = false

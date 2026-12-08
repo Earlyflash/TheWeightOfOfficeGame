@@ -1,0 +1,18 @@
+# The game's website (#264), built with Zola by scripts/build-site.sh.
+# Design and setup: docs/WEBSITE.md.
+base_url = "https://site.weight-of-office.workers.dev"
+title = "The Weight of Office"
+description = "Lead the Republic of Calder, where every choice hurts someone. A political-leader game for Windows and Linux."
+default_language = "en"
+compile_sass = true
+minify_html = false
+build_search_index = false
+generate_feeds = false
+
+[markdown]
+smart_punctuation = true
+external_links_target_blank = false
+
+[extra]
+repo = "https://github.com/Earlyflash/TheWeightOfOfficeGame"
+download = "https://github.com/Earlyflash/TheWeightOfOfficeGame/releases/latest"

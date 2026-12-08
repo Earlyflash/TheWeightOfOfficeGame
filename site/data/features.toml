@@ -1,0 +1,167 @@
+# The website's Features page (#265): one card per feature, shown in this
+# order. The area filter is built from the areas used here.
+#
+#   title    short name of the feature
+#   text     one or two sentences for players
+#   shot     a file in docs/screenshots/ (copied into the site at build)
+#   alt      alt text for the screenshot
+#   area     the filter it appears under (reuse an existing one if it fits)
+#   version  the release it arrived in, as headed in CHANGELOG.md (e.g. "0.0.3"),
+#            or "unreleased" for work merged since the last release.
+#            scripts/prepare-release.sh turns "unreleased" into the new version.
+#
+# A PR that adds a visible feature also adds its card here (CONTRIBUTING.md).
+# scripts/check-site-features.sh (run by check.sh) fails on a missing
+# screenshot, an unknown version or a card without every field.
+
+[[feature]]
+title = "Your cabinet argues it out"
+text = "Every dilemma goes round the cabinet table. Each minister argues from their own department, and every option has someone against it."
+shot = "cabinet-room-debate.png"
+alt = "The cabinet room: ministers in their chairs, with speech bubbles over their heads."
+area = "Cabinet"
+version = "0.0.1"
+
+[[feature]]
+title = "Ministers with agendas"
+text = "Ministers keep their own counsel. Overrule one too often and they act on their own; keep one on side and they become a loyal ally."
+shot = "cabinet-room-summary.png"
+alt = "The cabinet room: each minister at the table with their name card."
+area = "Cabinet"
+version = "0.0.3"
+
+[[feature]]
+title = "Reshuffle the cabinet"
+text = "Sack a minister who has turned on you and pick their replacement, knowing the rest of the table is watching."
+shot = "cabinet-reshuffle.png"
+alt = "The reshuffle screen, with candidates for an empty ministry."
+area = "Cabinet"
+version = "unreleased"
+
+[[feature]]
+title = "Every choice hurts someone"
+text = "Each quarter a folder lands on your desk: a strike, a flood, a scandal, a vote of conscience. No option is simply right."
+shot = "in-tray-open.png"
+alt = "The dilemma folder open on the desk, with its options as slips of paper."
+area = "Decisions"
+version = "0.0.1"
+
+[[feature]]
+title = "Choices come back"
+text = "A promise in year one can return as a crisis in year three. The decision map shows how your choices led to what came next."
+shot = "decision-map.png"
+alt = "The decision map: past dilemmas joined by the choices that led from one to the next."
+area = "Decisions"
+version = "unreleased"
+
+[[feature]]
+title = "Breaking news"
+text = "Some crises will not wait for the cabinet. Decide against the clock while the story breaks."
+shot = "day-night-crisis.png"
+alt = "The office at night during a crisis, lit by the desk lamp."
+area = "Decisions"
+version = "0.0.3"
+
+[[feature]]
+title = "Seen through your ministers"
+text = "You never see the true numbers. Each minister briefs you on their own patch, and some of them shade the truth."
+shot = "briefed-meters.png"
+alt = "The desk, with the nation's meters as the ministers brief them."
+area = "The nation"
+version = "unreleased"
+
+[[feature]]
+title = "Danger on the dials"
+text = "Brass gauges with a red danger arc, and a warning from the minister in charge before a meter runs out."
+shot = "meter-danger-warning.png"
+alt = "The desk with the treasury gauge in its red danger arc."
+area = "The nation"
+version = "unreleased"
+
+[[feature]]
+title = "Election night"
+text = "Elections are counted seat by seat across 151 seats. Watch the chamber fill in and the swing come in region by region."
+shot = "your-party-election.png"
+alt = "Election night: a parliament chart filling with each party's seats."
+area = "Elections"
+version = "0.0.2"
+
+[[feature]]
+title = "Polls you can commission"
+text = "Commission a poll from a friendly or a hostile pollster, and learn to read the gap between them."
+shot = "your-party-poll.png"
+alt = "The desk mid-term, with a street poll of each faction and your party's vote in the side panel."
+area = "Elections"
+version = "0.0.1"
+
+[[feature]]
+title = "Coalition deals"
+text = "Fall short of 76 seats and you must bargain for a partner. What you give away comes back to bite."
+shot = "coalition-deal.png"
+alt = "The coalition screen after an election that fell short of a majority."
+area = "Elections"
+version = "unreleased"
+
+[[feature]]
+title = "The press plays back"
+text = "The papers dig into what you do. Grant an interview once a quarter, and choose which paper gets it."
+shot = "press-office.png"
+alt = "The press office on the desk phone."
+area = "Press"
+version = "0.0.3"
+
+[[feature]]
+title = "History will judge you"
+text = "When your time is up, rival historians write your legacy, and a recap shows the moments that made it."
+shot = "legacy-recap-win.png"
+alt = "The legacy recap after winning re-election."
+area = "Endings"
+version = "unreleased"
+
+[[feature]]
+title = "A guided first game"
+text = "Your first three quarters come with short notes on the nation, the factions and your vote, then the game gets out of the way."
+shot = "guide-nation.png"
+alt = "A guide note pointing at the state of the nation."
+area = "Getting started"
+version = "0.0.3"
+
+[[feature]]
+title = "The red dispatch box"
+text = "Each quarter opens with the red box: the key turns, the lid lifts and the papers come out."
+shot = "red-box-opening.png"
+alt = "The red dispatch box opening on the desk."
+area = "Look and feel"
+version = "unreleased"
+
+[[feature]]
+title = "An office through the year"
+text = "The window behind your desk follows the seasons, the hour and the national mood."
+shot = "window-seasons.png"
+alt = "The office window in four seasons."
+area = "Look and feel"
+version = "unreleased"
+
+[[feature]]
+title = "Palettes for every eye"
+text = "Colour-blind and high-contrast palettes, and reduced motion, from the Access options."
+shot = "colourblind-palette.png"
+alt = "The desk in the colour-blind palette."
+area = "Accessibility"
+version = "unreleased"
+
+[[feature]]
+title = "A reading font of your choice"
+text = "Switch to a dyslexia-friendly font and relaxed spacing for every screen."
+shot = "reading-font-dyslexic.png"
+alt = "The desk with its text in the dyslexia-friendly font."
+area = "Accessibility"
+version = "unreleased"
+
+[[feature]]
+title = "Keyboard, controller, your keys"
+text = "Play with a mouse, the keyboard or a controller, and rebind any key."
+shot = "controller-support.png"
+alt = "The desk during a game played with a controller."
+area = "Accessibility"
+version = "unreleased"

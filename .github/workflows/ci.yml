@@ -94,6 +94,24 @@ jobs:
             fi
           fi
           echo "code=$code" >> "$GITHUB_OUTPUT"
+          # The telemetry Worker (telemetry/worker, #253) has its own tests:
+          # run them in this required check when it changes.
+          worker=false
+          if [[ "${{ github.event_name }}" != pull_request ]] || grep -q '^telemetry/' <<<"$files"; then
+            worker=true
+          fi
+          echo "worker=$worker" >> "$GITHUB_OUTPUT"
+      - name: Install Node (telemetry Worker)
+        if: runner.os == 'Linux' && steps.changes.outputs.worker == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: telemetry/worker/package-lock.json
+      - name: Telemetry Worker typecheck and tests
+        if: runner.os == 'Linux' && steps.changes.outputs.worker == 'true'
+        working-directory: telemetry/worker
+        run: npm ci --no-audit --no-fund && npm run typecheck && npm test
       - name: Install Rust (stable, with rustfmt and clippy)
         if: steps.changes.outputs.code == 'true'
         uses: dtolnay/rust-toolchain@stable
