@@ -3,7 +3,10 @@
 # and CI uploads a fresh copy with every build; PRs don't commit the result.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-cargo build --release -q -p polsim
+# The gate profile (Cargo.toml): same output as --release, but no LTO, so it
+# rebuilds in seconds, and in CI it reuses the binary check.sh just built
+# instead of a second ~45 s LTO build on every Linux gate.
+cargo build --profile gate -q -p polsim
 {
   echo "# Decision tree"
   echo
@@ -15,6 +18,6 @@ cargo build --release -q -p polsim
   echo "Rounded nodes only appear as followups. Unconnected nodes are standalone"
   echo "dilemmas — good candidates for new callbacks."
   echo
-  ./target/release/polsim graph
+  ./target/gate/polsim graph
 } > docs/DECISION_TREE.md
 echo "wrote docs/DECISION_TREE.md"
