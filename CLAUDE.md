@@ -58,7 +58,11 @@ to be done by automated agents; this file is their contract.
 9. UI changes: verify with a screenshot, e.g.
    `cargo run -p game -- --seed 3 --autoplay 2 --estimates --screenshot /tmp/shot.png`
    then look at the PNG. In a headless/cloud environment prefix with
-   `xvfb-run -a` (see `scripts/cloud-setup.sh`).
+   `xvfb-run -a` (see `scripts/cloud-setup.sh`). Then run
+   `xvfb-run -a -s "-screen 0 1920x1200x24" scripts/ui-walk.sh`: it opens
+   every screen at three sizes and fails if a panel needs scrolling. CI runs
+   it on every PR and nightly. Fix new overflows; never add them to
+   `scripts/ui-walk-known.txt` (#173 is emptying it).
 
 10. **Git standards** (full version in `CONTRIBUTING.md`): branch
    `feat/<feature>`, `bugfix/<feature>` or `admin/<feature>`, never `claude/...` or `auto/...`;

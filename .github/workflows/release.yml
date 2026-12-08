@@ -73,6 +73,7 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libx11-dev libxcursor-dev libxrandr-dev libxi-dev libgl1-mesa-dev libudev-dev libasound2-dev
       # No check.sh here: the tagged commit already passed the gates, in its
       # PR's CI or in weekly-release.yml, so this job only builds the game.
+      # The smoke job below launches what it built before anything ships.
       - name: Build the game in release mode and package it
         shell: bash
         # Opt-in telemetry (#254, docs/TELEMETRY.md): only release tags are
@@ -104,9 +105,61 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # Before anything is published: download each archive onto a clean
+  # machine (no Rust, no -dev packages), unpack it and launch the real
+  # binary (scripts/smoke-test.sh), then walk its screens for scrolling
+  # panels (scripts/ui-walk.sh). Linux runs on the oldest and newest Ubuntu.
+  smoke:
+    name: Smoke-test the archive (${{ matrix.os }})
+    needs: [verify, build]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            target: linux-x86_64
+            ext: tar.gz
+          - os: ubuntu-24.04
+            target: linux-x86_64
+            ext: tar.gz
+          - os: windows-latest
+            target: windows-x86_64
+            ext: zip
+    runs-on: ${{ matrix.os }}
+    env:
+      PKG: the-weight-of-office-v${{ needs.verify.outputs.version }}-${{ matrix.target }}
+    steps:
+      - name: Check out the test scripts
+        uses: actions/checkout@v4
+      - name: Download the archive
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ env.PKG }}
+          path: archive
+      - name: Install a virtual display (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y xvfb mesa-vulkan-drivers
+      - name: Launch the packaged game and walk its screens
+        shell: bash
+        run: |
+          run=(); [[ "$RUNNER_OS" == Linux ]] && run=(xvfb-run -a -s "-screen 0 1920x1200x24")
+          "${run[@]}" scripts/smoke-test.sh "archive/$PKG.${{ matrix.ext }}"
+          mkdir -p "$RUNNER_TEMP/pkg"
+          if [[ "${{ matrix.ext }}" == zip ]]; then unzip -q "archive/$PKG.zip" -d "$RUNNER_TEMP/pkg"
+          else tar -xzf "archive/$PKG.tar.gz" -C "$RUNNER_TEMP/pkg"; fi
+          exe="$RUNNER_TEMP/pkg/$PKG/leader"; [[ -f "$exe.exe" ]] && exe="$exe.exe"
+          "${run[@]}" scripts/ui-walk.sh --quick --exe "$exe" --out "$RUNNER_TEMP/ui-walk"
+      - name: Upload the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-${{ matrix.os }}
+          path: ${{ runner.temp }}/ui-walk/
+          retention-days: 7
+
   publish:
     name: Publish the GitHub Release
-    needs: [verify, build]
+    needs: [verify, build, smoke]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -117,6 +170,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           path: assets
+          pattern: the-weight-of-office-*
           merge-multiple: true
       - name: Checksums
         working-directory: assets

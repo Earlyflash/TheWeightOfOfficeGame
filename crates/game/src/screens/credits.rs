@@ -3,6 +3,7 @@
 
 use super::title_scene::{GOLD, PARCHMENT};
 use crate::LeaderApp;
+use crate::fit::ShowFit;
 use crate::style::palette;
 use crate::style::{Type, TypeExt};
 use eframe::egui::{self, Align2, Key, RichText, vec2};
@@ -69,7 +70,7 @@ impl LeaderApp {
                 ui.set_width(460.0);
                 egui::ScrollArea::vertical()
                     .max_height(ctx.content_rect().height() - 160.0)
-                    .show(ui, |ui| {
+                    .show_fit(ui, "credits", |ui| {
                         ui.vertical_centered(|ui| {
                             if self.credits.section.is_empty() {
                                 ui.label(RichText::new("No credits found.").color(PARCHMENT));
