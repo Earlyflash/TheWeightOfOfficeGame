@@ -43,7 +43,9 @@ Checkable acceptance criteria, e.g. "drought no longer in dominant_options",
 "polsim validate has no new warnings", "check.sh passes".
 ```
 
-Dependencies: the `Depends on:` line is the source of truth. Native "blocked
+Dependencies: the `Depends on:` line is the source of truth (the Idea
+form's `### Depends on` heading, with the issues on the line below it,
+counts the same). Native "blocked
 by" relationships are welcome as well
 (`scripts/auto/sync-dependencies.sh` adds them from the lines, needs `gh`).
 

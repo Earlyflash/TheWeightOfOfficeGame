@@ -4,7 +4,7 @@ members = ["crates/sim", "crates/polsim", "crates/game"]
 default-members = ["crates/sim", "crates/polsim", "crates/game"]
 
 [workspace.package]
-version = "0.0.3"
+version = "0.0.4"
 edition = "2024"
 license = "LicenseRef-Proprietary"
 publish = false

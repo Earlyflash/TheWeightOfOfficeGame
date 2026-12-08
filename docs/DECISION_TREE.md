@@ -10,18 +10,49 @@ dilemmas — good candidates for new callbacks.
 
 ```mermaid
 flowchart LR
+  finance_briefing["Moravec Briefs Against You"]
+  interior_leak["The Brand Memo"]
+  labour_rally["Halloran Breaks Ranks"]
+  vos_shield["Vos Offers to Fall"]
+  lind_open_letter["Lind Signs the Letter"]
+  fenn_files["Fenn's Files"]
+  manifesto_pledge["The Manifesto Pledge"]
+  castell_shares["The Minister's Husband"]
+  castell_messages(["Read Before Deleting"])
+  partner_demands["The Junior Partner's Price"]
+  partner_veto["A Veto at the Cabinet Table"]
+  confidence_vote(["Motion of No Confidence"])
   hostage_aid_worker["The Aid Worker"]
   donor_daughter["The Donor's Daughter"]
   informant_murder["The Informant"]
   last_dose["One Dose"]
+  assisted_dying["A Good Death"]
+  assisted_dying_review["The First Year"]
+  ransom_note["The Ransom Note"]
+  who_did_it(["Who Did It?"])
+  deepfake["The Deepfake"]
+  data_for_safety["The Algorithm"]
+  under_16_ban["Too Young to Scroll"]
+  ban_one_year_on(["The Ban, a Year On"])
+  donor_envelope["The Donor's Envelope"]
+  waterfront_vote(["The Waterfront Vote"])
+  the_photograph["The Photograph"]
+  donor_register["Following the Money"]
   budget_review["The Annual Budget"]
   central_bank["The Governor's Warning"]
   imf_loan["Terms and Conditions"]
   pension_age["Living Longer"]
   housing_crisis["Nowhere to Live"]
+  water_company["Varn Water Runs Dry"]
   varn_flood["The River at Varn"]
   flood_insurance(["Who Pays?"])
   varn_dam["The Dam at Oskel"]
+  nitrogen_ruling["Poison in the Marsh"]
+  tractors_in_the_capital["Tractors on the Ring Road"]
+  furrow_offer["The Furrow Names Its Price"]
+  third_dry_year["The Third Dry Year"]
+  water_allocation["Who Gets the Water?"]
+  climate_plan["A Plan for a Hotter Calder"]
   refugee_boats["Boats on the Horizon"]
   camp_fire["Fire at Port Arn"]
   coastguard_trial["Captain Rell"]
@@ -30,24 +61,39 @@ flowchart LR
   cheap_grain["Cheap Grain"]
   arms_deal["An Awkward Customer"]
   durmark_gas["An Offer From Durmark"]
+  national_service["Eighteen"]
   fever["A New Fever"]
   triage["Forty Ventilators"]
   vaccine_mandate["The Vaccine"]
+  teachers_strike["Exam Season"]
+  winter_bill["The Winter Bill"]
+  face_scanners["Cameras at Central Station"]
+  overdose_room["The Room on Kade Street"]
   factory_offer["A Billionaire Comes Calling"]
   dorn_water["The Children of Dorn"]
   dorn_inquiry["They Knew"]
   velorum_bailout["Velorum Wants More"]
+  prisons_full["No Room at Harl"]
+  the_released_man["The Released Man"]
   port_strike["The Docks Fall Silent"]
   port_strike_return(["Selm, Again"])
   rail_strike["The Same Deal"]
   selm_memorial["Emil Varga's Mother"]
   nurses_pay["The Nurses' Ballot"]
+  press_story_breaks(["The Story Breaks"])
+  press_owner_calls["The Proprietor"]
+  press_leak_traced["The Source"]
+  ledger_convictions["The Ledger Convictions"]
+  ledger_inquiry(["Who Knew About Ledger"])
+  sacked_minister_talks["Out of Cabinet, Into the Studio"]
   bombing_plot["Midsummer"]
   whistleblower["The Analyst"]
   border_incident["Shots at Kessel Pass"]
   durmark_ultimatum["Durmark Doubles Down"]
   kessel_villages["The Frozen Front"]
   durmark_provocation["The Border Posts Move"]
+  gang_emergency["Harbour Rise"]
+  exception_renewal["Ninety Days Are Up"]
   minister_scandal["The Minister's Villa"]
   inquiry_report(["The Inquiry Reports"])
   wilk_memoir["The Tell-All"]
@@ -56,62 +102,233 @@ flowchart LR
   same_sex_marriage["A Question of Conscience"]
   bridge_collapse["The Tarn Bridge"]
   drought["The Dry Summer"]
+  election_speech["The Election-Night Speech"]
+  speech_played_back(["Your Words, Played Back"])
   arms_deal -.->|arms_to_regime| refugee_boats
+  assisted_dying -.->|assisted_dying_law| assisted_dying_review
+  assisted_dying -.->|free_vote_split| assisted_dying_review
   bombing_plot -.->|surveillance_abuse| whistleblower
+  bombing_plot -.->|surveillance| face_scanners
+  bombing_plot -.->|surveillance| gang_emergency
   bombing_plot -.->|surveillance| informant_murder
+  bombing_plot -.->|surveillance| prisons_full
   bombing_plot -.->|surveillance| protest_capital
+  bombing_plot -.->|surveillance| ransom_note
+  bombing_plot -.->|surveillance| under_16_ban
   border_incident -.->|durmark_appeased| durmark_provocation
+  border_incident -.->|durmark_appeased| national_service
+  border_incident -.->|durmark_appeased| who_did_it
   border_incident -.->|durmark_channel| durmark_gas
+  border_incident -.->|durmark_channel| third_dry_year
   border_incident -.->|durmark_channel| varn_flood
+  border_incident -.->|durmark_channel| who_did_it
   border_incident -.->|mobilised| durmark_ultimatum
+  border_incident -.->|mobilised| gang_emergency
+  border_incident -.->|mobilised| national_service
   budget_review -.->|cut_services| bridge_collapse
   budget_review -.->|cut_services| donor_daughter
   budget_review -.->|cut_services| varn_flood
+  castell_shares -->|Stand by her: the treaty is good for Calder| castell_messages
+  castell_shares -.->|backed_castell| winter_bill
+  castell_shares -.->|castell_sacked| trade_bloc
   central_bank -.->|leaned_on_bank| budget_review
+  confidence_vote -.->|coalition| election_speech
+  confidence_vote -.->|coalition| partner_demands
+  confidence_vote -.->|coalition| partner_veto
+  data_for_safety -.->|fraud_algorithm| ransom_note
+  deepfake -.->|disinfo_law| ban_one_year_on
+  deepfake -.->|disinfo_law| data_for_safety
+  deepfake -.->|disinfo_law| under_16_ban
+  donor_daughter -.->|raske_unit| gang_emergency
   donor_daughter -.->|raske_unit| last_dose
+  donor_envelope -->|Take it through the Calder Forum, off the books| waterfront_vote
+  donor_envelope -->|Take it, declared and on the register| waterfront_vote
+  donor_envelope -.->|donor_exposed| donor_register
+  donor_envelope -.->|donor_hidden| donor_register
+  donor_envelope -.->|donor_hidden| waterfront_vote
+  donor_envelope -.->|refused_donor| the_photograph
+  dorn_water -.->|dorn_coverup| donor_register
+  dorn_water -.->|dorn_coverup| ledger_inquiry
   dorn_water -.->|dorn_coverup| velorum_bailout
   dorn_water -.->|dorn_exposed| dorn_inquiry
+  drought -.->|drought_compensated| third_dry_year
+  drought -.->|drought_farms_first| third_dry_year
+  drought -.->|varn_drought| third_dry_year
+  drought -.->|varn_drought| water_company
+  drought -.->|water_rationed| third_dry_year
+  durmark_ultimatum -.->|allied_guarantee| national_service
   durmark_ultimatum -.->|allied_guarantee| trade_bloc
   durmark_ultimatum -.->|durmark_standoff| budget_review
   durmark_ultimatum -.->|durmark_standoff| kessel_villages
+  durmark_ultimatum -.->|durmark_standoff| national_service
+  durmark_ultimatum -.->|durmark_standoff| third_dry_year
   durmark_ultimatum -.->|durmark_standoff| varn_flood
+  durmark_ultimatum -.->|durmark_standoff| who_did_it
+  election_speech -->|'A government for all of Calder'| speech_played_back
+  election_speech -->|'We heard the doubters'| speech_played_back
+  election_speech -->|Claim the win as yours| speech_played_back
+  election_speech -->|Name the coalition's red lines| speech_played_back
+  election_speech -->|Share the stage with their leader| speech_played_back
+  election_speech -.->|speech_humble| speech_played_back
+  election_speech -.->|speech_mandate| speech_played_back
+  election_speech -.->|speech_red_lines| partner_demands
+  election_speech -.->|speech_red_lines| speech_played_back
+  election_speech -.->|speech_shared_stage| partner_demands
+  election_speech -.->|speech_shared_stage| speech_played_back
+  election_speech -.->|speech_unity| speech_played_back
+  face_scanners -.->|face_scanners| overdose_room
+  face_scanners -.->|face_scanners| prisons_full
+  face_scanners -.->|face_scanners| under_16_ban
   factory_offer -.->|velorum_built| velorum_bailout
+  factory_offer -.->|velorum_built| water_allocation
   factory_offer -.->|velorum_full| dorn_water
+  fenn_files -.->|leadership_won| finance_briefing
+  fenn_files -.->|leadership_won| labour_rally
   fever -.->|fever_lockdown| nurses_pay
   fever -.->|fever_wave| last_dose
   fever -.->|fever_wave| triage
   fever -.->|fever_wave| vaccine_mandate
+  finance_briefing -.->|fiscal_rule| budget_review
+  finance_briefing -.->|fiscal_rule| lind_open_letter
+  finance_briefing -.->|fiscal_rule| water_company
+  finance_briefing -.->|party_vote| fenn_files
+  finance_briefing -.->|party_vote| interior_leak
+  finance_briefing -.->|party_vote| labour_rally
   flood_insurance -.->|flood_priced| varn_dam
+  flood_insurance -.->|managed_retreat| climate_plan
   flood_insurance -.->|managed_retreat| varn_dam
   flood_insurance -.->|state_flood_cover| varn_dam
+  gang_emergency -.->|custody_death| exception_renewal
+  gang_emergency -.->|gang_truce| prisons_full
+  gang_emergency -.->|state_of_exception| exception_renewal
+  gang_emergency -.->|state_of_exception| prisons_full
   hostage_aid_worker -.->|ransom_paid| informant_murder
+  housing_crisis -.->|planning_deregulated| donor_envelope
+  housing_crisis -.->|planning_deregulated| flood_insurance
+  housing_crisis -.->|planning_deregulated| nitrogen_ruling
+  housing_crisis -.->|public_homes| nitrogen_ruling
+  housing_crisis -.->|public_homes| nurses_pay
+  housing_crisis -.->|rent_controls| nurses_pay
   imf_loan -.->|imf_program| pension_age
+  imf_loan -.->|imf_program| water_company
   informant_murder -.->|informant_kept| hostage_aid_worker
   inquiry_report -.->|inquiry_leaked| press_freedom
+  inquiry_report -.->|wilk_sacked| castell_shares
   inquiry_report -.->|wilk_sacked| wilk_memoir
+  interior_leak -.->|leak_hunt| fenn_files
+  interior_leak -.->|leak_hunt| labour_rally
+  labour_rally -.->|union_seat| budget_review
+  ledger_convictions -->|Pay compensation now, appeals later| ledger_inquiry
+  ledger_convictions -->|Quash every conviction by law| ledger_inquiry
+  ledger_convictions -->|Speed up the appeals, case by case| ledger_inquiry
+  ledger_convictions -.->|blanket_pardon| ledger_inquiry
+  ledger_inquiry -.->|post_execs_charged| vos_shield
+  lind_open_letter -.->|winter_plan| finance_briefing
+  lind_open_letter -.->|winter_plan| water_company
+  manifesto_pledge -.->|promise_no_tax| budget_review
+  manifesto_pledge -.->|promise_no_tax| housing_crisis
+  manifesto_pledge -.->|promise_no_tax| pension_age
+  manifesto_pledge -.->|promise_no_tax| winter_bill
+  manifesto_pledge -.->|promise_pensions| pension_age
+  manifesto_pledge -.->|promise_services| budget_review
   minister_scandal -->|Order an independent inquiry| inquiry_report
   minister_scandal -.->|backed_wilk| drought
+  minister_scandal -.->|wilk_sacked| castell_shares
   minister_scandal -.->|wilk_sacked| wilk_memoir
+  national_service -.->|conscription| kessel_villages
+  national_service -.->|conscription| protest_capital
+  nitrogen_ruling -->|Compulsory buyouts of the worst farms| tractors_in_the_capital
+  nitrogen_ruling -.->|farm_buyouts| tractors_in_the_capital
+  nitrogen_ruling -.->|nature_law_cut| climate_plan
+  partner_demands -.->|coalition_strained| partner_veto
+  partner_demands -.->|partner_appeased| partner_veto
+  partner_veto -->|Pass it with opposition votes| confidence_vote
+  partner_veto -.->|coalition_broken| confidence_vote
+  pension_age -.->|pension_age_raised| teachers_strike
+  pension_age -.->|pension_two_tier| teachers_strike
   port_strike -->|Broker a phased compromise| port_strike_return
   port_strike -.->|army_selm| protest_capital
+  port_strike -.->|army_selm| tractors_in_the_capital
   port_strike -.->|caved_selm| nurses_pay
   port_strike -.->|caved_selm| rail_strike
+  port_strike -.->|caved_selm| teachers_strike
+  port_strike -.->|selm_deal| donor_envelope
   port_strike -.->|selm_deal| nurses_pay
+  port_strike -.->|selm_deal| waterfront_vote
   port_strike -.->|selm_martyr| selm_memorial
   press_freedom -.->|muzzled_press| minister_scandal
+  press_freedom -.->|muzzled_press| the_photograph
+  press_freedom -.->|muzzled_press| the_released_man
   press_freedom -.->|muzzled_press| whistleblower
+  press_owner_calls -.->|press_deal| press_leak_traced
+  press_story_breaks -.->|denied_story| press_owner_calls
+  press_story_breaks -.->|fought_press| press_owner_calls
+  press_story_breaks -.->|leaked_to_press| press_leak_traced
+  prisons_full -.->|early_release| the_released_man
+  prisons_full -.->|released_reoffended| the_released_man
+  ransom_note -->|Let the services hack back| who_did_it
+  ransom_note -->|Pay quietly| who_did_it
+  ransom_note -->|Refuse and rebuild| who_did_it
+  ransom_note -.->|hacked_back| who_did_it
+  ransom_note -.->|paid_ransom| who_did_it
   refugee_boats -.->|drowning| coastguard_trial
   refugee_boats -.->|refugee_camps| camp_fire
   refugee_boats -.->|welcomed_refugees| refugee_doctors
+  sacked_minister_talks -.->|memoir_injunction| press_story_breaks
+  same_sex_marriage -.->|marriage_bill_killed| trade_bloc
+  same_sex_marriage -.->|marriage_whipped| drought
+  teachers_strike -.->|teachers_paid| winter_bill
+  the_photograph -.->|photo_bought| donor_register
+  third_dry_year -.->|capital_water_ban| climate_plan
+  third_dry_year -.->|desal_plant| climate_plan
+  third_dry_year -.->|desal_plant| water_allocation
+  third_dry_year -.->|durmark_water| climate_plan
+  third_dry_year -.->|water_crisis| climate_plan
+  third_dry_year -.->|water_crisis| water_allocation
+  third_dry_year -.->|water_metered| climate_plan
+  tractors_in_the_capital -->|Hold firm and wait them out| furrow_offer
+  tractors_in_the_capital -->|Send the police to clear the roads| furrow_offer
+  tractors_in_the_capital -.->|farm_deal| furrow_offer
+  tractors_in_the_capital -.->|furrow_rising| furrow_offer
   trade_bloc -.->|in_trade_bloc| cheap_grain
+  under_16_ban -->|Ban it, and leave it to the platforms| ban_one_year_on
+  under_16_ban -->|Ban it, with ID checks for everyone| ban_one_year_on
+  under_16_ban -.->|age_checks| ban_one_year_on
+  under_16_ban -.->|youth_ban| ban_one_year_on
+  varn_dam -.->|oskel_dam| climate_plan
+  varn_dam -.->|wetlands_restored| climate_plan
+  varn_dam -.->|wetlands_restored| nitrogen_ruling
+  varn_dam -.->|wetlands_restored| third_dry_year
   varn_flood -->|Ask Durmark to hold back its reservoirs| flood_insurance
   varn_flood -->|Evacuate Harl and protect the farms| flood_insurance
   varn_flood -->|Open the sluices onto the farmland| flood_insurance
   varn_flood -->|Send the army to raise the levees| flood_insurance
+  varn_flood -.->|flooded_farms| drought
   varn_flood -.->|flooded_farms| flood_insurance
+  varn_flood -.->|flooded_farms| nitrogen_ruling
+  varn_flood -.->|flooded_farms| water_allocation
   varn_flood -.->|flooded_town| flood_insurance
+  varn_flood -.->|owe_durmark| castell_shares
+  varn_flood -.->|owe_durmark| third_dry_year
   varn_flood -.->|owe_durmark| varn_dam
+  varn_flood -.->|varn_flood| drought
   varn_flood -.->|varn_flood| varn_dam
+  varn_flood -.->|varn_flood| water_company
   velorum_bailout -.->|dorn_exposed| dorn_inquiry
+  vos_shield -.->|vos_took_fall| finance_briefing
+  vos_shield -.->|vos_took_fall| ledger_convictions
+  water_allocation -.->|water_to_farms| climate_plan
+  water_allocation -.->|water_to_homes| climate_plan
+  water_allocation -.->|water_to_industry| climate_plan
+  water_company -.->|water_bailout| third_dry_year
+  water_company -.->|water_bills_up| third_dry_year
+  water_company -.->|water_creditors_hit| climate_plan
+  water_company -.->|water_nationalised| third_dry_year
+  waterfront_vote -.->|donor_exposed| donor_register
+  waterfront_vote -.->|waterfront_rezoned| donor_register
   whistleblower -.->|prosecuted_leaker| press_freedom
+  who_did_it -.->|cyber_retaliation| deepfake
+  who_did_it -.->|named_durmark| deepfake
+  winter_bill -.->|price_cap| budget_review
+  winter_bill -.->|price_cap| water_company
 ```
