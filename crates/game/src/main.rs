@@ -17,6 +17,8 @@ mod screens;
 mod screenshot;
 mod settings;
 mod style;
+#[cfg(test)]
+mod style_lint;
 mod telemetry;
 mod widgets;
 
