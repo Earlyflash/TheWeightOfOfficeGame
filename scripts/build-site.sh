@@ -33,6 +33,12 @@ cp content/portraits/*.png content/portraits/CREDITS.md "$SITE/static/cast/"
 cp docs/screenshots/*.png "$SITE/static/shots/"
 cp content/world.toml "$SITE/data/world.toml"
 
+# Features page: check the cards, and note the latest release for its
+# "New in" badges (the first version heading in CHANGELOG.md).
+scripts/check-site-features.sh > /dev/null
+latest=$(grep -m1 -oE '^## \[[0-9][^]]*\]' CHANGELOG.md | tr -d '#[] ' || true)
+printf 'latest = "%s"\n' "$latest" > "$SITE/data/release.toml"
+
 # Press kit zip: the scene renders and screenshots it shows.
 rm -f "$SITE/static/presskit.zip"
 if command -v zip >/dev/null; then

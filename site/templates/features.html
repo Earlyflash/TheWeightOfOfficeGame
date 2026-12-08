@@ -1,0 +1,57 @@
+{% extends "page.html" %}
+{#- The Features page (#265): one card per entry in data/features.toml. -#}
+{% block content %}
+{{ super() }}
+{% set cards = load_data(path="data/features.toml") %}
+{% set release = load_data(path="data/release.toml") %}
+
+<section class="features" aria-labelledby="features-title">
+  <h2 id="features-title" class="visually-hidden">All features</h2>
+  <div class="filter frame" role="group" aria-label="Show features by area" hidden>
+    <span class="nameplate small">Show</span>
+    <button type="button" class="button" data-area="" aria-pressed="true">All</button>
+    {#- One button per area, in file order (check-site-features.sh keeps each area's cards together). -#}
+    {% for f in cards.feature %}
+    {% if loop.first or cards.feature[loop.index0 - 1].area != f.area %}
+    <button type="button" class="button" data-area="{{ f.area | slugify }}" aria-pressed="false">{{ f.area }}</button>
+    {% endif %}
+    {% endfor %}
+  </div>
+  <p class="filter-count hint" aria-live="polite"></p>
+  <ul class="feature-list">
+    {% for f in cards.feature %}
+    {% set shot = get_url(path='shots/' ~ f.shot) %}
+    <li class="feature frame" data-area="{{ f.area | slugify }}">
+      <a class="shot" href="{{ shot }}" data-caption="{{ f.title }}: {{ f.alt }}">
+        <img src="{{ shot }}" alt="{{ f.alt }}" loading="lazy" width="320" height="200">
+      </a>
+      <div class="feature-text">
+        <h3>{{ f.title }}</h3>
+        <p>{{ f.text }}</p>
+        <p class="tags">
+          <span class="tag">{{ f.area }}</span>
+          {% if f.version == "unreleased" %}
+          <span class="tag soon">Next release</span>
+          {% elif f.version == release.latest %}
+          <span class="tag new">New in v{{ f.version }}</span>
+          {% else %}
+          <span class="tag">Since v{{ f.version }}</span>
+          {% endif %}
+        </p>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+<dialog class="lightbox frame" aria-label="Screenshot">
+  <figure>
+    <img src="" alt="">
+    <figcaption></figcaption>
+  </figure>
+  <p class="lightbox-nav">
+    <button type="button" class="button" data-step="-1" aria-label="Previous screenshot">&larr;</button>
+    <button type="button" class="button" data-close>Close</button>
+    <button type="button" class="button" data-step="1" aria-label="Next screenshot">&rarr;</button>
+  </p>
+</dialog>
+{% endblock content %}

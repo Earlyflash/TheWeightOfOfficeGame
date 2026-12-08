@@ -17,7 +17,7 @@
     <nav aria-label="Site">
       <ul>
         {% set here = current_path | default(value="") %}
-        {% for item in [["/", "Home"], ["/testers/", "Testers"], ["/press/", "Press kit"], ["/privacy/", "Privacy"]] %}
+        {% for item in [["/", "Home"], ["/features/", "Features"], ["/testers/", "Testers"], ["/press/", "Press kit"], ["/privacy/", "Privacy"]] %}
         <li><a href="{{ get_url(path=item[0]) }}"{% if here == item[0] %} aria-current="page"{% endif %}>{{ item[1] }}</a></li>
         {% endfor %}
       </ul>

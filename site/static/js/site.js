@@ -21,3 +21,66 @@
     }
   });
 })();
+
+// The Features page (#265): filter the cards by area, and open screenshots
+// in a lightbox. Without JavaScript every card shows and each screenshot is
+// a plain link to the image.
+document.addEventListener("DOMContentLoaded", function () {
+  var list = document.querySelector(".feature-list");
+  if (!list) return;
+  var cards = Array.prototype.slice.call(list.querySelectorAll(".feature"));
+  var filter = document.querySelector(".filter");
+  var count = document.querySelector(".filter-count");
+  var buttons = Array.prototype.slice.call(filter.querySelectorAll("button"));
+  function show(area) {
+    var n = 0;
+    cards.forEach(function (c) {
+      var on = !area || c.getAttribute("data-area") === area;
+      c.hidden = !on;
+      if (on) n += 1;
+    });
+    buttons.forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-area") === area)); });
+    count.textContent = "Showing " + n + " of " + cards.length + " features.";
+  }
+  buttons.forEach(function (b) { b.addEventListener("click", function () { show(b.getAttribute("data-area")); }); });
+  filter.hidden = false;
+
+  var box = document.querySelector(".lightbox");
+  if (!box || typeof box.showModal !== "function") return;
+  var img = box.querySelector("img");
+  var cap = box.querySelector("figcaption");
+  var current = null;
+  function visibleLinks() {
+    return cards.filter(function (c) { return !c.hidden; }).map(function (c) { return c.querySelector("a.shot"); });
+  }
+  function open(link) {
+    current = link;
+    img.src = link.getAttribute("href");
+    img.alt = link.querySelector("img").alt;
+    cap.textContent = link.getAttribute("data-caption");
+    if (!box.open) box.showModal();
+  }
+  function step(d) {
+    var links = visibleLinks();
+    var i = links.indexOf(current);
+    if (i < 0 || links.length === 0) return;
+    open(links[(i + d + links.length) % links.length]);
+  }
+  list.addEventListener("click", function (e) {
+    var link = e.target.closest("a.shot");
+    if (!link) return;
+    e.preventDefault();
+    open(link);
+  });
+  box.addEventListener("click", function (e) {
+    if (e.target === box || e.target.hasAttribute("data-close")) box.close();
+    var s = e.target.getAttribute("data-step");
+    if (s) step(Number(s));
+  });
+  box.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowLeft") { e.preventDefault(); step(-1); }
+    if (e.key === "ArrowRight") { e.preventDefault(); step(1); }
+  });
+  // Escape closes the dialog natively; give focus back to the card.
+  box.addEventListener("close", function () { if (current) current.focus(); });
+});
