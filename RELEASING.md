@@ -71,7 +71,13 @@ get past `main`'s ruleset and a tag it pushes doesn't start other workflows.
 
    Each holds `leader`/`leader.exe`, `content/` (dilemmas, world, portraits),
    a tester `README.md` (from `docs/TESTERS.md`) and `CHANGELOG.md`.
-3. **publish**: creates the GitHub Release with both archives and
+3. **smoke**, on clean Ubuntu 22.04, Ubuntu 24.04 and Windows machines:
+   downloads each archive, unpacks it and launches the real binary as a
+   tester would (`scripts/smoke-test.sh`: files present, libraries found, an
+   autoplay run with a screenshot, a player's launch that stays up with no
+   crash log), then walks its screens (`scripts/ui-walk.sh --quick`). If any
+   of it fails, nothing is published. Screenshots are kept as artifacts.
+4. **publish**: creates the GitHub Release with both archives and
    `SHA256SUMS.txt`. The notes are the version's `CHANGELOG.md` section
    (`scripts/release-notes.sh`) plus a short note for testers. A tag with a
    suffix such as `v0.2.0-rc.1` is marked as a pre-release.

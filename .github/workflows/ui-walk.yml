@@ -1,0 +1,97 @@
+name: Nightly UI walk
+
+# Nightly usability regression check (#173): after the overnight builds have
+# merged into next, walk every screen at three sizes on next and main
+# (scripts/ui-walk.sh) and fail if a panel needs scrolling that didn't
+# before, or a screen crashes. next also gets a packaged Windows build
+# launched as a tester would (scripts/smoke-test.sh), because a release is
+# built from what next brings to main. The 06:05 tidy-up reads the result.
+# Run it by hand from Actions > Nightly UI walk.
+on:
+  schedule:
+    - cron: "40 4 * * *" # 04:40 UTC, after the last overnight build stops
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_PROFILE_DEV_DEBUG: 0
+
+jobs:
+  walk:
+    name: UI walk (${{ matrix.branch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        branch: [next, main]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out ${{ matrix.branch }}
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.branch }}
+      - name: Install Rust (stable)
+        uses: dtolnay/rust-toolchain@stable
+      - name: Restore Rust build cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          save-if: false
+      - name: Install Linux GUI libraries and a virtual display
+        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libx11-dev libxcursor-dev libxrandr-dev libxi-dev libgl1-mesa-dev libudev-dev libasound2-dev xvfb mesa-vulkan-drivers
+      - name: Walk every screen at three sizes
+        run: |
+          # next gets the walk when main is next synced into it.
+          if [[ ! -f scripts/ui-walk.sh ]]; then echo "::notice::No scripts/ui-walk.sh on ${{ matrix.branch }} yet."; exit 0; fi
+          xvfb-run -a -s "-screen 0 1920x1200x24" scripts/ui-walk.sh --out "$RUNNER_TEMP/ui-walk"
+      - name: Summary
+        if: always()
+        run: cat "$RUNNER_TEMP/ui-walk/summary.md" >> "$GITHUB_STEP_SUMMARY" || true
+      - name: Upload the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-walk-${{ matrix.branch }}
+          path: ${{ runner.temp }}/ui-walk/
+          retention-days: 7
+
+  windows:
+    name: Windows tester build (next)
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out next
+        uses: actions/checkout@v4
+        with:
+          ref: next
+      - name: Is the smoke test on next yet?
+        id: has
+        shell: bash
+        run: if [[ -f scripts/smoke-test.sh ]]; then echo "yes=true" >> "$GITHUB_OUTPUT"; else echo "::notice::No scripts/smoke-test.sh on next yet."; fi
+      - name: Install Rust (stable)
+        if: steps.has.outputs.yes == 'true'
+        uses: dtolnay/rust-toolchain@stable
+      - name: Restore Rust build cache
+        if: steps.has.outputs.yes == 'true'
+        uses: Swatinem/rust-cache@v2
+        with:
+          save-if: false
+      - name: Build and package the game
+        if: steps.has.outputs.yes == 'true'
+        shell: bash
+        run: ./scripts/package.sh
+      - name: Launch it and walk its screens
+        if: steps.has.outputs.yes == 'true'
+        shell: bash
+        run: |
+          scripts/smoke-test.sh dist/windows
+          scripts/ui-walk.sh --quick --exe dist/windows/leader.exe --out "$RUNNER_TEMP/ui-walk"
+      - name: Upload the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-walk-windows
+          path: ${{ runner.temp }}/ui-walk/
+          retention-days: 7

@@ -1,0 +1,119 @@
+#!/usr/bin/env bash
+# Usability regression check (#173): open every screen of the game at the
+# sizes testers play at, save a screenshot of each, and fail if any panel
+# needs scrolling, any screen shows a content error or the game crashes.
+#
+#   scripts/ui-walk.sh [--exe PATH] [--out DIR] [--quick]
+#
+# --exe   the game binary (default: builds and uses target/debug/leader)
+# --out   where the PNGs and summary.md go (default: target/ui-walk)
+# --quick one size (1280x800) instead of three
+#
+# Panels that overflowed before this check existed are listed in
+# scripts/ui-walk-known.txt: they are reported as warnings, not failures, so
+# the check catches new regressions while #173 fixes the old ones. When a
+# fix makes a known entry fit, the walk says so: delete that line. Never add
+# a line to make your change pass.
+# Linux needs a display: CI runs it under `xvfb-run -a -s "-screen 0 1920x1200x24"`.
+set -uo pipefail
+cd "$(dirname "$0")/.."
+
+exe="" out="target/ui-walk" quick=false
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --exe) exe="$2"; shift 2 ;;
+    --out) out="$2"; shift 2 ;;
+    --quick) quick=true; shift ;;
+    *) echo "unknown argument $1"; exit 2 ;;
+  esac
+done
+if [[ -z "$exe" ]]; then
+  cargo build -q -p game || exit 1
+  exe="target/debug/leader"
+  [[ -f "$exe.exe" ]] && exe="$exe.exe"
+fi
+mkdir -p "$out"
+known="scripts/ui-walk-known.txt"
+
+# name | arguments. Each screen a tester can reach, opened directly.
+screens=(
+  "title|"
+  "choose-start|--choose-start"
+  "how-to-play|--how-to-play"
+  "credits|--credits"
+  "options|--options"
+  "consent|--consent"
+  "privacy|--privacy"
+  "first-guide|--seed 3 --guide 0"
+  "desk|--seed 3 --autoplay 2"
+  "desk-all-panels|--seed 3 --autoplay 6 --estimates --show-stats --chronicle"
+  "report|--seed 3 --autoplay 2 --report"
+  "phone|--seed 3 --autoplay 2 --phone"
+  "pause|--seed 3 --autoplay 2 --pause"
+  "calendar|--seed 3 --autoplay 3 --calendar 1"
+  "election-paper|--seed 3 --autoplay 11 --report"
+  "election-night|--seed 3 --autoplay 12 --report --election-night --seats 0.5"
+  "election-verdict|--seed 3 --autoplay 12 --report --election-night --seats 1"
+  "game-over|--seed 3 --autoplay 25 --report --form-default"
+)
+# label | arguments: a laptop, a full HD monitor, and full HD at 150% zoom
+# (--size is in points, so that is 1280x720 points scaled by 1.5).
+sizes=("1280x800|--size 1280x800" "1920x1080|--size 1920x1080" "1920x1080-150|--size 1280x720 --ui-scale 1.5")
+$quick && sizes=("${sizes[0]}")
+
+# A throwaway save folder: never the tester's own settings.
+save="$(mktemp -d)"
+trap 'rm -rf "$save"' EXIT
+export LEADER_SAVE_DIR="$save"
+
+fail=0 warn=0 runs=0
+summary="$out/summary.md"
+{ echo "# UI walk"; echo; echo "| Screen | Size | Result |"; echo "|---|---|---|"; } > "$summary"
+for s in "${screens[@]}"; do
+  name="${s%%|*}" args="${s#*|}"
+  for z in "${sizes[@]}"; do
+    size="${z%%|*}" extra="${z#*|}"
+    shot="$out/$name-$size.png"
+    log="$out/$name-$size.log"
+    rm -f "$shot"
+    # shellcheck disable=SC2086 # word-splitting the argument lists is the point
+    timeout 180 "$exe" $args $extra --screenshot "$shot" > "$log" 2>&1
+    code=$?
+    runs=$((runs + 1))
+    problems=()
+    [[ $code -eq 0 ]] || problems+=("exited with $code")
+    [[ -s "$shot" ]] || problems+=("no screenshot")
+    grep -qE "panicked|^Error:" "$log" && problems+=("$(grep -m1 -E "panicked|^Error:" "$log")")
+    result="ok"
+    while read -r line; do
+      [[ -n "$line" ]] || continue
+      panel="${line#overflow: }"; panel="${panel% needs *}"
+      if grep -qxF "$name $size $panel" "$known" 2>/dev/null; then
+        echo "::warning::$name at $size: $line (known, #173)"
+        warn=$((warn + 1)); result="known: $line"
+      else
+        problems+=("$line")
+      fi
+    done < <(grep '^overflow: ' "$log")
+    if [[ ${#problems[@]} -gt 0 ]]; then
+      for p in "${problems[@]}"; do echo "::error::$name at $size: $p"; done
+      fail=$((fail + 1)); result="**FAIL**: ${problems[*]}"
+    fi
+    echo "| $name | $size | $result |" >> "$summary"
+  done
+done
+
+# Known entries that no longer overflow at any size: time to delete them.
+while read -r entry; do
+  [[ -z "$entry" || "$entry" == \#* ]] && continue
+  read -r screen size panel <<< "$entry"
+  log="$out/$screen-$size.log"
+  if [[ -f "$log" ]] && ! grep -q "overflow: $panel needs" "$log"; then
+    echo "::notice::$entry now fits: delete it from $known."
+  fi
+done < "$known"
+
+echo
+echo "$runs screens checked, $fail failed, $warn known overflows (#173). Screenshots: $out/"
+{ echo; echo "$runs checked, $fail failed, $warn known overflows."; } >> "$summary"
+[[ $fail -eq 0 ]]

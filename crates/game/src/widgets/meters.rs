@@ -5,6 +5,7 @@ use super::gauges::{GAUGE, gauge};
 use super::trend::trend_row;
 use super::voters::{Slice, voter_donut};
 use super::{Band, in_danger, meter_bar, meter_tip, section, short_role};
+use crate::fit::ShowFit;
 use crate::style::palette;
 use eframe::egui::{self, RichText};
 use sim::Game;
@@ -47,7 +48,7 @@ pub(crate) fn meters_panel(
         None => String::new(),
     };
     let mut phone = false;
-    egui::ScrollArea::vertical().show(ui, |ui| {
+    egui::ScrollArea::vertical().show_fit(ui, "nation panel", |ui| {
         ui.add_space(10.0);
         section(ui, "THE NATION");
         if classic {

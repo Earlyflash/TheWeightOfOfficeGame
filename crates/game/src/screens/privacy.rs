@@ -5,6 +5,7 @@
 //! answers equally prominent, and nothing queued until both are answered.
 
 use crate::LeaderApp;
+use crate::fit::ShowFit;
 use crate::keys::{self, Action};
 use crate::style::{Palette, Type, TypeExt, palette};
 use crate::telemetry::{self, Consent};
@@ -233,7 +234,7 @@ impl LeaderApp {
                 let reserve = if on_card { 190.0 } else { 70.0 };
                 egui::ScrollArea::vertical()
                     .max_height((max_h - reserve).max(160.0))
-                    .show(ui, |ui| {
+                    .show_fit(ui, "privacy (card)", |ui| {
                         ui.set_width(PAGE_W - 16.0);
                         markdown(ui, telemetry::PRIVACY_MD);
                     });
@@ -291,7 +292,7 @@ impl LeaderApp {
                 ui.add_space(8.0);
                 egui::ScrollArea::vertical()
                     .max_height(max_h.max(160.0))
-                    .show(ui, |ui| {
+                    .show_fit(ui, "privacy page", |ui| {
                         ui.set_width(PAGE_W - 16.0);
                         ui.label(RichText::new(text).monospace().color(PARCHMENT));
                     });

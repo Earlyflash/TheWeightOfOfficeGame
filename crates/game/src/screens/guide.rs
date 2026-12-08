@@ -3,6 +3,7 @@
 //! page on the title screen. The words live in `content/guide.toml`.
 
 use super::title_scene::{GOLD, PARCHMENT};
+use crate::fit::ShowFit;
 use crate::style::palette;
 use crate::style::{Type, TypeExt};
 use crate::widgets::{Kind, Pixel};
@@ -262,7 +263,7 @@ impl LeaderApp {
                 ui.set_width(520.0);
                 egui::ScrollArea::vertical()
                     .max_height(ctx.content_rect().height() - 160.0)
-                    .show(ui, |ui| {
+                    .show_fit(ui, "how to play", |ui| {
                         for s in &self.guide.how_to_play {
                             ui.label(
                                 RichText::new(&s.heading)
