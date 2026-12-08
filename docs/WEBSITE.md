@@ -13,10 +13,26 @@ bubbles and fonts.
 | Home | `site/templates/index.html`; the cast comes from `content/world.toml` |
 | Testers | generated from `docs/TESTERS.md` |
 | Privacy | generated from `docs/PRIVACY.md` |
+| Features | `site/data/features.toml` (one card each), `site/content/features.md`, `site/templates/features.html` |
 | Press kit | `site/content/press.md` and `site/templates/press.html` |
 | 404 | `site/templates/404.html` |
 
-Features (#265) and Release history (#266) are later steps.
+Release history (#266) is a later step.
+
+### Features
+
+One framed card per `[[feature]]` in `site/data/features.toml`: title,
+text, a screenshot from `docs/screenshots/`, alt text, an area (the page's
+filter buttons, in file order) and the version it arrived in. Cards whose
+version is the latest in `CHANGELOG.md` get a "New in vX.Y.Z" badge
+(`build-site.sh` writes the latest version to the git-ignored
+`site/data/release.toml`); `"unreleased"` cards say "Next release", and
+`scripts/prepare-release.sh` stamps them with the new version. Screenshots
+open in a lightbox (a native `<dialog>`: arrow keys step, Escape closes);
+without JavaScript every card shows and each screenshot is a plain link.
+`scripts/check-site-features.sh`, run by `check.sh` and the site build,
+fails on a missing field or screenshot, an unknown version, or an area
+split across the file. A PR that adds a visible feature adds its card.
 
 ## What is generated from where
 

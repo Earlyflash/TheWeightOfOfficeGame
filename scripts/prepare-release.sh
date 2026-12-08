@@ -53,6 +53,9 @@ mv "$tmp/CHANGELOG.md" CHANGELOG.md
 # `git commit -a` picks up the deletions.
 [[ ${#fragments[@]} -eq 0 ]] || rm -f -- "${fragments[@]}"
 
+# The website's feature cards that arrived since the last release.
+sed -i "s/^version = \"unreleased\"/version = \"$VERSION\"/" site/data/features.toml
+
 # 2. Balance ratchet, at the same runs and seed as scripts/check.sh.
 cargo build --release -q -p polsim
 ./target/release/polsim balance --runs "${BALANCE_RUNS:-3000}" --tighten --check > /dev/null
