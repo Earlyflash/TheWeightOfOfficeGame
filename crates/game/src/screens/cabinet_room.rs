@@ -12,7 +12,7 @@ use crate::portraits::{NATIVE, Portraits};
 use crate::style::palette;
 use crate::style::{Type, TypeExt};
 use crate::widgets::frame::{self, Kind, Pixel};
-use eframe::egui::{self, Color32, Rect, RichText, pos2, vec2};
+use eframe::egui::{self, Rect, RichText, pos2, vec2};
 use sim::rng::Rng;
 
 const TITLE: &str = "The Docks Fall Silent";
@@ -631,9 +631,9 @@ fn room(ui: &mut egui::Ui, scene: &Scene, portraits: &mut Portraits) {
         p.rect_filled(chair, 3.0, palette().leather);
         let line = live.iter().find(|s| s.who == who);
         let tint = if line.is_some() || live.is_empty() {
-            Color32::WHITE
+            crate::style::TINT_NONE
         } else {
-            Color32::from_gray(150)
+            crate::style::TINT_DIM
         };
         portraits.paint(ui, face, id, name, tint);
         if let Some(s) = line {

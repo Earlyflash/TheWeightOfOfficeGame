@@ -262,7 +262,7 @@ fn plot(ui: &mut egui::Ui, game: &Game, shown: &[&Series]) {
         let x = x_of(i);
         painter.line_segment(
             [Pos2::new(x, area.top()), Pos2::new(x, area.bottom())],
-            Stroke::new(1.0, Color32::WHITE.gamma_multiply(0.5)),
+            Stroke::new(1.0, palette().icon_white.gamma_multiply(0.5)),
         );
         let when = if game.is_over() && i == n - 1 {
             "At the end".to_string()

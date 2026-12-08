@@ -24,7 +24,7 @@ pub(crate) fn warn_icon(ui: &mut egui::Ui, color: egui::Color32) {
         Align2::CENTER_CENTER,
         "!",
         crate::style::pixel_font(8.0),
-        egui::Color32::WHITE,
+        crate::style::palette().icon_white,
     );
 }
 

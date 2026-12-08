@@ -98,7 +98,7 @@ fn newspaper(painter: &egui::Painter, c: Pos2, size: Vec2, angle: f32, headline:
     };
     painter.add(Shape::convex_polygon(
         corners(5.0 * k, 5.0 * k, hw, hh),
-        Color32::from_black_alpha(120),
+        crate::style::shade(120),
         Stroke::NONE,
     ));
     painter.add(Shape::convex_polygon(

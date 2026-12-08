@@ -253,7 +253,7 @@ pub(crate) fn seat_chart(
         if let Some(pi) = who {
             painter.circle_filled(pos, dot, party_colour(pi));
             let rim = if on_side(count, &count.parties[pi], done) {
-                Stroke::new(1.5, Color32::WHITE)
+                Stroke::new(1.5, palette().icon_white)
             } else {
                 Stroke::new(1.0, palette().outline)
             };

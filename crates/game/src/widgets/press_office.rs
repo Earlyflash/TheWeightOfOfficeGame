@@ -52,7 +52,7 @@ pub(crate) fn press_section(ui: &mut egui::Ui, game: &Game) -> Option<(String, S
         };
         let (word, colour) = mood(game.goodwill(&desk.id));
         ui.horizontal(|ui| {
-            ui.label(RichText::new(&paper.name).color(Color32::LIGHT_GRAY));
+            ui.label(RichText::new(&paper.name).color(palette().muted));
             ui.label(RichText::new(word).ty(Type::Caption).color(colour));
         });
         ui.horizontal_wrapped(|ui| {

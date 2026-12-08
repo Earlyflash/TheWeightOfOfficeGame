@@ -100,7 +100,7 @@ pub(super) fn draw_map(
     let border = Stroke::new((cell / 6.0).max(1.0), palette().outline);
     let highlight = Stroke::new(
         (cell / 4.0).max(1.5),
-        Color32::WHITE.gamma_multiply(0.35 + 0.65 * pulse),
+        palette().icon_white.gamma_multiply(0.35 + 0.65 * pulse),
     );
     let key_at = |x: isize, y: isize| -> char {
         if x < 0 || y < 0 {

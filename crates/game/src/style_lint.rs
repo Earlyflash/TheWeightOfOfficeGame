@@ -36,28 +36,9 @@ use std::path::{Path, PathBuf};
 /// Files that predate the lint, with how many findings each may still
 /// have. Lower a count when you fix one; never raise it.
 const BASELINE: &[(&str, usize)] = &[
-    ("daylight.rs", 1),
-    ("portraits.rs", 4),
-    ("screens/cabinet_room.rs", 2),
-    ("screens/guide.rs", 1),
     ("screens/office_scene.rs", 21),
-    ("screens/options.rs", 15),
     ("screens/outside.rs", 9),
-    ("screens/pause.rs", 4),
-    ("screens/privacy.rs", 9),
-    ("screens/title.rs", 12),
     ("screens/title_scene.rs", 42),
-    ("widgets/breaking.rs", 1),
-    ("widgets/cabinet.rs", 2),
-    ("widgets/danger.rs", 1),
-    ("widgets/hemicycle.rs", 1),
-    ("widgets/ministry.rs", 2),
-    ("widgets/mood.rs", 4),
-    ("widgets/motion.rs", 1),
-    ("widgets/polls.rs", 2),
-    ("widgets/press_office.rs", 1),
-    ("widgets/results_map.rs", 1),
-    ("widgets/run_chart.rs", 1),
 ];
 
 /// Files the lint does not scan: the theme itself, and this file.

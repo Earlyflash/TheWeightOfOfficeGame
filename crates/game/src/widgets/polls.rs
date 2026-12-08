@@ -38,7 +38,7 @@ pub(crate) fn polls_section(ui: &mut egui::Ui, game: &Game) -> Option<String> {
         egui::Grid::new("poll").num_columns(2).show(ui, |ui| {
             for f in &content.world.factions {
                 if let Some(r) = poll.factions.get(&f.id) {
-                    ui.label(RichText::new(&f.name).color(fade(Color32::LIGHT_GRAY)));
+                    ui.label(RichText::new(&f.name).color(fade(palette().muted)));
                     ui.label(
                         RichText::new(format!("{:.0}% ±{:.0}", r.estimate, poll.margin))
                             .color(fade(ACCENT)),
@@ -75,7 +75,7 @@ pub(crate) fn polls_section(ui: &mut egui::Ui, game: &Game) -> Option<String> {
             ui.label(
                 RichText::new(format!("{YOUR_MARK} {} vote", content.world.election.party))
                     .strong()
-                    .color(fade(Color32::LIGHT_GRAY)),
+                    .color(fade(palette().muted)),
             )
             .on_hover_text("Your party's share of the national vote.");
             ui.label(
