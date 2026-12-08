@@ -177,7 +177,10 @@ mod tests {
             env!("CARGO_MANIFEST_DIR"),
             "/../../site/static/generated/palette.css"
         );
-        let committed = std::fs::read_to_string(path).expect("site palette exists");
+        // Windows checkouts may turn the file's line endings into CRLF.
+        let committed = std::fs::read_to_string(path)
+            .expect("site palette exists")
+            .replace("\r\n", "\n");
         assert!(
             committed == css(),
             "site/static/generated/palette.css is out of date: run scripts/site-assets.sh"
