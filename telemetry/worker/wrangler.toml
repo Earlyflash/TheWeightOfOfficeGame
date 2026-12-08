@@ -1,7 +1,7 @@
 # The telemetry Worker (#253). See docs/TELEMETRY.md for setup.
 # Resource IDs here are not secret. The signing keys are a Worker secret
 # (`wrangler secret put TELEMETRY_KEYS`), never in this file.
-name = "weight-of-office-telemetry"
+name = "telemetry"
 main = "src/index.ts"
 compatibility_date = "2026-12-01"
 # No wrangler usage metrics from this project.
@@ -15,13 +15,9 @@ enabled = false
 [[d1_databases]]
 binding = "DB"
 database_name = "weight-of-office-telemetry"
-# Set after `wrangler d1 create weight-of-office-telemetry`.
-database_id = "00000000-0000-0000-0000-000000000000"
+# From `wrangler d1 create weight-of-office-telemetry` (not secret).
+database_id = "cdc96f02-5a23-4891-b119-50ec8e5e1648"
 migrations_dir = "migrations"
-
-[[r2_buckets]]
-binding = "FILES"
-bucket_name = "weight-of-office-telemetry"
 
 # 30 signed requests a minute per IP. The IP is only the limiter's key: it
 # is never stored or logged.

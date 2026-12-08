@@ -27,10 +27,10 @@ export const EVENT_TYPES: Record<string, "game" | "no-game" | "either"> = {
 };
 
 /** File kinds and how they're stored. */
-export const FILE_KINDS: Record<string, { ext: string; contentType: string; json: boolean }> = {
-  replay: { ext: "json", contentType: "application/json", json: true },
-  timing: { ext: "json", contentType: "application/json", json: true },
-  crash_log: { ext: "log", contentType: "text/plain; charset=utf-8", json: false },
+export const FILE_KINDS: Record<string, { contentType: string; json: boolean }> = {
+  replay: { contentType: "application/json", json: true },
+  timing: { contentType: "application/json", json: true },
+  crash_log: { contentType: "text/plain; charset=utf-8", json: false },
 };
 
 export interface TelemetryEvent {
