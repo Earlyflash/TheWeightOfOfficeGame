@@ -114,15 +114,7 @@ fn rows_for(seats: u32) -> u32 {
 /// majority line exactly when it has a majority.
 fn seating_order(count: &Count) -> Vec<usize> {
     let mut order: Vec<usize> = (0..count.parties.len()).collect();
-    let rank = |p: &PartyResult| {
-        if p.id == YOUR_PARTY {
-            0
-        } else if count.coalition.contains(&p.id) || p.willing {
-            1
-        } else {
-            2
-        }
-    };
+    let rank = |p: &PartyResult| seating_rank(count, p);
     order.sort_by(|&a, &b| {
         let (pa, pb) = (&count.parties[a], &count.parties[b]);
         rank(pa)
@@ -131,6 +123,47 @@ fn seating_order(count: &Count) -> Vec<usize> {
             .then(a.cmp(&b))
     });
     order
+}
+
+/// Who sits in each seat of the chamber, left to right, with `seats[i]` of
+/// party `i`'s seats declared: your side packed in from the left, the
+/// rest from the right, and the seats still to declare empty between them.
+/// Nothing shows where a party's block will end until the count does, and
+/// once every seat is in it is the seating of `seating_order`.
+fn chamber(count: &Count, order: &[usize], seats: &[u32]) -> Vec<Option<usize>> {
+    let total = count.parties.iter().map(|p| p.seats).sum::<u32>() as usize;
+    let mut chamber = vec![None; total];
+    let lit = |i: usize| (seats.get(i).copied().unwrap_or(0)).min(count.parties[i].seats) as usize;
+    let split = order
+        .iter()
+        .position(|&i| seating_rank(count, &count.parties[i]) == 2)
+        .unwrap_or(order.len());
+    let mut at = 0;
+    for &i in &order[..split] {
+        for _ in 0..lit(i) {
+            chamber[at] = Some(i);
+            at += 1;
+        }
+    }
+    let mut end = total;
+    for &i in order[split..].iter().rev() {
+        for _ in 0..lit(i) {
+            end -= 1;
+            chamber[end] = Some(i);
+        }
+    }
+    chamber
+}
+
+/// 0 for your party, 1 for partners (actual or willing), 2 for the rest.
+fn seating_rank(count: &Count, p: &PartyResult) -> u8 {
+    if p.id == YOUR_PARTY {
+        0
+    } else if count.coalition.contains(&p.id) || p.willing {
+        1
+    } else {
+        2
+    }
 }
 
 /// On your side of the count: your party, and while the count is on every
@@ -212,32 +245,25 @@ pub(crate) fn seat_chart(
         palette().parchment,
     );
 
-    let mut seat = 0usize;
-    for &pi in &order {
-        let p = &count.parties[pi];
-        let ours = on_side(count, p, done);
-        let lit = declared(pi);
-        for k in 0..p.seats {
-            let Some(&(x, y)) = layout.get(seat) else {
-                break;
-            };
-            seat += 1;
-            let pos = Pos2::new(centre.x + x * radius, centre.y - y * radius);
-            if k < lit {
-                painter.circle_filled(pos, dot, party_colour(pi));
-                let rim = if ours {
-                    Stroke::new(1.5, Color32::WHITE)
-                } else {
-                    Stroke::new(1.0, palette().outline)
-                };
-                painter.circle_stroke(pos, dot, rim);
+    for (seat, who) in chamber(count, &order, seats).into_iter().enumerate() {
+        let Some(&(x, y)) = layout.get(seat) else {
+            break;
+        };
+        let pos = Pos2::new(centre.x + x * radius, centre.y - y * radius);
+        if let Some(pi) = who {
+            painter.circle_filled(pos, dot, party_colour(pi));
+            let rim = if on_side(count, &count.parties[pi], done) {
+                Stroke::new(1.5, Color32::WHITE)
             } else {
-                painter.circle_stroke(
-                    pos,
-                    dot,
-                    Stroke::new(1.0, palette().muted.gamma_multiply(0.35)),
-                );
-            }
+                Stroke::new(1.0, palette().outline)
+            };
+            painter.circle_stroke(pos, dot, rim);
+        } else {
+            painter.circle_stroke(
+                pos,
+                dot,
+                Stroke::new(1.0, palette().muted.gamma_multiply(0.35)),
+            );
         }
     }
 
@@ -398,5 +424,48 @@ mod tests {
         let l = seat_layout(151);
         let (x, _) = l[75];
         assert!(x.abs() < 0.15, "seat 76 at x = {x}");
+    }
+
+    #[test]
+    fn chamber_hides_the_blocks_until_the_count_is_done() {
+        use sim::election::PartyResult;
+        let party = |id: &str, seats: u32, willing: bool| PartyResult {
+            id: id.into(),
+            name: id.into(),
+            votes: 0.0,
+            seats,
+            willing,
+            mood: 0.0,
+        };
+        let count = Count {
+            parties: vec![
+                party(YOUR_PARTY, 60, false),
+                party("a", 50, false),
+                party("b", 25, true),
+                party("c", 16, false),
+            ],
+            total_seats: 151,
+            majority: 76,
+            coalition: vec![],
+            won: true,
+            costliest: vec![],
+        };
+        let order = seating_order(&count);
+        // Mid-count: your side from the left, the rest from the right.
+        let mid = chamber(&count, &order, &[10, 8, 4, 2]);
+        assert_eq!(mid[..10], [Some(0); 10]);
+        assert_eq!(mid[10..14], [Some(2); 4]);
+        assert!(mid[14..141].iter().all(Option::is_none));
+        assert_eq!(mid[149..], [Some(3); 2]);
+        // Done: exactly the final seating.
+        let full = chamber(&count, &order, &[60, 50, 25, 16]);
+        let mut want = Vec::new();
+        for &i in &order {
+            want.extend(std::iter::repeat_n(
+                Some(i),
+                count.parties[i].seats as usize,
+            ));
+        }
+        assert_eq!(full, want);
     }
 }

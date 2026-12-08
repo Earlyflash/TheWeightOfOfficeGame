@@ -2,7 +2,7 @@
 //! drawn by the full-screen election night (`super::election_night`).
 //!
 //! The map is a pixel-art Calder drawn from `[election] map` in content:
-//! regions colour in one at a time as they "declare", smallest first, in
+//! regions colour in one at a time as they "declare", in
 //! the colour of the party that carried them, and the region still
 //! counting pulses. The big swingometer swings from your last result to
 //! tonight's, wobbling while the count is on. Presentation only: the
@@ -30,8 +30,9 @@ pub(super) fn has_map(game: &Game, el: &ElectionResult) -> bool {
         && !game.content.world.election.map.is_empty()
 }
 
-/// Regions in the order they declare: smallest first, as on a real night
-/// when the big cities count last. Ties keep content order.
+/// Regions smallest first, as on a real night when the big cities count
+/// last; ties keep content order. Election night declares in this order
+/// when it has too many regions to pick a suspenseful one.
 pub(super) fn declare_order(regions: &[RegionResult]) -> Vec<usize> {
     let mut order: Vec<usize> = (0..regions.len()).collect();
     order.sort_by(|&a, &b| regions[a].size.total_cmp(&regions[b].size).then(a.cmp(&b)));
