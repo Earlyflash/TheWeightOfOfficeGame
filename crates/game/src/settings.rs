@@ -85,6 +85,17 @@ pub(crate) struct Settings {
     pub line_spacing: LineSpacing,
     /// Accessibility (#63): the player's keys, as a `[keys]` table.
     pub keys: Bindings,
+    /// Telemetry consent (#254): "Share how I play?" and "Send crash
+    /// reports?". Missing means not answered yet, and the first-run card
+    /// asks before anything is queued.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub share_play: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub send_crashes: Option<bool>,
+    /// A random install ID and secret, made on first run and reset on
+    /// request. Never derived from the hardware.
+    pub install_id: String,
+    pub install_secret: String,
 }
 
 impl Default for Settings {
@@ -111,6 +122,10 @@ impl Default for Settings {
             font: BodyFont::Readable,
             line_spacing: LineSpacing::Normal,
             keys: Bindings::default(),
+            share_play: None,
+            send_crashes: None,
+            install_id: String::new(),
+            install_secret: String::new(),
         }
     }
 }
@@ -205,6 +220,9 @@ mod tests {
             guide_seen: true,
             colours: Colours::HighContrast,
             reduced_motion: true,
+            share_play: Some(true),
+            send_crashes: Some(false),
+            install_id: "0b6e4f1c-6a8e-4c1e-9d43-5b2f3a1c7e90".into(),
             font: BodyFont::Dyslexic,
             line_spacing: LineSpacing::Wide,
             keys: Bindings {
@@ -240,6 +258,9 @@ mod tests {
         assert_eq!(s.keys.confirm, eframe::egui::Key::F);
         assert_eq!(s.keys.up, eframe::egui::Key::W);
         assert!(Settings::from_toml("[keys]\nup = \"Banana\"\n").is_err());
+        // An older file has no consent answers: the card asks.
+        assert_eq!(s.share_play, None);
+        assert_eq!(s.send_crashes, None);
     }
 
     #[test]

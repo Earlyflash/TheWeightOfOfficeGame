@@ -48,6 +48,17 @@ that rebuilds that whole game exactly.
 Delete that folder to start completely fresh. A new version may not be able
 to read an older save.
 
+## Sharing how you play
+
+The first time you start the game it asks two questions: **Share how I
+play?** and **Send crash reports?** Nothing is pre-selected, and nothing is
+collected until you answer. Saying yes to the first sends the choices you
+make and how your games end, which helps balance the dilemmas far more than
+our test bots can. "Exactly what we collect" on that card lists every field
+(it's `docs/PRIVACY.md`). You can change your answers, see what's waiting to
+be sent, or delete everything you sent, in **Options → Privacy**. The queue
+of items waiting to be sent is `telemetry-queue.jsonl` in the save folder.
+
 ## Reporting bugs and feedback
 
 Open an issue at

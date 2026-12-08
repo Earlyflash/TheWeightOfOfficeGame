@@ -85,6 +85,7 @@ impl LeaderApp {
         };
         match read(content) {
             Some(Ok(g)) if !g.is_over() => {
+                self.telemetry.game_resumed(&g);
                 self.game = Some(g);
                 self.screen = crate::Screen::Playing;
                 self.start_guide();

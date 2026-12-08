@@ -16,6 +16,7 @@ mod screens;
 mod screenshot;
 mod settings;
 mod style;
+mod telemetry;
 mod widgets;
 
 use eframe::egui::{self, RichText};
@@ -123,6 +124,11 @@ struct Args {
     credits: bool,
     /// Panic on the first frame, to test the crash log.
     crash: bool,
+    /// Show the telemetry consent card (`--consent`), with these answers
+    /// picked (`--consent share,dont`), for screenshots.
+    consent: Option<telemetry::Consent>,
+    /// Open the privacy page (`--privacy`), for screenshots.
+    privacy: bool,
     screenshot: Option<std::path::PathBuf>,
 }
 
@@ -181,6 +187,14 @@ impl Args {
                 "--how-to-play" => a.how_to_play = true,
                 "--credits" => a.credits = true,
                 "--crash" => a.crash = true,
+                "--consent" => {
+                    let picked = it.peek().filter(|t| !t.starts_with("--")).cloned();
+                    if picked.is_some() {
+                        it.next();
+                    }
+                    a.consent = Some(parse_consent(picked.as_deref()));
+                }
+                "--privacy" => a.privacy = true,
                 "--replay" => a.replay = it.next().map(Into::into),
                 "--scenario" => a.scenario = it.next(),
                 "--calendar" => {
@@ -205,7 +219,7 @@ impl Args {
                 "--screenshot" => a.screenshot = it.next().map(Into::into),
                 "--help" | "-h" => {
                     println!(
-                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER] [--reshuffle ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N] [--chronicle] [--classic] [--no-timers] [--phone] [--tray] [--sleep N] [--pause] [--pause-options] [--options [TAB]] [--scenario ID] [--choose-start] [--guide [N]] [--how-to-play] [--credits] [--crash] [--replay FILE] [--seats F] [--form-default] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png]"
+                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER] [--reshuffle ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N] [--chronicle] [--classic] [--no-timers] [--phone] [--tray] [--sleep N] [--pause] [--pause-options] [--options [TAB]] [--scenario ID] [--choose-start] [--guide [N]] [--how-to-play] [--credits] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--form-default] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png]"
                     );
                     println!(
                         "Hidden stats are on by default; --show-stats starts with exact numbers."
@@ -222,6 +236,21 @@ impl Args {
     fn automated(&self) -> bool {
         self.autoplay > 0 || self.screenshot.is_some() || self.replay.is_some()
     }
+}
+
+/// `--consent share,dont`: the answers to show picked on the card, in
+/// order "Share how I play?" then "Send crash reports?" (`share`/`send` or
+/// `dont`); missing means unanswered.
+fn parse_consent(v: Option<&str>) -> telemetry::Consent {
+    let mut parts = v.unwrap_or("").split(',').map(str::trim);
+    let mut answer = || match parts.next() {
+        Some("share" | "send" | "yes") => Some(true),
+        Some("dont" | "no") => Some(false),
+        _ => None,
+    };
+    let share = answer();
+    let crashes = answer();
+    telemetry::Consent { share, crashes }
 }
 
 /// `1280x720` -> `[1280.0, 720.0]`.
@@ -314,6 +343,13 @@ struct LeaderApp {
     pad: pad::Pad,
     /// Music and sound effects (#61); silent without a device.
     audio: audio::Audio,
+    /// Opt-in telemetry (#254); inert without consent, in automated runs
+    /// and in builds without an endpoint.
+    telemetry: telemetry::Telemetry,
+    /// The consent card, the privacy page and "What's sent".
+    privacy: screens::PrivacyState,
+    /// When the last frame was drawn, for decision timings.
+    last_frame: std::time::Instant,
 }
 
 impl LeaderApp {
@@ -418,6 +454,7 @@ impl LeaderApp {
         if !app.args.automated() {
             app.audio = audio::Audio::open();
         }
+        app.start_telemetry();
         if app.args.cabinet_room {
             let still = app.args.screenshot.is_some();
             let skip = app
@@ -429,6 +466,11 @@ impl LeaderApp {
         if let (Some(page), Some(_)) = (app.args.pause, &app.game) {
             app.pause.open_at(page);
         }
+        if let Some(c) = app.args.consent.clone() {
+            app.privacy.force_card = true;
+            app.privacy.draft = c;
+        }
+        app.privacy.page = app.args.privacy;
         if let Some(tab) = app.args.options {
             app.options.tab = tab;
             if app.pause.open {
@@ -438,6 +480,85 @@ impl LeaderApp {
             }
         }
         app
+    }
+
+    /// Start telemetry for a player's run (never an automated one), making
+    /// the install ID and secret on first run.
+    fn start_telemetry(&mut self) {
+        let dir = settings::settings_dir(self.args.automated()).filter(|_| !self.args.automated());
+        let Some(dir) = dir else {
+            return;
+        };
+        let mut identity = telemetry::Identity {
+            id: self.settings.install_id.clone(),
+            secret: self.settings.install_secret.clone(),
+        };
+        if !identity.valid() {
+            identity = telemetry::Identity::fresh();
+            self.settings.install_id = identity.id.clone();
+            self.settings.install_secret = identity.secret.clone();
+            self.settings.save_to(&dir);
+        }
+        let consent = telemetry::Consent {
+            share: self.settings.share_play,
+            crashes: self.settings.send_crashes,
+        };
+        self.telemetry = telemetry::Telemetry::start(
+            Some(dir),
+            telemetry::Config::from_build(),
+            consent,
+            identity,
+        );
+    }
+
+    /// Telemetry's part of each frame: `session_start` once sharing is on,
+    /// and the clock on the current decision.
+    fn telemetry_frame(&mut self, ctx: &egui::Context) {
+        let now = std::time::Instant::now();
+        let dt = now.duration_since(self.last_frame).as_secs_f32();
+        self.last_frame = now;
+        if !self.telemetry.available() {
+            return;
+        }
+        if self.telemetry.session_due() {
+            let info = self.session_info(ctx);
+            self.telemetry.session_start(&info);
+        }
+        let in_game = !matches!(self.screen, Screen::Title | Screen::Error(_));
+        if let (true, Some(game)) = (in_game, self.game.as_ref()) {
+            let focused = ctx.input(|i| i.viewport().focused.unwrap_or(true));
+            self.telemetry.tick(game, dt, focused && !self.pause.open);
+        }
+    }
+
+    /// The settings in use, for `session_start` (see docs/PRIVACY.md).
+    fn session_info(&self, ctx: &egui::Context) -> Vec<(&'static str, serde_json::Value)> {
+        use serde_json::json;
+        let s = &self.settings;
+        let width = ctx
+            .input(|i| i.viewport().monitor_size)
+            .map(|m| m.x * ctx.pixels_per_point())
+            .unwrap_or(0.0);
+        let screen = match width as u32 {
+            0 => "unknown",
+            1..1280 => "under-1280",
+            1280..1920 => "1280-1919",
+            1920..2560 => "1920-2559",
+            2560..3840 => "2560-3839",
+            _ => "3840-up",
+        };
+        vec![
+            ("os", json!(std::env::consts::OS)),
+            ("screen", json!(screen)),
+            ("ui_scale", json!(s.ui_scale)),
+            ("palette", json!(s.colours.label().to_lowercase())),
+            ("reduced_motion", json!(self.view.reduced_motion)),
+            ("dyslexic_font", json!(s.font == style::BodyFont::Dyslexic)),
+            ("hidden_stats", json!(self.view.hidden_stats)),
+            ("briefed", json!(self.view.briefed)),
+            ("timers", json!(!self.view.no_timers)),
+            ("gamepad", json!(self.pad.connected())),
+        ]
     }
 
     /// Save the settings, gameplay ones taken from the current view.
@@ -543,6 +664,9 @@ impl LeaderApp {
                 quitting: false,
                 pad: Default::default(),
                 audio: audio::Audio::silent(),
+                telemetry: Default::default(),
+                privacy: Default::default(),
+                last_frame: std::time::Instant::now(),
             },
             Err(e) => Self {
                 content: None,
@@ -569,6 +693,9 @@ impl LeaderApp {
                 quitting: false,
                 pad: Default::default(),
                 audio: audio::Audio::silent(),
+                telemetry: Default::default(),
+                privacy: Default::default(),
+                last_frame: std::time::Instant::now(),
             },
         }
     }
@@ -598,7 +725,9 @@ impl LeaderApp {
                 .and_then(|s| c.with_scenario(&s.id))
                 .map(Arc::new)
                 .unwrap_or_else(|| Arc::clone(c));
-            self.game = Some(Game::new(content, self.seed));
+            let game = Game::new(content, self.seed);
+            self.telemetry.game_start(&game);
+            self.game = Some(game);
             self.start_guide();
             self.seed = self.seed.wrapping_mul(6364136223846793005).wrapping_add(1);
             self.screen = Screen::Playing;
@@ -612,8 +741,15 @@ impl eframe::App for LeaderApp {
         self.pad.feed(ctx, raw);
     }
 
+    fn on_exit(&mut self) {
+        self.telemetry.session_end(self.game.as_ref());
+    }
+
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         crash::note_game(self.game.as_ref());
+        // An open privacy page or "What's sent" takes Escape first.
+        let privacy_escape = screens::take_escape(ui.ctx(), self.privacy.overlay_open());
+        self.telemetry_frame(ui.ctx());
         if self.args.crash {
             panic!("forced crash (--crash), to test the crash log");
         }
@@ -675,6 +811,7 @@ impl eframe::App for LeaderApp {
                 self.pause_menu(ui);
             }
         }
+        self.privacy_overlays(ui.ctx(), privacy_escape);
         widgets::motion::fade_in(ui.ctx(), t);
         let clicked = ui.input(|i| i.pointer.primary_clicked());
         self.audio

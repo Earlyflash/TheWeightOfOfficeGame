@@ -5,8 +5,9 @@ reference for the whole design. The work is tracked in #89:
 
 - **#253, the backend:** a Cloudflare Worker in `telemetry/worker/`. It's
   live; see **Backend** below.
-- **#254, the game's client,** and **#255, crash reports:** their sections
-  land with them.
+- **#254, the game's client:** in `crates/game/src/telemetry.rs`; see
+  **Client** below.
+- **#255, crash reports:** its section lands with it.
 - **#256, analysis:** `polsim telemetry`.
 
 ## Design
@@ -322,3 +323,96 @@ npm run typecheck
 
 `npm run dev` runs it locally. Put test keys in `.dev.vars` (git-ignored) as
 `TELEMETRY_KEYS={"dev":"a-local-dev-key-0123456789"}`.
+
+## Client
+
+The game's side, in `crates/game` (`src/telemetry.rs` and
+`src/screens/privacy.rs`). The sim is untouched: everything is read from
+`sim::Game` as it stands.
+
+### Consent and controls
+
+- **First run:** before the title menu, a card asks "Share how I play?"
+  (**Share** / **Don't share**) and "Send crash reports?" (**Send** /
+  **Don't send**). Nothing is picked or focused at first; arrows (or the
+  d-pad) move between the buttons, Enter picks. **Continue** stays disabled
+  until both are answered. The answers are `share_play` and `send_crashes`
+  in `settings.toml`; a file without them (first run, or an older file)
+  brings the card back.
+- **"Exactly what we collect"** opens `docs/PRIVACY.md`, built in with
+  `include_str!` and drawn as a page in the game's style, with **Open
+  online** (the GitHub copy) and **Back**. Opened from the card, it can
+  answer both questions too.
+- **Options → Privacy:** the two toggles, the install ID, **Reset my ID**,
+  **Delete my data** (signed `DELETE /v1/install/{id}`; the ID is reset
+  once the server answers `204`), **What's sent** (the pending queue,
+  pretty-printed) and the privacy page. Turning a toggle off deletes the
+  queued items of that kind.
+- Screenshots: `--consent [share,dont]` shows the card (with answers
+  picked), `--privacy` the page, `--options privacy` the tab.
+
+### Identity
+
+- `install_id`: a random UUID v4; `install_secret`: 32 random bytes as 64
+  hex digits. Both in `settings.toml`, made on first run, never from the
+  hardware. The secret only ever appears in an upload body, never in the
+  queue file, the "What's sent" view or logs (tests check this).
+- **Game ID:** a random UUID per new game. It is kept beside the save in
+  `telemetry-game.json` (with the game's seed and its decision timings), so
+  a continued game keeps its ID without changing the sim's save format.
+- `seq` counts up per install. A session starts from the highest `seq` in
+  the queue or `unix seconds × 1000`, whichever is larger, so seqs never
+  repeat without storing a counter.
+
+### Events
+
+| Type | `data` keys | When |
+|---|---|---|
+| `session_start` | `os`, `screen`, `ui_scale`, `palette`, `reduced_motion`, `dyslexic_font`, `hidden_stats`, `briefed`, `timers`, `gamepad` | The first frame with sharing on |
+| `session_end` | `minutes`, `decisions` | The window closes |
+| `game_start` | `scenario`, `seed` (a string: u64 doesn't fit a JS number) | A new game |
+| `election` | `turn`, `result` (`won`/`lost`/`hung`), `seats` | After each election |
+| `game_over` | `cause` (`Ending::cause`), `turn`, `elections_won` | The game ends |
+
+`telemetry::EVENTS` is the single list of types and keys. Queuing an event
+with anything else is refused (and panics in debug builds), and a test
+fails if `docs/PRIVACY.md` doesn't name every type, key and file kind.
+`screen` is the monitor's width in physical pixels, in bands
+(`under-1280`, `1280-1919`, `1920-2559`, `2560-3839`, `3840-up`).
+
+### Files
+
+- `replay`: `Game::to_replay()` as JSON.
+- `timing`: seconds spent on each of the replay's actions, one number per
+  action, to 0.1 s. The clock runs only while a game screen shows, the
+  window is focused and the pause menu is shut, and stops at 900.
+- Both are queued when a game ends, and as a snapshot when the window closes
+  mid-game. A queued file of the same kind and ID is replaced.
+
+### Queue and sending
+
+- `telemetry-queue.jsonl` in the save folder, one item per line, capped at
+  2 MB (oldest dropped first). Each item records the build that queued it;
+  a batch holds one build's items (at most 200 events and 10 files).
+- A background thread sends at session start, on game over and every 10
+  minutes. After a failure it retries after 30 s, doubling up to 10 minutes.
+  `202` and `400` take the batch off the queue (a `400` would never
+  succeed); anything else leaves it for later. It never blocks a frame.
+- `ureq` with rustls and webpki roots; `https://` only (plain `http://` is
+  allowed to `127.0.0.1` and `localhost`, for a local Worker and tests); no
+  redirects.
+- **Only release builds send.** The endpoint is
+  `option_env!("LEADER_TELEMETRY_URL")` and the key
+  `option_env!("LEADER_TELEMETRY_KEY")` (`id:key`), which `release.yml`
+  passes from the repo variable and secret to the packaging step only.
+  Without both, or in autoplay, screenshot or replay runs, nothing is queued
+  or sent. The key is stored as masked bytes, not as one plain string. That
+  only keeps it out of `strings`; it isn't secret.
+- **To try it locally:** run the Worker (`npm run dev`), then build the
+  game with `LEADER_TELEMETRY_URL=http://127.0.0.1:8787` and
+  `LEADER_TELEMETRY_KEY=dev:a-local-dev-key-0123456789`.
+- **Tests** (`cargo test -p game telemetry`) use a local mock server: the
+  signature vectors in `telemetry/worker/test/vectors.json`, nothing sent
+  without consent or with both answers "no", the upload's shape and a fixed
+  serialisation, offline queuing and resending, the cap, toggles emptying
+  the queue, delete, and keeping secrets out of the queue and the view.
