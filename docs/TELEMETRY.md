@@ -1,16 +1,102 @@
 # Telemetry
 
-Opt-in telemetry for testers, and later for Steam players. The overall plan
-is #89:
+Opt-in telemetry for testers, and later for Steam players. This page is the
+reference for the whole design. The work is tracked in #89:
 
-- **#253, the backend:** a Cloudflare Worker in `telemetry/worker/`. This
-  document's first half.
-- **#254 and #255, the game's client:** not built yet. Its sections land
-  with them.
+- **#253, the backend:** a Cloudflare Worker in `telemetry/worker/`. It's
+  live; see **Backend** below.
+- **#254, the game's client,** and **#255, crash reports:** their sections
+  land with them.
 - **#256, analysis:** `polsim telemetry`.
 
-Nothing is collected unless the player opts in, and both choices are off by
-default.
+## Design
+
+### Why
+
+Testers play release builds on their own machines, and we only hear what
+they choose to tell us. Telemetry shows what they actually did:
+- which options they pick, and which dilemmas they agonise over
+- how their games end, and where they give up.
+
+That gives balance and dilemma work real signals alongside the
+`polsim balance` bots.
+
+### Replays plus a few events
+
+The sim is deterministic, so a **replay** (seed, content version and every
+action, see `crates/sim/src/replay.rs`) rebuilds a whole game exactly. The
+game uploads:
+
+- **files:** the replay of each finished or abandoned game, plus the seconds
+  spent on each decision, and crash logs if the player agreed to those;
+- **small event rows** for a quick live view: sessions, game start and over,
+  elections, crashes, and the settings in use.
+
+Analysis (#256) replays the files on the content of the tag they were played
+on. That means new questions can be answered from data we already hold,
+without changing the game. `crates/sim` stays pure: telemetry lives in
+`crates/game` (client) and `crates/polsim` (analysis).
+
+### Consent (decided 8 Dec 2026)
+
+- **Opt-in by explicit choice.** On first run, before the title menu, the
+  player answers two separate questions:
+  - "Share how I play?"
+  - "Send crash reports?"
+
+  Each has two equally prominent buttons, nothing pre-selected and no "ask
+  me later". **Until both are answered, nothing is queued or sent.**
+- **On-by-default (opt-out) was considered and rejected.** A pre-ticked or
+  "unless you say no" choice isn't valid consent under UK GDPR / PECR and EU
+  ePrivacy rules (*Planet49*), and it would cost players' trust. Get legal
+  advice before ever revisiting this.
+- **The consent card links to `docs/PRIVACY.md`** ("Exactly what we
+  collect"), the player-facing page:
+  - It is built into the game, so it always matches the build, and it's
+    also online on GitHub.
+  - It lists every event type and data field with an example and a reason,
+    plus what we never collect, how long data is kept, and how to delete it.
+  - **A test fails the build if the client can send a field the page
+    doesn't list.** Any new telemetry field must be documented there first.
+- **Players stay in control:** Options → Privacy changes the answers, shows
+  the pending queue, resets the install ID, and deletes everything from the
+  server.
+
+### What is never collected
+
+- names, accounts or email addresses;
+- IP addresses (used only momentarily as the rate limiter's key, never
+  stored);
+- hardware IDs, file paths, times of day (dates only), other software, or
+  anything the player types.
+
+The install ID is random and resettable.
+
+### Only release builds send
+
+- **The endpoint and signing key are compiled in only by the release
+  workflow,** from the `LEADER_TELEMETRY_URL` variable and the
+  `LEADER_TELEMETRY_KEY` secret.
+- **Local `cargo run` builds, CI, autoplay, screenshot and replay runs never
+  send,** so development play never mixes with testers' data.
+- **To test the client,** build with both set to a local Worker
+  (`npm run dev`), never the live one.
+
+### Cost and security in one paragraph
+
+The backend runs on a **separate Cloudflare account** on the free plan, with
+**no payment method**. Over its limits, requests fail rather than bill.
+- **The repo and the binary are public, so the build key is obscure, not
+  secret.** It keeps scanners out: unsigned requests get a bare `404`. It
+  can be rotated, but it doesn't authenticate anyone.
+- **The endpoint is write-only.** Deletes need the install's own secret.
+- **Everything uploaded is treated as untrusted.**
+- **Deploys use short-lived, least-privilege tokens** with no zone access,
+  and GitHub holds no Cloudflare credentials.
+- **For Steam,** uploads switch to Steam session tickets, which is real
+  authentication.
+
+Details are under **Security model** below.
 
 ## Backend
 
