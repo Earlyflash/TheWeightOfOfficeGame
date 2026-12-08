@@ -3,6 +3,7 @@
 use super::danger::{danger_note, danger_outline};
 use super::gauges::{GAUGE, gauge};
 use super::trend::trend_row;
+use super::voters::{Slice, voter_donut};
 use super::{Band, in_danger, meter_bar, meter_tip, section, short_role};
 use crate::style::palette;
 use eframe::egui::{self, RichText};
@@ -16,7 +17,8 @@ use sim::content::{CABINET_BANDS, FACTION_BANDS, STAT_BANDS, band_index};
 /// sections that start closed, and while closed list only the meters close
 /// to trouble. Every bar's tooltip says what it does to the game, and under
 /// each nation and faction meter a trend row shows where it is heading. Outside
-/// the classic layout the nation's stats are dial gauges, two to a row.
+/// the classic layout the nation's stats are dial gauges, two to a row, and
+/// the factions are a donut sliced by share of the vote (#71).
 pub(crate) fn meters_panel(
     ui: &mut egui::Ui,
     game: &Game,
@@ -139,6 +141,37 @@ pub(crate) fn meters_panel(
             trend_row(ui, game, f, hidden, ui.available_width());
             ui.add_space(2.0);
         };
+        // Outside the classic layout, who your voters are and how each
+        // faction feels, at a glance: a donut sliced by share of the vote.
+        if !classic {
+            section(ui, "YOUR VOTERS");
+            let slices: Vec<Slice> = content
+                .world
+                .factions
+                .iter()
+                .map(|f| {
+                    let share = f.weight / total * 100.0;
+                    Slice {
+                        name: &f.name,
+                        weight: f.weight,
+                        value: shown(&f.id),
+                        max: f.max,
+                        fail: f.fail_below,
+                        band: hidden.then(|| Band::of(f, shown(&f.id), &FACTION_BANDS)),
+                        tip: meter_tip(
+                            f,
+                            format!(
+                                "{share:.0}% of voters. Their approval decides how they lean at the election. {}",
+                                told_by(&f.id)
+                            )
+                            .trim_end(),
+                        ),
+                    }
+                })
+                .collect();
+            voter_donut(ui, &slices);
+            ui.add_space(6.0);
+        }
         let open = collapsible(ui, "FACTION APPROVAL", |ui| {
             for f in &content.world.factions {
                 faction(ui, f);
