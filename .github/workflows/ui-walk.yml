@@ -40,7 +40,7 @@ jobs:
         with:
           save-if: false
       - name: Install Linux GUI libraries and a virtual display
-        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libx11-dev libxcursor-dev libxrandr-dev libxi-dev libgl1-mesa-dev libudev-dev libasound2-dev xvfb mesa-vulkan-drivers
+        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libx11-dev libxcursor-dev libxrandr-dev libxi-dev libgl1-mesa-dev libudev-dev libasound2-dev xvfb libxkbcommon-x11-0 mesa-vulkan-drivers
       - name: Walk every screen at three sizes
         run: |
           # next gets the walk when main is next synced into it.
