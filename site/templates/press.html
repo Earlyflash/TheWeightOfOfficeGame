@@ -1,0 +1,16 @@
+{% extends "page.html" %}
+{% block content %}
+{{ super() }}
+<section class="frame paper page gallery" aria-labelledby="media">
+  <h2 id="media" class="nameplate">Screenshots and renders</h2>
+  <p><a class="button" href="{{ get_url(path='presskit.zip') }}" download>Download everything (zip)</a></p>
+  <ul class="shots">
+    {% for f in ["title", "office-spring-day", "office-summer-night", "office-autumn-dusk", "office-winter-day", "cabinet-room"] %}
+    <li><a href="{{ get_url(path='generated/renders/' ~ f ~ '.png') }}"><img src="{{ get_url(path='generated/renders/' ~ f ~ '.png') }}" alt="Scene render: {{ f | replace(from='-', to=' ') }}" loading="lazy"></a></li>
+    {% endfor %}
+    {% for f in ["cabinet-room-debate", "in-tray-open", "your-party-election", "day-night-crisis", "day-night-dawn-report", "decision-map", "coalition-deal", "legacy-recap-win"] %}
+    <li><a href="{{ get_url(path='shots/' ~ f ~ '.png') }}"><img src="{{ get_url(path='shots/' ~ f ~ '.png') }}" alt="Screenshot: {{ f | replace(from='-', to=' ') }}" loading="lazy"></a></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock content %}

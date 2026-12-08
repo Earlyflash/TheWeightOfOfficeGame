@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# Builds the website (#264) into site/public. Cloudflare Workers Builds runs
+# this as the build command, so it needs nothing but bash, coreutils and zola
+# (ZOLA_VERSION picks the version there). Anything that needs the game itself
+# comes from scripts/site-assets.sh and is already committed in
+# site/static/generated/. Design and setup: docs/WEBSITE.md.
+#   scripts/build-site.sh           build site/public
+#   scripts/build-site.sh --serve   gather sources, then `zola serve`
+# SITE_BASE_URL=http://localhost:8000 builds a copy to preview elsewhere.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+SITE=site
+
+# Pages generated from the repo's own docs, so they never drift.
+page() { # source, output, title, description, banner
+  local src=$1 out=$2
+  {
+    printf '+++\ntitle = "%s"\ndescription = "%s"\npath = "%s"\n[extra]\nbanner = "%s"\n+++\n\n' \
+      "$3" "$4" "$(basename "$out" .md)" "$5"
+    # Drop the document's own H1: the page template prints the title.
+    sed '1{/^# /d}' "$src"
+  } > "$SITE/content/$out"
+}
+page docs/PRIVACY.md privacy.md "Privacy" \
+  "What The Weight of Office collects, only if you say yes." "generated/renders/office-winter-night.png"
+page docs/TESTERS.md testers.md "Testers" \
+  "Installing the tester builds, saves, and reporting bugs." "generated/renders/office-summer-day.png"
+
+# Self-hosted fonts (OFL), portraits and screenshots, copied from the game.
+mkdir -p "$SITE/static/fonts" "$SITE/static/cast" "$SITE/static/shots" "$SITE/data"
+cp crates/game/assets/fonts/* "$SITE/static/fonts/"
+cp content/portraits/*.png content/portraits/CREDITS.md "$SITE/static/cast/"
+cp docs/screenshots/*.png "$SITE/static/shots/"
+cp content/world.toml "$SITE/data/world.toml"
+
+# Press kit zip: the scene renders and screenshots it shows.
+rm -f "$SITE/static/presskit.zip"
+if command -v zip >/dev/null; then
+  zip -qj "$SITE/static/presskit.zip" "$SITE"/static/generated/renders/*.png "$SITE"/static/shots/*.png
+elif command -v python3 >/dev/null; then
+  python3 -m zipfile -c "$SITE/static/presskit.zip" "$SITE"/static/generated/renders "$SITE"/static/shots
+else
+  echo "warning: no zip or python3, so no press kit zip" >&2
+fi
+
+cd "$SITE"
+if [ "${1:-}" = "--serve" ]; then exec zola serve; fi
+BASE=${SITE_BASE_URL:-https://site.weight-of-office.workers.dev}
+zola build --base-url "$BASE"
+
+# No external requests: the only absolute URLs allowed are the site's own,
+# GitHub links, and the standard namespaces in inline SVG.
+bad=$(grep -rhoE "https?://[^\"' )<>]+" public --include='*.html' --include='*.css' --include='*.js' \
+  | grep -vF "$BASE" \
+  | grep -vE '^https://github\.com/Earlyflash/' \
+  | grep -vE '^http://www\.w3\.org/' | sort -u || true)
+if [ -n "$bad" ]; then
+  echo "error: the site links to outside URLs (no third-party requests allowed):" >&2
+  echo "$bad" >&2
+  exit 1
+fi
+echo "site built in site/public"

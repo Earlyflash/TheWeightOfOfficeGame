@@ -9,6 +9,7 @@ mod crash;
 mod daylight;
 mod keys;
 mod pad;
+mod palette_css;
 mod portraits;
 mod replay;
 mod save;
@@ -129,6 +130,9 @@ struct Args {
     consent: Option<telemetry::Consent>,
     /// Open the privacy page (`--privacy`), for screenshots.
     privacy: bool,
+    /// Paint only the empty office (`--office-scene winter,night`), for
+    /// the website's scene renders.
+    office_scene: Option<screens::Still>,
     screenshot: Option<std::path::PathBuf>,
 }
 
@@ -217,9 +221,22 @@ impl Args {
                 "--cabinet-room" => a.cabinet_room = true,
                 "--scene-time" => a.scene_time = it.next().and_then(|v| v.parse().ok()),
                 "--screenshot" => a.screenshot = it.next().map(Into::into),
+                "--office-scene" => {
+                    a.office_scene = it.next().and_then(|v| screens::Still::parse(&v))
+                }
+                "--export-palette" => match it.next().as_deref() {
+                    Some("css") => {
+                        print!("{}", palette_css::css());
+                        std::process::exit(0);
+                    }
+                    other => {
+                        eprintln!("--export-palette: unknown format {other:?} (try css)");
+                        std::process::exit(2);
+                    }
+                },
                 "--help" | "-h" => {
                     println!(
-                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER] [--reshuffle ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N] [--chronicle] [--classic] [--no-timers] [--phone] [--tray] [--sleep N] [--pause] [--pause-options] [--options [TAB]] [--scenario ID] [--choose-start] [--guide [N]] [--how-to-play] [--credits] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--form-default] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png]"
+                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER] [--reshuffle ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N] [--chronicle] [--classic] [--no-timers] [--phone] [--tray] [--sleep N] [--pause] [--pause-options] [--options [TAB]] [--scenario ID] [--choose-start] [--guide [N]] [--how-to-play] [--credits] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--form-default] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
                     );
                     println!(
                         "Hidden stats are on by default; --show-stats starts with exact numbers."
@@ -754,6 +771,11 @@ impl eframe::App for LeaderApp {
             panic!("forced crash (--crash), to test the crash log");
         }
         self.confirm_close(ui.ctx());
+        if let Some(still) = self.args.office_scene {
+            still.show(ui);
+            self.handle_screenshot(ui.ctx());
+            return;
+        }
         if let Some(room) = self.cabinet_room.as_mut() {
             if room.ui(ui, &mut self.portraits) {
                 ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);

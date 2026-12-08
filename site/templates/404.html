@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Not found · {{ config.title }}{% endblock title %}
+{% block content %}
+<article class="page frame paper lost">
+  <h1 class="nameplate">Mislaid in the red box</h1>
+  <p class="bubble">“I’m afraid, President, that paper never reached your desk. Shall I fetch the home page instead?”</p>
+  <p><a class="button" href="{{ get_url(path='/') }}">Back to the office</a></p>
+</article>
+{% endblock content %}

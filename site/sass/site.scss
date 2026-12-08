@@ -1,0 +1,180 @@
+// The game's look on the web (#264). Colours come only from
+// static/generated/palette.css (exported by the game); never add hex here.
+
+@font-face { font-family: "Silkscreen"; src: url("fonts/Silkscreen-Regular.ttf") format("truetype"); font-display: swap; }
+@font-face { font-family: "Atkinson Hyperlegible"; src: url("fonts/AtkinsonHyperlegible-Regular.ttf") format("truetype"); font-display: swap; }
+@font-face { font-family: "OpenDyslexic"; src: url("fonts/OpenDyslexic-Regular.otf") format("opentype"); font-display: swap; }
+
+$px: 2px; // one art pixel at the game's 2x scale
+$title: "Silkscreen", monospace;
+
+// The game's pixel frame: dark outline, a 2px bevel and a hard shadow.
+@mixin frame($fill: var(--card)) {
+  background: $fill;
+  border: 2 * $px solid var(--outline);
+  box-shadow:
+    inset $px $px 0 rgb(255 255 255 / 0.12),
+    inset (-$px) (-$px) 0 rgb(0 0 0 / 0.35),
+    3 * $px 3 * $px 0 var(--outline);
+}
+
+* { box-sizing: border-box; }
+html { background: var(--night); }
+body {
+  margin: 0;
+  color: var(--text);
+  font: 1.05rem/1.6 "Atkinson Hyperlegible", system-ui, sans-serif;
+  background:
+    linear-gradient(var(--wall-dark) 0 0) top / 100% 3.5rem no-repeat,
+    repeating-linear-gradient(90deg, var(--wall) 0 46px, var(--wall-dark) 46px 50px);
+  min-height: 100vh;
+}
+html.dyslexic body { font-family: "OpenDyslexic", "Atkinson Hyperlegible", sans-serif; line-height: 1.8; }
+img { max-width: 100%; height: auto; display: block; image-rendering: pixelated; }
+a { color: var(--gold); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+main { display: block; max-width: 72rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+main:focus { outline: none; }
+h1, h2, h3, .brand, nav, .button { font-family: $title; font-weight: normal; letter-spacing: 0.02em; }
+
+.skip { position: absolute; left: -999px; top: 0.5rem; z-index: 9; @include frame(var(--button)); padding: 0.5rem 1rem; }
+.skip:focus { left: 0.5rem; }
+
+// Top bar: the office's dark panelling.
+.topbar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem;
+  padding: 0.6rem 1rem; background: var(--outline); border-bottom: 2 * $px solid var(--wood-dark);
+}
+.brand { color: var(--gold); text-decoration: none; font-size: 1.1rem; }
+nav ul { list-style: none; display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0; padding: 0; }
+nav a { display: block; padding: 0.3rem 0.7rem; color: var(--text); text-decoration: none; font-size: 0.85rem; @include frame(var(--button)); }
+nav a:hover { background: var(--button-hover); color: var(--text); }
+nav a[aria-current="page"] { background: var(--selected); color: var(--parchment); }
+
+.frame { @include frame; }
+.paper { @include frame(var(--newsprint)); color: var(--ink); }
+.paper a { color: var(--ink-echo); }
+
+// Brass nameplate headings.
+.nameplate {
+  display: inline-block; margin: 0 0 1rem; padding: 0.35rem 0.9rem;
+  font-size: clamp(1.1rem, 2.6vw, 1.6rem); line-height: 1.3; color: var(--outline);
+  background: linear-gradient(var(--gold), var(--accent) 55%, var(--selected));
+  border: 2 * $px solid var(--outline);
+  box-shadow: inset $px $px 0 var(--parchment), inset (-$px) (-$px) 0 var(--wood-dark), 2 * $px 2 * $px 0 var(--outline);
+}
+.nameplate.small { font-size: 0.8rem; padding: 0.15rem 0.5rem; margin: 0; }
+h1.nameplate { font-size: clamp(1.3rem, 4vw, 2.2rem); }
+
+// Buttons like the game's: plum at rest, brighter under the pointer.
+.button {
+  display: inline-block; padding: 0.55rem 1.1rem; color: var(--text); text-decoration: none; font-size: 0.9rem;
+  @include frame(var(--button));
+  &:hover { background: var(--button-hover); color: var(--text); }
+  &:active { transform: translate($px, $px); box-shadow: none; }
+  &.big { font-size: 1.05rem; padding: 0.8rem 1.4rem; background: var(--selected); color: var(--parchment); }
+  &.big:hover { background: var(--accent); color: var(--outline); }
+}
+.paper .button { color: var(--text); }
+.paper .button.big { color: var(--parchment); }
+
+// Speech bubbles with the game's stepped pixel tail.
+.bubble {
+  position: relative; max-width: 40rem; margin: 1.5rem 0 1rem; padding: 0.8rem 1rem;
+  @include frame(var(--bubble)); color: var(--text); font-style: italic;
+  &::before, &::after { content: ""; position: absolute; left: 1.5rem; background: var(--bubble); border: 2 * $px solid var(--outline); border-top: 0; }
+  &::before { bottom: -10px; width: 14px; height: 10px; }
+  &::after { bottom: -16px; left: calc(1.5rem + 4px); width: 6px; height: 8px; }
+}
+.paper .bubble { color: var(--text); }
+
+// Hero: the office window, slowly passing from day to night.
+.hero { display: grid; grid-template-columns: 1.25fr 1fr; gap: 1.5rem; align-items: stretch; margin-bottom: 2.5rem; }
+.window { position: relative; min-height: 20rem; overflow: hidden; padding: 0; }
+.window > div { position: absolute; inset: 0; background-size: cover; background-position: 18% 30%; image-rendering: pixelated; }
+.window-night { opacity: 0; animation: nightfall 24s ease-in-out infinite alternate; }
+@keyframes nightfall { 0%, 30% { opacity: 0; } 70%, 100% { opacity: 1; } }
+.pitch { padding: 1.5rem; }
+.lede { font-size: 1.2rem; }
+.cta { display: flex; flex-direction: column; align-items: flex-start; gap: 0.6rem; margin-top: 1.5rem; }
+.note { font-size: 0.9rem; color: var(--ink-faded); }
+
+section > h2.nameplate { margin-top: 0.5rem; }
+
+// "Why play" panels: framed screenshots with a line each.
+.panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1.25rem; margin-bottom: 2.5rem; }
+.panel { margin: 0; padding: 0.5rem; display: flex; flex-direction: column; gap: 0.6rem; }
+.panel img { border: 2 * $px solid var(--outline); aspect-ratio: 16 / 10; object-fit: cover; image-rendering: auto; }
+.panel figcaption { padding: 0 0.3rem 0.4rem; }
+
+.scene-row { display: grid; grid-template-columns: 2fr 1fr; gap: 1.25rem; margin-bottom: 2.5rem; }
+.scene { margin: 0; padding: 0.5rem; }
+.scene img { aspect-ratio: 16 / 7; object-fit: cover; object-position: top; image-rendering: auto; }
+.scene figcaption { font-family: $title; font-size: 0.85rem; color: var(--gold); padding-top: 0.4rem; }
+.redbox-wrap { padding: 1.25rem; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 0.8rem; }
+.hint { color: var(--muted); font-size: 0.9rem; }
+
+// The red dispatch box, in CSS: its lid lifts on hover.
+.redbox { position: relative; width: 12rem; height: 8.5rem; margin-top: 2rem; perspective: 30rem; }
+.redbox-body {
+  position: absolute; inset: auto 0 0 0; height: 5rem; background: var(--leather);
+  border: 2 * $px solid var(--outline); box-shadow: inset 0 (-4 * $px) 0 rgb(0 0 0 / 0.3), 3 * $px 3 * $px 0 var(--outline);
+}
+.lock { position: absolute; left: calc(50% - 0.6rem); top: 0.5rem; width: 1.2rem; height: 1.2rem; background: var(--gold); border: 2 * $px solid var(--outline); }
+.redbox-papers { position: absolute; left: 1rem; right: 1rem; bottom: 4.9rem; height: 1.2rem; background: var(--parchment); border: 2 * $px solid var(--outline); z-index: 0; }
+.redbox-lid {
+  position: absolute; left: 0; right: 0; bottom: 4.8rem; height: 1.6rem; z-index: 1;
+  background: var(--leather); border: 2 * $px solid var(--outline);
+  box-shadow: inset 0 $px 0 rgb(255 255 255 / 0.15);
+  transform-origin: 50% 100%; transition: transform 0.6s steps(6);
+}
+.crest { position: absolute; left: calc(50% - 1.5rem); top: 0.3rem; width: 3rem; height: 0.6rem; background: var(--gold); }
+.redbox-wrap:hover .redbox-lid, .redbox-wrap:focus-within .redbox-lid { transform: translateY(-1.2rem) rotateX(55deg); }
+
+// The office through the year.
+.season-strip { list-style: none; padding: 0; margin: 0 0 2.5rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; }
+.season-strip li { padding: 0.4rem; }
+.season-strip img { aspect-ratio: 4 / 3; object-fit: cover; object-position: 15% 30%; border: 2 * $px solid var(--outline); }
+.season-strip span { display: block; padding-top: 0.3rem; font-family: $title; font-size: 0.8rem; color: var(--gold); }
+
+// The cast: the ministers' portraits.
+.cast-list { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 1rem; }
+.minister { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0.9rem 0.6rem; gap: 0.2rem; }
+.minister img { width: 64px; height: 64px; border: 2 * $px solid var(--outline); background: var(--bubble); margin-bottom: 0.4rem; }
+.who { font-weight: bold; }
+.role { font-size: 0.85rem; color: var(--muted); }
+
+// Inner pages.
+.banner {
+  height: clamp(8rem, 22vw, 14rem); margin-bottom: -2.5rem; background: var(--banner) 18% 30% / cover no-repeat, var(--night);
+  image-rendering: pixelated; border: 2 * $px solid var(--outline);
+}
+.page { position: relative; max-width: 52rem; margin: 0 auto 1.5rem; padding: 1.5rem clamp(1rem, 4vw, 2.5rem) 2rem; }
+.page h2 { font-size: 1.15rem; color: var(--wood-dark); margin-top: 2rem; }
+.page h3 { font-size: 1rem; color: var(--wood-dark); }
+.page table { border-collapse: collapse; width: 100%; }
+.page td, .page th { border-bottom: $px solid var(--rule); padding: 0.4rem 0.5rem; text-align: left; vertical-align: top; }
+.page code { background: rgb(0 0 0 / 0.07); padding: 0 0.25rem; }
+.page blockquote { margin: 1rem 0; padding: 0.5rem 1rem; border-left: 3 * $px solid var(--margin); }
+.lost { text-align: left; margin-top: 3rem; }
+
+.gallery .shots { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0.8rem; }
+.gallery .shots img { border: 2 * $px solid var(--outline); aspect-ratio: 16 / 10; object-fit: cover; image-rendering: auto; }
+
+// Footer, with the game's Access options.
+.footer { max-width: 72rem; margin: 0 auto; padding: 1rem 1rem 3rem; color: var(--muted); font-size: 0.9rem; }
+.access { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.2rem; padding: 0.7rem 1rem; margin-bottom: 1rem; color: var(--text); }
+.access select { font: inherit; color: var(--text); background: var(--button); border: 2 * $px solid var(--outline); padding: 0.2rem 0.4rem; margin-left: 0.3rem; }
+.access input { width: 1.1rem; height: 1.1rem; accent-color: var(--selected); vertical-align: middle; }
+
+@media (max-width: 52rem) {
+  .hero, .scene-row { grid-template-columns: 1fr; }
+  .window { min-height: 14rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .window-night { opacity: 0; }
+}
+html.reduced-motion *, html.reduced-motion *::before, html.reduced-motion *::after { animation: none !important; transition: none !important; }
