@@ -16,6 +16,7 @@ to be done by automated agents; this file is their contract.
 | `changes/` | Changelog fragments, one per PR; folded into `CHANGELOG.md` at release. |
 | `ideas/` | `done/` archive of ideas built before 29 Nov 2026. **New ideas are GitHub issues** of type Idea (see `ideas/README.md`). |
 | `docs/` | Design, prototypes, content schema, automation pipeline, generated decision tree. |
+| `site/` | The game's website (Zola, deployed by Cloudflare Workers Builds). Build and rules: `docs/WEBSITE.md`. |
 | `telemetry/worker/` | Opt-in telemetry backend (Cloudflare Worker, TypeScript, its own `npm test`). Design and rules: `docs/TELEMETRY.md`. |
 
 ## Rules
