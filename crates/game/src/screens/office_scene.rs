@@ -116,6 +116,54 @@ pub(crate) fn draw(
     }
 }
 
+/// `--office-scene SEASON,LIGHT` (#264): the empty office alone, filling
+/// the window, for the website's scene renders (`scripts/site-assets.sh`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Still {
+    pub season: outside::Season,
+    pub light: Light,
+}
+
+impl Still {
+    /// Parse `winter,night`: a season, then a time of day (`dawn`, `day`,
+    /// `dusk` or `night`); either may be left out.
+    pub(crate) fn parse(v: &str) -> Option<Still> {
+        let mut still = Still {
+            season: outside::Season::default(),
+            light: Light::default(),
+        };
+        for part in v.split(',').map(|p| p.trim().to_ascii_lowercase()) {
+            match part.as_str() {
+                "winter" => still.season = outside::Season::Winter,
+                "spring" => still.season = outside::Season::Spring,
+                "summer" => still.season = outside::Season::Summer,
+                "autumn" => still.season = outside::Season::Autumn,
+                "dawn" => still.light = Light::Dawn,
+                "day" => still.light = Light::Day,
+                "dusk" => still.light = Light::Dusk,
+                "night" => still.light = Light::Night,
+                "" => {}
+                _ => return None,
+            }
+        }
+        Some(still)
+    }
+
+    /// Paint the office into the whole window, with no card in front.
+    pub(crate) fn show(self, ui: &mut eframe::egui::Ui) {
+        eframe::egui::CentralPanel::default()
+            .frame(eframe::egui::Frame::NONE)
+            .show(ui, |ui| {
+                daylight::set(self.light);
+                let view = Outside {
+                    season: self.season,
+                    ..Outside::default()
+                };
+                draw(ui.painter(), ui.clip_rect(), 0.0, 0, view);
+            });
+    }
+}
+
 /// Draws a ring around something on the desk (the telephone or the
 /// in-tray) when the mouse is over it, so it reads as something you can
 /// pick up. `rect` is one of the rects [`draw`] returned.
@@ -520,5 +568,19 @@ mod tests {
             assert_eq!(phys, phys.round(), "{ht} at {ppp}");
             assert!(ht / s >= ROWS, "{ht} at {ppp} shows fewer than {ROWS} rows");
         }
+    }
+}
+
+#[cfg(test)]
+mod still_tests {
+    use super::*;
+
+    #[test]
+    fn parses_season_and_light() {
+        let s = Still::parse("winter,night").unwrap();
+        assert_eq!(s.season, outside::Season::Winter);
+        assert_eq!(s.light, Light::Night);
+        assert_eq!(Still::parse("dusk").unwrap().light, Light::Dusk);
+        assert!(Still::parse("monsoon").is_none());
     }
 }

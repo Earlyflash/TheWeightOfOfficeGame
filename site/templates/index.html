@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block content %}
+{% set world = load_data(path="data/world.toml") %}
+<section class="hero" aria-labelledby="pitch">
+  <div class="window frame" role="img" aria-label="The President’s office, drawn by the game: a desk under the window, the capital outside, the light changing from day to night.">
+    <div class="window-day" style="background-image: url('{{ get_url(path='generated/renders/office-spring-day.png') }}')"></div>
+    <div class="window-night" style="background-image: url('{{ get_url(path='generated/renders/office-spring-night.png') }}')"></div>
+  </div>
+  <div class="pitch frame paper">
+    <h1 id="pitch" class="nameplate">The Weight of Office</h1>
+    <p class="lede">You are the President of the Republic of Calder. Every quarter a folder lands on your desk, your cabinet argues over it, and whatever you choose, someone gets hurt.</p>
+    <p>Keep the treasury afloat, the press at bay and your coalition together for two terms. You only see the country through your ministers, and each of them has a brief to defend.</p>
+    <p class="cta">
+      <a class="button big" href="{{ config.extra.download }}">Download for Windows or Linux</a>
+      <span class="note">Free tester builds: early, unsigned and changing every week. <a href="{{ get_url(path='/testers/') }}">How to install</a>.</span>
+    </p>
+    <!-- Wishlist on Steam goes here once the store page exists. -->
+  </div>
+</section>
+
+<section class="why" aria-labelledby="why-title">
+  <h2 id="why-title" class="nameplate">Why play</h2>
+  <div class="panels">
+    {% for p in [
+      ["cabinet-room-debate.png", "Your cabinet argues around the table. Every option has a minister against it, arguing from their own department.", "The cabinet room: ministers in their chairs, speech bubbles over their heads."],
+      ["in-tray-open.png", "No option is simply right. Choices come back quarters later, as consequences you never saw coming.", "The dilemma folder open on the desk, with its options as slips of paper."],
+      ["your-party-election.png", "Elections are counted seat by seat across 151 seats. Fall short of 76 and you must find a coalition partner.", "Election night: a parliament chart filling with each party’s seats."],
+      ["day-night-crisis.png", "Crises land at night under the desk lamp. The view from the window follows the seasons and the national mood.", "The office at night during a crisis, lit by a desk lamp."]
+    ] %}
+    <figure class="panel frame">
+      <img src="{{ get_url(path='shots/' ~ p[0]) }}" alt="{{ p[2] }}" loading="lazy">
+      <figcaption>{{ p[1] }}</figcaption>
+    </figure>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="scenes" aria-labelledby="scenes-title">
+  <h2 id="scenes-title" class="nameplate">Inside the government</h2>
+  <div class="scene-row">
+    <figure class="frame scene">
+      <img src="{{ get_url(path='generated/renders/cabinet-room.png') }}" alt="The cabinet room, drawn by the game: four ministers in red leather chairs, two of them arguing in speech bubbles." loading="lazy">
+      <figcaption>The cabinet room</figcaption>
+    </figure>
+    <div class="redbox-wrap frame">
+      <div class="redbox" aria-hidden="true">
+        <div class="redbox-lid"><span class="crest"></span></div>
+        <div class="redbox-body"><span class="lock"></span></div>
+        <div class="redbox-papers"></div>
+      </div>
+      <p>The red dispatch box opens each new term. <span class="hint">Hover over it, or focus the link below.</span></p>
+      <a class="button" href="{{ get_url(path='shots/red-box-settled.png') }}">See it in the game</a>
+    </div>
+  </div>
+</section>
+
+<section class="seasons" aria-labelledby="seasons-title">
+  <h2 id="seasons-title" class="nameplate">Four seasons in office</h2>
+  <ul class="season-strip">
+    {% for s in [["spring", "day"], ["summer", "night"], ["autumn", "dusk"], ["winter", "dawn"]] %}
+    <li class="frame"><img src="{{ get_url(path='generated/renders/office-' ~ s[0] ~ '-' ~ s[1] ~ '.png') }}" alt="The office window in {{ s[0] }}, at {{ s[1] }}." loading="lazy"><span>{{ s[0] | capitalize }}, {{ s[1] }}</span></li>
+    {% endfor %}
+  </ul>
+</section>
+
+<section class="cast" aria-labelledby="cast-title">
+  <h2 id="cast-title" class="nameplate">Your cabinet</h2>
+  <ul class="cast-list">
+    {% for a in world.advisors %}
+    <li class="frame minister">
+      <img src="{{ get_url(path='cast/' ~ a.id ~ '.png') }}" alt="Pixel portrait of {{ a.name }}" width="64" height="64">
+      <span class="who">{{ a.name }}</span>
+      <span class="role">{{ a.role }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  <p class="bubble">“Every one of us will tell you we’re right, President. That is rather the problem.”</p>
+</section>
+{% endblock content %}

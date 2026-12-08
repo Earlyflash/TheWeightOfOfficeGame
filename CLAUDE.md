@@ -16,6 +16,8 @@ to be done by automated agents; this file is their contract.
 | `changes/` | Changelog fragments, one per PR; folded into `CHANGELOG.md` at release. |
 | `ideas/` | `done/` archive of ideas built before 29 Nov 2026. **New ideas are GitHub issues** of type Idea (see `ideas/README.md`). |
 | `docs/` | Design, prototypes, content schema, automation pipeline, generated decision tree. |
+| `site/` | The game's website (Zola, deployed by Cloudflare Workers Builds). Build and rules: `docs/WEBSITE.md`. |
+| `telemetry/worker/` | Opt-in telemetry backend (Cloudflare Worker, TypeScript, its own `npm test`). Design and rules: `docs/TELEMETRY.md`. |
 
 ## Rules
 
@@ -49,12 +51,16 @@ to be done by automated agents; this file is their contract.
 7. **Don't commit `docs/DECISION_TREE.md`.** It is regenerated at release
    and uploaded by CI. Run `scripts/gen-docs.sh` locally to look at the tree
    (e.g. to find dangling flags), then `git checkout docs/DECISION_TREE.md`.
-8. UI changes: verify with a screenshot, e.g.
+8. **Telemetry is opt-in by explicit choice and documented field by field.**
+   Never make it on-by-default, and never send a field that isn't in
+   `docs/PRIVACY.md`. Only release builds send. Read `docs/TELEMETRY.md`
+   before touching it.
+9. UI changes: verify with a screenshot, e.g.
    `cargo run -p game -- --seed 3 --autoplay 2 --estimates --screenshot /tmp/shot.png`
    then look at the PNG. In a headless/cloud environment prefix with
    `xvfb-run -a` (see `scripts/cloud-setup.sh`).
 
-9. **Git standards** (full version in `CONTRIBUTING.md`): branch
+10. **Git standards** (full version in `CONTRIBUTING.md`): branch
    `feat/<feature>`, `bugfix/<feature>` or `admin/<feature>`, never `claude/...` or `auto/...`;
    Conventional Commits for commits and PR titles (`feat:`, `fix:`, `docs:`,
    `refactor:`, `test:`, `admin:`); one small PR per idea using
@@ -70,7 +76,7 @@ to be done by automated agents; this file is their contract.
    current). Never enable auto-merge on a PR into `main`. Release and
    `admin/` PRs about the repo itself may still go straight to `main`.
 
-10. **Ideas are GitHub issues** of type Idea, with issue fields Priority,
+11. **Ideas are GitHub issues** of type Idea, with issue fields Priority,
    Effort, Area and Overnight-Safe (read them from the API; more may be
    added). Pick the next one with the rule in `ideas/README.md` (unclaimed and not
    in test, its `Depends on:` issues closed or in test, no open PR for it or its Area, highest

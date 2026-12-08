@@ -52,6 +52,9 @@ format, because it becomes the squash-merge commit message. CI checks it.
 - `./scripts/check.sh` must pass, locally and in CI.
 - Describe user-facing changes in a new fragment, `changes/<feature>.md`
   (see `changes/README.md`). Don't edit `CHANGELOG.md`.
+- A PR that adds a feature players can see also adds its card to the
+  website's Features page: a `[[feature]]` in `site/data/features.toml`
+  with `version = "unreleased"` and a screenshot from `docs/screenshots/`.
 - Leave the shared generated files to the release PR, so parallel PRs don't
   conflict: don't commit `docs/DECISION_TREE.md`, and don't tighten the
   RATCHET values in `balance.toml` (never loosen them either).

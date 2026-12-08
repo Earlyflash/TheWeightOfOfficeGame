@@ -78,6 +78,12 @@ jobs:
         run: ./scripts/check.sh
       - name: Build the game in release mode and package it
         shell: bash
+        # Opt-in telemetry (#254, docs/TELEMETRY.md): only release tags are
+        # built with the endpoint and the build key. Without either, the
+        # game never queues or sends anything.
+        env:
+          LEADER_TELEMETRY_URL: ${{ vars.LEADER_TELEMETRY_URL }}
+          LEADER_TELEMETRY_KEY: ${{ secrets.LEADER_TELEMETRY_KEY }}
         run: ./scripts/package.sh
       - name: Archive (Linux)
         if: runner.os == 'Linux'
