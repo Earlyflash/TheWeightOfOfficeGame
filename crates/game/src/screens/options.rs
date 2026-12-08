@@ -25,7 +25,7 @@ const GOLD: Color32 = Palette::STANDARD.gold;
 const PARCHMENT: Color32 = Palette::STANDARD.parchment;
 const NIGHT: Color32 = Palette::STANDARD.night;
 const PLUM: Color32 = Palette::STANDARD.plum;
-const WIDTH: f32 = 540.0;
+const WIDTH: f32 = 640.0;
 const ROW: f32 = 36.0;
 /// Width of the value area on the right of a row.
 const VALUE_W: f32 = 170.0;
@@ -39,15 +39,17 @@ pub(crate) enum Tab {
     Gameplay,
     Access,
     Keys,
+    Privacy,
 }
 
 impl Tab {
-    const ALL: [Tab; 5] = [
+    const ALL: [Tab; 6] = [
         Tab::Video,
         Tab::Audio,
         Tab::Gameplay,
         Tab::Access,
         Tab::Keys,
+        Tab::Privacy,
     ];
 
     fn label(self) -> &'static str {
@@ -57,6 +59,7 @@ impl Tab {
             Tab::Gameplay => "Gameplay",
             Tab::Access => "Access",
             Tab::Keys => "Keys",
+            Tab::Privacy => "Privacy",
         }
     }
 
@@ -93,6 +96,15 @@ impl Tab {
                 Row::Bind(Action::Defer),
                 Row::ResetKeys,
             ],
+            Tab::Privacy => &[
+                Row::SharePlay,
+                Row::SendCrashes,
+                Row::InstallId,
+                Row::ResetId,
+                Row::DeleteData,
+                Row::WhatsSent,
+                Row::WhatWeCollect,
+            ],
         }
     }
 
@@ -103,6 +115,7 @@ impl Tab {
             Tab::Gameplay => "Saved as you change them.",
             Tab::Access => "Colour is never the only sign: arrows and words show it too.",
             Tab::Keys => "Arrows, Enter, 1-9, Esc and a gamepad always work as well.",
+            Tab::Privacy => "Nothing is shared unless you say yes. Only released versions send.",
         }
     }
 }
@@ -115,6 +128,8 @@ pub(crate) struct OptionsState {
     focus: usize,
     /// Waiting for a key to bind to this action.
     pub(crate) listening: Option<Action>,
+    /// A line about the last privacy action, shown under the Privacy tab.
+    status: Option<String>,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -140,6 +155,13 @@ enum Row {
     LineSpacing,
     Bind(Action),
     ResetKeys,
+    SharePlay,
+    SendCrashes,
+    InstallId,
+    ResetId,
+    DeleteData,
+    WhatsSent,
+    WhatWeCollect,
 }
 
 impl Row {
@@ -166,6 +188,13 @@ impl Row {
             Row::LineSpacing => "Line spacing",
             Row::Bind(a) => a.label(),
             Row::ResetKeys => "Reset keys",
+            Row::SharePlay => "Share how I play",
+            Row::SendCrashes => "Send crash reports",
+            Row::InstallId => "Install ID",
+            Row::ResetId => "Reset my ID",
+            Row::DeleteData => "Delete my data",
+            Row::WhatsSent => "What's sent",
+            Row::WhatWeCollect => "Exactly what we collect",
         }
     }
 }
@@ -195,7 +224,11 @@ impl LeaderApp {
         if let Some(action) = self.options.listening {
             self.listen(ctx, action);
         }
-        let listening = self.options.listening.is_some();
+        if self.options.tab == Tab::Privacy {
+            self.sync_identity();
+        }
+        // The privacy page or "What's sent" is on top: leave the keys to it.
+        let listening = self.options.listening.is_some() || self.privacy.overlay_open();
         ctx.input(|i| {
             if listening {
                 return;
@@ -286,8 +319,13 @@ impl LeaderApp {
 
                 ui.add_space(4.0);
                 ui.vertical_centered(|ui| {
+                    let status = self.telemetry.identity_and_status().1;
+                    let note = match (self.options.tab, &self.options.status, &status) {
+                        (Tab::Privacy, Some(s), _) | (Tab::Privacy, None, Some(s)) => s.clone(),
+                        _ => self.options.tab.note().to_string(),
+                    };
                     ui.label(
-                        egui::RichText::new(self.options.tab.note())
+                        egui::RichText::new(note)
                             .ty(Type::Caption)
                             .color(palette().muted),
                     );
@@ -362,6 +400,21 @@ impl LeaderApp {
                 Value::Key(text, waiting)
             }
             Row::ResetKeys => Value::Button("Defaults"),
+            Row::SharePlay => Value::Toggle(s.share_play == Some(true)),
+            Row::SendCrashes => Value::Toggle(s.send_crashes == Some(true)),
+            Row::InstallId => {
+                let short: String = s.install_id.chars().take(8).collect();
+                let text = if short.is_empty() {
+                    "none yet".into()
+                } else {
+                    format!("{short}…")
+                };
+                Value::Key(text, false)
+            }
+            Row::ResetId => Value::Button("Reset"),
+            Row::DeleteData => Value::Button("Delete"),
+            Row::WhatsSent => Value::Button("Show"),
+            Row::WhatWeCollect => Value::Button("Read"),
         }
     }
 
@@ -436,6 +489,54 @@ impl LeaderApp {
                 }
                 s.keys = Bindings::default();
                 keys::set_bindings(ctx, s.keys);
+            }
+            Row::SharePlay | Row::SendCrashes => {
+                let mut c = crate::telemetry::Consent {
+                    share: s.share_play,
+                    crashes: s.send_crashes,
+                };
+                if row == Row::SharePlay {
+                    c.share = Some(c.share != Some(true));
+                } else {
+                    c.crashes = Some(c.crashes != Some(true));
+                }
+                self.set_consent(c);
+                return;
+            }
+            Row::InstallId => return,
+            Row::ResetId | Row::DeleteData | Row::WhatsSent | Row::WhatWeCollect if !wrap => {
+                return;
+            }
+            Row::ResetId => {
+                let id = self.telemetry.reset_identity();
+                self.options.status = Some("You have a new ID.".into());
+                let s = &mut self.settings;
+                s.install_id = id.id;
+                s.install_secret = id.secret;
+            }
+            Row::DeleteData => {
+                if self.telemetry.delete_my_data() {
+                    self.options.status = None;
+                    return;
+                }
+                // This build never sends, so there is nothing on a server:
+                // a new ID is all there is to do.
+                let id = self.telemetry.reset_identity();
+                self.options.status = Some(
+                    "This version never sends anything, so there was nothing to delete. You have a new ID."
+                        .into(),
+                );
+                let s = &mut self.settings;
+                s.install_id = id.id;
+                s.install_secret = id.secret;
+            }
+            Row::WhatsSent => {
+                self.privacy.sent = true;
+                return;
+            }
+            Row::WhatWeCollect => {
+                self.privacy.page = true;
+                return;
             }
         }
         self.store_settings();

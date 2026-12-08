@@ -69,6 +69,13 @@ impl Pad {
     /// Add this frame's pad presses to `raw` as key presses, note whether
     /// the pad or the keyboard and mouse were used last, and keep frames
     /// coming while a pad is plugged in so its buttons are read promptly.
+    /// A gamepad is plugged in (for telemetry's `session_start`).
+    pub(crate) fn connected(&self) -> bool {
+        self.gilrs
+            .as_ref()
+            .is_some_and(|g| g.gamepads().next().is_some())
+    }
+
     pub(crate) fn feed(&mut self, ctx: &egui::Context, raw: &mut egui::RawInput) {
         if !self.tried {
             self.tried = true;
