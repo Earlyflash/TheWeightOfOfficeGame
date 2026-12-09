@@ -1,0 +1,623 @@
+{
+  "format": 1,
+  "content_version": "53cc50dc122b5a43",
+  "seed": 7,
+  "state": {
+    "seed": 7,
+    "turn": 10,
+    "values": {
+      "business": 60,
+      "economy": 59,
+      "military": 53,
+      "press": 42,
+      "progressives": 43,
+      "rural": 31,
+      "stability": 45,
+      "standing": 55,
+      "treasury": 18,
+      "workers": 49
+    },
+    "confidence": {
+      "agriculture": 44,
+      "chief_of_staff": 64,
+      "finance": 57,
+      "foreign": 63,
+      "health": 49,
+      "interior": 46,
+      "justice": 43,
+      "labour": 55
+    },
+    "resigned": [],
+    "lean_total": 5,
+    "flags": [
+      "caved_selm",
+      "in_trade_bloc",
+      "raske_unit",
+      "refugee_camps",
+      "selm_deal"
+    ],
+    "seen": {
+      "bombing_plot": 1,
+      "cheap_grain": 8,
+      "donor_daughter": 6,
+      "fever": 9,
+      "informant_murder": 5,
+      "pension_age": 4,
+      "port_strike": 3,
+      "ransom_note": 7,
+      "refugee_boats": 2,
+      "trade_bloc": 0,
+      "who_did_it": 10
+    },
+    "current": "who_did_it",
+    "elections": [],
+    "ending": null,
+    "log": [
+      {
+        "turn": 0,
+        "text": "Join the Bloc?: Sign the treaty",
+        "changes": {
+          "business": 7,
+          "economy": 6,
+          "rural": -9,
+          "standing": 6,
+          "workers": -3
+        },
+        "origin": null
+      },
+      {
+        "turn": 1,
+        "text": "Midsummer: Pass it with judicial warrants",
+        "changes": {
+          "progressives": -1,
+          "stability": 2,
+          "treasury": -1
+        },
+        "origin": null
+      },
+      {
+        "turn": 2,
+        "text": "Boats on the Horizon: Process them in camps on the coast",
+        "changes": {
+          "rural": 2,
+          "standing": -2,
+          "treasury": -3
+        },
+        "origin": null
+      },
+      {
+        "turn": 3,
+        "text": "The Docks Fall Silent: Meet the union's demands",
+        "changes": {
+          "business": -8,
+          "economy": -2,
+          "treasury": -7,
+          "workers": 10
+        },
+        "origin": null
+      },
+      {
+        "turn": 4,
+        "text": "Bloc competition rules end the state aid at the Harlen steelworks and two northern mills. Three thousand jobs go in a month.",
+        "changes": {
+          "stability": -2,
+          "workers": -4
+        },
+        "origin": {
+          "turn": 0,
+          "dilemma": "trade_bloc",
+          "title": "Join the Bloc?",
+          "choice": "Sign the treaty"
+        }
+      },
+      {
+        "turn": 4,
+        "text": "Living Longer: Leave it for the next government",
+        "changes": {
+          "press": -2,
+          "standing": -2
+        },
+        "origin": null
+      },
+      {
+        "turn": 5,
+        "text": "The Informant: Offer a deal: testimony for a shorter sentence",
+        "changes": {
+          "progressives": -1,
+          "stability": 1,
+          "treasury": -2,
+          "workers": -2
+        },
+        "origin": null
+      },
+      {
+        "turn": 6,
+        "text": "The Donor's Daughter: Accept: forty lives a year for one place in line",
+        "changes": {
+          "business": 2,
+          "progressives": -3,
+          "treasury": 3,
+          "workers": -2
+        },
+        "origin": null
+      },
+      {
+        "turn": 7,
+        "text": "The Ransom Note: Refuse and rebuild",
+        "changes": {
+          "stability": -5,
+          "standing": 3,
+          "treasury": -2
+        },
+        "origin": null
+      },
+      {
+        "turn": 8,
+        "text": "Cheap Grain: Tell farmers to modernise or sell",
+        "changes": {
+          "business": 4,
+          "economy": 3,
+          "rural": -12,
+          "stability": -4
+        },
+        "origin": null
+      },
+      {
+        "turn": 9,
+        "text": "A nurse leaks the waiting list. The man who was first on it died in January. The papers print his photograph beside Alva Raske's.",
+        "changes": {
+          "press": -4,
+          "workers": -2
+        },
+        "origin": {
+          "turn": 6,
+          "dilemma": "donor_daughter",
+          "title": "The Donor's Daughter",
+          "choice": "Accept: forty lives a year for one place in line"
+        }
+      },
+      {
+        "turn": 9,
+        "text": "A New Fever: Keep everything open; protect the vulnerable",
+        "changes": {
+          "business": 5,
+          "economy": 2,
+          "progressives": -4
+        },
+        "origin": null
+      },
+      {
+        "turn": 10,
+        "text": "One of the men Kell named walks free on appeal. Within the month, Kell's brother is found in the harbour.",
+        "changes": {
+          "press": -2,
+          "stability": -2
+        },
+        "origin": {
+          "turn": 5,
+          "dilemma": "informant_murder",
+          "title": "The Informant",
+          "choice": "Offer a deal: testimony for a shorter sentence"
+        }
+      }
+    ],
+    "history": [
+      {
+        "turn": 0,
+        "dilemma": "trade_bloc",
+        "title": "Join the Bloc?",
+        "choice": "Sign the treaty"
+      },
+      {
+        "turn": 1,
+        "dilemma": "bombing_plot",
+        "title": "Midsummer",
+        "choice": "Pass it with judicial warrants"
+      },
+      {
+        "turn": 2,
+        "dilemma": "refugee_boats",
+        "title": "Boats on the Horizon",
+        "choice": "Process them in camps on the coast"
+      },
+      {
+        "turn": 3,
+        "dilemma": "port_strike",
+        "title": "The Docks Fall Silent",
+        "choice": "Meet the union's demands"
+      },
+      {
+        "turn": 4,
+        "dilemma": "pension_age",
+        "title": "Living Longer",
+        "choice": "Leave it for the next government"
+      },
+      {
+        "turn": 5,
+        "dilemma": "informant_murder",
+        "title": "The Informant",
+        "choice": "Offer a deal: testimony for a shorter sentence"
+      },
+      {
+        "turn": 6,
+        "dilemma": "donor_daughter",
+        "title": "The Donor's Daughter",
+        "choice": "Accept: forty lives a year for one place in line"
+      },
+      {
+        "turn": 7,
+        "dilemma": "ransom_note",
+        "title": "The Ransom Note",
+        "choice": "Refuse and rebuild"
+      },
+      {
+        "turn": 8,
+        "dilemma": "cheap_grain",
+        "title": "Cheap Grain",
+        "choice": "Tell farmers to modernise or sell"
+      },
+      {
+        "turn": 9,
+        "dilemma": "fever",
+        "title": "A New Fever",
+        "choice": "Keep everything open; protect the vulnerable"
+      }
+    ],
+    "polls": [],
+    "low_quarters": {
+      "agriculture": 0,
+      "chief_of_staff": 0,
+      "finance": 0,
+      "foreign": 0,
+      "health": 0,
+      "interior": 0,
+      "justice": 0,
+      "labour": 0
+    },
+    "high_quarters": {
+      "agriculture": 0,
+      "chief_of_staff": 0,
+      "finance": 0,
+      "foreign": 0,
+      "health": 0,
+      "interior": 0,
+      "justice": 0,
+      "labour": 0
+    },
+    "agendas": {
+      "agriculture": "careerist",
+      "chief_of_staff": "loyalist",
+      "finance": "loyalist",
+      "foreign": "loyalist",
+      "health": "careerist",
+      "interior": "careerist",
+      "justice": "careerist",
+      "labour": "loyalist"
+    },
+    "appointed": {},
+    "sacked": [],
+    "actions": [
+      {
+        "action": "choose",
+        "dilemma": "trade_bloc",
+        "option": 0
+      },
+      {
+        "action": "choose",
+        "dilemma": "bombing_plot",
+        "option": 1
+      },
+      {
+        "action": "choose",
+        "dilemma": "refugee_boats",
+        "option": 1
+      },
+      {
+        "action": "choose",
+        "dilemma": "port_strike",
+        "option": 0
+      },
+      {
+        "action": "choose",
+        "dilemma": "pension_age",
+        "option": 3
+      },
+      {
+        "action": "choose",
+        "dilemma": "informant_murder",
+        "option": 2
+      },
+      {
+        "action": "choose",
+        "dilemma": "donor_daughter",
+        "option": 0
+      },
+      {
+        "action": "choose",
+        "dilemma": "ransom_note",
+        "option": 1
+      },
+      {
+        "action": "choose",
+        "dilemma": "cheap_grain",
+        "option": 2
+      },
+      {
+        "action": "choose",
+        "dilemma": "fever",
+        "option": 2
+      }
+    ],
+    "trend": [
+      {
+        "turn": 0,
+        "values": {
+          "business": 52,
+          "economy": 50,
+          "military": 55,
+          "press": 50,
+          "progressives": 54,
+          "rural": 52,
+          "stability": 55,
+          "standing": 50,
+          "treasury": 40,
+          "workers": 54
+        },
+        "vote": 42.640003,
+        "resignations": 0,
+        "log_len": 0
+      },
+      {
+        "turn": 1,
+        "values": {
+          "business": 59,
+          "economy": 56,
+          "military": 55,
+          "press": 50,
+          "progressives": 54,
+          "rural": 43,
+          "stability": 55,
+          "standing": 56,
+          "treasury": 39,
+          "workers": 51
+        },
+        "vote": 41.600002,
+        "resignations": 0,
+        "log_len": 1
+      },
+      {
+        "turn": 2,
+        "values": {
+          "business": 59,
+          "economy": 56,
+          "military": 55,
+          "press": 50,
+          "progressives": 53,
+          "rural": 43,
+          "stability": 57,
+          "standing": 56,
+          "treasury": 37,
+          "workers": 51
+        },
+        "vote": 41.440002,
+        "resignations": 0,
+        "log_len": 2
+      },
+      {
+        "turn": 3,
+        "values": {
+          "business": 59,
+          "economy": 56,
+          "military": 55,
+          "press": 50,
+          "progressives": 53,
+          "rural": 45,
+          "stability": 57,
+          "standing": 54,
+          "treasury": 33,
+          "workers": 51
+        },
+        "vote": 41.760002,
+        "resignations": 0,
+        "log_len": 3
+      },
+      {
+        "turn": 4,
+        "values": {
+          "business": 51,
+          "economy": 54,
+          "military": 55,
+          "press": 50,
+          "progressives": 53,
+          "rural": 45,
+          "stability": 55,
+          "standing": 54,
+          "treasury": 25,
+          "workers": 57
+        },
+        "vote": 41.920002,
+        "resignations": 0,
+        "log_len": 5
+      },
+      {
+        "turn": 5,
+        "values": {
+          "business": 50,
+          "economy": 54,
+          "military": 54,
+          "press": 48,
+          "progressives": 52,
+          "rural": 44,
+          "stability": 55,
+          "standing": 52,
+          "treasury": 24,
+          "workers": 56
+        },
+        "vote": 41.120003,
+        "resignations": 0,
+        "log_len": 6
+      },
+      {
+        "turn": 6,
+        "values": {
+          "business": 50,
+          "economy": 54,
+          "military": 54,
+          "press": 48,
+          "progressives": 51,
+          "rural": 44,
+          "stability": 56,
+          "standing": 52,
+          "treasury": 21,
+          "workers": 54
+        },
+        "vote": 40.480003,
+        "resignations": 0,
+        "log_len": 7
+      },
+      {
+        "turn": 7,
+        "values": {
+          "business": 52,
+          "economy": 54,
+          "military": 54,
+          "press": 48,
+          "progressives": 48,
+          "rural": 44,
+          "stability": 56,
+          "standing": 52,
+          "treasury": 23,
+          "workers": 52
+        },
+        "vote": 39.840004,
+        "resignations": 0,
+        "log_len": 8
+      },
+      {
+        "turn": 8,
+        "values": {
+          "business": 52,
+          "economy": 54,
+          "military": 54,
+          "press": 48,
+          "progressives": 48,
+          "rural": 44,
+          "stability": 51,
+          "standing": 55,
+          "treasury": 20,
+          "workers": 52
+        },
+        "vote": 39.840004,
+        "resignations": 0,
+        "log_len": 9
+      },
+      {
+        "turn": 9,
+        "values": {
+          "business": 56,
+          "economy": 57,
+          "military": 54,
+          "press": 44,
+          "progressives": 48,
+          "rural": 32,
+          "stability": 47,
+          "standing": 55,
+          "treasury": 19,
+          "workers": 50
+        },
+        "vote": 38.08,
+        "resignations": 0,
+        "log_len": 11
+      },
+      {
+        "turn": 10,
+        "values": {
+          "business": 60,
+          "economy": 59,
+          "military": 53,
+          "press": 42,
+          "progressives": 43,
+          "rural": 31,
+          "stability": 45,
+          "standing": 55,
+          "treasury": 18,
+          "workers": 49
+        },
+        "vote": 37.440002,
+        "resignations": 0,
+        "log_len": 13
+      }
+    ],
+    "deferred": [],
+    "press_goodwill": {},
+    "stories": [],
+    "press_moves": [],
+    "forming": false,
+    "scheduled": [
+      {
+        "due": 12,
+        "delayed": {
+          "in_turns": 8,
+          "in_months": 0,
+          "text": "The pension shortfall becomes a crisis. The fix now has to be bigger and faster.",
+          "effects": {
+            "treasury": -8,
+            "workers": -3
+          },
+          "chance": 1.0,
+          "requires": {
+            "min_turn": null,
+            "max_turn": null,
+            "flags": [],
+            "not_flags": [],
+            "any_flags": [],
+            "min": {},
+            "max": {}
+          },
+          "set_flags": []
+        },
+        "origin": {
+          "turn": 4,
+          "dilemma": "pension_age",
+          "title": "Living Longer",
+          "choice": "Leave it for the next government"
+        }
+      },
+      {
+        "due": 11,
+        "delayed": {
+          "in_turns": 2,
+          "in_months": 0,
+          "text": "Hospitals overflow. Field morgues appear on the evening news.",
+          "effects": {
+            "press": -6,
+            "progressives": -6,
+            "stability": -8,
+            "workers": -4
+          },
+          "chance": 0.8,
+          "requires": {
+            "min_turn": null,
+            "max_turn": null,
+            "flags": [],
+            "not_flags": [],
+            "any_flags": [],
+            "min": {},
+            "max": {}
+          },
+          "set_flags": [
+            "fever_wave"
+          ]
+        },
+        "origin": {
+          "turn": 9,
+          "dilemma": "fever",
+          "title": "A New Fever",
+          "choice": "Keep everything open; protect the vulnerable"
+        }
+      }
+    ],
+    "queued": [],
+    "rng": 9344711191398858082
+  }
+}

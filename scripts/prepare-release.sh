@@ -7,7 +7,9 @@
 #   2. tighten the RATCHET values in balance.toml to what the content now
 #      achieves (only ever tighter, never past the target);
 #   3. regenerate docs/DECISION_TREE.md;
-#   4. set the workspace version in Cargo.toml / Cargo.lock.
+#   4. set the workspace version in Cargo.toml / Cargo.lock;
+#   5. write this release's save, replay and settings fixtures into
+#      tests/fixtures/saves/v<version>/, which later builds must still load.
 #   scripts/prepare-release.sh 0.1.0
 # It only edits files; commit, PR and tag by hand (see RELEASING.md).
 set -euo pipefail
@@ -72,7 +74,13 @@ awk -v v="$VERSION" '
 ' Cargo.toml > "$tmp/Cargo.toml"
 mv "$tmp/Cargo.toml" Cargo.toml
 cargo update --workspace --quiet
+
+# 5. Save fixtures (#285): later builds load these in check.sh.
+fixtures="tests/fixtures/saves/v$VERSION"
+rm -rf "$fixtures"
+SAVE_FIXTURE_DIR="$PWD/$fixtures" cargo test -q -p sim --test fixtures -- --ignored write_release_fixtures > /dev/null
+SAVE_FIXTURE_DIR="$PWD/$fixtures" cargo test -q -p game -- --ignored settings::tests::write_release_fixtures > /dev/null
 scripts/release-notes.sh "$VERSION" > /dev/null
-echo "Prepared $VERSION ($DATE): changelog, balance.toml ratchet, decision tree, version."
+echo "Prepared $VERSION ($DATE): changelog, balance.toml ratchet, decision tree, version, save fixtures."
 echo "Review 'git diff', then commit as:"
 echo "  admin: release v$VERSION"

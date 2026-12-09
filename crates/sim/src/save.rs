@@ -5,7 +5,9 @@
 //! - `format` is the shape of this file. Bump [`SAVE_FORMAT`] whenever
 //!   `GameState` changes in a way old saves can't be read into (new fields
 //!   with `#[serde(default)]` don't need a bump), and add a migration in
-//!   [`SaveGame::from_json`] if old saves should keep working.
+//!   [`SaveGame::from_json`] if old saves should keep working. Each
+//!   release's saves are kept in `tests/fixtures/saves/`, and
+//!   `tests/fixtures.rs` fails if one of them no longer reads.
 //! - `content_version` is [`Content::version`]: a save made against
 //!   different content is refused, because dilemma ids, meters and odds
 //!   may no longer mean what they did.
