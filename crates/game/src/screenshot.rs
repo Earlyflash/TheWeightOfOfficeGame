@@ -3,13 +3,23 @@
 use crate::LeaderApp;
 use eframe::egui;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 /// `--decision-map`: the game-over card opens on the decision map.
 pub(crate) static MAP_FIRST: AtomicBool = AtomicBool::new(false);
 
 pub(crate) fn map_first() -> bool {
     MAP_FIRST.load(Ordering::Relaxed)
+}
+
+/// `--over-page`: the page the game-over card opens on, as an index into
+/// [`OverPage::ALL`](crate::screens::OverPage::ALL).
+pub(crate) static OVER_PAGE: AtomicUsize = AtomicUsize::new(0);
+
+pub(crate) fn over_page() -> crate::screens::OverPage {
+    use crate::screens::OverPage;
+    let i = OVER_PAGE.load(Ordering::Relaxed);
+    OverPage::ALL.get(i).copied().unwrap_or(OverPage::Verdict)
 }
 
 impl LeaderApp {
