@@ -49,7 +49,7 @@ pub(crate) fn meters_panel(
     };
     let mut phone = false;
     egui::ScrollArea::vertical().show(ui, |ui| {
-        ui.add_space(10.0);
+        ui.add_space(4.0);
         section(ui, "THE NATION");
         if classic {
             for m in &content.world.stats {
