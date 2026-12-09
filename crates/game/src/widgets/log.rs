@@ -3,6 +3,7 @@
 //! left edge, and every entry written in ink.
 
 use super::{changes_row_in, section, when};
+use crate::fit::ShowFit;
 use crate::style::{ECHO, palette};
 use crate::style::{Type, TypeExt};
 use eframe::egui::{self, Pos2, RichText, Stroke};
@@ -66,7 +67,7 @@ pub(crate) fn log_panel(ui: &mut egui::Ui, game: &Game, hidden: bool, notebook: 
             .color(when_color),
         );
     }
-    egui::ScrollArea::vertical().show(ui, |ui| {
+    egui::ScrollArea::vertical().show_fit(ui, "chronicle", |ui| {
         for e in game.state.log.iter().rev() {
             ui.label(
                 RichText::new(when(game, e.turn))

@@ -36,7 +36,7 @@ text = "Sack a minister who has turned on you and pick their replacement, knowin
 shot = "cabinet-reshuffle.png"
 alt = "The reshuffle screen, with candidates for an empty ministry."
 area = "Cabinet"
-version = "unreleased"
+version = "0.0.5"
 
 [[feature]]
 title = "Every choice hurts someone"
@@ -52,7 +52,7 @@ text = "A promise in year one can return as a crisis in year three. The decision
 shot = "decision-map.png"
 alt = "The decision map: past dilemmas joined by the choices that led from one to the next."
 area = "Decisions"
-version = "unreleased"
+version = "0.0.5"
 
 [[feature]]
 title = "Breaking news"
@@ -68,7 +68,7 @@ text = "You never see the true numbers. Each minister briefs you on their own pa
 shot = "briefed-meters.png"
 alt = "The desk, with the nation's meters as the ministers brief them."
 area = "The nation"
-version = "unreleased"
+version = "0.0.5"
 
 [[feature]]
 title = "Danger on the dials"
@@ -76,7 +76,7 @@ text = "Brass gauges with a red danger arc, and a warning from the minister in c
 shot = "meter-danger-warning.png"
 alt = "The desk with the treasury gauge in its red danger arc."
 area = "The nation"
-version = "unreleased"
+version = "0.0.5"
 
 [[feature]]
 title = "Election night"
@@ -100,7 +100,7 @@ text = "Fall short of 76 seats and you must bargain for a partner. What you give
 shot = "coalition-deal.png"
 alt = "The coalition screen after an election that fell short of a majority."
 area = "Elections"
-version = "unreleased"
+version = "0.0.5"
 
 [[feature]]
 title = "The press plays back"
@@ -116,7 +116,7 @@ text = "When your time is up, rival historians write your legacy, and a recap sh
 shot = "legacy-recap-win.png"
 alt = "The legacy recap after winning re-election."
 area = "Endings"
-version = "unreleased"
+version = "0.0.5"
 
 [[feature]]
 title = "A guided first game"
@@ -132,7 +132,7 @@ text = "Each quarter opens with the red box: the key turns, the lid lifts and th
 shot = "red-box-opening.png"
 alt = "The red dispatch box opening on the desk."
 area = "Look and feel"
-version = "unreleased"
+version = "0.0.5"
 
 [[feature]]
 title = "An office through the year"
@@ -140,7 +140,7 @@ text = "The window behind your desk follows the seasons, the hour and the nation
 shot = "window-seasons.png"
 alt = "The office window in four seasons."
 area = "Look and feel"
-version = "unreleased"
+version = "0.0.5"
 
 [[feature]]
 title = "Palettes for every eye"
@@ -148,7 +148,7 @@ text = "Colour-blind and high-contrast palettes, and reduced motion, from the Ac
 shot = "colourblind-palette.png"
 alt = "The desk in the colour-blind palette."
 area = "Accessibility"
-version = "unreleased"
+version = "0.0.5"
 
 [[feature]]
 title = "A reading font of your choice"
@@ -156,7 +156,7 @@ text = "Switch to a dyslexia-friendly font and relaxed spacing for every screen.
 shot = "reading-font-dyslexic.png"
 alt = "The desk with its text in the dyslexia-friendly font."
 area = "Accessibility"
-version = "unreleased"
+version = "0.0.5"
 
 [[feature]]
 title = "Keyboard, controller, your keys"
@@ -164,4 +164,4 @@ text = "Play with a mouse, the keyboard or a controller, and rebind any key."
 shot = "controller-support.png"
 alt = "The desk during a game played with a controller."
 area = "Accessibility"
-version = "unreleased"
+version = "0.0.5"

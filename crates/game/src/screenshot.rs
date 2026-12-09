@@ -35,6 +35,13 @@ impl LeaderApp {
         // Let layout settle for a few frames first.
         if self.frames >= 5 && !self.shot_requested {
             self.shot_requested = true;
+            // What scripts/smoke-test.sh and scripts/ui-walk.sh check for.
+            if let crate::Screen::Error(e) = &self.screen {
+                eprintln!("Error: game content failed to load: {e}");
+            }
+            for line in crate::fit::report() {
+                eprintln!("{line}");
+            }
             let done = Arc::clone(&self.shot_done);
             let repaint = ctx.clone();
             ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot(

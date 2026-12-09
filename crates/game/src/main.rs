@@ -7,6 +7,7 @@ mod assets;
 mod audio;
 mod crash;
 mod daylight;
+mod fit;
 mod keys;
 mod pad;
 mod palette_css;
@@ -820,6 +821,7 @@ impl eframe::App for LeaderApp {
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         crash::note_game(self.game.as_ref());
+        fit::clear();
         // An open privacy page or "What's sent" takes Escape first.
         let privacy_escape = screens::take_escape(ui.ctx(), self.privacy.overlay_open());
         self.telemetry_frame(ui.ctx());

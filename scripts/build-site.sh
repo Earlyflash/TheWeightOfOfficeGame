@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the website (#264) into site/public. Cloudflare Workers Builds runs
 # this as the build command, so it needs nothing but bash, coreutils and zola
-# (ZOLA_VERSION picks the version there). Anything that needs the game itself
+# (downloaded below, pinned, when it isn't installed). Anything that needs the game itself
 # comes from scripts/site-assets.sh and is already committed in
 # site/static/generated/. Design and setup: docs/WEBSITE.md.
 #   scripts/build-site.sh           build site/public
@@ -10,6 +10,26 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 SITE=site
+
+# Cloudflare's Workers Builds image has no zola (unlike Pages, it ignores
+# ZOLA_VERSION), so fetch the pinned Linux binary when zola isn't installed.
+# Bump ZOLA_VERSION and ZOLA_SHA256 together.
+ZOLA_VERSION=0.23.6
+ZOLA_SHA256=8f5132b3522412d04e395e0b25f6d68613ad272a873e54a2b3ebf664873024a4
+if ! command -v zola >/dev/null; then
+  if [ "$(uname -sm)" != "Linux x86_64" ]; then
+    echo "error: install zola $ZOLA_VERSION (https://www.getzola.org/)" >&2
+    exit 1
+  fi
+  bin=$(mktemp -d)
+  tgz="$bin/zola.tar.gz"
+  echo "Downloading zola $ZOLA_VERSION"
+  curl -fsSL -o "$tgz" \
+    "https://github.com/getzola/zola/releases/download/v$ZOLA_VERSION/zola-v$ZOLA_VERSION-x86_64-unknown-linux-gnu.tar.gz"
+  echo "$ZOLA_SHA256  $tgz" | sha256sum -c --quiet -
+  tar -xzf "$tgz" -C "$bin" zola
+  PATH="$bin:$PATH"
+fi
 
 # Pages generated from the repo's own docs, so they never drift.
 page() { # source, output, title, description, banner

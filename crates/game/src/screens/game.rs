@@ -4,6 +4,7 @@ use super::game_over::game_over_card;
 use super::office_scene;
 use super::outside;
 use crate::daylight;
+use crate::fit::ShowFit;
 use crate::keys::Keys;
 use crate::style::{ACCENT, palette};
 use crate::style::{Type, TypeExt};
@@ -237,7 +238,7 @@ impl LeaderApp {
                 tray = desk.tray;
                 desk_top = desk.top;
             }
-            egui::ScrollArea::vertical().show(ui, |ui| {
+            egui::ScrollArea::vertical().show_fit(ui, "main panel", |ui| {
                 ui.add_space(10.0);
                 match &self.screen {
                     Screen::Playing if game.forming_government().is_some() => {

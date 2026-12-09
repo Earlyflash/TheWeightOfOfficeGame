@@ -67,6 +67,9 @@ jobs:
   # and the 3,000-game balance simulation (scripts/check.sh), on both OSes.
   check:
     name: gates (${{ matrix.os }})
+    # The weekly release's own commit to main is already checked by
+    # weekly-release.yml, and its tag is built by release.yml: skip it here.
+    if: "!startsWith(github.event.head_commit.message, 'admin: release v')"
     strategy:
       fail-fast: false
       matrix:
@@ -126,11 +129,30 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Install Linux GUI libraries
         if: runner.os == 'Linux' && steps.changes.outputs.code == 'true'
-        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libx11-dev libxcursor-dev libxrandr-dev libxi-dev libgl1-mesa-dev libudev-dev libasound2-dev
+        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libx11-dev libxcursor-dev libxrandr-dev libxi-dev libgl1-mesa-dev libudev-dev libasound2-dev xvfb libxkbcommon-x11-0 mesa-vulkan-drivers
       - name: Format, clippy, tests, validate content, balance (3,000 games)
         if: steps.changes.outputs.code == 'true'
         shell: bash
         run: ./scripts/check.sh
+      # Usability regression check (#173): every screen at three sizes must
+      # fit without scrolling, apart from the known overflows #173 is fixing
+      # (scripts/ui-walk-known.txt). Screenshots are uploaded either way.
+      - name: Walk every screen at three sizes (no scrolling, no crash)
+        if: runner.os == 'Linux' && steps.changes.outputs.code == 'true'
+        shell: bash
+        run: |
+          xvfb-run -a -s "-screen 0 1920x1200x24" scripts/ui-walk.sh --out "$RUNNER_TEMP/ui-walk"
+      - name: UI walk summary
+        if: always() && runner.os == 'Linux' && steps.changes.outputs.code == 'true'
+        shell: bash
+        run: cat "$RUNNER_TEMP/ui-walk/summary.md" >> "$GITHUB_STEP_SUMMARY" || true
+      - name: Upload the UI walk screenshots
+        if: always() && runner.os == 'Linux' && steps.changes.outputs.code == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-walk
+          path: ${{ runner.temp }}/ui-walk/
+          retention-days: 7
       # The decision tree is committed only at release, so CI publishes the
       # current one with every build.
       - name: Generate the decision tree
@@ -152,7 +174,8 @@ jobs:
     # No matrix value in the name: GitHub appends "(ubuntu-latest)" etc. itself,
     # and a skipped job on a PR then shows as plain "Tester build".
     name: Tester build
-    if: github.event_name != 'pull_request' && !inputs.gates_only
+    # Not for release commits: release.yml builds those from the tag.
+    if: "github.event_name != 'pull_request' && !inputs.gates_only && !startsWith(github.event.head_commit.message, 'admin: release v')"
     strategy:
       fail-fast: false
       matrix:
@@ -169,10 +192,21 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Install Linux GUI libraries
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libx11-dev libxcursor-dev libxrandr-dev libxi-dev libgl1-mesa-dev libudev-dev libasound2-dev
+        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libx11-dev libxcursor-dev libxrandr-dev libxi-dev libgl1-mesa-dev libudev-dev libasound2-dev xvfb libxkbcommon-x11-0 mesa-vulkan-drivers
       - name: Build the game in release mode and package it
         shell: bash
         run: ./scripts/package.sh
+      # Launch the packaged build as a tester would, then walk its screens
+      # (scripts/smoke-test.sh, scripts/ui-walk.sh). release.yml does the same
+      # on clean machines before it publishes.
+      - name: Smoke-test the packaged build
+        shell: bash
+        run: |
+          pkg="dist/$([[ "$RUNNER_OS" == Windows ]] && echo windows || echo linux)"
+          exe="$pkg/leader"; [[ -f "$exe.exe" ]] && exe="$exe.exe"
+          run=(); [[ "$RUNNER_OS" == Linux ]] && run=(xvfb-run -a -s "-screen 0 1920x1200x24")
+          "${run[@]}" scripts/smoke-test.sh "$pkg"
+          "${run[@]}" scripts/ui-walk.sh --quick --exe "$exe" --out "$RUNNER_TEMP/ui-walk"
       - name: Upload the tester build
         uses: actions/upload-artifact@v4
         with:

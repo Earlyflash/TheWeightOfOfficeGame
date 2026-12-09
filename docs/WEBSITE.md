@@ -103,7 +103,11 @@ zones). GitHub never holds a Cloudflare token.
 | Deploy command | `npx wrangler deploy --config site/wrangler.toml` |
 | Root directory | `/` |
 | Production branch | `main` |
-| Build variable | `ZOLA_VERSION=0.23.6` |
+| Build watch paths | include `site/*`, `docs/*`, `content/*`, `scripts/*`, `crates/game/assets/fonts/*`, `CHANGELOG.md` |
+
+The build image has no zola, so `build-site.sh` downloads the pinned
+version (its `ZOLA_VERSION` and checksum) when zola isn't installed. The
+watch paths skip site builds for pushes that can't change the site.
 
 `site/wrangler.toml` makes it an assets-only Worker (`[assets] directory =
 "./public"`, relative to the config file), serves `404.html` for missing
@@ -111,7 +115,7 @@ pages, turns on `workers_dev` and turns metrics and observability off. After
 the first deploy from `main`, check that **Domains & Routes** shows
 workers.dev as *Enabled*.
 
-If the build command, deploy command or Zola version ever changes, update
+If the build command, deploy command or watch paths ever change, update
 this table and change the same values in the dashboard.
 
 ### Turning preview builds back on
