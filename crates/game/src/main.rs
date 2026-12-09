@@ -113,6 +113,9 @@ struct Args {
     /// Open the game-over card on the decision map, scrolled to it, with
     /// the busiest decision's tooltip showing, for screenshots.
     decision_map: bool,
+    /// Open the game-over card on this page (`verdict`, `history`,
+    /// `record`, `legacy` or `road`), for screenshots.
+    over_page: Option<screens::OverPage>,
     /// After autoplay, show the calendar between the last two turns held
     /// at this many seconds (`--calendar [S]`), for screenshots.
     calendar: Option<f32>,
@@ -171,6 +174,7 @@ impl Args {
                 }
                 "--election-night" => a.election_night = true,
                 "--decision-map" => a.decision_map = true,
+                "--over-page" => a.over_page = it.next().and_then(|p| screens::OverPage::parse(&p)),
                 "--phone" => a.phone = true,
                 "--tray" => a.tray = true,
                 "--sleep" => a.sleep = it.next().and_then(|v| v.parse().ok()).unwrap_or(0),
@@ -431,8 +435,20 @@ impl LeaderApp {
         app.crashed = settings::settings_dir(app.args.automated()).and_then(|d| crash::pending(&d));
         app.settings.guide_seen = settings.guide_seen;
         app.refresh_save_slot();
+        let over_page = match app.args.over_page {
+            Some(p) => Some(p),
+            None if app.args.decision_map => Some(screens::OverPage::Road),
+            None => None,
+        };
         if app.args.decision_map {
             screenshot::MAP_FIRST.store(true, std::sync::atomic::Ordering::Relaxed);
+        }
+        if let Some(p) = over_page {
+            let i = screens::OverPage::ALL
+                .iter()
+                .position(|q| *q == p)
+                .unwrap_or(0);
+            screenshot::OVER_PAGE.store(i, std::sync::atomic::Ordering::Relaxed);
         }
         if app.args.resume {
             app.continue_game();
