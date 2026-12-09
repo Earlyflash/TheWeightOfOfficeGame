@@ -1,0 +1,80 @@
+name: Autoplay matrix
+
+# Play whole games on the packaged build, as testers get it (#284):
+# scripts/autoplay-matrix.sh plays every starting scenario (each has its
+# difficulty) over several seeds to the game-over card, and fails on a panic,
+# a stuck screen, a hang or a missing asset. A canary game with --crash must
+# fail, so the check itself can't silently stop catching panics.
+# PRs into next that touch the game get a small Linux matrix; every night
+# next gets the full one on Linux and Windows. Failing games upload their
+# log, save or replay and a repro.sh. Run it by hand from Actions.
+on:
+  pull_request:
+    branches: [next]
+    paths:
+      - "crates/**"
+      - "content/**"
+      - "Cargo.lock"
+      - "scripts/autoplay-matrix.sh"
+      - "scripts/package.sh"
+      - ".github/workflows/autoplay-matrix.yml"
+  schedule:
+    - cron: "50 4 * * *" # 04:50 UTC, after the overnight builds stop
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: autoplay-matrix-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  matrix:
+    name: Autoplay matrix (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ github.event_name == 'pull_request' && fromJSON('["ubuntu-22.04"]') || fromJSON('["ubuntu-22.04", "windows-latest"]') }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+        with:
+          # Nightly and manual runs test next, which is what the next release is built from.
+          ref: ${{ github.event_name != 'pull_request' && 'next' || '' }}
+      - name: Install Rust (stable)
+        uses: dtolnay/rust-toolchain@stable
+      - name: Restore Rust build cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          save-if: false
+      - name: Install Linux GUI libraries and a virtual display
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libx11-dev libxcursor-dev libxrandr-dev libxi-dev libgl1-mesa-dev libudev-dev libasound2-dev xvfb libxkbcommon-x11-0 mesa-vulkan-drivers
+      - name: Build and package the game
+        shell: bash
+        run: ./scripts/package.sh
+      - name: Play the matrix
+        shell: bash
+        run: |
+          if [[ "${{ github.event_name }}" == pull_request ]]; then seeds="1 2 3"; else seeds="$(seq -s ' ' 1 10)"; fi
+          scripts/autoplay-matrix.sh --seeds "$seeds" --out "$RUNNER_TEMP/autoplay"
+      - name: Canary (an injected panic must fail)
+        shell: bash
+        run: scripts/autoplay-matrix.sh --seeds 1 --scenarios steady_start --extra --crash --expect-fail panicked --out "$RUNNER_TEMP/canary"
+      - name: Summary
+        if: always()
+        shell: bash
+        run: cat "$RUNNER_TEMP/autoplay/summary.md" >> "$GITHUB_STEP_SUMMARY" || true
+      - name: Upload failing games
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: autoplay-failures-${{ matrix.os }}
+          path: ${{ runner.temp }}/autoplay/
+          retention-days: 14
