@@ -8,7 +8,7 @@ use crate::style::palette;
 use crate::style::{Type, TypeExt};
 use crate::widgets::{Kind, Pixel};
 use crate::{LeaderApp, Screen};
-use eframe::egui::{self, Align2, Color32, Key, RichText, vec2};
+use eframe::egui::{self, Align2, Key, RichText, vec2};
 use serde::Deserialize;
 use std::path::Path;
 
@@ -168,7 +168,7 @@ impl LeaderApp {
             .fixed_pos(pos)
             .show(ctx, |ui| {
                 Pixel::new(Kind::Panel)
-                    .fill(Color32::from_rgba_unmultiplied(20, 15, 38, 240))
+                    .fill(crate::style::veil(crate::style::palette().night, 240))
                     .margin(12)
                     .show(ui, |ui| {
                         ui.set_width(300.0);
@@ -187,7 +187,7 @@ impl LeaderApp {
                                             "{} of {total}",
                                             self.guide_state.step + 1
                                         ))
-                                        .small()
+                                        .ty(Type::Caption)
                                         .color(palette().muted),
                                     );
                                 },
@@ -197,9 +197,9 @@ impl LeaderApp {
                         ui.label(RichText::new(step.text.trim()).color(PARCHMENT));
                         ui.add_space(8.0);
                         ui.horizontal(|ui| {
-                            next = ui.button("Got it").clicked();
+                            next = ui.add(crate::style::button("Got it")).clicked();
                             skip = ui
-                                .button("Skip the guide")
+                                .add(crate::style::button("Skip the guide"))
                                 .on_hover_text("Turn the guide off. It won't come back.")
                                 .clicked();
                         });
@@ -276,7 +276,7 @@ impl LeaderApp {
                         }
                     });
                 ui.add_space(4.0);
-                close |= ui.button("Back").clicked();
+                close |= ui.add(crate::style::button("Back")).clicked();
             });
         close || !open
     }

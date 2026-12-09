@@ -53,7 +53,7 @@ use sim::content::{Effects, MeterRef, band_index};
 use sim::{Content, Game};
 
 pub(crate) fn section(ui: &mut egui::Ui, title: &str) {
-    ui.label(RichText::new(title).color(palette().muted).strong());
+    ui.label(crate::style::section_text(title));
     ui.add_space(4.0);
 }
 
@@ -273,7 +273,7 @@ pub(crate) fn changes_row_in(
             };
             ui.label(
                 RichText::new(format!("{prefix}{name} {}", delta_text(*v, hidden)))
-                    .small()
+                    .ty(Type::Caption)
                     .color(color),
             );
         }

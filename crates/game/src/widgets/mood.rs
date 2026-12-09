@@ -82,10 +82,10 @@ fn color(c: u8) -> Option<Color32> {
     Some(match c {
         b'o' => palette().outline,
         b'y' => palette().gold,
-        b'r' => Color32::from_rgb(214, 64, 84),
-        b'w' => Color32::WHITE,
-        b's' => Color32::from_gray(186),
-        b'd' => Color32::from_gray(92),
+        b'r' => palette().icon_red,
+        b'w' => palette().icon_white,
+        b's' => palette().icon_light,
+        b'd' => palette().icon_dark,
         _ => return None,
     })
 }

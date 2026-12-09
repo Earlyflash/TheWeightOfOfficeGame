@@ -6,8 +6,8 @@
 use crate::style::{Type, TypeExt, palette};
 use crate::widgets::{changes_row_in, when};
 use eframe::egui::{
-    self, Align2, Color32, CornerRadius, FontId, Pos2, Rect, RichText, Sense, Shape, Stroke,
-    StrokeKind, Vec2, epaint::QuadraticBezierShape,
+    self, Align2, Color32, CornerRadius, Pos2, Rect, RichText, Sense, Shape, Stroke, StrokeKind,
+    Vec2, epaint::QuadraticBezierShape,
 };
 use sim::Game;
 use sim::path::{DecisionGraph, Link, NodeKind, decision_graph};
@@ -80,7 +80,7 @@ pub(crate) fn decision_map(ui: &mut egui::Ui, game: &Game) {
     }
     ui.label(
         RichText::new("Drag to move, scroll to zoom, hover a decision to see what it led to.")
-            .small()
+            .ty(Type::Caption)
             .color(pal.muted),
     );
     let pos = layout(&map, decisions);
@@ -161,7 +161,7 @@ pub(crate) fn decision_map(ui: &mut egui::Ui, game: &Game) {
     }
 
     // Nodes, noting which one is under the pointer.
-    let font = FontId::proportional((12.0 * z).max(6.0));
+    let font = crate::style::body_font((12.0 * z).max(6.0));
     let hover = resp.hover_pos();
     let mut hovered = None;
     for (i, n) in map.nodes.iter().enumerate() {
@@ -197,7 +197,7 @@ pub(crate) fn decision_map(ui: &mut egui::Ui, game: &Game) {
                     r.center() + Vec2::new(0.0, 8.0 * z),
                     Align2::CENTER_CENTER,
                     when(game, n.turn),
-                    FontId::proportional((10.0 * z).max(5.0)),
+                    crate::style::body_font((10.0 * z).max(5.0)),
                     pal.muted,
                 );
             }
@@ -267,16 +267,20 @@ pub(crate) fn decision_map(ui: &mut egui::Ui, game: &Game) {
                     .collect();
                 if !led.is_empty() {
                     ui.add_space(4.0);
-                    ui.label(RichText::new("It led to:").small().color(pal.muted));
+                    ui.label(
+                        RichText::new("It led to:")
+                            .ty(Type::Caption)
+                            .color(pal.muted),
+                    );
                     for l in led {
-                        ui.label(RichText::new(format!("• {l}")).small());
+                        ui.label(RichText::new(format!("• {l}")).ty(Type::Caption));
                     }
                 }
             }
             NodeKind::Echo => {
                 ui.label(
                     RichText::new(format!("{}  because of {}", when(game, n.turn), n.title))
-                        .small()
+                        .ty(Type::Caption)
                         .color(pal.echo),
                 );
                 ui.label(RichText::new(&n.detail).ty(Type::Small));

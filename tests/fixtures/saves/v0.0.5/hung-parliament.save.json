@@ -1,0 +1,910 @@
+{
+  "format": 1,
+  "content_version": "53cc50dc122b5a43",
+  "seed": 1,
+  "state": {
+    "seed": 1,
+    "turn": 12,
+    "values": {
+      "business": 56,
+      "economy": 55,
+      "military": 56,
+      "press": 14,
+      "progressives": 48,
+      "rural": 36,
+      "stability": 43,
+      "standing": 52,
+      "treasury": 5,
+      "workers": 55
+    },
+    "confidence": {
+      "agriculture": 32,
+      "chief_of_staff": 70,
+      "finance": 60,
+      "foreign": 62,
+      "health": 40,
+      "interior": 52,
+      "justice": 58,
+      "labour": 59
+    },
+    "resigned": [
+      "justice",
+      "finance"
+    ],
+    "lean_total": -1,
+    "flags": [
+      "cells_abroad",
+      "disloyal_agriculture",
+      "drought_compensated",
+      "in_trade_bloc",
+      "leaned_on_bank",
+      "loyal_foreign",
+      "planning_deregulated",
+      "promise_no_tax",
+      "resigned_finance",
+      "resigned_justice",
+      "varn_drought",
+      "welcomed_refugees",
+      "youth_ban"
+    ],
+    "seen": {
+      "bombing_plot": 1,
+      "central_bank": 5,
+      "donor_daughter": 8,
+      "drought": 2,
+      "housing_crisis": 9,
+      "inquiry_report": 7,
+      "manifesto_pledge": 11,
+      "minister_scandal": 4,
+      "prisons_full": 6,
+      "refugee_boats": 3,
+      "trade_bloc": 0,
+      "under_16_ban": 10
+    },
+    "current": null,
+    "elections": [
+      {
+        "term": 1,
+        "share": 38.601925,
+        "won": false,
+        "breakdown": {
+          "business": 56,
+          "military": 56,
+          "progressives": 48,
+          "rural": 36,
+          "workers": 55
+        },
+        "count": {
+          "parties": [
+            {
+              "id": "government",
+              "name": "Civic Union",
+              "votes": 38.601925,
+              "seats": 59,
+              "willing": false,
+              "mood": 0.0
+            },
+            {
+              "id": "common_cause",
+              "name": "Common Cause",
+              "votes": 17.903423,
+              "seats": 27,
+              "willing": false,
+              "mood": 49.485737
+            },
+            {
+              "id": "enterprise",
+              "name": "Enterprise Party",
+              "votes": 15.41969,
+              "seats": 23,
+              "willing": false,
+              "mood": 51.930183
+            },
+            {
+              "id": "country_league",
+              "name": "Country League",
+              "votes": 16.457825,
+              "seats": 25,
+              "willing": false,
+              "mood": 42.052406
+            },
+            {
+              "id": "new_dawn",
+              "name": "New Dawn",
+              "votes": 11.617139,
+              "seats": 17,
+              "willing": false,
+              "mood": 47.152405
+            }
+          ],
+          "total_seats": 151,
+          "majority": 76,
+          "coalition": [],
+          "won": false,
+          "costliest": [
+            [
+              "rural",
+              2.5356154
+            ],
+            [
+              "progressives",
+              0.61561525
+            ]
+          ]
+        },
+        "regions": [
+          {
+            "id": "capital",
+            "size": 29.0,
+            "votes": [
+              40.94951,
+              14.356777,
+              21.889462,
+              5.0044518,
+              17.799795
+            ]
+          },
+          {
+            "id": "selm_coast",
+            "size": 25.0,
+            "votes": [
+              39.80193,
+              21.4875,
+              14.239485,
+              12.135479,
+              12.335615
+            ]
+          },
+          {
+            "id": "varn_valley",
+            "size": 17.0,
+            "votes": [
+              33.345455,
+              16.414785,
+              10.011583,
+              35.7548,
+              4.473388
+            ]
+          },
+          {
+            "id": "north",
+            "size": 17.0,
+            "votes": [
+              38.99251,
+              24.67243,
+              9.604804,
+              15.000624,
+              11.729632
+            ]
+          },
+          {
+            "id": "kessel",
+            "size": 12.000001,
+            "votes": [
+              37.321922,
+              11.52714,
+              18.142406,
+              27.86869,
+              5.139839
+            ]
+          }
+        ],
+        "hung": true
+      }
+    ],
+    "ending": null,
+    "log": [
+      {
+        "turn": 0,
+        "text": "Join the Bloc?: Sign the treaty",
+        "changes": {
+          "business": 7,
+          "economy": 6,
+          "rural": -9,
+          "standing": 6,
+          "workers": -3
+        },
+        "origin": null
+      },
+      {
+        "turn": 1,
+        "text": "Midsummer: Pass it with judicial warrants",
+        "changes": {
+          "progressives": -1,
+          "stability": 2,
+          "treasury": -1
+        },
+        "origin": null
+      },
+      {
+        "turn": 2,
+        "text": "The Dry Summer: Compensate farmers for lost crops",
+        "changes": {
+          "business": -1,
+          "rural": 5,
+          "treasury": -8
+        },
+        "origin": null
+      },
+      {
+        "turn": 3,
+        "text": "Boats on the Horizon: Welcome them and resettle nationally",
+        "changes": {
+          "progressives": 6,
+          "rural": -7,
+          "standing": 7,
+          "treasury": -5
+        },
+        "origin": null
+      },
+      {
+        "turn": 4,
+        "text": "The editorials grow sharper. Your government is 'naive', 'spendthrift', 'soft'.",
+        "changes": {
+          "press": -1
+        },
+        "origin": null
+      },
+      {
+        "turn": 4,
+        "text": "The Minister's Villa: Order an independent inquiry",
+        "changes": {
+          "press": -2,
+          "progressives": -1
+        },
+        "origin": null
+      },
+      {
+        "turn": 5,
+        "text": "The Governor's Warning: Attack the bank publicly",
+        "changes": {
+          "business": -6,
+          "economy": -2,
+          "standing": -8,
+          "workers": 4
+        },
+        "origin": null
+      },
+      {
+        "turn": 6,
+        "text": "The editorials grow sharper. Your government is 'naive', 'spendthrift', 'soft'.",
+        "changes": {
+          "press": -1
+        },
+        "origin": null
+      },
+      {
+        "turn": 6,
+        "text": "Mira Castell has tied their fortunes to yours.",
+        "changes": {},
+        "origin": null
+      },
+      {
+        "turn": 6,
+        "text": "No Room at Harl: Rent cells across the border in Talvara",
+        "changes": {
+          "progressives": -2,
+          "stability": 3,
+          "treasury": -3
+        },
+        "origin": null
+      },
+      {
+        "turn": 7,
+        "text": "A second plot slips through while a warrant waits for a signature. A bomb in the Kessel tram station kills nine.",
+        "changes": {
+          "military": 3,
+          "press": -6,
+          "stability": -10
+        },
+        "origin": {
+          "turn": 1,
+          "dilemma": "bombing_plot",
+          "title": "Midsummer",
+          "choice": "Pass it with judicial warrants"
+        }
+      },
+      {
+        "turn": 7,
+        "text": "The Inquiry Reports: Publish a redacted version",
+        "changes": {
+          "press": -4,
+          "progressives": -3,
+          "stability": -2
+        },
+        "origin": null
+      },
+      {
+        "turn": 7,
+        "text": "Amara Vos resigns, publishing her resignation letter in full. It uses the phrase 'the rule of law' eleven times.",
+        "changes": {
+          "press": -10,
+          "stability": -3
+        },
+        "origin": null
+      },
+      {
+        "turn": 7,
+        "text": "New Minister of Justice: Teodor Lisk, replacing Amara Vos. A defence barrister who made his name freeing the wrongly convicted, and wants the courts left alone.",
+        "changes": {},
+        "origin": null
+      },
+      {
+        "turn": 8,
+        "text": "The Donor's Daughter: Build the unit with public money, no conditions",
+        "changes": {
+          "business": -2,
+          "progressives": 2,
+          "treasury": -6,
+          "workers": 2
+        },
+        "origin": null
+      },
+      {
+        "turn": 9,
+        "text": "Ines Moravec has stopped defending your economic plans in cabinet. Her officials have stopped returning your office's calls.",
+        "changes": {},
+        "origin": null
+      },
+      {
+        "turn": 9,
+        "text": "Nowhere to Live: Deregulate planning",
+        "changes": {
+          "business": 6,
+          "economy": 3,
+          "progressives": -3,
+          "rural": -5
+        },
+        "origin": null
+      },
+      {
+        "turn": 10,
+        "text": "An inspection report from the Talvaran prisons is leaked: forty men to a wing built for twenty, one shower working. Calder's name is on the contract.",
+        "changes": {
+          "press": -2,
+          "standing": -3
+        },
+        "origin": {
+          "turn": 6,
+          "dilemma": "prisons_full",
+          "title": "No Room at Harl",
+          "choice": "Rent cells across the border in Talvara"
+        }
+      },
+      {
+        "turn": 10,
+        "text": "Raske's yards quietly cancel two shipbuilding contracts. Four hundred jobs in Selm go with them.",
+        "changes": {
+          "economy": -2,
+          "workers": -2
+        },
+        "origin": {
+          "turn": 8,
+          "dilemma": "donor_daughter",
+          "title": "The Donor's Daughter",
+          "choice": "Build the unit with public money, no conditions"
+        }
+      },
+      {
+        "turn": 10,
+        "text": "Too Young to Scroll: Ban it, and leave it to the platforms",
+        "changes": {
+          "business": -2,
+          "stability": 1,
+          "workers": 2
+        },
+        "origin": null
+      },
+      {
+        "turn": 11,
+        "text": "The Manifesto Pledge: Pledge: no new taxes",
+        "changes": {
+          "business": 4,
+          "progressives": -2,
+          "rural": 2
+        },
+        "origin": null
+      },
+      {
+        "turn": 11,
+        "text": "Ines Moravec resigns, telling reporters she 'can no longer vouch for the public finances of this government'. The bond markets take note.",
+        "changes": {
+          "press": -10,
+          "stability": -3
+        },
+        "origin": null
+      },
+      {
+        "turn": 11,
+        "text": "New Minister of Finance: Hal Rennick, replacing Ines Moravec. A former deputy governor of the central bank who has never stood for election and says so proudly.",
+        "changes": {},
+        "origin": null
+      },
+      {
+        "turn": 12,
+        "text": "Jonas Wilk has stopped defending you in private.",
+        "changes": {},
+        "origin": null
+      }
+    ],
+    "history": [
+      {
+        "turn": 0,
+        "dilemma": "trade_bloc",
+        "title": "Join the Bloc?",
+        "choice": "Sign the treaty"
+      },
+      {
+        "turn": 1,
+        "dilemma": "bombing_plot",
+        "title": "Midsummer",
+        "choice": "Pass it with judicial warrants"
+      },
+      {
+        "turn": 2,
+        "dilemma": "drought",
+        "title": "The Dry Summer",
+        "choice": "Compensate farmers for lost crops"
+      },
+      {
+        "turn": 3,
+        "dilemma": "refugee_boats",
+        "title": "Boats on the Horizon",
+        "choice": "Welcome them and resettle nationally"
+      },
+      {
+        "turn": 4,
+        "dilemma": "minister_scandal",
+        "title": "The Minister's Villa",
+        "choice": "Order an independent inquiry"
+      },
+      {
+        "turn": 5,
+        "dilemma": "central_bank",
+        "title": "The Governor's Warning",
+        "choice": "Attack the bank publicly"
+      },
+      {
+        "turn": 6,
+        "dilemma": "prisons_full",
+        "title": "No Room at Harl",
+        "choice": "Rent cells across the border in Talvara"
+      },
+      {
+        "turn": 7,
+        "dilemma": "inquiry_report",
+        "title": "The Inquiry Reports",
+        "choice": "Publish a redacted version"
+      },
+      {
+        "turn": 8,
+        "dilemma": "donor_daughter",
+        "title": "The Donor's Daughter",
+        "choice": "Build the unit with public money, no conditions"
+      },
+      {
+        "turn": 9,
+        "dilemma": "housing_crisis",
+        "title": "Nowhere to Live",
+        "choice": "Deregulate planning"
+      },
+      {
+        "turn": 10,
+        "dilemma": "under_16_ban",
+        "title": "Too Young to Scroll",
+        "choice": "Ban it, and leave it to the platforms"
+      },
+      {
+        "turn": 11,
+        "dilemma": "manifesto_pledge",
+        "title": "The Manifesto Pledge",
+        "choice": "Pledge: no new taxes"
+      }
+    ],
+    "polls": [],
+    "low_quarters": {
+      "agriculture": 0,
+      "chief_of_staff": 0,
+      "finance": 0,
+      "foreign": 0,
+      "health": 0,
+      "interior": 0,
+      "justice": 0,
+      "labour": 0
+    },
+    "high_quarters": {
+      "agriculture": 0,
+      "chief_of_staff": 2,
+      "finance": 0,
+      "foreign": 0,
+      "health": 0,
+      "interior": 0,
+      "justice": 0,
+      "labour": 0
+    },
+    "agendas": {
+      "agriculture": "loyalist",
+      "chief_of_staff": "loyalist",
+      "finance": "loyalist",
+      "foreign": "careerist",
+      "health": "careerist",
+      "interior": "loyalist",
+      "justice": "loyalist",
+      "labour": "loyalist"
+    },
+    "appointed": {
+      "finance": 1,
+      "justice": 1
+    },
+    "sacked": [],
+    "actions": [
+      {
+        "action": "choose",
+        "dilemma": "trade_bloc",
+        "option": 0
+      },
+      {
+        "action": "choose",
+        "dilemma": "bombing_plot",
+        "option": 1
+      },
+      {
+        "action": "choose",
+        "dilemma": "drought",
+        "option": 2
+      },
+      {
+        "action": "choose",
+        "dilemma": "refugee_boats",
+        "option": 0
+      },
+      {
+        "action": "choose",
+        "dilemma": "minister_scandal",
+        "option": 1
+      },
+      {
+        "action": "choose",
+        "dilemma": "central_bank",
+        "option": 2
+      },
+      {
+        "action": "choose",
+        "dilemma": "prisons_full",
+        "option": 1
+      },
+      {
+        "action": "choose",
+        "dilemma": "inquiry_report",
+        "option": 1
+      },
+      {
+        "action": "choose",
+        "dilemma": "donor_daughter",
+        "option": 2
+      },
+      {
+        "action": "choose",
+        "dilemma": "housing_crisis",
+        "option": 2
+      },
+      {
+        "action": "choose",
+        "dilemma": "under_16_ban",
+        "option": 1
+      },
+      {
+        "action": "choose",
+        "dilemma": "manifesto_pledge",
+        "option": 0
+      }
+    ],
+    "trend": [
+      {
+        "turn": 0,
+        "values": {
+          "business": 52,
+          "economy": 50,
+          "military": 55,
+          "press": 50,
+          "progressives": 54,
+          "rural": 52,
+          "stability": 55,
+          "standing": 50,
+          "treasury": 40,
+          "workers": 54
+        },
+        "vote": 42.640003,
+        "resignations": 0,
+        "log_len": 0
+      },
+      {
+        "turn": 1,
+        "values": {
+          "business": 59,
+          "economy": 56,
+          "military": 55,
+          "press": 50,
+          "progressives": 54,
+          "rural": 43,
+          "stability": 55,
+          "standing": 56,
+          "treasury": 39,
+          "workers": 51
+        },
+        "vote": 41.600002,
+        "resignations": 0,
+        "log_len": 1
+      },
+      {
+        "turn": 2,
+        "values": {
+          "business": 59,
+          "economy": 56,
+          "military": 55,
+          "press": 50,
+          "progressives": 53,
+          "rural": 43,
+          "stability": 57,
+          "standing": 56,
+          "treasury": 37,
+          "workers": 51
+        },
+        "vote": 41.440002,
+        "resignations": 0,
+        "log_len": 2
+      },
+      {
+        "turn": 3,
+        "values": {
+          "business": 58,
+          "economy": 56,
+          "military": 55,
+          "press": 50,
+          "progressives": 53,
+          "rural": 48,
+          "stability": 57,
+          "standing": 56,
+          "treasury": 28,
+          "workers": 51
+        },
+        "vote": 42.08,
+        "resignations": 0,
+        "log_len": 3
+      },
+      {
+        "turn": 4,
+        "values": {
+          "business": 58,
+          "economy": 56,
+          "military": 55,
+          "press": 49,
+          "progressives": 59,
+          "rural": 41,
+          "stability": 57,
+          "standing": 63,
+          "treasury": 22,
+          "workers": 51
+        },
+        "vote": 41.920002,
+        "resignations": 0,
+        "log_len": 5
+      },
+      {
+        "turn": 5,
+        "values": {
+          "business": 57,
+          "economy": 56,
+          "military": 54,
+          "press": 47,
+          "progressives": 57,
+          "rural": 40,
+          "stability": 57,
+          "standing": 63,
+          "treasury": 21,
+          "workers": 50
+        },
+        "vote": 40.96,
+        "resignations": 0,
+        "log_len": 6
+      },
+      {
+        "turn": 6,
+        "values": {
+          "business": 51,
+          "economy": 54,
+          "military": 54,
+          "press": 46,
+          "progressives": 57,
+          "rural": 40,
+          "stability": 57,
+          "standing": 55,
+          "treasury": 20,
+          "workers": 54
+        },
+        "vote": 40.96,
+        "resignations": 0,
+        "log_len": 9
+      },
+      {
+        "turn": 7,
+        "values": {
+          "business": 51,
+          "economy": 54,
+          "military": 57,
+          "press": 40,
+          "progressives": 55,
+          "rural": 40,
+          "stability": 50,
+          "standing": 55,
+          "treasury": 16,
+          "workers": 54
+        },
+        "vote": 40.88,
+        "resignations": 0,
+        "log_len": 11
+      },
+      {
+        "turn": 8,
+        "values": {
+          "business": 51,
+          "economy": 54,
+          "military": 57,
+          "press": 26,
+          "progressives": 52,
+          "rural": 40,
+          "stability": 45,
+          "standing": 55,
+          "treasury": 15,
+          "workers": 54
+        },
+        "vote": 40.4,
+        "resignations": 1,
+        "log_len": 14
+      },
+      {
+        "turn": 9,
+        "values": {
+          "business": 49,
+          "economy": 54,
+          "military": 57,
+          "press": 26,
+          "progressives": 54,
+          "rural": 40,
+          "stability": 45,
+          "standing": 55,
+          "treasury": 8,
+          "workers": 56
+        },
+        "vote": 40.88,
+        "resignations": 1,
+        "log_len": 16
+      },
+      {
+        "turn": 10,
+        "values": {
+          "business": 54,
+          "economy": 55,
+          "military": 56,
+          "press": 24,
+          "progressives": 50,
+          "rural": 34,
+          "stability": 45,
+          "standing": 52,
+          "treasury": 7,
+          "workers": 53
+        },
+        "vote": 39.280003,
+        "resignations": 1,
+        "log_len": 19
+      },
+      {
+        "turn": 11,
+        "values": {
+          "business": 52,
+          "economy": 55,
+          "military": 56,
+          "press": 24,
+          "progressives": 50,
+          "rural": 34,
+          "stability": 46,
+          "standing": 52,
+          "treasury": 6,
+          "workers": 55
+        },
+        "vote": 39.44,
+        "resignations": 1,
+        "log_len": 20
+      },
+      {
+        "turn": 12,
+        "values": {
+          "business": 56,
+          "economy": 55,
+          "military": 56,
+          "press": 14,
+          "progressives": 48,
+          "rural": 36,
+          "stability": 43,
+          "standing": 52,
+          "treasury": 5,
+          "workers": 55
+        },
+        "vote": 40.079998,
+        "resignations": 2,
+        "log_len": 24
+      }
+    ],
+    "deferred": [],
+    "press_goodwill": {},
+    "stories": [],
+    "press_moves": [],
+    "forming": true,
+    "scheduled": [
+      {
+        "due": 14,
+        "delayed": {
+          "in_turns": 4,
+          "in_months": 0,
+          "text": "A survey finds seven in ten thirteen-year-olds still on the apps, using an older sibling's birthday.",
+          "effects": {
+            "press": -3,
+            "workers": -2
+          },
+          "chance": 0.4,
+          "requires": {
+            "min_turn": null,
+            "max_turn": null,
+            "flags": [],
+            "not_flags": [],
+            "any_flags": [],
+            "min": {},
+            "max": {}
+          },
+          "set_flags": []
+        },
+        "origin": {
+          "turn": 10,
+          "dilemma": "under_16_ban",
+          "title": "Too Young to Scroll",
+          "choice": "Ban it, and leave it to the platforms"
+        }
+      },
+      {
+        "due": 15,
+        "delayed": {
+          "in_turns": 4,
+          "in_months": 0,
+          "text": "The ratings agency notes the government has ruled out raising revenue. Borrowing costs tick up.",
+          "effects": {
+            "treasury": -3
+          },
+          "chance": 0.4,
+          "requires": {
+            "min_turn": null,
+            "max_turn": null,
+            "flags": [],
+            "not_flags": [],
+            "any_flags": [],
+            "min": {},
+            "max": {}
+          },
+          "set_flags": []
+        },
+        "origin": {
+          "turn": 11,
+          "dilemma": "manifesto_pledge",
+          "title": "The Manifesto Pledge",
+          "choice": "Pledge: no new taxes"
+        }
+      }
+    ],
+    "queued": [
+      [
+        15,
+        "ban_one_year_on"
+      ]
+    ],
+    "rng": 2298681937012504953
+  }
+}

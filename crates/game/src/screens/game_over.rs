@@ -6,120 +6,194 @@ use crate::widgets::{big_button, card, changes_row_in, decision_map, run_chart, 
 use eframe::egui::{self, RichText};
 use sim::{Ending, Game};
 
-/// With `briefed` on, the truth about your ministers' figures comes out.
+/// One page of the game-over card. The card shows one page at a time so it
+/// fits the window without scrolling (#173).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum OverPage {
+    Verdict,
+    Truth,
+    History,
+    Record,
+    Legacy,
+    Politics,
+    Road,
+}
+
+impl OverPage {
+    pub(crate) const ALL: [OverPage; 7] = [
+        OverPage::Verdict,
+        OverPage::Truth,
+        OverPage::History,
+        OverPage::Record,
+        OverPage::Legacy,
+        OverPage::Politics,
+        OverPage::Road,
+    ];
+
+    fn label(self) -> &'static str {
+        match self {
+            OverPage::Verdict => "Verdict",
+            OverPage::Truth => "The truth",
+            OverPage::History => "History",
+            OverPage::Record => "Record",
+            OverPage::Legacy => "Legacy",
+            OverPage::Politics => "Politics",
+            OverPage::Road => "The road",
+        }
+    }
+
+    /// `--over-page verdict|truth|history|record|legacy|politics|road`, for
+    /// screenshots.
+    pub(crate) fn parse(s: &str) -> Option<OverPage> {
+        Some(match s {
+            "verdict" => OverPage::Verdict,
+            "truth" => OverPage::Truth,
+            "history" => OverPage::History,
+            "record" => OverPage::Record,
+            "legacy" => OverPage::Legacy,
+            "politics" => OverPage::Politics,
+            "road" | "map" => OverPage::Road,
+            _ => return None,
+        })
+    }
+
+    /// The pages this run has something to show on. "What you were told"
+    /// only appears once the briefing is lifted and someone shaded a figure.
+    fn shown(game: &Game, briefed: bool) -> Vec<OverPage> {
+        let has_truth = briefed && !game.briefing_reveal().is_empty();
+        let has_history = !sim::legacy::legacy(game).is_empty();
+        let has_record = game.state.trend.len() > 1;
+        Self::ALL
+            .into_iter()
+            .filter(|p| match p {
+                OverPage::Truth => has_truth,
+                OverPage::History => has_history,
+                OverPage::Record => has_record,
+                _ => true,
+            })
+            .collect()
+    }
+}
+
+/// The game-over card: the ending's headline, a row of page tabs, one page
+/// and the way back to the title screen.
 pub(crate) fn game_over_card(ui: &mut egui::Ui, game: &Game, briefed: bool) -> bool {
     let mut back = false;
-    let content = &game.content;
-    let cfg = &content.world.game;
     card(ui, |ui| {
-        let (title, body) = match &game.state.ending {
-            Some(Ending::Retired { terms }) => (
-                "You leave office undefeated".to_string(),
-                format!(
-                    "After {terms} terms you hand over the keys to {}. History will judge — but you got to write the first draft.",
-                    cfg.country
-                ),
-            ),
-            Some(Ending::LostElection { term, share }) => {
-                let why = game
-                    .state
-                    .elections
-                    .last()
-                    .and_then(|el| el.count.as_ref())
-                    .map(|c| c.explain(content).join(" "))
-                    .unwrap_or_default();
-                (
-                    "Defeated at the ballot box".to_string(),
-                    format!(
-                        "At the end of term {term} you won {share:.1}% of the vote, and it was not enough. {why} You concede shortly after midnight."
-                    ),
-                )
-            }
-            Some(Ending::CabinetCollapse { .. }) => {
-                let names = game.resigned_names();
-                (
-                    "Your cabinet has abandoned you".to_string(),
-                    format!(
-                        "{}\n\nResigned: {}.",
-                        content.world.cabinet.collapse_text,
-                        names.join(", ")
-                    ),
-                )
-            }
-            Some(Ending::Collapse { text, .. }) => {
-                ("Your government has fallen".to_string(), text.clone())
-            }
-            None => ("…".into(), String::new()),
-        };
-        ui.label(RichText::new(title).ty(Type::Title).color(ACCENT));
-        ui.add_space(10.0);
-        ui.label(RichText::new(body).ty(Type::Body));
-        ui.add_space(16.0);
-        ui.label(
-            RichText::new(format!(
-                "Months served: {} · Remembered as: {}",
-                game.month(),
-                game.lean_label()
-            ))
-            .color(palette().muted),
-        );
-        for el in &game.state.elections {
-            ui.label(
-                RichText::new(format!(
-                    "Election {}: {:.1}% {}",
-                    el.term,
-                    el.share,
-                    if el.won { "✔" } else { "✘" }
-                ))
-                .color(palette().muted),
-            );
+        let (title, body) = ending_text(game);
+        ui.label(RichText::new(title).ty(Type::Heading).color(ACCENT));
+        ui.add_space(8.0);
+        let pages = OverPage::shown(game, briefed);
+        let id = ui.scope_id().with("over_page");
+        let mut page = ui
+            .data(|d| d.get_temp::<OverPage>(id))
+            .unwrap_or_else(crate::screenshot::over_page);
+        if !pages.contains(&page) {
+            page = OverPage::Verdict;
         }
-        if briefed {
-            let told = game.briefing_reveal();
-            if !told.is_empty() {
-                ui.add_space(14.0);
-                section(ui, "WHAT YOU WERE TOLD");
-                for line in told {
-                    ui.label(RichText::new(line).ty(Type::Body));
+        ui.horizontal_wrapped(|ui| {
+            for p in &pages {
+                if ui.selectable_label(page == *p, p.label()).clicked() {
+                    page = *p;
                 }
             }
-        }
-        history_books(ui, game);
-        if game.state.trend.len() > 1 {
-            ui.add_space(14.0);
-            section(ui, "YOUR TIME IN OFFICE");
-            run_chart(ui, game);
-        }
-        ui.add_space(14.0);
-        let id = ui.scope_id().with("over_tab");
-        let mut map = ui
-            .data(|d| d.get_temp::<bool>(id))
-            .unwrap_or(crate::screenshot::map_first());
-        ui.horizontal(|ui| {
-            if ui.selectable_label(!map, "Your legacy").clicked() {
-                map = false;
-            }
-            if ui.selectable_label(map, "The road you took").clicked() {
-                map = true;
-            }
         });
-        ui.data_mut(|d| d.insert_temp(id, map));
-        if map {
-            ui.add_space(6.0);
-            if crate::screenshot::map_first() {
-                ui.scroll_to_cursor(Some(egui::Align::TOP));
-            }
-            decision_map(ui, game);
-        } else {
-            legacy_recap(ui, game);
+        ui.data_mut(|d| d.insert_temp(id, page));
+        ui.add_space(6.0);
+        match page {
+            OverPage::Verdict => verdict(ui, game, &body),
+            OverPage::Truth => truth(ui, game),
+            OverPage::History => history_books(ui, game),
+            OverPage::Record => run_chart(ui, game),
+            OverPage::Legacy => defining(ui, game),
+            OverPage::Politics => politics(ui, game),
+            OverPage::Road => decision_map(ui, game),
         }
-        ui.add_space(20.0);
+        ui.add_space(10.0);
         let enter = crate::pad::prompt(ui.ctx(), crate::pad::Prompt::Confirm);
         if big_button(ui, &format!("Return to title ({enter})")).clicked() {
             back = true;
         }
     });
     back
+}
+
+/// The ending's headline and the paragraph under it.
+fn ending_text(game: &Game) -> (String, String) {
+    let content = &game.content;
+    let cfg = &content.world.game;
+    match &game.state.ending {
+        Some(Ending::Retired { terms }) => (
+            "You leave office undefeated".to_string(),
+            format!(
+                "After {terms} terms you hand over the keys to {}. History will judge — but you got to write the first draft.",
+                cfg.country
+            ),
+        ),
+        Some(Ending::LostElection { term, share }) => {
+            let why = game
+                .state
+                .elections
+                .last()
+                .and_then(|el| el.count.as_ref())
+                .map(|c| c.explain(content).join(" "))
+                .unwrap_or_default();
+            (
+                "Defeated at the ballot box".to_string(),
+                format!(
+                    "At the end of term {term} you won {share:.1}% of the vote, and it was not enough. {why} You concede shortly after midnight."
+                ),
+            )
+        }
+        Some(Ending::CabinetCollapse { .. }) => {
+            let names = game.resigned_names();
+            (
+                "Your cabinet has abandoned you".to_string(),
+                format!(
+                    "{}\n\nResigned: {}.",
+                    content.world.cabinet.collapse_text,
+                    names.join(", ")
+                ),
+            )
+        }
+        Some(Ending::Collapse { text, .. }) => {
+            ("Your government has fallen".to_string(), text.clone())
+        }
+        None => ("…".into(), String::new()),
+    }
+}
+
+/// The first page: how it ended, how long you lasted and how each
+/// election went.
+fn verdict(ui: &mut egui::Ui, game: &Game, body: &str) {
+    ui.label(RichText::new(body).ty(Type::Body));
+    ui.add_space(12.0);
+    ui.label(
+        RichText::new(format!(
+            "Months served: {} · Remembered as: {}",
+            game.month(),
+            game.lean_label()
+        ))
+        .color(palette().muted),
+    );
+    for el in &game.state.elections {
+        ui.label(
+            RichText::new(format!(
+                "Election {}: {:.1}% {}",
+                el.term,
+                el.share,
+                if el.won { "✔" } else { "✘" }
+            ))
+            .color(palette().muted),
+        );
+    }
+}
+
+/// With `briefed` on, the truth about your ministers' figures comes out.
+fn truth(ui: &mut egui::Ui, game: &Game) {
+    for line in game.briefing_reveal() {
+        ui.label(RichText::new(line).ty(Type::Body));
+    }
 }
 
 /// "History will judge": three rival accounts of your time in office, one
@@ -129,8 +203,6 @@ fn history_books(ui: &mut egui::Ui, game: &Game) {
     if accounts.is_empty() {
         return;
     }
-    ui.add_space(14.0);
-    section(ui, "HISTORY WILL JUDGE");
     let id = ui.scope_id().with("history_tab");
     let mut tab = ui.data(|d| d.get_temp::<usize>(id)).unwrap_or(0);
     ui.horizontal_wrapped(|ui| {
@@ -153,13 +225,12 @@ fn history_books(ui: &mut egui::Ui, game: &Game) {
     }
 }
 
-/// The legacy recap: the decisions that moved the country most and what
-/// came of them, the press's slant, the walk-outs and the roads not taken.
-fn legacy_recap(ui: &mut egui::Ui, game: &Game) {
+/// The legacy recap, first half: the decisions that moved the country most
+/// and what came of them.
+fn defining(ui: &mut egui::Ui, game: &Game) {
     let r = sim::recap::recap(game);
     let pal = palette();
     let inks = (pal.good, pal.bad);
-    ui.add_space(14.0);
     section(ui, "THE DECISIONS THAT DEFINED YOU");
     for d in &r.defining {
         let o = &d.origin;
@@ -177,16 +248,20 @@ fn legacy_recap(ui: &mut egui::Ui, game: &Game) {
             for (turn, text, fx) in &d.echoes {
                 ui.label(
                     RichText::new(format!("{}  because of it: {text}", when(game, *turn)))
-                        .small()
+                        .ty(Type::Caption)
                         .color(pal.echo),
                 );
                 changes_row_in(ui, &game.content, fx, false, inks);
             }
         });
-        ui.add_space(4.0);
     }
+}
 
-    ui.add_space(10.0);
+/// The legacy recap, second half: the press's slant, the walk-outs, the
+/// roads not taken and every decision you made.
+fn politics(ui: &mut egui::Ui, game: &Game) {
+    let r = sim::recap::recap(game);
+    let pal = palette();
     section(ui, "YOUR POLITICS");
     ui.label(
         RichText::new(format!(
@@ -248,7 +323,7 @@ fn legacy_recap(ui: &mut egui::Ui, game: &Game) {
                             o.title,
                             o.choice
                         ))
-                        .small(),
+                        .ty(Type::Caption),
                     );
                 }
             });

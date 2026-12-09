@@ -9,7 +9,7 @@ use crate::crash;
 use crate::keys::{self, Action};
 use crate::save::SaveSlot;
 use crate::style::palette;
-use crate::style::{Type, pixel_font};
+use crate::style::{Type, TypeExt, pixel_font};
 use crate::widgets::{Kind, Pixel, plaque};
 use eframe::egui::{self, Align2, Color32, FontId, Key, RichText, Sense, Vec2, pos2, vec2};
 use sim::Difficulty;
@@ -168,7 +168,7 @@ impl LeaderApp {
                     let panel = egui::Rect::from_min_size(pos2(left, top), vec2(width, 10.0));
                     ui.scope_builder(egui::UiBuilder::new().max_rect(panel), |ui| {
                         Pixel::new(Kind::Panel)
-                            .fill(Color32::from_rgba_unmultiplied(20, 15, 38, 215))
+                            .fill(crate::style::veil(NIGHT, 215))
                             .margin(12)
                             .show(ui, |ui| {
                                 ui.set_width(width - 32.0);
@@ -195,7 +195,7 @@ impl LeaderApp {
                                     if let (MenuItem::Continue, SaveSlot::Ready(summary)) =
                                         (item, &self.save_slot)
                                     {
-                                        ui.label(RichText::new(summary).small().color(palette().muted));
+                                        ui.label(RichText::new(summary).ty(Type::Caption).color(palette().muted));
                                     }
                                     ui.add_space(4.0);
                                 }
@@ -315,7 +315,7 @@ impl LeaderApp {
                 let t = now as f32;
                 let painter = &ui.painter().clone();
                 title_scene::draw(painter, screen, t, Vec2::ZERO);
-                painter.rect_filled(screen, 0.0, Color32::from_black_alpha(90));
+                painter.rect_filled(screen, 0.0, crate::style::shade(90));
 
                 let width = 560.0_f32.min(screen.width() - 32.0);
                 let left = screen.center().x - width / 2.0;
@@ -362,7 +362,7 @@ impl LeaderApp {
                                     prompt(c, Prompt::Back)
                                 )
                             })
-                                .small()
+                                .ty(Type::Caption)
                                 .color(palette().muted),
                         );
                     });
@@ -395,15 +395,15 @@ fn crash_note(ui: &mut egui::Ui, log: &Path) -> Option<bool> {
     );
     ui.label(
         RichText::new(name.unwrap_or_default())
-            .small()
+            .ty(Type::Caption)
             .color(palette().muted),
     );
     let mut choice = None;
     ui.horizontal(|ui| {
-        if ui.button("Open folder").clicked() {
+        if ui.add(crate::style::button("Open folder")).clicked() {
             choice = Some(true);
         }
-        if ui.button("Dismiss").clicked() {
+        if ui.add(crate::style::button("Dismiss")).clicked() {
             choice = Some(false);
         }
     });
@@ -412,7 +412,7 @@ fn crash_note(ui: &mut egui::Ui, log: &Path) -> Option<bool> {
 
 fn panel_frame() -> Pixel {
     Pixel::new(Kind::Panel)
-        .fill(Color32::from_rgba_unmultiplied(20, 15, 38, 230))
+        .fill(crate::style::veil(NIGHT, 230))
         .margin(16)
 }
 
@@ -431,17 +431,19 @@ fn start_card(ui: &mut egui::Ui, sc: &sim::Scenario, focused: bool, t: f32) -> e
     let (rect, resp) = ui.allocate_exact_size(vec2(width, height), Sense::click());
     let on = focused || resp.hovered();
     let p = ui.painter();
-    let (fill, border) = if focused {
-        (Color32::from_rgb(58, 34, 80), GOLD)
+    use crate::style::{Menu, menu_look};
+    let look = menu_look(if focused {
+        Menu::Lit
     } else if on {
-        (Color32::from_rgb(46, 30, 70), fade(GOLD, 0.6))
+        Menu::Hover
     } else {
-        (Color32::from_rgb(36, 24, 58), Color32::from_rgb(74, 34, 87))
-    };
+        Menu::Rest
+    });
+    let (fill, border) = (look.fill, look.border);
     p.rect_filled(
         rect.translate(vec2(4.0, 4.0)),
         0.0,
-        Color32::from_black_alpha(140),
+        crate::style::drop_shadow(),
     );
     p.rect_filled(rect, 0.0, fill);
     p.rect_stroke(
@@ -531,7 +533,7 @@ fn logo(painter: &egui::Painter, screen: egui::Rect, t: f32, title: &str, countr
         painter,
         sub,
         spaced.trim_end(),
-        FontId::proportional((size * 0.24).max(14.0)),
+        crate::style::body_font((size * 0.24).max(14.0)),
         PARCHMENT,
         1.0,
     );
@@ -565,19 +567,13 @@ fn menu_button(ui: &mut egui::Ui, text: &str, width: f32, focused: bool, t: f32)
         rect
     };
     let p = ui.painter();
-    let (fill, border, ink) = if on {
-        (Color32::from_rgb(58, 34, 80), GOLD, GOLD)
-    } else {
-        (
-            Color32::from_rgb(36, 24, 58),
-            Color32::from_rgb(74, 34, 87),
-            PARCHMENT,
-        )
-    };
+    use crate::style::{Menu, menu_look};
+    let look = menu_look(if on { Menu::Lit } else { Menu::Rest });
+    let (fill, border, ink) = (look.fill, look.border, look.ink);
     p.rect_filled(
         rect.translate(vec2(4.0, 4.0)),
         0.0,
-        Color32::from_black_alpha(140),
+        crate::style::drop_shadow(),
     );
     p.rect_filled(rect, 0.0, fill);
     p.rect_stroke(

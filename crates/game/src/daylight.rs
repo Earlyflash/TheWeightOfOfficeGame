@@ -81,7 +81,7 @@ impl Light {
             Light::Dusk => 30,
             Light::Dawn | Light::Day => 18,
         };
-        Color32::from_rgba_unmultiplied(247, 196, 106, a)
+        crate::style::veil(crate::style::palette().gold, a)
     }
 
     fn index(self) -> u8 {

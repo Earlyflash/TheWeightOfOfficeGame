@@ -543,7 +543,7 @@ fn cabinet_column(
                         "Replaces {}. Starts with a clean slate: no grudges, no favours owed.",
                         ap.replaces
                     ))
-                    .small()
+                    .ty(Type::Caption)
                     .color(palette().ink_faded),
                 );
             });

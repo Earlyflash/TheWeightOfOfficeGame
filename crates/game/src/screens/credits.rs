@@ -82,20 +82,22 @@ impl LeaderApp {
                                 }
                                 if !s.note.is_empty() {
                                     ui.label(
-                                        RichText::new(s.note.trim()).small().color(palette().muted),
+                                        RichText::new(s.note.trim())
+                                            .ty(Type::Caption)
+                                            .color(palette().muted),
                                     );
                                 }
                                 ui.add_space(12.0);
                             }
                             ui.label(
                                 RichText::new(crate::crash::VERSION)
-                                    .small()
+                                    .ty(Type::Caption)
                                     .color(palette().muted),
                             );
                         });
                     });
                 ui.add_space(4.0);
-                close |= ui.button("Back").clicked();
+                close |= ui.add(crate::style::button("Back")).clicked();
             });
         close || !open
     }

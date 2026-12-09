@@ -1,0 +1,131 @@
+{
+  "format": 1,
+  "content_version": "53cc50dc122b5a43",
+  "seed": 3,
+  "actions": [
+    {
+      "action": "choose",
+      "dilemma": "budget_review",
+      "option": 3
+    },
+    {
+      "action": "choose",
+      "dilemma": "housing_crisis",
+      "option": 2
+    },
+    {
+      "action": "choose",
+      "dilemma": "ransom_note",
+      "option": 2
+    },
+    {
+      "action": "choose",
+      "dilemma": "donor_daughter",
+      "option": 0
+    },
+    {
+      "action": "choose",
+      "dilemma": "central_bank",
+      "option": 1
+    },
+    {
+      "action": "choose",
+      "dilemma": "who_did_it",
+      "option": 2
+    },
+    {
+      "action": "choose",
+      "dilemma": "teachers_strike",
+      "option": 1
+    },
+    {
+      "action": "choose",
+      "dilemma": "border_incident",
+      "option": 0
+    },
+    {
+      "action": "choose",
+      "dilemma": "gang_emergency",
+      "option": 3
+    },
+    {
+      "action": "choose",
+      "dilemma": "under_16_ban",
+      "option": 2
+    },
+    {
+      "action": "choose",
+      "dilemma": "same_sex_marriage",
+      "option": 1
+    },
+    {
+      "action": "choose",
+      "dilemma": "manifesto_pledge",
+      "option": 0
+    },
+    {
+      "action": "form",
+      "government": {
+        "kind": "coalition",
+        "partners": [
+          "enterprise"
+        ]
+      }
+    },
+    {
+      "action": "choose",
+      "dilemma": "election_speech",
+      "option": 2
+    },
+    {
+      "action": "choose",
+      "dilemma": "bridge_collapse",
+      "option": 2
+    },
+    {
+      "action": "choose",
+      "dilemma": "bombing_plot",
+      "option": 2
+    },
+    {
+      "action": "choose",
+      "dilemma": "the_photograph",
+      "option": 0
+    },
+    {
+      "action": "choose",
+      "dilemma": "speech_played_back",
+      "option": 1
+    },
+    {
+      "action": "choose",
+      "dilemma": "hostage_aid_worker",
+      "option": 2
+    },
+    {
+      "action": "choose",
+      "dilemma": "prisons_full",
+      "option": 1
+    },
+    {
+      "action": "choose",
+      "dilemma": "trade_bloc",
+      "option": 1
+    },
+    {
+      "action": "choose",
+      "dilemma": "assisted_dying",
+      "option": 3
+    },
+    {
+      "action": "choose",
+      "dilemma": "budget_review",
+      "option": 2
+    },
+    {
+      "action": "choose",
+      "dilemma": "partner_demands",
+      "option": 1
+    }
+  ]
+}

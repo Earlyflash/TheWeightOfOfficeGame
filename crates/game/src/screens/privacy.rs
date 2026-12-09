@@ -15,7 +15,6 @@ use eframe::egui::{self, Align2, Color32, Key, Modifiers, RichText, Sense, vec2}
 const GOLD: Color32 = Palette::STANDARD.gold;
 const PARCHMENT: Color32 = Palette::STANDARD.parchment;
 const NIGHT: Color32 = Palette::STANDARD.night;
-const PLUM: Color32 = Palette::STANDARD.plum;
 const CARD_W: f32 = 600.0;
 const PAGE_W: f32 = 720.0;
 
@@ -121,7 +120,7 @@ impl LeaderApp {
 
         let px = Pixel::new(Kind::Panel).fill(NIGHT).margin(22);
         let modal = egui::Modal::new(egui::Id::unique("consent-card"))
-            .backdrop_color(Color32::from_black_alpha(150))
+            .backdrop_color(crate::style::scrim())
             .frame(px.frame())
             .show(ctx, |ui| {
                 ui.set_width(CARD_W);
@@ -225,7 +224,7 @@ impl LeaderApp {
         let px = Pixel::new(Kind::Panel).fill(NIGHT).margin(20);
         let max_h = ctx.content_rect().height() - 120.0;
         let modal = egui::Modal::new(egui::Id::unique("privacy-page"))
-            .backdrop_color(Color32::from_black_alpha(170))
+            .backdrop_color(crate::style::scrim())
             .frame(px.frame())
             .show(ctx, |ui| {
                 ui.set_width(PAGE_W);
@@ -276,7 +275,7 @@ impl LeaderApp {
         let px = Pixel::new(Kind::Panel).fill(NIGHT).margin(20);
         let max_h = ctx.content_rect().height() - 200.0;
         let modal = egui::Modal::new(egui::Id::unique("whats-sent"))
-            .backdrop_color(Color32::from_black_alpha(170))
+            .backdrop_color(crate::style::scrim())
             .frame(px.frame())
             .show(ctx, |ui| {
                 ui.set_width(PAGE_W);
@@ -294,7 +293,11 @@ impl LeaderApp {
                     .max_height(max_h.max(160.0))
                     .show_fit(ui, "privacy page", |ui| {
                         ui.set_width(PAGE_W - 16.0);
-                        ui.label(RichText::new(text).monospace().color(PARCHMENT));
+                        ui.label(
+                            RichText::new(text)
+                                .font(crate::style::code_font())
+                                .color(PARCHMENT),
+                        );
                     });
                 ui.add_space(10.0);
                 if button(ui, "Back", vec2(PAGE_W, 40.0), false, false, true).clicked() {
@@ -386,16 +389,18 @@ fn button(
     let (rect, resp) = ui.allocate_exact_size(size, sense);
     let on = enabled && (focused || resp.hovered());
     let p = ui.painter();
-    let (fill, border, ink) = match (enabled, chosen, on) {
-        (false, _, _) => (PLUM, Color32::from_rgb(60, 40, 70), palette().muted),
-        (true, true, _) => (Color32::from_rgb(70, 46, 30), GOLD, GOLD),
-        (true, false, true) => (Color32::from_rgb(58, 34, 80), GOLD, GOLD),
-        (true, false, false) => (PLUM, Color32::from_rgb(74, 34, 87), PARCHMENT),
-    };
+    use crate::style::{Menu, menu_look};
+    let look = menu_look(match (enabled, chosen, on) {
+        (false, _, _) => Menu::Disabled,
+        (true, true, _) => Menu::Chosen,
+        (true, false, true) => Menu::Lit,
+        (true, false, false) => Menu::Rest,
+    });
+    let (fill, border, ink) = (look.fill, look.border, look.ink);
     p.rect_filled(
         rect.translate(vec2(4.0, 4.0)),
         0.0,
-        Color32::from_black_alpha(140),
+        crate::style::drop_shadow(),
     );
     p.rect_filled(rect, 0.0, fill);
     let width = if focused && enabled { 3.0 } else { 2.0 };
@@ -559,7 +564,7 @@ fn markdown(ui: &mut egui::Ui, md: &str) {
                             let text = RichText::new(cell).ty(Type::Small);
                             let text = match (r, c) {
                                 (0, _) => text.color(GOLD),
-                                (_, 0) => text.color(GOLD).monospace(),
+                                (_, 0) => text.color(GOLD).font(crate::style::code_font()),
                                 _ => text.color(PARCHMENT),
                             };
                             ui.allocate_ui_with_layout(
@@ -576,11 +581,8 @@ fn markdown(ui: &mut egui::Ui, md: &str) {
                     let line_y = bottom - 2.0;
                     let x = ui.max_rect().x_range();
                     if bottom > top {
-                        ui.painter().hline(
-                            x,
-                            line_y,
-                            egui::Stroke::new(1.0, Color32::from_rgb(60, 40, 76)),
-                        );
+                        ui.painter()
+                            .hline(x, line_y, egui::Stroke::new(1.0, palette().menu_edge));
                     }
                     ui.add_space(2.0);
                     let _ = n;
