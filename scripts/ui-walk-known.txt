@@ -10,16 +10,12 @@ desk 1920x1080-150 main panel
 desk 1920x1080-150 nation panel
 desk-all-panels 1280x800 chronicle
 desk-all-panels 1280x800 main panel
-desk-all-panels 1280x800 nation panel
 desk-all-panels 1920x1080-150 chronicle
 desk-all-panels 1920x1080-150 main panel
 desk-all-panels 1920x1080-150 nation panel
 election-paper 1280x800 main panel
 election-paper 1920x1080-150 main panel
 election-paper 1920x1080-150 nation panel
-game-over 1280x800 main panel
-game-over 1920x1080 main panel
-game-over 1920x1080-150 main panel
 game-over 1920x1080-150 nation panel
 how-to-play 1280x800 how to play
 how-to-play 1920x1080 how to play
