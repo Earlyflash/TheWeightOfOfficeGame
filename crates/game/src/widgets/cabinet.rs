@@ -90,8 +90,26 @@ pub(crate) fn cabinet_room(
     // Name cards stand on the table in front of each seat.
     let px = (3.0 * ppp).round().max(1.0) / ppp;
     let card_top = table_top + 4.0;
-    let card_h = ICON as f32 * px + 38.0;
     let card_w = (seat_w - 10.0).min(124.0);
+    // Each ministry wraps inside its card (#300), and every card is as tall
+    // as the tallest, so the row stays level whatever the width or font.
+    let font = Type::Caption.chrome();
+    let depts: Vec<_> = advisors
+        .iter()
+        .map(|a| {
+            let mut job = egui::text::LayoutJob::simple(
+                ministry::card_name(&a.role),
+                font.clone(),
+                palette().manila_dark,
+                card_w - 8.0,
+            );
+            job.halign = egui::Align::Center;
+            ui.fonts_mut(|f| f.layout_job(job))
+        })
+        .collect();
+    let name_h = ui.fonts_mut(|f| f.row_height(&font));
+    let dept_h = depts.iter().map(|g| g.size().y).fold(0.0, f32::max);
+    let card_h = ICON as f32 * px + 9.0 + name_h + 2.0 + dept_h + 6.0;
     let bottom = card_top + card_h + 10.0;
     let p = ui.painter().clone();
     let mood_px = (3.0 * ppp).round().max(1.0) / ppp;
@@ -168,7 +186,6 @@ pub(crate) fn cabinet_room(
             palette().manila_dark
         };
         let name = game.minister_name(&a.id);
-        let font = Type::Caption.chrome();
         let fits = ui
             .fonts_mut(|f| f.layout_no_wrap(name.into(), font.clone(), ink))
             .size()
@@ -184,14 +201,12 @@ pub(crate) fn cabinet_room(
             pos2(x, text_top),
             egui::Align2::CENTER_TOP,
             shown,
-            font,
+            font.clone(),
             ink,
         );
-        p.text(
-            pos2(x, text_top + 15.0),
-            egui::Align2::CENTER_TOP,
-            ministry::card_name(&a.role),
-            Type::Caption.chrome(),
+        p.galley(
+            pos2(x, text_top + name_h + 2.0),
+            depts[i].clone(),
             palette().manila_dark,
         );
     }
