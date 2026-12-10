@@ -1,0 +1,186 @@
+name: Clean-machine smoke test
+
+# Does the packaged game start on a tester's PC (#288)? GitHub's runners ship
+# developer libraries and runtimes a tester may not have, so this launches the
+# build where they don't:
+# - Linux: stock Ubuntu 22.04/24.04, Debian 12 and the latest Fedora containers with only
+#   a desktop runtime (scripts/install-runtime.sh, no -dev packages). Each
+#   checks the libraries (scripts/check-runtime-libs.sh), then launches the
+#   game under a virtual display (scripts/smoke-test.sh).
+# - Windows: the exe's DLL imports must all ship with Windows (no Visual C++
+#   runtime), and it must launch on windows-2022 and windows-2025.
+# - Canaries delete a needed library first and pass only if the check fails
+#   naming it, so the check can't go blind.
+# Runs weekly, by hand (Actions > Clean-machine smoke test), on PRs that touch
+# packaging or dependencies, and from release.yml on the archives it ships.
+on:
+  pull_request:
+    paths:
+      - ".cargo/**"
+      - "Cargo.lock"
+      - "scripts/package.sh"
+      - "scripts/smoke-test.sh"
+      - "scripts/install-runtime.sh"
+      - "scripts/check-runtime-libs.sh"
+      - ".github/workflows/clean-machine.yml"
+  schedule:
+    - cron: "10 5 * * 6" # Saturdays 05:10 UTC, after the overnight builds
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      linux-archive:
+        description: "Name of an artifact holding a Linux .tar.gz to test (default: build one)"
+        type: string
+        default: ""
+      windows-archive:
+        description: "Name of an artifact holding a Windows .zip to test (default: build one)"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  LINUX_ARCHIVE: ${{ inputs.linux-archive || 'clean-machine-linux' }}
+  WINDOWS_ARCHIVE: ${{ inputs.windows-archive || 'clean-machine-windows' }}
+
+jobs:
+  build-linux:
+    name: Build (Linux)
+    if: ${{ !inputs.linux-archive }}
+    # The oldest supported Ubuntu, as release.yml builds it.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: false
+      - name: Install Linux GUI libraries
+        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libx11-dev libxcursor-dev libxrandr-dev libxi-dev libgl1-mesa-dev libudev-dev libasound2-dev
+      - name: Build and package
+        run: ./scripts/package.sh && tar -C dist -czf dist/clean-machine-linux.tar.gz linux
+      - uses: actions/upload-artifact@v4
+        with:
+          name: clean-machine-linux
+          path: dist/clean-machine-linux.tar.gz
+          if-no-files-found: error
+          retention-days: 3
+
+  build-windows:
+    name: Build (Windows)
+    if: ${{ !inputs.windows-archive }}
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: false
+      - name: Build and package
+        shell: bash
+        run: ./scripts/package.sh
+      - name: Zip
+        shell: pwsh
+        run: Compress-Archive -Path dist/windows -DestinationPath dist/clean-machine-windows.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: clean-machine-windows
+          path: dist/clean-machine-windows.zip
+          if-no-files-found: error
+          retention-days: 3
+
+  linux:
+    name: Linux (${{ matrix.image }})
+    needs: build-linux
+    if: ${{ !cancelled() && needs.build-linux.result != 'failure' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ["ubuntu:22.04", "ubuntu:24.04", "debian:12", "fedora:latest"]
+    runs-on: ubuntu-latest
+    container: ${{ matrix.image }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ env.LINUX_ARCHIVE }}
+          path: archive
+      - name: Install only a desktop runtime
+        shell: bash
+        run: bash scripts/install-runtime.sh
+      - name: Check the libraries
+        shell: bash
+        run: |
+          mkdir -p /tmp/pkg && tar -xzf archive/*.tar.gz -C /tmp/pkg
+          bash scripts/check-runtime-libs.sh /tmp/pkg/*/leader
+      - name: Launch the game
+        shell: bash
+        run: xvfb-run -a -s "-screen 0 1280x800x24" bash scripts/smoke-test.sh archive/*.tar.gz
+
+  canary:
+    name: Canary (${{ matrix.lib }} removed)
+    needs: build-linux
+    if: ${{ !cancelled() && needs.build-linux.result != 'failure' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # One the game links (ldd) and one it opens at runtime (dlopen).
+        lib: ["libasound.so.2", "libxkbcommon-x11.so.0"]
+    runs-on: ubuntu-latest
+    container: "ubuntu:24.04"
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ env.LINUX_ARCHIVE }}
+          path: archive
+      - name: Install a desktop runtime, then delete ${{ matrix.lib }}
+        shell: bash
+        run: |
+          bash scripts/install-runtime.sh --no-xvfb
+          find / -xdev -name '${{ matrix.lib }}*' \( -type f -o -type l \) -print -delete
+      - name: The check must fail and name it
+        shell: bash
+        run: |
+          mkdir -p /tmp/pkg && tar -xzf archive/*.tar.gz -C /tmp/pkg
+          bash scripts/check-runtime-libs.sh /tmp/pkg/*/leader --expect-missing '${{ matrix.lib }}'
+
+  windows-imports:
+    name: Windows DLL imports
+    needs: build-windows
+    if: ${{ !cancelled() && needs.build-windows.result != 'failure' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ env.WINDOWS_ARCHIVE }}
+          path: archive
+      - name: Every DLL must ship with Windows
+        run: |
+          unzip -q archive/*.zip -d /tmp/pkg
+          bash scripts/check-runtime-libs.sh /tmp/pkg/*/leader.exe
+
+  windows:
+    name: Windows (${{ matrix.os }})
+    needs: build-windows
+    if: ${{ !cancelled() && needs.build-windows.result != 'failure' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ env.WINDOWS_ARCHIVE }}
+          path: archive
+      - name: Launch the game
+        shell: bash
+        run: scripts/smoke-test.sh archive/*.zip
