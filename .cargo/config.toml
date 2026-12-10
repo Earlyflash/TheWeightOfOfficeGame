@@ -1,0 +1,5 @@
+# Link the C runtime into the Windows build (#288), so leader.exe starts on a
+# PC without the Visual C++ Redistributable. The clean-machine workflow
+# (scripts/check-runtime-libs.sh) fails if the exe imports vcruntime/msvcp.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
