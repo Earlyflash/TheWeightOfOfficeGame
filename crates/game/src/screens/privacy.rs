@@ -17,6 +17,10 @@ const PARCHMENT: Color32 = Palette::STANDARD.parchment;
 const NIGHT: Color32 = Palette::STANDARD.night;
 const CARD_W: f32 = 600.0;
 const PAGE_W: f32 = 720.0;
+/// The tallest a page of the privacy text gets.
+const PAGE_H: f32 = 520.0;
+/// The most rows of a table shown together before it may break.
+const TABLE_ROWS: usize = 5;
 
 /// What the consent card, the privacy page and "What's sent" are doing.
 #[derive(Default)]
@@ -27,6 +31,9 @@ pub(crate) struct PrivacyState {
     focus: Option<usize>,
     /// The privacy page is open.
     pub(crate) page: bool,
+    /// The page of the privacy text showing (it's split so it never
+    /// scrolls, #173).
+    pub(crate) page_no: usize,
     /// "What's sent" is open.
     pub(crate) sent: bool,
     /// Show the card even though both questions are answered (`--consent`).
@@ -211,32 +218,81 @@ impl LeaderApp {
         if self.privacy.page {
             if escape || self.privacy_page(ctx) {
                 self.privacy.page = false;
+                self.privacy.page_no = 0;
             }
         } else if self.privacy.sent && (escape || self.whats_sent(ctx)) {
             self.privacy.sent = false;
         }
     }
 
-    /// `docs/PRIVACY.md`, as built into this binary. Returns true on Back.
+    /// `docs/PRIVACY.md`, as built into this binary, a page at a time so
+    /// it never scrolls (#173). Returns true on Back.
     fn privacy_page(&mut self, ctx: &egui::Context) -> bool {
         let mut back = false;
         let on_card = self.consent_due();
         let px = Pixel::new(Kind::Panel).fill(NIGHT).margin(20);
         let max_h = ctx.content_rect().height() - 120.0;
+        let (prev_key, next_key) = ctx.input(|i| {
+            (
+                i.key_pressed(Key::ArrowLeft) || i.key_pressed(Key::PageUp),
+                i.key_pressed(Key::ArrowRight) || i.key_pressed(Key::PageDown),
+            )
+        });
         let modal = egui::Modal::new(egui::Id::unique("privacy-page"))
             .backdrop_color(crate::style::scrim())
             .frame(px.frame())
             .show(ctx, |ui| {
                 ui.set_width(PAGE_W);
                 ui.vertical_centered(|ui| plaque(ui, "WHAT WE COLLECT"));
-                ui.add_space(10.0);
-                let reserve = if on_card { 190.0 } else { 70.0 };
-                egui::ScrollArea::vertical()
-                    .max_height((max_h - reserve).max(160.0))
-                    .show_fit(ui, "privacy (card)", |ui| {
+                ui.add_space(4.0);
+                let reserve = if on_card { 210.0 } else { 90.0 };
+                // A page is never taller than PAGE_H, so the page breaks
+                // don't move as the modal settles on its size.
+                let room = (max_h - reserve).clamp(160.0, PAGE_H);
+                let blocks = split_tables(parse(telemetry::PRIVACY_MD), TABLE_ROWS);
+                let chunks = chunks(&blocks);
+                let heights: Vec<f32> = chunks
+                    .iter()
+                    .enumerate()
+                    .map(|(n, c)| measure(ui, n, PAGE_W - 16.0, &blocks[c.clone()]))
+                    .collect();
+                let pages = paginate(&heights, room - 8.0);
+                let last = pages.len().saturating_sub(1);
+                let p = &mut self.privacy.page_no;
+                if prev_key {
+                    *p = p.saturating_sub(1);
+                }
+                if next_key {
+                    *p = (*p + 1).min(last);
+                }
+                *p = (*p).min(last);
+                let page_no = *p;
+                ui.vertical_centered(|ui| {
+                    ui.label(
+                        RichText::new(format!("Page {} of {}", page_no + 1, pages.len()))
+                            .ty(Type::Caption)
+                            .color(palette().muted),
+                    );
+                });
+                ui.add_space(6.0);
+                let shown = pages.get(page_no).cloned().unwrap_or(0..0);
+                let out = egui::ScrollArea::vertical().max_height(room).show_fit(
+                    ui,
+                    "privacy (card)",
+                    |ui| {
                         ui.set_width(PAGE_W - 16.0);
-                        markdown(ui, telemetry::PRIVACY_MD);
-                    });
+                        for c in &chunks[shown] {
+                            markdown_blocks(ui, &blocks[c.clone()]);
+                        }
+                    },
+                );
+                // Every page must fit, not just the one showing.
+                let shown_short = out.content_size.y - out.inner_rect.height();
+                let worst = pages
+                    .iter()
+                    .map(|pg| heights[pg.clone()].iter().sum::<f32>() - room)
+                    .fold(shown_short, f32::max);
+                crate::fit::note("privacy (card)", worst);
                 ui.add_space(10.0);
                 if on_card {
                     // Answer here too, without going back to the card.
@@ -254,13 +310,20 @@ impl LeaderApp {
                     ui.add_space(8.0);
                 }
                 ui.horizontal(|ui| {
-                    let w = (PAGE_W - 12.0) / 2.0;
-                    if button(ui, "Open online", vec2(w, 40.0), false, false, true).clicked() {
+                    let w = (PAGE_W - 3.0 * ui.spacing().item_spacing.x) / 4.0;
+                    let size = vec2(w, 40.0);
+                    if button(ui, "Previous", size, false, false, page_no > 0).clicked() {
+                        self.privacy.page_no = page_no.saturating_sub(1);
+                    }
+                    if button(ui, "Open online", size, false, false, true).clicked() {
                         ui.ctx()
                             .open_url(egui::OpenUrl::new_tab(telemetry::PRIVACY_URL));
                     }
-                    if button(ui, "Back", vec2(w, 40.0), false, false, true).clicked() {
+                    if button(ui, "Back", size, false, false, true).clicked() {
                         back = true;
+                    }
+                    if button(ui, "Next", size, false, false, page_no < last).clicked() {
+                        self.privacy.page_no = (page_no + 1).min(last);
                     }
                 });
             });
@@ -525,9 +588,91 @@ pub(crate) fn parse(md: &str) -> Vec<Block> {
     out
 }
 
-/// Draw the page.
-fn markdown(ui: &mut egui::Ui, md: &str) {
-    for (n, block) in parse(md).into_iter().enumerate() {
+/// The privacy text in pieces that stay together on a page: a heading
+/// with what follows it, or an event's sentence with its table. Each is a
+/// range of `blocks`.
+pub(crate) fn chunks(blocks: &[Block]) -> Vec<std::ops::Range<usize>> {
+    let mut starts = vec![0];
+    for i in 1..blocks.len() {
+        let after_heading = matches!(blocks[i - 1], Block::Heading(..));
+        let new = match &blocks[i] {
+            Block::Heading(..) => !after_heading,
+            // The rest of a long table, split by `split_tables`.
+            Block::Table(_) => matches!(blocks[i - 1], Block::Table(_)),
+            Block::Para(_) => !after_heading && matches!(blocks.get(i + 1), Some(Block::Table(_))),
+            _ => false,
+        };
+        if new {
+            starts.push(i);
+        }
+    }
+    let mut out: Vec<_> = starts.windows(2).map(|w| w[0]..w[1]).collect();
+    if let Some(&s) = starts.last()
+        && s < blocks.len()
+    {
+        out.push(s..blocks.len());
+    }
+    out
+}
+
+/// Split tables longer than `rows` rows into pieces, each with the header
+/// row again, so a page break can fall inside a long table.
+pub(crate) fn split_tables(blocks: Vec<Block>, rows: usize) -> Vec<Block> {
+    let mut out = Vec::new();
+    for b in blocks {
+        match b {
+            Block::Table(t) if t.len() > rows + 1 => {
+                let (head, body) = t.split_first().expect("a table has a header");
+                for part in body.chunks(rows.max(1)) {
+                    let mut piece = vec![head.clone()];
+                    piece.extend(part.iter().cloned());
+                    out.push(Block::Table(piece));
+                }
+            }
+            b => out.push(b),
+        }
+    }
+    out
+}
+
+/// Pack pieces of the given heights into pages of `room`, in order. Each
+/// page is a range of pieces; a piece taller than `room` gets a page alone.
+pub(crate) fn paginate(heights: &[f32], room: f32) -> Vec<std::ops::Range<usize>> {
+    let mut pages = Vec::new();
+    let (mut start, mut used) = (0, 0.0);
+    for (i, h) in heights.iter().enumerate() {
+        if i > start && used + h > room {
+            pages.push(start..i);
+            start = i;
+            used = 0.0;
+        }
+        used += h;
+    }
+    if start < heights.len() || pages.is_empty() {
+        pages.push(start..heights.len());
+    }
+    pages
+}
+
+/// How tall these blocks are at this width, laid out where nobody sees.
+fn measure(ui: &mut egui::Ui, n: usize, width: f32, blocks: &[Block]) -> f32 {
+    let rect = egui::Rect::from_min_size(ui.cursor().min, vec2(width, f32::INFINITY));
+    let mut child = ui.new_child(
+        egui::UiBuilder::new()
+            .id_salt(("privacy-measure", n))
+            .max_rect(rect)
+            .layout(egui::Layout::top_down(egui::Align::LEFT))
+            .sizing_pass()
+            .invisible(),
+    );
+    child.set_width(width);
+    markdown_blocks(&mut child, blocks);
+    child.min_rect().height() + child.spacing().item_spacing.y
+}
+
+/// Draw some of the page.
+fn markdown_blocks(ui: &mut egui::Ui, blocks: &[Block]) {
+    for (n, block) in blocks.iter().enumerate() {
         match block {
             // The window's plaque already says it.
             Block::Heading(1, _) => {}
@@ -638,6 +783,60 @@ mod tests {
             assert!(headings.contains(&h), "PRIVACY.md has no {h:?}");
         }
         assert!(blocks.iter().any(|b| matches!(b, Block::Table(_))));
+    }
+
+    #[test]
+    fn pages_keep_headings_with_their_text_and_split_long_tables() {
+        let t = |n: usize| Block::Table(vec![vec!["h".into()]; n + 1]);
+        let blocks = split_tables(
+            vec![
+                Block::Heading(2, "a".into()),
+                Block::Para("x".into()),
+                Block::Para("intro".into()),
+                t(7),
+                Block::Heading(2, "b".into()),
+                Block::Bullet("y".into()),
+            ],
+            5,
+        );
+        // The 7-row table became 5 + 2 rows, each with its header.
+        assert_eq!(blocks.len(), 7);
+        assert_eq!(blocks[3], t(5));
+        assert_eq!(blocks[4], t(2));
+        // Heading + para | intro + table | rest of table | heading + bullet.
+        assert_eq!(chunks(&blocks), vec![0..2, 2..4, 4..5, 5..7]);
+    }
+
+    #[test]
+    fn pages_pack_in_order_and_a_tall_piece_gets_its_own() {
+        assert_eq!(
+            paginate(&[100.0, 200.0, 150.0, 80.0], 300.0),
+            vec![0..2, 2..4]
+        );
+        assert_eq!(paginate(&[400.0, 50.0], 300.0), vec![0..1, 1..2]);
+        assert_eq!(paginate(&[], 300.0), vec![0..0]);
+    }
+
+    #[test]
+    fn every_piece_of_the_shipped_page_is_short() {
+        let blocks = split_tables(parse(telemetry::PRIVACY_MD), TABLE_ROWS);
+        let pieces = chunks(&blocks);
+        assert_eq!(pieces.first().map(|r| r.start), Some(0));
+        assert_eq!(pieces.last().map(|r| r.end), Some(blocks.len()));
+        assert!(pieces.windows(2).all(|w| w[0].end == w[1].start));
+        for r in pieces {
+            let rows: usize = blocks[r]
+                .iter()
+                .map(|b| match b {
+                    Block::Table(t) => t.len(),
+                    _ => 1,
+                })
+                .sum();
+            assert!(
+                rows <= TABLE_ROWS + 4,
+                "a piece of {rows} rows won't fit a page"
+            );
+        }
     }
 
     #[test]
