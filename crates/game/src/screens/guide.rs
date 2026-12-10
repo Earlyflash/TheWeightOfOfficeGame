@@ -2,11 +2,11 @@
 //! first three quarters, each pointing at one thing, and the "How to play"
 //! page on the title screen. The words live in `content/guide.toml`.
 
-use super::title_scene::{GOLD, PARCHMENT};
+use super::title_scene::{GOLD, NIGHT, PARCHMENT};
 use crate::fit::ShowFit;
 use crate::style::palette;
 use crate::style::{Type, TypeExt};
-use crate::widgets::{Kind, Pixel};
+use crate::widgets::{Kind, Pixel, plaque};
 use crate::{LeaderApp, Screen};
 use eframe::egui::{self, Align2, Key, RichText, vec2};
 use serde::Deserialize;
@@ -248,23 +248,28 @@ impl LeaderApp {
         }
     }
 
-    /// The "How to play" page from the title screen. Returns true when the
-    /// player closes it.
+    /// The "How to play" page from the title screen, in the title scene's
+    /// pixel frame, wide enough to fit without scrolling (#173). Returns true
+    /// when the player closes it.
     pub(crate) fn how_to_play_window(&mut self, ctx: &egui::Context) -> bool {
-        let mut open = true;
+        const WIDTH: f32 = 720.0;
         let mut close = ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::Escape));
-        egui::Window::new(RichText::new("How to play").color(GOLD))
-            .open(&mut open)
-            .collapsible(false)
-            .resizable(false)
-            .anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0))
-            .default_width(520.0)
+        let px = Pixel::new(Kind::Panel).fill(NIGHT).margin(20);
+        let modal = egui::Modal::new(egui::Id::unique("how-to-play-card"))
+            .backdrop_color(crate::style::scrim())
+            .frame(px.frame())
             .show(ctx, |ui| {
-                ui.set_width(520.0);
+                ui.set_width(WIDTH);
+                ui.vertical_centered(|ui| plaque(ui, "HOW TO PLAY"));
+                ui.add_space(10.0);
                 egui::ScrollArea::vertical()
-                    .max_height(ctx.content_rect().height() - 160.0)
+                    .max_height(ctx.content_rect().height() - 170.0)
                     .show_fit(ui, "how to play", |ui| {
-                        for s in &self.guide.how_to_play {
+                        ui.set_width(WIDTH - 16.0);
+                        for (n, s) in self.guide.how_to_play.iter().enumerate() {
+                            if n > 0 {
+                                ui.add_space(10.0);
+                            }
                             ui.label(
                                 RichText::new(&s.heading)
                                     .ty(Type::Label)
@@ -272,13 +277,15 @@ impl LeaderApp {
                                     .color(GOLD),
                             );
                             ui.label(RichText::new(s.text.trim()).color(PARCHMENT));
-                            ui.add_space(10.0);
                         }
                     });
-                ui.add_space(4.0);
-                close |= ui.add(crate::style::button("Back")).clicked();
+                ui.add_space(10.0);
+                ui.vertical_centered(|ui| {
+                    close |= ui.add(crate::style::button("Back")).clicked();
+                });
             });
-        close || !open
+        px.bevel_on(ctx, &modal.response);
+        close || modal.should_close()
     }
 }
 

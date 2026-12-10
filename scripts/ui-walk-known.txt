@@ -2,9 +2,6 @@
 # v0.0.5). One "<screen> <size> <panel>" per line. The walk warns about these and
 # fails on anything new. Fixing them is #173: delete a line once the walk says
 # it fits at every size. Never add a line to get a change through.
-credits 1280x800 credits
-credits 1920x1080 credits
-credits 1920x1080-150 credits
 desk 1280x800 main panel
 desk 1920x1080-150 main panel
 desk 1920x1080-150 nation panel
@@ -17,18 +14,12 @@ election-paper 1280x800 main panel
 election-paper 1920x1080-150 main panel
 election-paper 1920x1080-150 nation panel
 game-over 1920x1080-150 nation panel
-how-to-play 1280x800 how to play
-how-to-play 1920x1080 how to play
-how-to-play 1920x1080-150 how to play
 pause 1280x800 main panel
 pause 1920x1080-150 main panel
 pause 1920x1080-150 nation panel
 phone 1280x800 main panel
 phone 1920x1080-150 main panel
 phone 1920x1080-150 nation panel
-privacy 1280x800 privacy (card)
-privacy 1920x1080 privacy (card)
-privacy 1920x1080-150 privacy (card)
 report 1280x800 main panel
 report 1920x1080 main panel
 report 1920x1080-150 main panel
