@@ -24,7 +24,11 @@ fail() { echo "::error::smoke test: $*"; exit 1; }
 mkdir -p "$work/unpacked"
 case "$src" in
   *.tar.gz|*.tgz) tar -xzf "$src" -C "$work/unpacked" ;;
-  *.zip) unzip -q "$src" -d "$work/unpacked" ;;
+  *.zip)
+    # Some Windows runners' Git Bash has no unzip (#288): use PowerShell there.
+    if command -v unzip >/dev/null; then unzip -q "$src" -d "$work/unpacked"
+    else powershell.exe -NoProfile -Command "Expand-Archive -LiteralPath '$(cygpath -w "$src")' -DestinationPath '$(cygpath -w "$work/unpacked")'"
+    fi ;;
   *) [[ -d "$src" ]] || fail "$src is not an archive or a folder"
      cp -r "$src" "$work/unpacked/" ;;
 esac
