@@ -15,6 +15,9 @@ use eframe::egui::{Rect, Vec2, epaint::TextShape};
 use sim::Game;
 use sim::content::{Choice, FACTION_BANDS, STAT_BANDS, Stance};
 
+/// Widest the event picture may be drawn, in points: 48px art at 2x.
+const PICTURE_WIDTH: f32 = 96.0;
+
 /// What the player decided on the dilemma card.
 pub(crate) enum Decision {
     /// Took this option (index into the dilemma's options).
@@ -53,20 +56,26 @@ pub(crate) fn dilemma_card(
         if super::breaking::breaking_news(ui, game, view) {
             picked = Some(Decision::TimeOut);
         }
-        ui.label(RichText::new(&d.title).ty(Type::Heading).color(ACCENT));
-        ui.add_space(6.0);
         let briefer = d.advisor.as_deref().and_then(|a| content.advisor(a));
-        if let Some(a) = briefer {
-            ui.label(
-                RichText::new(format!(
-                    "{} · {} briefs the cabinet",
-                    game.minister_name(&a.id),
-                    a.role
-                ))
-                .color(ACCENT)
-                .strong(),
-            );
-        }
+        // The event's picture beside its headline and briefer (#72).
+        ui.horizontal_top(|ui| {
+            crate::pictures::show(ui, portraits, d, PICTURE_WIDTH);
+            ui.vertical(|ui| {
+                ui.label(RichText::new(&d.title).ty(Type::Heading).color(ACCENT));
+                ui.add_space(6.0);
+                if let Some(a) = briefer {
+                    ui.label(
+                        RichText::new(format!(
+                            "{} · {} briefs the cabinet",
+                            game.minister_name(&a.id),
+                            a.role
+                        ))
+                        .color(ACCENT)
+                        .strong(),
+                    );
+                }
+            });
+        });
         for (i, para) in game.briefing().iter().enumerate() {
             if i == 0 {
                 ui.label(RichText::new(para).ty(Type::Body));

@@ -52,6 +52,12 @@ impl Portraits {
         resp.on_hover_text(name)
     }
 
+    /// Any piece of art by key (e.g. a dilemma picture), from the same
+    /// cache as the portraits.
+    pub fn texture(&mut self, ctx: &egui::Context, key: &str) -> Option<egui::TextureHandle> {
+        self.art.texture(ctx, key)
+    }
+
     /// Paints `id`'s portrait into `rect` (already snapped to whole-number
     /// pixels by the caller), tinted. Allocates no space.
     pub fn paint(&mut self, ui: &egui::Ui, rect: Rect, id: &str, name: &str, tint: Color32) {
