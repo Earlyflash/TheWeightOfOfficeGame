@@ -467,6 +467,32 @@ pub fn validate(c: &Content) -> Vec<Issue> {
         }
     }
     for d in &c.dilemmas {
+        let Some(img) = &d.image else {
+            continue;
+        };
+        let loc = format!("dilemma '{}'", d.id);
+        let path = std::path::Path::new(img);
+        let tidy = path
+            .components()
+            .all(|p| matches!(p, std::path::Component::Normal(_)));
+        if !tidy || !img.starts_with("events/") || !img.ends_with(".png") {
+            err(
+                loc,
+                format!(
+                    "image '{img}' must be a PNG under events/, e.g. events/{}.png",
+                    d.id
+                ),
+            );
+        } else if let Some(root) = &c.root
+            && !root.join(path).is_file()
+        {
+            err(
+                loc,
+                format!("image '{img}' not found in the content folder"),
+            );
+        }
+    }
+    for d in &c.dilemmas {
         let Some(x) = &d.deferred else {
             continue;
         };

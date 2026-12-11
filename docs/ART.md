@@ -23,6 +23,7 @@ The code behind it is `crates/game/src/assets.rs` (loading and scaling) and
 | Kind | Native size |
 |---|---|
 | Minister portrait | 32×32 |
+| Dilemma picture (`content/events/`) | 48×32 |
 | Street portrait (generated, see `widgets/street.rs`) | 16×16 |
 | Full-window scene | 320×180 |
 
@@ -65,6 +66,7 @@ Art is looked up by a key, its path relative to an art root, in
 | Key | Where it lives | Who owns it |
 |---|---|---|
 | `portraits/<advisor id>.png` | `content/portraits/` | Content (moddable) |
+| `events/<tag or name>.png` | `content/events/` | Content (moddable) |
 | anything else, e.g. `scenes/desk.png` | `crates/game/assets/` | The front-end |
 
 - Both roots are embedded into the binary at build time (`crates/game/build.rs`),

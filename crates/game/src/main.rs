@@ -11,6 +11,7 @@ mod fit;
 mod keys;
 mod pad;
 mod palette_css;
+mod pictures;
 mod portraits;
 mod replay;
 mod save;

@@ -15,6 +15,11 @@ use eframe::egui::{Rect, Vec2, epaint::TextShape};
 use sim::Game;
 use sim::content::{Choice, FACTION_BANDS, STAT_BANDS, Stance};
 
+/// Widest the event picture may be drawn, in points: 48px art at 2x.
+const PICTURE_WIDTH: f32 = 96.0;
+/// The picture's width in the packed layout for short windows (#173).
+const PICTURE_COMPACT: f32 = 64.0;
+
 /// What the player decided on the dilemma card.
 pub(crate) enum Decision {
     /// Took this option (index into the dilemma's options).
@@ -53,33 +58,52 @@ pub(crate) fn dilemma_card(
         if super::breaking::breaking_news(ui, game, view) {
             picked = Some(Decision::TimeOut);
         }
-        // Breaking news already prints the title as the paper's headline,
-        // so the packed layout doesn't say it twice.
-        if !(view.compact && game.urgent().is_some()) {
-            ui.label(RichText::new(&d.title).ty(Type::Heading).color(ACCENT));
-            ui.add_space(6.0);
-        }
         let briefer = d.advisor.as_deref().and_then(|a| content.advisor(a));
-        // The packed layout leaves the briefer to the room, where they
-        // hand you the floor in their own bubble.
-        if let Some(a) = briefer.filter(|_| !view.compact) {
-            ui.label(
-                RichText::new(format!(
-                    "{} · {} briefs the cabinet",
-                    game.minister_name(&a.id),
-                    a.role
-                ))
-                .color(ACCENT)
-                .strong(),
-            );
-        }
-        for (i, para) in game.briefing().iter().enumerate() {
-            if i == 0 {
-                ui.label(RichText::new(para).ty(Type::Body));
-            } else {
-                ui.add_space(4.0);
-                ui.label(RichText::new(para).ty(Type::Small).italics().color(ECHO));
+        // The event's picture beside its headline and briefer (#72). The
+        // packed layout for short windows (#173) draws it smaller and beside
+        // the briefing too, leaves the briefer to the room (they hand you
+        // the floor in their own bubble), and drops the heading when
+        // breaking news already printed it as the paper's headline.
+        let picture = if view.compact {
+            PICTURE_COMPACT
+        } else {
+            PICTURE_WIDTH
+        };
+        let briefing = |ui: &mut egui::Ui| {
+            for (i, para) in game.briefing().iter().enumerate() {
+                if i == 0 {
+                    ui.label(RichText::new(para).ty(Type::Body));
+                } else {
+                    ui.add_space(4.0);
+                    ui.label(RichText::new(para).ty(Type::Small).italics().color(ECHO));
+                }
             }
+        };
+        ui.horizontal_top(|ui| {
+            crate::pictures::show(ui, portraits, d, picture);
+            ui.vertical(|ui| {
+                if !(view.compact && game.urgent().is_some()) {
+                    ui.label(RichText::new(&d.title).ty(Type::Heading).color(ACCENT));
+                    ui.add_space(6.0);
+                }
+                if let Some(a) = briefer.filter(|_| !view.compact) {
+                    ui.label(
+                        RichText::new(format!(
+                            "{} · {} briefs the cabinet",
+                            game.minister_name(&a.id),
+                            a.role
+                        ))
+                        .color(ACCENT)
+                        .strong(),
+                    );
+                }
+                if view.compact {
+                    briefing(ui);
+                }
+            });
+        });
+        if !view.compact {
+            briefing(ui);
         }
         let gap = if view.compact { 4.0 } else { 10.0 };
         ui.add_space(gap);
