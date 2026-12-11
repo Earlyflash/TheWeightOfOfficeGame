@@ -4,7 +4,8 @@
 # repo checkouts, before Claude starts; the box is then cached as a snapshot
 # (if this takes under ~5 minutes), so later sessions start with the apt
 # packages installed and every dependency compiled in /opt/cargo-target.
-# scripts/cloud-setup.sh links ./target to it. See docs/AUTOMATION.md.
+# scripts/cloud-setup.sh moves it into ./target (a symlink out of the
+# working dirs makes reads of target/ hit permission prompts). See docs/AUTOMATION.md.
 export PATH="/root/.cargo/bin:$PATH"
 mv /etc/apt/sources.list.d/docker* /tmp/ 2>/dev/null || true
 apt-get update -qq || true

@@ -121,7 +121,8 @@ box. It installs the GUI and screenshot packages (with the docker apt source,
 which can hang `apt-get update`, moved aside) and compiles every dependency
 into `/opt/cargo-target`. The platform snapshots the box afterwards, so new
 sessions start with all of that done. Each session still runs
-`scripts/cloud-setup.sh`, which links `./target` to the cache and compiles
+`scripts/cloud-setup.sh`, which moves the cache into `./target` (a symlink would point outside the
+session's working directories, so reading it raises permission prompts) and compiles
 just the workspace crates: about 10 seconds instead of about 3 minutes.
 
 `scripts/check.sh` builds polsim with the `gate` profile (release speed, no
