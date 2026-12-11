@@ -93,6 +93,10 @@ pub(crate) struct View {
     /// The player asked for reduced motion (#63): no spinning papers,
     /// fades or seat count, and a still title scene.
     pub reduced_motion: bool,
+    /// The desk is too short for the full layout (#173): the dilemma packs
+    /// tighter (smaller heads, no ministry icons, slimmer margins) so it
+    /// fits without scrolling. Set per frame from the window's height.
+    pub compact: bool,
 }
 
 /// A meter reduced to a word: which of `count` bands it is in (0 = worst).

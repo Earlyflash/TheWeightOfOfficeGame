@@ -35,12 +35,17 @@ const TAIL: f32 = 20.0;
 const PAD: i8 = 10;
 /// Largest a seated portrait is drawn.
 const HEAD_MAX: f32 = 64.0;
+/// Most physical pixels per art pixel for a seated portrait in the packed
+/// layout for short windows: 64 points at 100%, smaller at 150% zoom.
+const SCALE_COMPACT: f32 = 2.0;
 
 /// Draws the room across the full available width. `alternatives` are the
 /// other sets of lines the room may show for this dilemma (one per option):
 /// room is kept above the heads for the tallest of them, so the table and
 /// seats stay put whichever option is picked. With `hidden` the mood
-/// badges' tooltips give words, not numbers.
+/// badges' tooltips give words, not numbers. `compact` packs the room for
+/// short windows (#173): smaller heads and name cards without the ministry
+/// icon.
 pub(crate) fn cabinet_room(
     ui: &mut egui::Ui,
     game: &Game,
@@ -48,6 +53,7 @@ pub(crate) fn cabinet_room(
     lines: &[Line],
     alternatives: &[Vec<Line>],
     hidden: bool,
+    compact: bool,
 ) {
     let advisors = &game.content.world.advisors;
     let ppp = ui.ctx().pixels_per_point();
@@ -63,7 +69,7 @@ pub(crate) fn cabinet_room(
 
     // Measure every set of bubbles off-screen and reserve the tallest, so
     // short and long speeches leave the heads at the same height.
-    let y0 = origin.y + 10.0;
+    let y0 = origin.y + if compact { 6.0 } else { 10.0 };
     let mut reserve = 0.0_f32;
     for set in alternatives.iter().map(Vec::as_slice).chain([lines]) {
         let (spoken, bw, xs) = speakers(set);
@@ -83,7 +89,10 @@ pub(crate) fn cabinet_room(
     let heads_top = bubbles_bottom + TAIL;
 
     // Seats: chair back, minister, then the table in front of their chest.
-    let scale = assets::whole_scale(NATIVE as f32, HEAD_MAX.min(seat_w - 12.0), ppp);
+    let mut scale = assets::whole_scale(NATIVE as f32, HEAD_MAX.min(seat_w - 12.0), ppp);
+    if compact {
+        scale = scale.min(SCALE_COMPACT);
+    }
     let head = NATIVE as f32 * scale / ppp;
     let table_top = heads_top + head * 0.8;
     let table_front = table_top + 8.0;
@@ -109,10 +118,13 @@ pub(crate) fn cabinet_room(
         .collect();
     let name_h = ui.fonts_mut(|f| f.row_height(&font));
     let dept_h = depts.iter().map(|g| g.size().y).fold(0.0, f32::max);
-    let card_h = ICON as f32 * px + 9.0 + name_h + 2.0 + dept_h + 6.0;
+    let icon_h = if compact { 0.0 } else { ICON as f32 * px + 4.0 };
+    let card_h = icon_h + 5.0 + name_h + 2.0 + dept_h + 6.0;
     let bottom = card_top + card_h + 10.0;
     let p = ui.painter().clone();
-    let mood_px = (3.0 * ppp).round().max(1.0) / ppp;
+    // Smaller mood badges on the packed layout's smaller heads.
+    let mood_art = if compact { 2.0 } else { 3.0 };
+    let mood_px = (mood_art * ppp).round().max(1.0) / ppp;
     for (i, a) in advisors.iter().enumerate() {
         let x = seat_x(i);
         let face = Rect::from_min_size(
@@ -178,8 +190,10 @@ pub(crate) fn cabinet_room(
             .map_or(palette().outline, |(_, l)| l.color);
         p.rect_filled(card, 2.0, palette().parchment);
         p.rect_stroke(card, 2.0, Stroke::new(2.0, edge), egui::StrokeKind::Inside);
-        let icon_w = ICON as f32 * px;
-        ministry::paint_icon(&p, &a.id, pos2(x - icon_w / 2.0, card.top() + 5.0), px, ppp);
+        if !compact {
+            let icon_w = ICON as f32 * px;
+            ministry::paint_icon(&p, &a.id, pos2(x - icon_w / 2.0, card.top() + 5.0), px, ppp);
+        }
         let ink = if game.in_cabinet(&a.id) {
             palette().ink
         } else {
@@ -196,7 +210,7 @@ pub(crate) fn cabinet_room(
         } else {
             name.split_whitespace().last().unwrap_or(name)
         };
-        let text_top = card.top() + icon_w + 9.0;
+        let text_top = card.top() + icon_h + 5.0;
         p.text(
             pos2(x, text_top),
             egui::Align2::CENTER_TOP,

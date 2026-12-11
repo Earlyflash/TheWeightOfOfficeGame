@@ -251,6 +251,12 @@ impl LeaderApp {
         let mut tray = egui::Rect::NOTHING;
         let mut desk_top = f32::INFINITY;
         egui::CentralPanel::default().show(ui, |ui| {
+            // Short windows (1280x800, or 150% zoom) get the packed layout,
+            // so the whole paper fits without scrolling (#173).
+            let view = View {
+                compact: ui.available_height() < COMPACT_BELOW,
+                ..view
+            };
             // The dilemma card is wider than the report and game-over cards.
             let card = match self.screen {
                 Screen::Playing => DILEMMA_WIDTH,
@@ -276,7 +282,7 @@ impl LeaderApp {
                 desk_top = desk.top;
             }
             egui::ScrollArea::vertical().show_fit(ui, "main panel", |ui| {
-                ui.add_space(10.0);
+                ui.add_space(if view.compact { 2.0 } else { 10.0 });
                 match &self.screen {
                     Screen::Playing if game.forming_government().is_some() => {
                         let formed =
@@ -501,6 +507,9 @@ fn plural_turns(label: &str, n: u32) -> String {
 
 /// Below this width (in points) the top bar takes two rows.
 const TOP_BAR_ONE_ROW: f32 = 1200.0;
+/// Below this desk height, in points, the dilemma paper uses its packed
+/// layout (#173). 1280x800 and 150% zoom are under it; 1920x1080 is not.
+const COMPACT_BELOW: f32 = 900.0;
 /// The least space kept between the date and the party label (#299).
 const TOP_BAR_GAP: f32 = 24.0;
 
