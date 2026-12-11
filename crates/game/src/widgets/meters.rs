@@ -198,7 +198,7 @@ pub(crate) fn meters_panel(
                 )
                 .clicked();
         }
-        ui.add_space(8.0);
+        ui.add_space(4.0);
         let cab = &content.world.cabinet;
         let minister = |ui: &mut egui::Ui, a: &sim::content::AdvisorDef| {
             meter_bar(
@@ -251,9 +251,9 @@ pub(crate) fn meters_panel(
         }
         ui.label(
             RichText::new(format!(
-                "{} of {} resignations brings the government down",
-                game.state.resigned.len(),
-                cab.max_resignations
+                "Government falls at {} resignations ({} so far)",
+                cab.max_resignations,
+                game.state.resigned.len()
             ))
             .ty(Type::Caption)
             .color(if game.state.resigned.is_empty() {
@@ -263,8 +263,12 @@ pub(crate) fn meters_panel(
             }),
         );
         if !game.state.history.is_empty() {
-            ui.add_space(8.0);
-            ui.label(RichText::new(format!("Seen as: {}", game.lean_label())).color(palette().muted))
+            ui.add_space(4.0);
+            ui.label(
+                RichText::new(format!("Seen as: {}", game.lean_label()))
+                    .ty(Type::Caption)
+                    .color(palette().muted),
+            )
                 .on_hover_text(
                     "How commentators read your decisions so far. The press is not neutral about it.",
                 );
