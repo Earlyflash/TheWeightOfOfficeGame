@@ -427,7 +427,8 @@ impl LeaderApp {
         // Polls take no turn; save straight away so a reload can't reroll.
         let polled = asked.is_some_and(|tier| game.commission_poll(&tier).is_ok());
         let moved = pressed.is_some_and(|(m, p)| game.press_move(&m, &p).is_ok());
-        let reshuffled = sacked.is_some_and(|id| game.reshuffle(&id).is_ok());
+        let reshuffled =
+            sacked.is_some_and(|(id, pick)| game.reshuffle_to(&id, Some(pick)).is_ok());
         if (polled || moved || reshuffled) && next.is_none() {
             self.autosave();
         }

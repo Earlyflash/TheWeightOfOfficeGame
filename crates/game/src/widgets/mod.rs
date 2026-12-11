@@ -41,7 +41,7 @@ pub(crate) use polls::polls_section;
 pub(crate) use press_office::press_section;
 pub(crate) use red_box::{fix_red_box_time, red_box};
 pub(crate) use report::report_card;
-pub(crate) use reshuffle::reshuffle_section;
+pub(crate) use reshuffle::{preselect_sacking, reshuffle_section};
 pub(crate) use run_chart::run_chart;
 pub(crate) use swingometer::{Outlook, swingometer};
 

@@ -491,10 +491,8 @@ fn cabinet_column(
             game.portrait_id(&c.advisor)
         } else {
             // The face of whoever held the seat before the newcomer.
-            match game.state.appointed.get(&c.advisor).copied().unwrap_or(0) {
-                0 | 1 => c.advisor.clone(),
-                n => format!("{}_{n}", c.advisor),
-            }
+            let n = game.state.appointed.get(&c.advisor).copied().unwrap_or(0);
+            game.holder_portrait_id(&c.advisor, n.saturating_sub(1))
         };
         let (verb, color) = if c.resigned {
             ("has resigned".to_string(), palette().ink_bad)

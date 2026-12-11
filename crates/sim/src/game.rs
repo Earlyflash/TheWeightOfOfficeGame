@@ -266,6 +266,8 @@ pub enum ReshuffleError {
     NoReplacement,
     /// Paying would push a meter over its fail line.
     CannotAfford,
+    /// The chosen replacement is not (or no longer) in line for the seat.
+    NotACandidate,
 }
 
 impl std::fmt::Display for ReshuffleError {
@@ -279,6 +281,7 @@ impl std::fmt::Display for ReshuffleError {
             ReshuffleError::Vacant => write!(f, "the seat is empty"),
             ReshuffleError::NoReplacement => write!(f, "nobody is lined up to replace them"),
             ReshuffleError::CannotAfford => write!(f, "can't afford the fallout"),
+            ReshuffleError::NotACandidate => write!(f, "they are not in line for that seat"),
         }
     }
 }
@@ -372,6 +375,11 @@ pub struct GameState {
     /// advisor id -> successors appointed to that seat so far.
     #[serde(default)]
     pub appointed: BTreeMap<String, u32>,
+    /// advisor id -> which of the seat's `successors` (by index) each
+    /// appointee was, in order. Missing or short (older saves) means they
+    /// came in the order the content lists them.
+    #[serde(default)]
+    pub picks: BTreeMap<String, Vec<u32>>,
     /// Ministers sacked in reshuffles, oldest first.
     #[serde(default)]
     pub sacked: Vec<Sacking>,
@@ -456,6 +464,7 @@ impl Game {
                 high_quarters: BTreeMap::new(),
                 agendas,
                 appointed: BTreeMap::new(),
+                picks: BTreeMap::new(),
                 sacked: Vec::new(),
                 actions: Vec::new(),
                 trend: Vec::new(),
@@ -587,8 +596,43 @@ impl Game {
 
     /// The `nth` holder of a seat after the original (0 = the original).
     fn holder_def(&self, advisor: &str, nth: u32) -> Option<&SuccessorDef> {
+        let i = self.holder_index(advisor, nth)?;
+        self.content.advisor(advisor)?.successors.get(i)
+    }
+
+    /// Index into the seat's `successors` of its `nth` holder (0 = the
+    /// original minister, who has none).
+    fn holder_index(&self, advisor: &str, nth: u32) -> Option<usize> {
         let n = nth.checked_sub(1)? as usize;
-        self.content.advisor(advisor)?.successors.get(n)
+        let picked = self.state.picks.get(advisor).and_then(|p| p.get(n));
+        Some(picked.map_or(n, |&i| i as usize))
+    }
+
+    /// Successors still in line for `advisor`'s seat, as (index into the
+    /// seat's `successors`, definition), in the order the content lists
+    /// them. The first is who a resignation brings in.
+    pub fn candidates(&self, advisor: &str) -> Vec<(usize, &SuccessorDef)> {
+        let Some(def) = self.content.advisor(advisor) else {
+            return Vec::new();
+        };
+        let held = self.state.appointed.get(advisor).copied().unwrap_or(0);
+        let used: Vec<usize> = (1..=held)
+            .filter_map(|n| self.holder_index(advisor, n))
+            .collect();
+        def.successors
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| !used.contains(i))
+            .collect()
+    }
+
+    /// Art key for the `nth` holder of `advisor`'s seat: the advisor id for
+    /// the original minister, `<id>_<k>` for the successor listed (k - 1)th.
+    pub fn holder_portrait_id(&self, advisor: &str, nth: u32) -> String {
+        match self.holder_index(advisor, nth) {
+            None => advisor.to_string(),
+            Some(i) => format!("{advisor}_{}", i + 2),
+        }
     }
 
     /// Name of whoever holds (or last held) `advisor`'s seat.
@@ -603,10 +647,8 @@ impl Game {
     /// Art key for the seat's current holder: the advisor id for the
     /// original minister, `<id>_<n>` for the nth successor.
     pub fn portrait_id(&self, advisor: &str) -> String {
-        match self.state.appointed.get(advisor).copied().unwrap_or(0) {
-            0 => advisor.to_string(),
-            n => format!("{advisor}_{}", n + 1),
-        }
+        let nth = self.state.appointed.get(advisor).copied().unwrap_or(0);
+        self.holder_portrait_id(advisor, nth)
     }
 
     /// Names of the ministers who resigned, in order.
@@ -1536,7 +1578,7 @@ impl Game {
         let Some(def) = content.advisor(advisor) else {
             return;
         };
-        let Some(next) = self.install_successor(advisor) else {
+        let Some(next) = self.install_successor(advisor, None) else {
             return;
         };
         let entry = LogEntry {
@@ -1560,14 +1602,31 @@ impl Game {
         });
     }
 
-    /// Seat the next successor in `advisor`'s seat with a fresh
-    /// relationship: their own starting confidence, no loyalty or
-    /// disloyalty streak and no `loyal_`/`disloyal_` flag. `None` if nobody
-    /// is left in line.
-    fn install_successor(&mut self, advisor: &str) -> Option<SuccessorDef> {
-        let def = self.content.advisor(advisor)?;
+    /// Seat a successor in `advisor`'s seat with a fresh relationship:
+    /// their own starting confidence, no loyalty or disloyalty streak and
+    /// no `loyal_`/`disloyal_` flag. `pick` is an index into the seat's
+    /// `successors` and must still be in line; `None` takes the first in
+    /// line. `None` back if nobody suitable is left.
+    fn install_successor(&mut self, advisor: &str, pick: Option<usize>) -> Option<SuccessorDef> {
+        let content = Arc::clone(&self.content);
+        let def = content.advisor(advisor)?;
         let n = self.state.appointed.get(advisor).copied().unwrap_or(0);
-        let next = def.successors.get(n as usize)?.clone();
+        let (index, next) = {
+            let in_line = self.candidates(advisor);
+            let (i, d) = match pick {
+                None => in_line.first().copied()?,
+                Some(p) => in_line.iter().find(|(i, _)| *i == p).copied()?,
+            };
+            (i, d.clone())
+        };
+        // Write down every holder's pick, so the seat's history survives
+        // choosing someone out of order.
+        let picks: Vec<u32> = (1..=n)
+            .filter_map(|k| self.holder_index(advisor, k))
+            .map(|i| i as u32)
+            .chain([index as u32])
+            .collect();
+        self.state.picks.insert(advisor.to_string(), picks);
         let confidence = next.confidence.unwrap_or(def.confidence);
         self.state.appointed.insert(advisor.to_string(), n + 1);
         self.state
@@ -1613,15 +1672,13 @@ impl Game {
         if self.reshuffles_left() == 0 {
             return Err(ReshuffleError::UsedThisTerm);
         }
-        let def = self
-            .content
+        self.content
             .advisor(advisor)
             .ok_or(ReshuffleError::UnknownMinister)?;
         if !self.in_cabinet(advisor) {
             return Err(ReshuffleError::Vacant);
         }
-        let n = self.state.appointed.get(advisor).copied().unwrap_or(0);
-        if def.successors.get(n as usize).is_none() {
+        if self.candidates(advisor).is_empty() {
             return Err(ReshuffleError::NoReplacement);
         }
         for (id, delta) in &cab.reshuffle_effects {
@@ -1642,7 +1699,24 @@ impl Game {
     /// `sacked_<advisor>` for content to read, and does not count as a
     /// resignation. The newcomer starts a fresh relationship.
     pub fn reshuffle(&mut self, advisor: &str) -> Result<Appointment, ReshuffleError> {
+        self.reshuffle_to(advisor, None)
+    }
+
+    /// [`Game::reshuffle`], choosing who takes the seat: `candidate` is an
+    /// index into the seat's `successors` (see [`Game::candidates`]);
+    /// `None` brings in the first in line. Whoever you pass over stays in
+    /// line for the seat.
+    pub fn reshuffle_to(
+        &mut self,
+        advisor: &str,
+        candidate: Option<usize>,
+    ) -> Result<Appointment, ReshuffleError> {
         self.can_reshuffle(advisor)?;
+        if let Some(c) = candidate
+            && !self.candidates(advisor).iter().any(|(i, _)| *i == c)
+        {
+            return Err(ReshuffleError::NotACandidate);
+        }
         let content = Arc::clone(&self.content);
         let def = content
             .advisor(advisor)
@@ -1658,7 +1732,7 @@ impl Game {
         });
         self.state.flags.insert(format!("sacked_{advisor}"));
         let next = self
-            .install_successor(advisor)
+            .install_successor(advisor, candidate)
             .ok_or(ReshuffleError::NoReplacement)?;
         self.state.log.push(LogEntry {
             turn: self.state.turn,
@@ -1673,6 +1747,7 @@ impl Game {
         });
         self.state.actions.push(Action::Reshuffle {
             advisor: advisor.to_string(),
+            candidate: candidate.map(|c| c as u32),
         });
         Ok(Appointment {
             advisor: advisor.to_string(),
