@@ -639,7 +639,7 @@ fn a_reshuffle_swaps_a_minister_without_counting_as_a_resignation() {
     );
     assert!(matches!(
         g.state.actions.last(),
-        Some(sim::Action::Reshuffle { advisor }) if advisor == "dove"
+        Some(sim::Action::Reshuffle { advisor, candidate: None }) if advisor == "dove"
     ));
     // A new term brings a new reshuffle; replays reproduce it.
     while g.term() < 2 {
@@ -671,6 +671,63 @@ fn a_sacked_ministers_successor_who_resigns_is_named_right() {
     assert_eq!(r.appointments[0].replaces, "Wren");
     assert_eq!(g.resigned_names(), vec!["Wren".to_string()]);
     assert!(g.in_cabinet("dove"));
+}
+
+#[test]
+fn a_reshuffle_can_pass_over_the_first_in_line() {
+    let mut g = Game::new(reshuffle_content(""), 1);
+    let names = |g: &Game| -> Vec<String> {
+        g.candidates("dove")
+            .iter()
+            .map(|(_, s)| s.name.clone())
+            .collect()
+    };
+    assert_eq!(names(&g), ["Wren", "Finch"]);
+    // Somebody not in line for the seat is refused, and nothing is spent.
+    assert!(matches!(
+        g.reshuffle_to("dove", Some(7)),
+        Err(sim::ReshuffleError::NotACandidate)
+    ));
+    assert_eq!(g.reshuffles_left(), 1);
+    // Choose Finch, the second in line: Wren stays in line.
+    let a = g.reshuffle_to("dove", Some(1)).unwrap();
+    assert_eq!(a.name, "Finch");
+    assert_eq!(g.minister_name("dove"), "Finch");
+    assert_eq!(g.portrait_id("dove"), "dove_3");
+    assert_eq!(names(&g), ["Wren"]);
+    assert!(matches!(
+        g.state.actions.last(),
+        Some(sim::Action::Reshuffle {
+            candidate: Some(1),
+            ..
+        })
+    ));
+    // A replay makes the same choice.
+    let replayed = g.to_replay().unwrap().run(Arc::clone(&g.content)).unwrap();
+    assert_eq!(
+        serde_json::to_string(&replayed.state).unwrap(),
+        serde_json::to_string(&g.state).unwrap()
+    );
+    // Finch walks out over "Save"; the one you passed over steps in.
+    g.state.confidence.insert("dove".into(), 25);
+    let r = g.choose(1).unwrap();
+    assert_eq!(r.appointments[0].name, "Wren");
+    assert_eq!(r.appointments[0].replaces, "Finch");
+    assert_eq!(g.resigned_names(), vec!["Finch".to_string()]);
+    assert_eq!(g.portrait_id("dove"), "dove_2");
+    assert!(g.candidates("dove").is_empty());
+}
+
+#[test]
+fn a_save_without_picks_keeps_its_successors_in_listed_order() {
+    let mut g = Game::new(reshuffle_content(""), 1);
+    g.reshuffle("dove").unwrap();
+    // Older saves have no record of picks: the order in content holds.
+    g.state.picks.clear();
+    assert_eq!(g.minister_name("dove"), "Wren");
+    assert_eq!(g.portrait_id("dove"), "dove_2");
+    let left: Vec<_> = g.candidates("dove").iter().map(|(i, _)| *i).collect();
+    assert_eq!(left, [1]);
 }
 
 #[test]
