@@ -408,6 +408,24 @@ shows it beside their speech bubbles and in the cabinet report.
   Record the source and licence of any replacement art in
   `portraits/CREDITS.md`.
 
+## `events/*.png`
+
+The picture beside each dilemma's headline (#72). 48×32 pixel art, drawn
+at whole-number scales like portraits (`docs/ART.md`). Which one a dilemma
+gets:
+
+1. its own `image = "events/<name>.png"`, if set;
+2. else `events/<tag>.png` for the first of its `tags` that has one;
+3. else `events/default.png` (the Assembly at dusk).
+
+- Embedded into the binary; a file here overrides the embedded copy.
+- Art only: `image` is not part of the content version, so new pictures
+  never stop old saves or replays loading.
+- `polsim validate` errors if an `image` is not a PNG under `events/` or the
+  file is missing; `cargo test -p game` checks every picture is 48×32,
+  embedded, and named after a tag or an `image` (no orphans).
+- The current set are placeholders from `scripts/gen-placeholder-events.py`.
+
 ## `dilemmas/*.toml`
 
 Any number of files, any sub-folders. One file per story arc. Long text and
@@ -419,6 +437,7 @@ id = "port_strike"
 title = "The Docks Fall Silent"
 advisor = "labour"              # who briefs you (optional)
 tags = ["economy", "arc:selm"]
+image = "events/port_strike.png"  # optional picture; see `events/` below
 weight = 10                     # relative draw chance (default 10)
 once = true                     # default true; false = repeatable
 cooldown = 4                    # min turns between repeats (repeatable only)
@@ -594,7 +613,8 @@ dilemma**, **free lunches** (an option with no cost now, later or via the
 past), lean outside -3..3, chance outside (0, 1], a `[defer]` that pays you
 or has a cost without a `why`, a `[dilemma.deferred]` block on a dilemma with
 `deferrable = false`, honesty outside 0-100, a meter on two
-ministers' `briefs` or (once anyone briefs) on none.
+ministers' `briefs` or (once anyone briefs) on none, a dilemma `image` that
+isn't a PNG under `events/` or doesn't exist.
 
 Warnings: overlong text/labels, missing outcome text, unreachable followups,
 every option gated, **dangling decisions** (a flag set but never read — every

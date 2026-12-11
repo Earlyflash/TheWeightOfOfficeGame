@@ -5,6 +5,7 @@
 //! (e.g. `portraits/finance.png`):
 //! - `crates/game/assets/`: art that belongs to the front-end itself.
 //! - `content/portraits/`: moddable minister portraits (keyed `portraits/…`).
+//! - `content/events/`: moddable dilemma pictures (keyed `events/…`).
 //!
 //! The list is sorted so the generated file is identical on every machine.
 //!
@@ -40,14 +41,17 @@ fn main() {
     let assets = manifest.join("assets");
     let content = manifest.join("../../content");
     let portraits = content.join("portraits");
+    let events = content.join("events");
     println!("cargo:rerun-if-changed={}", assets.display());
     println!("cargo:rerun-if-changed={}", portraits.display());
+    println!("cargo:rerun-if-changed={}", events.display());
 
     git_hash(&manifest);
 
     let mut files = Vec::new();
     pngs(&assets, &assets, &mut files);
     pngs(&content, &portraits, &mut files);
+    pngs(&content, &events, &mut files);
     files.sort();
     files.dedup_by(|a, b| a.0 == b.0);
 

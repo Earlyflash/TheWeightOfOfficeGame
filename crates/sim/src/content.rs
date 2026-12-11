@@ -834,6 +834,13 @@ pub struct Dilemma {
     /// wait a quarter). Must not be deferrable.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub speech: bool,
+    /// Optional picture shown on the dilemma card, as a path under the
+    /// content folder (`events/<name>.png`, 48x32 pixel art). Without one
+    /// the GUI falls back to the first tag with art, then
+    /// `events/default.png`. Presentation only: not serialized, so it is
+    /// not part of [`Content::version`] and new art never breaks a save.
+    #[serde(default, skip_serializing)]
+    pub image: Option<String>,
     pub options: Vec<Choice>,
     /// Filled in by the loader, not authored.
     #[serde(skip)]
@@ -946,6 +953,9 @@ pub struct Content {
     /// `voices.toml`: what people in the street say after a decision
     /// (see [`crate::voices`]). Text only, so not part of the version.
     pub voices: crate::voices::Voices,
+    /// The folder this content was loaded from (`None` for in-memory
+    /// content). The validator checks referenced art exists under it.
+    pub root: Option<PathBuf>,
     dilemma_index: HashMap<String, usize>,
     meter_index: HashMap<String, MeterRef>,
     version: String,
@@ -992,6 +1002,7 @@ impl Content {
             scenarios.push(parse_file::<Scenario>(&f)?);
         }
         let mut content = Self::from_parts(world, dilemmas);
+        content.root = Some(dir.to_path_buf());
         content.set_scenarios(scenarios);
         let history_path = dir.join("history.toml");
         if history_path.is_file() {
@@ -1057,6 +1068,7 @@ impl Content {
         out.history = self.history.clone();
         out.press = self.press.clone();
         out.voices = self.voices.clone();
+        out.root = self.root.clone();
         out.scenario = Some(sc.id);
         out.refresh_version();
         Some(out)
@@ -1129,6 +1141,7 @@ impl Content {
             history: Default::default(),
             press: Default::default(),
             voices: Default::default(),
+            root: None,
             dilemma_index,
             meter_index,
             version,
