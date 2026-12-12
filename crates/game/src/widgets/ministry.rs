@@ -5,7 +5,7 @@
 use super::short_role;
 use crate::assets;
 use crate::style::palette;
-use eframe::egui::{Color32, Painter, Pos2, Rect, vec2};
+use eframe::egui::{Color32, Mesh, Painter, Pos2, Rect, vec2};
 
 /// Icon size in art pixels (square).
 pub(crate) const ICON: usize = 12;
@@ -180,6 +180,23 @@ pub(crate) fn paint_icon(painter: &Painter, advisor: &str, at: Pos2, px: f32, pp
             }
         }
     }
+}
+
+/// [`paint_icon`] as one untextured mesh, which egui doesn't feather, so
+/// the icon stays solid at one device pixel per art pixel (the Chronicle's
+/// timeline strip, where feathered 1-point squares would fade away).
+pub(crate) fn paint_icon_crisp(painter: &Painter, advisor: &str, at: Pos2, px: f32, ppp: f32) {
+    let at = assets::snap(at, ppp);
+    let mut mesh = Mesh::default();
+    for (y, row) in grid(advisor).iter().enumerate() {
+        for (x, c) in row.bytes().enumerate() {
+            if let Some(c) = color(c) {
+                let min = at + vec2(x as f32 * px, y as f32 * px);
+                mesh.add_colored_rect(Rect::from_min_size(min, vec2(px, px)), c);
+            }
+        }
+    }
+    painter.add(mesh);
 }
 
 /// The ministry as it reads on a name card: "Minister of Agriculture and
