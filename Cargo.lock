@@ -3063,8 +3063,10 @@ name = "polsim"
 version = "0.0.5"
 dependencies = [
  "clap",
+ "hmac",
  "serde",
  "serde_json",
+ "sha2",
  "sim",
  "toml",
  "ureq",
