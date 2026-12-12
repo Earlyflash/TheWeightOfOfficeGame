@@ -213,7 +213,7 @@ The design assumes that.
 
 | Threat | Defence |
 |---|---|
-| Reading collected data | Impossible through the ingest Worker: there's no read endpoint, and D1 has no public access. The dashboard reads it only after a GitHub sign-in as Paul's account, and answers everyone else with a bare `404`. |
+| Reading collected data | Impossible through the ingest Worker: there's no read endpoint, and D1 has no public access. The dashboard shows it only after a GitHub sign-in as Paul's account, exports replay and timing files only to requests signed with the report key (the daily report), and answers everyone else with a bare `404`. |
 | Scanners and drive-by spam | Signed requests only. Everything else gets a bare `404`, so the endpoint looks dead. |
 | Replaying captured requests | The signature covers the body, method, path and a timestamp, and requests outside ±5 minutes are refused. |
 | A leaked or abused key | Rotate it (below). Old builds stop sending, which is acceptable for tester builds. |
@@ -355,7 +355,8 @@ what testers do, plus the latest report headlines from #256.
 - **Read-only.** D1 bindings can't be read-only, so every panel query goes
   through `src/readonly.ts`, which runs one `SELECT`/`WITH` statement and
   refuses any write keyword, `;` or comment. A test proves an `INSERT`
-  through it fails. The only write is storing a report.
+  through it fails, and the file export uses it too. The only write is
+  storing a report.
 - Every uploaded value is untrusted: JSON is read behind `json_valid`, and
   the page escapes everything it prints.
 
@@ -364,6 +365,7 @@ what testers do, plus the latest report headlines from #256.
 | `GET /` | The dashboard. `?period=24h\|7d\|30d\|all` (default `7d`) and `?version=` (an exact `game_version`) |
 | `GET /auth/login`, `/auth/callback`, `/auth/logout` | GitHub sign-in and sign-out |
 | `POST /v1/report` | Store a report. Signed like the ingest Worker's requests (**Signing**), but with a report key from `REPORT_KEYS`, which never ships in the game. `201`, `400` if it isn't a JSON object, bare `404` if unsigned |
+| `POST /v1/files` | Export replay and timing files for the daily report (#329), signed with the same report key. Body `{"since": "YYYY-MM-DD", "after": [day, install, kind, id]}` (`after` is the previous page's last row); answers up to 100 rows with their bodies, ordered by those four, through the read-only wrapper. `400` for a bad body, bare `404` if unsigned |
 
 ### The page
 
@@ -425,6 +427,31 @@ cargo run --release -p polsim -- telemetry report telemetry-data --json > /tmp/r
 REPORT_KEY="$(cat ~/.config/weight-of-office/report-key)" \
   node telemetry/dashboard/scripts/upload-report.mjs https://dashboard.weight-of-office.workers.dev /tmp/report.json
 ```
+
+### Daily report
+
+`.github/workflows/telemetry-report.yml` (#329) runs at 06:30 UTC every day,
+and by hand from Actions → Telemetry report → Run workflow. On `main` it
+builds `polsim`, then:
+
+```sh
+polsim telemetry pull --dashboard https://dashboard.weight-of-office.workers.dev --out "$RUNNER_TEMP/telemetry-data"
+polsim telemetry report "$RUNNER_TEMP/telemetry-data" --json > "$RUNNER_TEMP/report.json"
+node telemetry/dashboard/scripts/upload-report.mjs https://dashboard.weight-of-office.workers.dev "$RUNNER_TEMP/report.json"
+```
+
+- **One secret, `DASHBOARD_REPORT_KEY`:** the report key (`id:key`). It can
+  only upload reports and read replay and timing files through the
+  dashboard's `/v1/files`, so **no Cloudflare credential is kept in GitHub**.
+  Without the secret the workflow skips with a notice.
+- **Set it up (Paul, once):** deploy the dashboard with `/v1/files` (as in
+  **Setting it up**, step 2: `cf deploy`; no new migration or secret), then
+  `gh secret set DASHBOARD_REPORT_KEY < ~/.config/weight-of-office/report-key`.
+- **Public logs:** the repo is public, so its Actions logs are too. The
+  workflow prints only counts and the upload's status, never the report,
+  the key or player data, and deletes the pulled files when it ends. Keep it
+  that way: no `cat`, artifact upload or debug output of the data.
+- **Rotating the report key** also means updating the secret.
 
 ### Working on the dashboard
 
@@ -534,8 +561,9 @@ fails if `docs/PRIVACY.md` doesn't name every type, key and file kind.
 
 ## Analysis
 
-`polsim telemetry` (#256) turns uploaded replays into a report. It runs by
-hand on Paul's machine, because it needs Cloudflare read access and the sim.
+`polsim telemetry` (#256) turns uploaded replays into a report. It runs
+every day in GitHub Actions (**Daily report**, below), and by hand on Paul's
+machine when he wants the full Markdown report.
 
 ### Pulling
 

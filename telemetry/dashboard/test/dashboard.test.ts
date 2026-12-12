@@ -323,3 +323,45 @@ describe("report upload", () => {
     expect((await post("[1, 2]")).status).toBe(400);
   });
 });
+
+describe("file export", () => {
+  const post = async (body: object | string, key = "test-report-key-0123456789") => {
+    const bytes = new TextEncoder().encode(typeof body === "string" ? body : JSON.stringify(body));
+    const ts = String(nowS());
+    return worker.fetch(
+      new Request(BASE + "/v1/files", {
+        method: "POST",
+        body: bytes,
+        headers: { "x-key-id": "r1", "x-timestamp": ts, "x-signature": await sign(key, ts, "POST", "/v1/files", bytes) },
+      }),
+      env,
+    );
+  };
+  type Row = { install_id: string; kind: string; id: string; game_version: string; uploaded_day: string; body: string };
+
+  it("pages through replay and timing files with their bodies", async () => {
+    await seed();
+    const res = await post({ since: "2026-01-01" });
+    expect(res.status).toBe(200);
+    const { rows } = (await res.json()) as { rows: Row[] };
+    expect(rows).toHaveLength(6);
+    expect(rows[0]).toMatchObject({ install_id: I1, kind: "replay", id: GA, game_version: V });
+    expect(JSON.parse(rows[0].body).actions).toHaveLength(3);
+    const last = rows[2];
+    const next = (await (await post({ since: "2026-01-01", after: [last.uploaded_day, last.install_id, last.kind, last.id] })).json()) as {
+      rows: Row[];
+    };
+    expect(next.rows.map((r) => r.id)).toEqual(rows.slice(3).map((r) => r.id));
+    const later = (await (await post({ since: "2999-01-01" })).json()) as { rows: Row[] };
+    expect(later.rows).toEqual([]);
+  });
+
+  it("gives a bare 404 without the report key, and 400 to a bad request", async () => {
+    await seed();
+    expect((await worker.fetch(new Request(BASE + "/v1/files", { method: "POST", body: "{}" }), env)).status).toBe(404);
+    expect((await post({ since: "2026-01-01" }, "some-other-key-0123456789")).status).toBe(404);
+    expect((await post("not json")).status).toBe(400);
+    expect((await post({ since: "yesterday" })).status).toBe(400);
+    expect((await post({ since: "2026-01-01", after: [1, 2, 3, 4] })).status).toBe(400);
+  });
+});

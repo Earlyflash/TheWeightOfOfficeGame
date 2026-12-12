@@ -1,7 +1,9 @@
 //! `polsim telemetry`: learn from players' uploaded games (#256).
 //!
 //! - `pull` downloads replay and timing files from the telemetry D1
-//!   database into a local folder.
+//!   database into a local folder: with a Cloudflare read token on Paul's
+//!   machine, or with `--dashboard` and the report key (the daily workflow,
+//!   #329).
 //! - `report` replays every game in such a folder, each on the content it
 //!   was played on, and writes a Markdown (or JSON) report next to the
 //!   balance bots' numbers.
@@ -48,13 +50,18 @@ pub enum TelemetryCmd {
     ///
     /// Needs a Cloudflare API token with only Account → D1 → Read, in
     /// ~/.config/weight-of-office/cf-read-token or TELEMETRY_D1_TOKEN, and
-    /// the IDs in TELEMETRY_ACCOUNT_ID and TELEMETRY_D1_ID.
+    /// the IDs in TELEMETRY_ACCOUNT_ID and TELEMETRY_D1_ID. With
+    /// --dashboard it reads through the dashboard instead, signed with the
+    /// report key in REPORT_KEY (`id:key`).
     Pull {
         /// First upload day to fetch (YYYY-MM-DD).
         #[arg(long, default_value = "2026-01-01")]
         since: String,
         #[arg(long, default_value = "telemetry-data")]
         out: PathBuf,
+        /// Read through the dashboard's /v1/files (an https URL) instead of D1.
+        #[arg(long)]
+        dashboard: Option<String>,
     },
     /// Replay every game in a folder and report on them.
     Report {
@@ -83,7 +90,11 @@ pub enum TelemetryCmd {
 
 pub fn run(content: Arc<Content>, cmd: TelemetryCmd) -> ExitCode {
     match cmd {
-        TelemetryCmd::Pull { since, out } => match pull(&since, &out) {
+        TelemetryCmd::Pull {
+            since,
+            out,
+            dashboard,
+        } => match pull(&since, &out, dashboard.as_deref()) {
             Ok(n) => {
                 eprintln!("{n} new or updated files in {}", out.display());
                 ExitCode::SUCCESS
@@ -209,56 +220,120 @@ struct FileMeta {
     uploaded_day: String,
 }
 
-fn pull(since: &str, out: &Path) -> Result<usize, String> {
+fn http_agent() -> ureq::Agent {
+    ureq::Agent::config_builder()
+        .max_redirects(0)
+        .https_only(true)
+        .http_status_as_error(false)
+        .timeout_global(Some(std::time::Duration::from_secs(60)))
+        .build()
+        .into()
+}
+
+type Row = serde_json::Map<String, serde_json::Value>;
+
+/// Where `pull` reads from.
+enum Source {
+    D1(D1),
+    Dashboard(Dashboard),
+}
+
+impl Source {
+    fn from_env(dashboard: Option<&str>) -> Result<Source, String> {
+        let env = |k: &str| std::env::var(k).map_err(|_| format!("{k} is not set"));
+        if let Some(url) = dashboard {
+            if !url.starts_with("https://") {
+                return Err("--dashboard must be an https:// URL".into());
+            }
+            let key = env("REPORT_KEY")?;
+            let (id, key) = key
+                .trim()
+                .split_once(':')
+                .ok_or("REPORT_KEY must be `id:key`")?;
+            return Ok(Source::Dashboard(Dashboard {
+                agent: http_agent(),
+                url: format!("{}{FILES_PATH}", url.trim_end_matches('/')),
+                key_id: id.to_string(),
+                key: key.to_string(),
+            }));
+        }
+        let account = env("TELEMETRY_ACCOUNT_ID")?;
+        let db = env("TELEMETRY_D1_ID")?;
+        for (name, id) in [("TELEMETRY_ACCOUNT_ID", &account), ("TELEMETRY_D1_ID", &db)] {
+            if id.is_empty() || !id.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'-') {
+                return Err(format!("{name} doesn't look like a Cloudflare ID"));
+            }
+        }
+        let token = match std::env::var("TELEMETRY_D1_TOKEN") {
+            Ok(t) => t,
+            Err(_) => {
+                let home = std::env::var("HOME")
+                    .or_else(|_| std::env::var("USERPROFILE"))
+                    .map_err(|_| "no home folder for the token file".to_string())?;
+                let path = Path::new(&home).join(".config/weight-of-office/cf-read-token");
+                std::fs::read_to_string(&path)
+                    .map_err(|_| format!("no token in TELEMETRY_D1_TOKEN or {}", path.display()))?
+            }
+        };
+        Ok(Source::D1(D1 {
+            agent: http_agent(),
+            url: format!(
+                "https://api.cloudflare.com/client/v4/accounts/{account}/d1/database/{db}/query"
+            ),
+            token: token.trim().to_string(),
+        }))
+    }
+
+    /// The next page of file rows after `cursor` (day, install, kind, id).
+    fn page(&self, since: &str, cursor: &[serde_json::Value]) -> Result<Vec<Row>, String> {
+        match self {
+            Source::D1(d1) => d1.query(
+                "SELECT install_id, kind, id, game_version, uploaded_day FROM files \
+                 WHERE kind IN ('replay', 'timing') AND uploaded_day >= ?1 \
+                 AND (uploaded_day, install_id, kind, id) > (?2, ?3, ?4, ?5) \
+                 ORDER BY uploaded_day, install_id, kind, id LIMIT 500",
+                std::iter::once(since.into())
+                    .chain(cursor.iter().cloned())
+                    .collect(),
+            ),
+            Source::Dashboard(d) => d.page(since, cursor),
+        }
+    }
+
+    /// A row's file body: the dashboard sends it with the row, D1 is asked.
+    fn body(
+        &self,
+        row: &Row,
+        install: &str,
+        kind: &str,
+        id: &str,
+    ) -> Result<Option<String>, String> {
+        match self {
+            Source::Dashboard(_) => Ok(row.get("body").and_then(|b| b.as_str()).map(String::from)),
+            Source::D1(d1) => Ok(d1
+                .query(
+                    "SELECT body FROM files WHERE install_id = ?1 AND kind = ?2 AND id = ?3",
+                    vec![install.into(), kind.into(), id.into()],
+                )?
+                .first()
+                .and_then(|r| r.get("body"))
+                .and_then(|b| b.as_str())
+                .map(String::from)),
+        }
+    }
+}
+
+fn pull(since: &str, out: &Path, dashboard: Option<&str>) -> Result<usize, String> {
     if !is_day(since) {
         return Err(format!("--since must be YYYY-MM-DD, not `{since}`"));
     }
-    let env = |k: &str| std::env::var(k).map_err(|_| format!("{k} is not set"));
-    let account = env("TELEMETRY_ACCOUNT_ID")?;
-    let db = env("TELEMETRY_D1_ID")?;
-    for (name, id) in [("TELEMETRY_ACCOUNT_ID", &account), ("TELEMETRY_D1_ID", &db)] {
-        if id.is_empty() || !id.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'-') {
-            return Err(format!("{name} doesn't look like a Cloudflare ID"));
-        }
-    }
-    let token = match std::env::var("TELEMETRY_D1_TOKEN") {
-        Ok(t) => t,
-        Err(_) => {
-            let home = std::env::var("HOME")
-                .or_else(|_| std::env::var("USERPROFILE"))
-                .map_err(|_| "no home folder for the token file".to_string())?;
-            let path = Path::new(&home).join(".config/weight-of-office/cf-read-token");
-            std::fs::read_to_string(&path)
-                .map_err(|_| format!("no token in TELEMETRY_D1_TOKEN or {}", path.display()))?
-        }
-    };
-    let d1 = D1 {
-        agent: ureq::Agent::config_builder()
-            .max_redirects(0)
-            .https_only(true)
-            .http_status_as_error(false)
-            .timeout_global(Some(std::time::Duration::from_secs(60)))
-            .build()
-            .into(),
-        url: format!(
-            "https://api.cloudflare.com/client/v4/accounts/{account}/d1/database/{db}/query"
-        ),
-        token: token.trim().to_string(),
-    };
+    let source = Source::from_env(dashboard)?;
 
     let mut fetched = 0;
     let mut skipped_bad = 0;
     let mut cursor: Vec<serde_json::Value> = vec!["".into(), "".into(), "".into(), "".into()];
     loop {
-        let rows = d1.query(
-            "SELECT install_id, kind, id, game_version, uploaded_day FROM files \
-             WHERE kind IN ('replay', 'timing') AND uploaded_day >= ?1 \
-             AND (uploaded_day, install_id, kind, id) > (?2, ?3, ?4, ?5) \
-             ORDER BY uploaded_day, install_id, kind, id LIMIT 500",
-            std::iter::once(since.into())
-                .chain(cursor.iter().cloned())
-                .collect(),
-        )?;
+        let rows = source.page(since, &cursor)?;
         let Some(last) = rows.last() else { break };
         cursor = ["uploaded_day", "install_id", "kind", "id"]
             .iter()
@@ -284,15 +359,7 @@ fn pull(since: &str, out: &Path) -> Result<usize, String> {
             if have.is_some_and(|m| m.uploaded_day == day) {
                 continue;
             }
-            let body = d1.query(
-                "SELECT body FROM files WHERE install_id = ?1 AND kind = ?2 AND id = ?3",
-                vec![install.into(), kind.into(), id.into()],
-            )?;
-            let Some(body) = body
-                .first()
-                .and_then(|r| r.get("body"))
-                .and_then(|b| b.as_str())
-            else {
+            let Some(body) = source.body(row, install, kind, id)? else {
                 skipped_bad += 1;
                 continue;
             };
@@ -314,6 +381,29 @@ fn pull(since: &str, out: &Path) -> Result<usize, String> {
     Ok(fetched)
 }
 
+/// Read the response body (up to 64 MB) and fail on anything but 200.
+fn read_ok(
+    resp: Result<ureq::http::Response<ureq::Body>, ureq::Error>,
+    what: &str,
+) -> Result<String, String> {
+    let mut resp = resp.map_err(|e| format!("{what} request failed: {e}"))?;
+    let status = resp.status().as_u16();
+    let text = resp
+        .body_mut()
+        .with_config()
+        .limit(64 * 1024 * 1024)
+        .read_to_string()
+        .map_err(|e| format!("{what} response: {e}"))?;
+    if status != 200 {
+        // Neither Cloudflare's error JSON nor the dashboard's echoes a credential.
+        return Err(format!(
+            "{what} answered {status}: {}",
+            text.chars().take(300).collect::<String>()
+        ));
+    }
+    Ok(text)
+}
+
 struct D1 {
     agent: ureq::Agent,
     url: String,
@@ -322,33 +412,15 @@ struct D1 {
 
 impl D1 {
     /// One query with bound parameters; the rows as JSON objects.
-    fn query(
-        &self,
-        sql: &str,
-        params: Vec<serde_json::Value>,
-    ) -> Result<Vec<serde_json::Map<String, serde_json::Value>>, String> {
+    fn query(&self, sql: &str, params: Vec<serde_json::Value>) -> Result<Vec<Row>, String> {
         let body = serde_json::json!({ "sql": sql, "params": params }).to_string();
-        let mut resp = self
+        let resp = self
             .agent
             .post(&self.url)
             .header("Authorization", format!("Bearer {}", self.token))
             .header("Content-Type", "application/json")
-            .send(body.as_bytes())
-            .map_err(|e| format!("D1 request failed: {e}"))?;
-        let status = resp.status().as_u16();
-        let text = resp
-            .body_mut()
-            .with_config()
-            .limit(64 * 1024 * 1024)
-            .read_to_string()
-            .map_err(|e| format!("D1 response: {e}"))?;
-        if status != 200 {
-            // Cloudflare's error JSON names the problem; it never echoes the token.
-            return Err(format!(
-                "D1 answered {status}: {}",
-                text.chars().take(300).collect::<String>()
-            ));
-        }
+            .send(body.as_bytes());
+        let text = read_ok(resp, "D1")?;
         let v: serde_json::Value =
             serde_json::from_str(&text).map_err(|e| format!("D1 response: {e}"))?;
         Ok(v["result"][0]["results"]
@@ -356,6 +428,71 @@ impl D1 {
             .map(|rows| rows.iter().filter_map(|r| r.as_object().cloned()).collect())
             .unwrap_or_default())
     }
+}
+
+/// The dashboard's signed file export (telemetry/dashboard/src/files.ts).
+const FILES_PATH: &str = "/v1/files";
+
+struct Dashboard {
+    agent: ureq::Agent,
+    url: String,
+    key_id: String,
+    key: String,
+}
+
+impl Dashboard {
+    fn page(&self, since: &str, cursor: &[serde_json::Value]) -> Result<Vec<Row>, String> {
+        let body = serde_json::json!({ "since": since, "after": cursor }).to_string();
+        let ts = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_err(|e| e.to_string())?
+            .as_secs();
+        let path = url_path(&self.url);
+        let resp = self
+            .agent
+            .post(&self.url)
+            .header("Content-Type", "application/json")
+            .header("x-key-id", &self.key_id)
+            .header("x-timestamp", ts.to_string())
+            .header(
+                "x-signature",
+                sign(&self.key, ts, "POST", &path, body.as_bytes()),
+            )
+            .send(body.as_bytes());
+        let text = read_ok(resp, "dashboard")?;
+        let v: serde_json::Value =
+            serde_json::from_str(&text).map_err(|e| format!("dashboard response: {e}"))?;
+        Ok(v["rows"]
+            .as_array()
+            .map(|rows| rows.iter().filter_map(|r| r.as_object().cloned()).collect())
+            .unwrap_or_default())
+    }
+}
+
+/// The path part of an https URL, as signed.
+fn url_path(url: &str) -> String {
+    let after = url.split_once("://").map(|(_, r)| r).unwrap_or("");
+    after
+        .find('/')
+        .map(|i| &after[i..])
+        .unwrap_or("/")
+        .to_string()
+}
+
+/// `hex(HMAC-SHA256(key, timestamp \n METHOD \n path \n hex(sha256(body))))`,
+/// as docs/TELEMETRY.md ("Signing") defines it; the same as the game's.
+pub fn sign(key: &str, timestamp: u64, method: &str, path: &str, body: &[u8]) -> String {
+    use hmac::{KeyInit, Mac};
+    use sha2::{Digest, Sha256};
+    let hex = |b: &[u8]| b.iter().map(|x| format!("{x:02x}")).collect::<String>();
+    let canonical = format!(
+        "{timestamp}\n{method}\n{path}\n{}",
+        hex(&Sha256::digest(body))
+    );
+    let mut mac =
+        hmac::Hmac::<Sha256>::new_from_slice(key.as_bytes()).expect("HMAC takes any key length");
+    mac.update(canonical.as_bytes());
+    hex(&mac.finalize().into_bytes())
 }
 
 // ---------------------------------------------------------------- sample
@@ -1051,6 +1188,31 @@ pub fn markdown(r: &Report) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn dashboard_requests_are_signed_like_the_workers() {
+        let text = std::fs::read_to_string(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../telemetry/worker/test/vectors.json"
+        ))
+        .unwrap();
+        let v: serde_json::Value = serde_json::from_str(&text).unwrap();
+        let cases = v["cases"].as_array().unwrap();
+        assert!(!cases.is_empty());
+        for c in cases {
+            let s = |k: &str| c[k].as_str().unwrap();
+            let ts: u64 = s("timestamp").parse().unwrap();
+            assert_eq!(
+                sign(s("key"), ts, s("method"), s("path"), s("body").as_bytes()),
+                s("signature")
+            );
+        }
+        assert_eq!(url_path("https://dash.example/v1/files"), "/v1/files");
+        assert_eq!(
+            url_path("https://dash.example/sub/v1/files"),
+            "/sub/v1/files"
+        );
+    }
 
     #[test]
     fn uuids_and_days() {
