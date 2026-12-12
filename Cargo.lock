@@ -3067,6 +3067,7 @@ dependencies = [
  "serde_json",
  "sim",
  "toml",
+ "ureq",
 ]
 
 [[package]]
