@@ -15,8 +15,8 @@ enabled = false
 # The only GitHub account that may sign in (Earlyflash). The numeric ID,
 # because a login name can be renamed and then taken by someone else.
 ALLOWED_GITHUB_ID = "17590628"
-# The GitHub OAuth app's client ID (public). Set it after creating the app.
-GITHUB_CLIENT_ID = ""
+# The GitHub OAuth app's client ID (public; the secret is a Worker secret).
+GITHUB_CLIENT_ID = "Ov23lic0R85o4UJzMMKt"
 
 [[d1_databases]]
 binding = "DB"
