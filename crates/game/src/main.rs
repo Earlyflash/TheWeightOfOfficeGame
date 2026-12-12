@@ -11,6 +11,7 @@ mod fit;
 mod keys;
 mod pad;
 mod palette_css;
+mod pictures;
 mod portraits;
 mod replay;
 mod save;
@@ -18,6 +19,8 @@ mod screens;
 mod screenshot;
 mod settings;
 mod style;
+#[cfg(test)]
+mod style_lint;
 mod telemetry;
 mod widgets;
 
@@ -51,6 +54,9 @@ struct Args {
     poll: Option<String>,
     /// Sack this minister (advisor id) in a reshuffle after autoplay.
     reshuffle: Option<String>,
+    /// Pick this minister (advisor id) in the phone's reshuffle list, so a
+    /// screenshot shows who could replace them.
+    sack_pick: Option<String>,
     /// Resume the saved game straight away, skipping the title screen.
     resume: bool,
     /// With `--screenshot`, capture the splash instead of the main menu.
@@ -84,6 +90,8 @@ struct Args {
     phone: bool,
     /// Start with the in-tray open (the dilemmas you put off).
     tray: bool,
+    /// Start with the Ministries overview open (#97).
+    ministries: bool,
     /// Autoplay sleeps on the first N dilemmas it may put off (screenshots
     /// of the in-tray and returning dilemmas).
     sleep: u32,
@@ -106,12 +114,18 @@ struct Args {
     /// Autoplay through hung parliaments by signing the default deal, so
     /// `--autoplay` can reach the game-over card.
     form_default: bool,
+    /// After `--autoplay`, exit with code 3 unless the game reached its
+    /// ending, and print how it ended (CI's autoplay matrix, #284).
+    expect_over: bool,
     /// Go on from an election turn's paper to election night (with
     /// `--autoplay` and `--report`), for screenshots.
     election_night: bool,
     /// Open the game-over card on the decision map, scrolled to it, with
     /// the busiest decision's tooltip showing, for screenshots.
     decision_map: bool,
+    /// Open the game-over card on this page (`verdict`, `history`,
+    /// `record`, `legacy` or `road`), for screenshots.
+    over_page: Option<screens::OverPage>,
     /// After autoplay, show the calendar between the last two turns held
     /// at this many seconds (`--calendar [S]`), for screenshots.
     calendar: Option<f32>,
@@ -152,6 +166,7 @@ impl Args {
                 "--show-stats" => a.hidden_stats = Some(false),
                 "--poll" => a.poll = it.next(),
                 "--reshuffle" => a.reshuffle = it.next(),
+                "--sack-pick" => a.sack_pick = it.next(),
                 "--continue" => a.resume = true,
                 "--splash" => a.splash = true,
                 "--ui-scale" => a.ui_scale = it.next().and_then(|v| v.parse().ok()),
@@ -170,8 +185,10 @@ impl Args {
                 }
                 "--election-night" => a.election_night = true,
                 "--decision-map" => a.decision_map = true,
+                "--over-page" => a.over_page = it.next().and_then(|p| screens::OverPage::parse(&p)),
                 "--phone" => a.phone = true,
                 "--tray" => a.tray = true,
+                "--ministries" => a.ministries = true,
                 "--sleep" => a.sleep = it.next().and_then(|v| v.parse().ok()).unwrap_or(0),
                 "--pause" => a.pause = Some(screens::Page::Main),
                 "--pause-options" => a.pause = Some(screens::Page::Options),
@@ -217,6 +234,7 @@ impl Args {
                     a.red_box = Some(t.unwrap_or(0.0));
                 }
                 "--form-default" => a.form_default = true,
+                "--expect-over" => a.expect_over = true,
                 "--seats" => a.seats = it.next().and_then(|v| v.parse().ok()),
                 "--choose-start" => a.choose_start = true,
                 "--cabinet-room" => a.cabinet_room = true,
@@ -237,7 +255,7 @@ impl Args {
                 },
                 "--help" | "-h" => {
                     println!(
-                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER] [--reshuffle ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N] [--chronicle] [--classic] [--no-timers] [--phone] [--tray] [--sleep N] [--pause] [--pause-options] [--options [TAB]] [--scenario ID] [--choose-start] [--guide [N]] [--how-to-play] [--credits] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--form-default] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
+                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER] [--reshuffle ID] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N] [--chronicle] [--classic] [--no-timers] [--phone] [--tray] [--ministries] [--sleep N] [--pause] [--pause-options] [--options [TAB]] [--scenario ID] [--choose-start] [--guide [N]] [--how-to-play] [--credits] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--form-default] [--expect-over] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
                     );
                     println!(
                         "Hidden stats are on by default; --show-stats starts with exact numbers."
@@ -406,12 +424,14 @@ impl LeaderApp {
             chronicle: app.args.chronicle || s.chronicle,
             phone: app.args.phone,
             tray: app.args.tray,
+            ministries: app.args.ministries,
             classic: app.args.classic || s.classic,
             briefed: app.args.briefed || s.briefed,
             no_timers: app.args.no_timers || !s.timers,
             paused: false,
             still: app.args.screenshot.is_some(),
             reduced_motion: s.reduced_motion,
+            compact: false,
         };
         widgets::set_reduced_motion(&cc.egui_ctx, s.reduced_motion);
         widgets::motion::set_still(&cc.egui_ctx, app.args.screenshot.is_some());
@@ -430,8 +450,20 @@ impl LeaderApp {
         app.crashed = settings::settings_dir(app.args.automated()).and_then(|d| crash::pending(&d));
         app.settings.guide_seen = settings.guide_seen;
         app.refresh_save_slot();
+        let over_page = match app.args.over_page {
+            Some(p) => Some(p),
+            None if app.args.decision_map => Some(screens::OverPage::Road),
+            None => None,
+        };
         if app.args.decision_map {
             screenshot::MAP_FIRST.store(true, std::sync::atomic::Ordering::Relaxed);
+        }
+        if let Some(p) = over_page {
+            let i = screens::OverPage::ALL
+                .iter()
+                .position(|q| *q == p)
+                .unwrap_or(0);
+            screenshot::OVER_PAGE.store(i, std::sync::atomic::Ordering::Relaxed);
         }
         if app.args.resume {
             app.continue_game();
@@ -444,6 +476,9 @@ impl LeaderApp {
             }
             app.autoplay();
             app.autosave();
+        }
+        if app.args.expect_over {
+            app.check_over();
         }
         if app.args.election_night
             && let Screen::Report(r) = &app.screen
@@ -460,6 +495,9 @@ impl LeaderApp {
         }
         if let Some(t) = app.args.red_box {
             widgets::fix_red_box_time(&cc.egui_ctx, t);
+        }
+        if let Some(id) = &app.args.sack_pick {
+            widgets::preselect_sacking(&cc.egui_ctx, id);
         }
         let seats = app.args.seats.or(app.args.screenshot.as_ref().map(|_| 1.0));
         if let Some(p) = seats {
@@ -645,6 +683,37 @@ impl LeaderApp {
             } else {
                 Screen::Playing
             };
+        }
+    }
+
+    /// `--expect-over`: report how the autoplayed game ended, or exit with
+    /// code 3 if it never got there (a stuck screen or too few decisions).
+    fn check_over(&self) {
+        match self.game.as_ref() {
+            Some(g) if g.is_over() => {
+                if let Some(e) = &g.state.ending {
+                    eprintln!(
+                        "autoplay: game over at turn {}: {}",
+                        g.state.turn,
+                        e.cause()
+                    );
+                }
+            }
+            Some(g) => {
+                eprintln!(
+                    "autoplay: not over after {} decisions (turn {})",
+                    self.args.autoplay, g.state.turn
+                );
+                std::process::exit(3);
+            }
+            None if self.content.is_none() => {
+                eprintln!("autoplay: could not find the content/ folder");
+                std::process::exit(3);
+            }
+            None => {
+                eprintln!("autoplay: no game was started");
+                std::process::exit(3);
+            }
         }
     }
 

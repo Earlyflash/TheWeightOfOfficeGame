@@ -9,7 +9,7 @@
 //! are byte-stable.
 
 use crate::assets;
-use crate::style::Palette;
+use crate::style::{Palette, art, mix, veil};
 use eframe::egui::{Color32, Painter, Pos2, Rect, Vec2, vec2};
 
 /// Virtual canvas size in art pixels (16:9).
@@ -24,18 +24,7 @@ pub(crate) const NIGHT: Color32 = Palette::STANDARD.night;
 pub(crate) const PLUM: Color32 = Palette::STANDARD.plum;
 pub(crate) const PARCHMENT: Color32 = Palette::STANDARD.parchment;
 
-const SKY: [Color32; 10] = [
-    Color32::from_rgb(20, 15, 38),
-    Color32::from_rgb(31, 22, 56),
-    Color32::from_rgb(46, 27, 74),
-    Color32::from_rgb(74, 34, 87),
-    Color32::from_rgb(110, 42, 92),
-    Color32::from_rgb(151, 58, 90),
-    Color32::from_rgb(196, 80, 90),
-    Color32::from_rgb(226, 112, 79),
-    Color32::from_rgb(242, 154, 85),
-    Color32::from_rgb(247, 196, 106),
-];
+const SKY: [Color32; 10] = art::TITLE_SKY;
 /// Top edge of each sky band; the last band ends at the horizon.
 const SKY_BANDS: [f32; 10] = [0.0, 22.0, 40.0, 56.0, 70.0, 82.0, 93.0, 103.0, 112.0, 121.0];
 
@@ -128,15 +117,11 @@ fn stars(c: &Canvas, t: f32) {
             continue; // blinked off this beat
         }
         let bright = h2(i, 4).is_multiple_of(9);
-        let col = if bright {
-            PARCHMENT
-        } else {
-            Color32::from_rgb(170, 150, 200)
-        };
+        let col = if bright { PARCHMENT } else { art::STAR };
         c.px(x, y, col);
         if bright && h2(i, tick + 1).is_multiple_of(3) {
             // A little four-point sparkle.
-            let dim = Color32::from_rgba_unmultiplied(242, 230, 208, 110);
+            let dim = veil(PARCHMENT, 110);
             c.px(x - 1.0, y, dim);
             c.px(x + 1.0, y, dim);
             c.px(x, y - 1.0, dim);
@@ -149,18 +134,8 @@ fn stars(c: &Canvas, t: f32) {
 /// slowly scroll down.
 fn sun(c: &Canvas, t: f32) {
     let (cx, cy, r) = (160.0, 104.0, 40.0);
-    c.glow(
-        cx,
-        cy,
-        r + 14.0,
-        Color32::from_rgba_unmultiplied(255, 190, 110, 14),
-    );
-    c.glow(
-        cx,
-        cy,
-        r + 6.0,
-        Color32::from_rgba_unmultiplied(255, 190, 110, 22),
-    );
+    c.glow(cx, cy, r + 14.0, veil(art::SUN_HAZE, 14));
+    c.glow(cx, cy, r + 6.0, veil(art::SUN_HAZE, 22));
     let scroll = (t * 3.0) % 8.0;
     let mut y = cy - r;
     while y < GROUND {
@@ -174,11 +149,7 @@ fn sun(c: &Canvas, t: f32) {
         };
         if half > 0.0 && !gap {
             let k = ((y - (cy - r)) / (2.0 * r)).clamp(0.0, 1.0);
-            let col = lerp(
-                Color32::from_rgb(255, 224, 140),
-                Color32::from_rgb(255, 110, 92),
-                k,
-            );
+            let col = lerp(art::SUN_TOP, art::SUN_LOW, k);
             c.rect(cx - half, y, half * 2.0, 1.0, col);
         }
         y += 1.0;
@@ -192,8 +163,8 @@ fn clouds(c: &Canvas, t: f32, look: Vec2) {
         let x = ((h2(i, 7) % span as u32) as f32 + t * speed + look.x * 3.0) % span - 60.0;
         let y = 20.0 + (h2(i, 8) % 60) as f32;
         let w = 30.0 + (h2(i, 10) % 40) as f32;
-        let body = Color32::from_rgba_unmultiplied(196, 92, 120, 120);
-        let lit = Color32::from_rgba_unmultiplied(250, 150, 110, 150);
+        let body = veil(art::CLOUD, 120);
+        let lit = veil(art::CLOUD_LIT, 150);
         c.rect(x + w * 0.25, y - 2.0, w * 0.4, 2.0, body);
         c.rect(x, y, w, 2.0, body);
         c.rect(x + w * 0.1, y + 2.0, w * 0.85, 1.0, lit);
@@ -238,7 +209,7 @@ fn skyline(
                     while wx < sx + w - 2.0 {
                         let key = h2(h2(seed, i), (wx - sx) as u32 * 64 + wy as u32);
                         if key.is_multiple_of(5) && !h2(key, flick + key % 7).is_multiple_of(9) {
-                            c.px(wx, wy, Color32::from_rgb(255, 207, 107));
+                            c.px(wx, wy, art::WINDOW_LIT);
                         }
                         wx += 3.0;
                     }
@@ -252,13 +223,13 @@ fn skyline(
 }
 
 fn parliament(c: &Canvas, t: f32) {
-    let stone = Color32::from_rgb(214, 196, 170);
-    let lit = Color32::from_rgb(238, 222, 194);
-    let shade = Color32::from_rgb(150, 124, 120);
-    let deep = Color32::from_rgb(92, 66, 84);
-    let dome = Color32::from_rgb(120, 158, 150);
-    let dome_lit = Color32::from_rgb(168, 204, 186);
-    let warm = Color32::from_rgb(255, 207, 107);
+    let stone = art::STONE;
+    let lit = art::STONE_LIT;
+    let shade = art::STONE_SHADE;
+    let deep = art::STONE_DEEP;
+    let dome = art::DOME;
+    let dome_lit = art::DOME_LIT;
+    let warm = art::WINDOW_LIT;
     let cx = 160.0;
 
     // Wings with rows of lit windows.
@@ -287,12 +258,7 @@ fn parliament(c: &Canvas, t: f32) {
     }
     // Lit doorway, breathing slightly.
     let breath = 0.75 + 0.25 * (t * 1.7).sin();
-    c.glow(
-        cx,
-        120.0,
-        10.0,
-        Color32::from_rgba_unmultiplied(255, 200, 110, (40.0 * breath) as u8),
-    );
+    c.glow(cx, 120.0, 10.0, veil(art::DOOR_GLOW, (40.0 * breath) as u8));
     c.rect(cx - 4.0, 112.0, 8.0, 16.0, warm);
     c.rect(cx - 60.0, 95.0, 120.0, 5.0, lit);
     c.rect(cx - 60.0, 99.0, 120.0, 1.0, shade);
@@ -324,7 +290,7 @@ fn parliament(c: &Canvas, t: f32) {
         c.rect(cx - half * 0.55, y, (half * 0.3).max(1.0), 1.0, dome_lit);
     }
     for rib in [-12.0, 0.0, 12.0] {
-        c.rect(cx + rib, 52.0, 1.0, 17.0, Color32::from_rgb(96, 130, 124));
+        c.rect(cx + rib, 52.0, 1.0, 17.0, art::DOME_RIB);
     }
     // Lantern and flagpole.
     c.rect(cx - 3.0, 41.0, 6.0, 7.0, lit);
@@ -346,9 +312,9 @@ fn parliament(c: &Canvas, t: f32) {
 
 /// Calder's flag: teal, gold and teal, rippling in the wind.
 fn flag(c: &Canvas, x0: f32, y0: f32, t: f32) {
-    let teal = Color32::from_rgb(31, 138, 138);
-    let teal_dark = Color32::from_rgb(22, 98, 104);
-    let gold_dark = Color32::from_rgb(200, 150, 60);
+    let teal = art::TEAL;
+    let teal_dark = art::TEAL_DARK;
+    let gold_dark = art::BRASS;
     let (fw, fh) = (22, 13);
     for col in 0..fw {
         let k = col as f32 / fw as f32;
@@ -369,20 +335,20 @@ fn flag(c: &Canvas, x0: f32, y0: f32, t: f32) {
 }
 
 fn plaza(c: &Canvas, t: f32, look: Vec2) {
-    c.rect(0.0, GROUND, W, H - GROUND, Color32::from_rgb(28, 19, 40));
+    c.rect(0.0, GROUND, W, H - GROUND, art::PLAZA);
     for (i, y) in [136.0, 141.0, 148.0, 157.0, 168.0].iter().enumerate() {
         let col = if i % 2 == 0 {
-            Color32::from_rgb(36, 25, 50)
+            art::PLAZA_SEAM
         } else {
-            Color32::from_rgb(32, 22, 45)
+            art::PLAZA_SEAM_DARK
         };
         c.rect(0.0, *y, W, 1.0, col);
     }
 
     // Reflecting pool with the sun shimmering on it.
     let (px0, pw, py, ph) = (96.0, 128.0, 140.0, 12.0);
-    c.rect(px0, py, pw, ph, Color32::from_rgb(58, 32, 74));
-    c.rect(px0, py, pw, 1.0, Color32::from_rgb(90, 50, 96));
+    c.rect(px0, py, pw, ph, art::POOL);
+    c.rect(px0, py, pw, 1.0, art::POOL_RIM);
     for row in 0..ph as i32 / 2 {
         let y = py + 2.0 + row as f32 * 2.0;
         let wob = ((t * 2.0 + row as f32 * 1.3).sin() * 3.0).round();
@@ -400,7 +366,7 @@ fn plaza(c: &Canvas, t: f32, look: Vec2) {
     for (i, x) in [92.0f32, 226.0].iter().enumerate() {
         c.rect(*x, 74.0, 1.0, 70.0, PARCHMENT);
         c.rect(x - 1.0, 73.0, 3.0, 1.0, GOLD);
-        c.rect(x - 1.0, 143.0, 3.0, 2.0, Color32::from_rgb(14, 10, 22));
+        c.rect(x - 1.0, 143.0, 3.0, 2.0, art::IRON);
         flag(c, x + 1.0, 75.0, t + i as f32 * 0.7);
     }
 
@@ -408,20 +374,10 @@ fn plaza(c: &Canvas, t: f32, look: Vec2) {
     for (i, x) in [36.0, 76.0, 244.0, 284.0].iter().enumerate() {
         let x = x + look.x * 2.0;
         let pulse = 0.8 + 0.2 * (t * 2.2 + i as f32).sin();
-        c.glow(
-            x + 1.0,
-            140.0,
-            9.0 * pulse,
-            Color32::from_rgba_unmultiplied(255, 210, 130, 22),
-        );
-        c.glow(
-            x + 1.0,
-            140.0,
-            4.0 * pulse,
-            Color32::from_rgba_unmultiplied(255, 210, 130, 40),
-        );
-        c.rect(x, 141.0, 2.0, 18.0, Color32::from_rgb(14, 10, 22));
-        c.rect(x - 1.0, 138.0, 4.0, 3.0, Color32::from_rgb(255, 227, 154));
+        c.glow(x + 1.0, 140.0, 9.0 * pulse, veil(art::LAMP_HALO, 22));
+        c.glow(x + 1.0, 140.0, 4.0 * pulse, veil(art::LAMP_HALO, 40));
+        c.rect(x, 141.0, 2.0, 18.0, art::IRON);
+        c.rect(x - 1.0, 138.0, 4.0, 3.0, art::LAMP_LIGHT);
     }
 
     // Citizens crossing the square.
@@ -436,7 +392,7 @@ fn plaza(c: &Canvas, t: f32, look: Vec2) {
         let base = (h2(i, 22) % span as u32) as f32;
         let x = (base + dir * t * speed).rem_euclid(span) - 10.0;
         let y = 156.0 + (h2(i, 23) % 14) as f32;
-        let ink = Color32::from_rgb(12, 8, 18);
+        let ink = art::CROWD;
         c.rect(x, y - 6.0, 2.0, 2.0, ink);
         c.rect(x, y - 4.0, 2.0, 3.0, ink);
         let step = ((t * speed * 0.6) as u32).is_multiple_of(2);
@@ -446,8 +402,7 @@ fn plaza(c: &Canvas, t: f32, look: Vec2) {
 }
 
 pub(super) fn lerp(a: Color32, b: Color32, k: f32) -> Color32 {
-    let m = |x: u8, y: u8| (x as f32 + (y as f32 - x as f32) * k).round() as u8;
-    Color32::from_rgb(m(a.r(), b.r()), m(a.g(), b.g()), m(a.b(), b.b()))
+    mix(a, b, k)
 }
 
 #[cfg(test)]

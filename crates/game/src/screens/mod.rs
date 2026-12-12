@@ -15,6 +15,7 @@ mod title_scene;
 
 pub(crate) use cabinet_room::CabinetRoom;
 pub(crate) use credits::Credits;
+pub(crate) use game_over::OverPage;
 pub(crate) use guide::{Guide, GuideState};
 pub(crate) use office_scene::Still;
 pub(crate) use options::{OptionsState, Tab};

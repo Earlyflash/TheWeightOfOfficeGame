@@ -10,7 +10,7 @@
 //! into the simulation.
 
 use super::title_scene::{Canvas, h2, lerp};
-use crate::style::palette;
+use crate::style::{art, palette};
 use eframe::egui::Color32;
 use sim::Game;
 
@@ -123,23 +123,16 @@ impl Outside {
 /// `c` with its colour taken out, the same brightness.
 fn grey(c: Color32) -> Color32 {
     let l = (0.3 * c.r() as f32 + 0.59 * c.g() as f32 + 0.11 * c.b() as f32).round() as u8;
-    Color32::from_rgb(l, l, l.saturating_add(6))
+    art::overcast(l)
 }
 
-const SNOW: Color32 = Color32::from_rgb(236, 240, 248);
-const RAIN: Color32 = Color32::from_rgb(150, 170, 196);
-const SMOKE: Color32 = Color32::from_rgb(92, 90, 96);
-const TRUNK: Color32 = Color32::from_rgb(70, 48, 36);
+use crate::style::art::{RAIN, SMOKE, SNOW, TRUNK};
 
 /// Behind the rooftops: fireworks and smoke in the sky. The glass is `w`
 /// by `ht` art pixels from (`x`, `y`).
 pub(crate) fn sky_layer(c: &Canvas, o: Outside, x: f32, y: f32, w: f32, ht: f32) {
     if o.fireworks {
-        let colours = [
-            palette().gold,
-            palette().ember,
-            Color32::from_rgb(244, 120, 170),
-        ];
+        let colours = [palette().gold, palette().ember, art::FIREWORK_PINK];
         for (i, (fx, fy)) in [(0.3, 0.18), (0.72, 0.3), (0.45, 0.42)].iter().enumerate() {
             let (cx, cy) = ((x + w * fx).round(), (y + ht * fy).round());
             let col = colours[i % colours.len()];
@@ -299,12 +292,9 @@ fn tree(c: &Canvas, season: Season, tx: f32, base: f32) {
             }
             c.rect(tx, base - 15.0, 2.0, 6.0, TRUNK);
         }
-        Season::Spring => crown(
-            Color32::from_rgb(96, 168, 84),
-            Some(Color32::from_rgb(244, 178, 200)),
-        ),
-        Season::Summer => crown(Color32::from_rgb(46, 120, 62), None),
-        Season::Autumn => crown(Color32::from_rgb(200, 112, 40), Some(palette().gold)),
+        Season::Spring => crown(art::LEAF_SPRING, Some(art::BLOSSOM)),
+        Season::Summer => crown(art::LEAF_SUMMER, None),
+        Season::Autumn => crown(art::LEAF_AUTUMN, Some(palette().gold)),
     }
 }
 
@@ -349,7 +339,7 @@ mod tests {
     #[test]
     fn a_grey_sky_keeps_the_hours_brightness() {
         let mut o = Outside::default();
-        let blue = Color32::from_rgb(108, 168, 220);
+        let blue = art::DAY_SKY;
         assert_eq!(o.sky(blue), blue);
         o.weather = Weather::Grey;
         let g = o.sky(blue);

@@ -639,7 +639,7 @@ fn a_reshuffle_swaps_a_minister_without_counting_as_a_resignation() {
     );
     assert!(matches!(
         g.state.actions.last(),
-        Some(sim::Action::Reshuffle { advisor }) if advisor == "dove"
+        Some(sim::Action::Reshuffle { advisor, candidate: None }) if advisor == "dove"
     ));
     // A new term brings a new reshuffle; replays reproduce it.
     while g.term() < 2 {
@@ -674,6 +674,63 @@ fn a_sacked_ministers_successor_who_resigns_is_named_right() {
 }
 
 #[test]
+fn a_reshuffle_can_pass_over_the_first_in_line() {
+    let mut g = Game::new(reshuffle_content(""), 1);
+    let names = |g: &Game| -> Vec<String> {
+        g.candidates("dove")
+            .iter()
+            .map(|(_, s)| s.name.clone())
+            .collect()
+    };
+    assert_eq!(names(&g), ["Wren", "Finch"]);
+    // Somebody not in line for the seat is refused, and nothing is spent.
+    assert!(matches!(
+        g.reshuffle_to("dove", Some(7)),
+        Err(sim::ReshuffleError::NotACandidate)
+    ));
+    assert_eq!(g.reshuffles_left(), 1);
+    // Choose Finch, the second in line: Wren stays in line.
+    let a = g.reshuffle_to("dove", Some(1)).unwrap();
+    assert_eq!(a.name, "Finch");
+    assert_eq!(g.minister_name("dove"), "Finch");
+    assert_eq!(g.portrait_id("dove"), "dove_3");
+    assert_eq!(names(&g), ["Wren"]);
+    assert!(matches!(
+        g.state.actions.last(),
+        Some(sim::Action::Reshuffle {
+            candidate: Some(1),
+            ..
+        })
+    ));
+    // A replay makes the same choice.
+    let replayed = g.to_replay().unwrap().run(Arc::clone(&g.content)).unwrap();
+    assert_eq!(
+        serde_json::to_string(&replayed.state).unwrap(),
+        serde_json::to_string(&g.state).unwrap()
+    );
+    // Finch walks out over "Save"; the one you passed over steps in.
+    g.state.confidence.insert("dove".into(), 25);
+    let r = g.choose(1).unwrap();
+    assert_eq!(r.appointments[0].name, "Wren");
+    assert_eq!(r.appointments[0].replaces, "Finch");
+    assert_eq!(g.resigned_names(), vec!["Finch".to_string()]);
+    assert_eq!(g.portrait_id("dove"), "dove_2");
+    assert!(g.candidates("dove").is_empty());
+}
+
+#[test]
+fn a_save_without_picks_keeps_its_successors_in_listed_order() {
+    let mut g = Game::new(reshuffle_content(""), 1);
+    g.reshuffle("dove").unwrap();
+    // Older saves have no record of picks: the order in content holds.
+    g.state.picks.clear();
+    assert_eq!(g.minister_name("dove"), "Wren");
+    assert_eq!(g.portrait_id("dove"), "dove_2");
+    let left: Vec<_> = g.candidates("dove").iter().map(|(i, _)| *i).collect();
+    assert_eq!(left, [1]);
+}
+
+#[test]
 fn reshuffles_are_off_unless_configured_and_never_pay() {
     let mut g = Game::new(content(), 1);
     assert_eq!(g.can_reshuffle("dove"), Err(sim::ReshuffleError::Off));
@@ -684,4 +741,53 @@ fn reshuffles_are_off_unless_configured_and_never_pay() {
             .iter()
             .any(|i| i.severity == Severity::Error && i.message.contains("reshuffle effect"))
     );
+}
+
+#[test]
+fn a_successors_leaning_changes_what_they_argue() {
+    let world = WORLD
+        .replace(
+            "resignation_effects = { press = -10 }\n",
+            "resignation_effects = { press = -10 }\nreshuffles_per_term = 1\n",
+        )
+        .replace(
+            "role = \"Minister of Money\"\n",
+            "role = \"Minister of Money\"\n\n[[advisors.successors]]\nname = \"Kite\"\nbio = \"An auditor.\"\nleaning = -2\nbias = \"a soft touch on spending\"\n",
+        );
+    let c = Arc::new(Content::from_strs(&world, &[DILEMMAS]).unwrap());
+    assert!(validate(&c).iter().all(|i| !i.message.contains("leaning")));
+    let mut g = Game::new(c, 1);
+    assert_eq!(g.current_dilemma().unwrap().id, "spend");
+    let warns = |g: &Game| {
+        let d = g.current_dilemma().unwrap();
+        g.advice(&d.options[0]).any(|a| a.advisor == "hawk")
+    };
+    // The original Minister of Money warns against splurging...
+    assert!(warns(&g));
+    assert_eq!(g.seat_leaning("hawk"), 0);
+    // ...his left-leaning successor keeps that warning to himself, but
+    // still backs saving, which leans neither way.
+    let a = g.reshuffle("hawk").unwrap();
+    assert_eq!(a.bio, "An auditor. Seen as a soft touch on spending.");
+    assert_eq!(g.seat_leaning("hawk"), -2);
+    assert!(!warns(&g));
+    let d = g.current_dilemma().unwrap();
+    assert!(g.advice(&d.options[1]).any(|a| a.advisor == "hawk"));
+}
+
+#[test]
+fn validator_rejects_a_leaning_without_a_bias_or_out_of_range() {
+    for (leaning, bias, msg) in [(2, "", "needs a bias"), (5, "a zealot", "must be -3..3")] {
+        let world = WORLD.replace(
+            "role = \"Minister of Kindness\"\n",
+            &format!(
+                "role = \"Minister of Kindness\"\n\n[[advisors.successors]]\nname = \"Wren\"\nbio = \"A whip.\"\nleaning = {leaning}\nbias = \"{bias}\"\n"
+            ),
+        );
+        let c = Content::from_strs(&world, &[DILEMMAS]).unwrap();
+        assert!(
+            validate(&c).iter().any(|i| i.message.contains(msg)),
+            "{msg}"
+        );
+    }
 }

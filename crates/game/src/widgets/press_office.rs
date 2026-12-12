@@ -3,6 +3,7 @@
 //! in the phone window under the polls. See `sim::newsroom`.
 
 use crate::style::palette;
+use crate::style::{Type, TypeExt};
 use eframe::egui::{self, Color32, RichText};
 use sim::Game;
 
@@ -26,7 +27,7 @@ pub(crate) fn press_section(ui: &mut egui::Ui, game: &Game) -> Option<(String, S
         return None;
     }
     let mut asked = None;
-    ui.label(RichText::new("The press office").strong());
+    ui.label(crate::style::section_text("The press office"));
     let done = game
         .state
         .press_moves
@@ -41,7 +42,7 @@ pub(crate) fn press_section(ui: &mut egui::Ui, game: &Game) -> Option<(String, S
             .unwrap_or_default();
         ui.label(
             RichText::new(format!("Done this turn: {label}."))
-                .small()
+                .ty(Type::Caption)
                 .color(palette().muted),
         );
     }
@@ -51,14 +52,14 @@ pub(crate) fn press_section(ui: &mut egui::Ui, game: &Game) -> Option<(String, S
         };
         let (word, colour) = mood(game.goodwill(&desk.id));
         ui.horizontal(|ui| {
-            ui.label(RichText::new(&paper.name).color(Color32::LIGHT_GRAY));
-            ui.label(RichText::new(word).small().color(colour));
+            ui.label(RichText::new(&paper.name).color(palette().muted));
+            ui.label(RichText::new(word).ty(Type::Caption).color(colour));
         });
         ui.horizontal_wrapped(|ui| {
             for m in &n.moves {
                 let ok = game.can_press_move(&m.id, &desk.id).is_ok();
                 let b = ui
-                    .add_enabled(ok, egui::Button::new(RichText::new(&m.label).small()))
+                    .add_enabled(ok, crate::style::button(m.label.as_str()))
                     .on_hover_text(&m.description);
                 if b.clicked() {
                     asked = Some((m.id.clone(), desk.id.clone()));

@@ -11,8 +11,10 @@ mod election_night;
 pub(crate) mod frame;
 mod gauges;
 mod hemicycle;
+pub(crate) mod icons;
 mod log;
 mod meters;
+mod ministries;
 mod ministry;
 mod mood;
 pub(crate) mod motion;
@@ -25,6 +27,7 @@ mod results_map;
 mod run_chart;
 mod street;
 mod swingometer;
+mod timeline;
 mod trend;
 mod voters;
 
@@ -37,13 +40,15 @@ pub(crate) use frame::{Kind, Pixel, plaque};
 pub(crate) use hemicycle::{fix_seat_progress, set_reduced_motion};
 pub(crate) use log::{log_panel, notebook_frame};
 pub(crate) use meters::meters_panel;
+pub(crate) use ministries::{ministries_section, request_ministries, take_ministries_request};
 pub(crate) use polls::polls_section;
 pub(crate) use press_office::press_section;
 pub(crate) use red_box::{fix_red_box_time, red_box};
 pub(crate) use report::report_card;
-pub(crate) use reshuffle::reshuffle_section;
+pub(crate) use reshuffle::{preselect_sacking, reshuffle_section};
 pub(crate) use run_chart::run_chart;
 pub(crate) use swingometer::{Outlook, swingometer};
+pub(crate) use timeline::timeline;
 
 use crate::style::{ACCENT, palette};
 use crate::style::{Type, TypeExt};
@@ -53,7 +58,7 @@ use sim::content::{Effects, MeterRef, band_index};
 use sim::{Content, Game};
 
 pub(crate) fn section(ui: &mut egui::Ui, title: &str) {
-    ui.label(RichText::new(title).color(palette().muted).strong());
+    ui.label(crate::style::section_text(title));
     ui.add_space(4.0);
 }
 
@@ -78,6 +83,8 @@ pub(crate) struct View {
     pub phone: bool,
     /// The in-tray on the desk is open: the dilemmas you slept on.
     pub tray: bool,
+    /// The Ministries overview is open (#97): a name card was clicked.
+    pub ministries: bool,
     /// The classic layout: plain panels and cards instead of the pixel-art
     /// office, folder, notebook and gauges. Easier to read for some players.
     pub classic: bool,
@@ -93,6 +100,10 @@ pub(crate) struct View {
     /// The player asked for reduced motion (#63): no spinning papers,
     /// fades or seat count, and a still title scene.
     pub reduced_motion: bool,
+    /// The desk is too short for the full layout (#173): the dilemma packs
+    /// tighter (smaller heads, no ministry icons, slimmer margins) so it
+    /// fits without scrolling. Set per frame from the window's height.
+    pub compact: bool,
 }
 
 /// A meter reduced to a word: which of `count` bands it is in (0 = worst).
@@ -271,11 +282,35 @@ pub(crate) fn changes_row_in(
                 Some(MeterRef::Faction(_)) if !hidden => "♟ ",
                 _ => "",
             };
-            ui.label(
-                RichText::new(format!("{prefix}{name} {}", delta_text(*v, hidden)))
-                    .small()
-                    .color(color),
-            );
+            if !hidden {
+                ui.label(
+                    RichText::new(format!("{prefix}{name} {}", delta_text(*v, false)))
+                        .ty(Type::Caption)
+                        .color(color),
+                );
+                continue;
+            }
+            // Hidden stats: the name, then pixel arrows for direction and
+            // rough size, set close together.
+            // egui adds the spacing after each widget as it is placed, so
+            // tighten it for the name and all but the last arrow.
+            let gap = ui.spacing().item_spacing.x;
+            ui.spacing_mut().item_spacing.x = 2.0;
+            ui.label(RichText::new(name).ty(Type::Caption).color(color));
+            match trend::arrows(*v, true) {
+                (Some(icon), n) => {
+                    for k in 0..n {
+                        if k + 1 == n {
+                            ui.spacing_mut().item_spacing.x = gap;
+                        }
+                        icons::icon(ui, icon, color, 10.0);
+                    }
+                }
+                (None, _) => {
+                    ui.spacing_mut().item_spacing.x = gap;
+                    ui.label(RichText::new("–").ty(Type::Caption).color(color));
+                }
+            }
         }
     });
 }

@@ -33,7 +33,7 @@ impl ShowFit for egui::ScrollArea {
     }
 }
 
-fn note(panel: &'static str, short_by: f32) {
+pub(crate) fn note(panel: &'static str, short_by: f32) {
     if let Ok(mut map) = OVERFLOWS.lock() {
         if short_by > 1.0 {
             map.insert(panel, short_by);

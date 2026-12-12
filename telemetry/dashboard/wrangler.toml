@@ -1,0 +1,25 @@
+# The private telemetry dashboard (#262). See docs/TELEMETRY.md, "Dashboard".
+# It reads the same D1 database as the ingest Worker (../worker), whose
+# migrations own the schema. Nothing here is secret: the GitHub OAuth client
+# secret, the session key and the report keys are Worker secrets.
+name = "dashboard"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+send_metrics = false
+logpush = false
+
+[observability]
+enabled = false
+
+[vars]
+# The only GitHub account that may sign in (Earlyflash). The numeric ID,
+# because a login name can be renamed and then taken by someone else.
+ALLOWED_GITHUB_ID = "17590628"
+# The GitHub OAuth app's client ID (public). Set it after creating the app.
+GITHUB_CLIENT_ID = ""
+
+[[d1_databases]]
+binding = "DB"
+database_name = "weight-of-office-telemetry"
+database_id = "cdc96f02-5a23-4891-b119-50ec8e5e1648"
+migrations_dir = "../worker/migrations"

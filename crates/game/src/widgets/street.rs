@@ -7,6 +7,7 @@
 //! The people and their words come from `content/voices.toml`, picked
 //! deterministically by `sim::Game::street_voices`.
 
+use super::icons::{self, Icon};
 use super::{Kind, Pixel};
 use crate::assets;
 use crate::style::palette;
@@ -51,16 +52,16 @@ pub(crate) fn voices_column(ui: &mut egui::Ui, game: &Game, r: &TurnReport, stil
     }
 }
 
-fn mood_style(mood: Mood) -> (Color32, &'static str) {
+fn mood_style(mood: Mood) -> (Color32, Icon, &'static str) {
     match mood {
-        Mood::Pleased => (palette().ink_good, "▲ pleased"),
-        Mood::Worried => (palette().ink_worried, "● worried"),
-        Mood::Angry => (palette().ink_bad, "▼ angry"),
+        Mood::Pleased => (palette().ink_good, Icon::Up, "pleased"),
+        Mood::Worried => (palette().ink_worried, Icon::Level, "worried"),
+        Mood::Angry => (palette().ink_bad, Icon::Down, "angry"),
     }
 }
 
 fn quote_card(ui: &mut egui::Ui, game: &Game, v: &StreetVoice, lead: bool) {
-    let (color, mood) = mood_style(v.mood);
+    let (color, icon, mood) = mood_style(v.mood);
     let faction = game
         .content
         .meter(v.faction)
@@ -103,11 +104,13 @@ fn quote_card(ui: &mut egui::Ui, game: &Game, v: &StreetVoice, lead: bool) {
                                 .color(palette().ink_faded),
                         );
                         ui.label(
-                            RichText::new(format!("{faction} · {mood}"))
+                            RichText::new(format!("{faction} ·"))
                                 .ty(Type::Caption)
                                 .strong()
                                 .color(color),
                         );
+                        icons::icon(ui, icon, color, 10.0);
+                        ui.label(RichText::new(mood).ty(Type::Caption).strong().color(color));
                     });
                 });
             });

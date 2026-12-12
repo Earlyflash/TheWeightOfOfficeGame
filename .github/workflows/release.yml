@@ -157,9 +157,19 @@ jobs:
           path: ${{ runner.temp }}/ui-walk/
           retention-days: 7
 
+  # The same archives on machines with only a desktop runtime: stock Linux
+  # containers and two Windows versions, plus the exe's DLL imports (#288).
+  clean-machine:
+    name: Clean machines
+    needs: [verify, build]
+    uses: ./.github/workflows/clean-machine.yml
+    with:
+      linux-archive: the-weight-of-office-v${{ needs.verify.outputs.version }}-linux-x86_64
+      windows-archive: the-weight-of-office-v${{ needs.verify.outputs.version }}-windows-x86_64
+
   publish:
     name: Publish the GitHub Release
-    needs: [verify, build, smoke]
+    needs: [verify, build, smoke, clean-machine]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -185,6 +195,7 @@ jobs:
             echo "---"
             echo
             echo "**Testers:** download the zip (Windows) or tar.gz (Linux), extract it and run \`leader\`."
+            echo "Windows 10 or 11 (64-bit) needs nothing extra. Linux (x86_64) needs a desktop with X11 or Wayland, Vulkan or OpenGL drivers, ALSA and libudev; it is tested on stock Ubuntu 22.04/24.04, Debian 12 and Fedora."
             echo "Windows shows a SmartScreen warning because the build is not code-signed yet: click **More info**, then **Run anyway**."
             echo "The README.md inside the archive covers running, saves and how to [report bugs](https://github.com/${GITHUB_REPOSITORY}/issues/new/choose)."
           } > notes.md

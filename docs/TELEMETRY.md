@@ -8,7 +8,9 @@ reference for the whole design. The work is tracked in #89:
 - **#254, the game's client:** in `crates/game/src/telemetry.rs`; see
   **Client** below.
 - **#255, crash reports:** its section lands with it.
-- **#256, analysis:** `polsim telemetry`.
+- **#256, analysis:** `polsim telemetry`; see **Analysis** below.
+- **#262, the dashboard:** a private live view in `telemetry/dashboard/`;
+  see **Dashboard** below.
 
 ## Design
 
@@ -108,7 +110,8 @@ database) requests fail, and nothing can be billed. 500 MB holds roughly
 100,000 games' replays. If Steam ever outgrows it, files move to R2, which
 needs a card, and that would be a deliberate decision. It
 only accepts writes: **no endpoint returns stored data**. Reading happens
-outside the Worker, with Cloudflare credentials only Paul holds.
+outside it: in the private dashboard (below), which only Paul's GitHub
+account can sign in to, or with Cloudflare credentials only Paul holds.
 
 | Request | What it does |
 |---|---|
@@ -191,6 +194,7 @@ independently. The game's tests must match them too.
 | `events` | One row per event: `type`, `game_id`, `game_version`, the day received and the day reported, and `payload` (the `data` JSON) |
 | `files` | One row per file: `kind`, `id`, `content_type`, `game_version`, the day uploaded, its size and `body` (the file's text). Uploading the same kind and ID again replaces the row |
 | `daily_usage` | Counters for the daily caps, kept 7 days |
+| `reports` | One row per uploaded `polsim telemetry report --json` (aggregates only, no install IDs): `created_day`, `json`. Written only by the dashboard |
 
 **Retention:** a cron trigger runs daily at 03:17 UTC and deletes rows and
 files older than 18 months.
@@ -209,7 +213,7 @@ The design assumes that.
 
 | Threat | Defence |
 |---|---|
-| Reading collected data | Impossible through the Worker: there's no read endpoint, and D1 has no public access. |
+| Reading collected data | Impossible through the ingest Worker: there's no read endpoint, and D1 has no public access. The dashboard reads it only after a GitHub sign-in as Paul's account, and answers everyone else with a bare `404`. |
 | Scanners and drive-by spam | Signed requests only. Everything else gets a bare `404`, so the endpoint looks dead. |
 | Replaying captured requests | The signature covers the body, method, path and a timestamp, and requests outside ±5 minutes are refused. |
 | A leaked or abused key | Rotate it (below). Old builds stop sending, which is acceptable for tester builds. |
@@ -324,6 +328,117 @@ npm run typecheck
 `npm run dev` runs it locally. Put test keys in `.dev.vars` (git-ignored) as
 `TELEMETRY_KEYS={"dev":"a-local-dev-key-0123456789"}`.
 
+## Dashboard
+
+A second Worker, `dashboard`, in the same telemetry account, in
+`telemetry/dashboard/` (#262). It serves one private page: a live view of
+what testers do, plus the latest report headlines from #256.
+
+### Access
+
+- **Sign in with GitHub.** A GitHub OAuth app; the Worker admits only the
+  GitHub account whose numeric ID is `ALLOWED_GITHUB_ID` in `wrangler.toml`
+  (Earlyflash, `17590628`). The ID, not the login, because a login can be
+  renamed and taken by someone else. No OAuth scope is asked for, and the
+  GitHub token is used once to ask "who is this?" and then dropped.
+  - Cloudflare Access was the first choice, but Zero Trust's free plan asks
+    for a payment method, and the telemetry account must never have one.
+- **Session:** a signed cookie (`__Host-dash_session`, HMAC-SHA256 with the
+  `SESSION_KEY` secret), `HttpOnly`, `Secure`, `SameSite=Strict`, for 12
+  hours. Rotating `SESSION_KEY` signs everyone out.
+- **Everything else is a bare `404`:** any path or method without a valid
+  session, a failed or foreign sign-in, a forged or expired cookie. Only
+  `/auth/login` (a redirect to GitHub) and `/auth/callback` answer without
+  one, which is how sign-in starts.
+- **The page is `noindex` and `no-store`**, with a strict
+  `Content-Security-Policy` (no scripts at all) and no referrer.
+- **Read-only.** D1 bindings can't be read-only, so every panel query goes
+  through `src/readonly.ts`, which runs one `SELECT`/`WITH` statement and
+  refuses any write keyword, `;` or comment. A test proves an `INSERT`
+  through it fails. The only write is storing a report.
+- Every uploaded value is untrusted: JSON is read behind `json_valid`, and
+  the page escapes everything it prints.
+
+| Request | What it does |
+|---|---|
+| `GET /` | The dashboard. `?period=24h\|7d\|30d\|all` (default `7d`) and `?version=` (an exact `game_version`) |
+| `GET /auth/login`, `/auth/callback`, `/auth/logout` | GitHub sign-in and sign-out |
+| `POST /v1/report` | Store a report. Signed like the ingest Worker's requests (**Signing**), but with a report key from `REPORT_KEYS`, which never ships in the game. `201`, `400` if it isn't a JSON object, bare `404` if unsigned |
+
+### The page
+
+Server-rendered HTML with inline SVG charts, in the game's palette. It
+needs no JavaScript and refreshes itself every 60 s. Periods are by the day
+an event was received or a file uploaded (dates only, as stored).
+
+| Panel | What it shows | From |
+|---|---|---|
+| Free plan headroom | Database size against 500 MB, and rows written today against 100,000, red from 80% | The size from D1's query metadata; rows estimated as 3 per event or file uploaded today (the row and its indexes), from `daily_usage` |
+| Events per day | A chart of all events, and a table by type | `events` |
+| Installs per day | Installs that sent anything, and installs whose first upload was that day | `events`, `installs` |
+| Sessions | Started, ended, median minutes | `session_start`, `session_end.minutes` |
+| How games end | Causes with the average and latest turn; elections won, lost and hung | `game_over`, `election` |
+| Option pick rates | Each dilemma's picks and each option's share. Flags a dilemma where one option took every pick (5+ picks), or a lower-numbered option nobody picked. Options above the highest picked can't be seen: the dashboard doesn't know how many a dilemma has | `choose` actions in replay files, via SQLite `json_each` |
+| Seconds per dilemma | Median and 90th percentile (nearest rank), most agonised over first | Timing file entry *i* belongs to replay action *i* |
+| Abandoned games | Games with a replay snapshot but no `game_over`, median choices made, and the last dilemma chosen | `files`, `events` |
+| Settings and accessibility | Sessions per value of palette, text size, dyslexic font, reduced motion, hidden stats, gamepad, timers, briefing, screen band and OS | `session_start` data |
+| Crashes per version | Crash events and crash logs | `events`, `files` |
+| Report headlines | The latest uploaded report: its `headlines` object if it has one, else its top-level values | `reports` |
+
+The queries are in `telemetry/dashboard/src/queries.ts`; the tests check
+each on a seeded three-game fixture whose numbers were worked out by hand.
+
+### Setting it up (Paul, once)
+
+1. **A GitHub OAuth app:** GitHub → Settings → Developer settings → OAuth
+   Apps → New. Homepage `https://dashboard.weight-of-office.workers.dev`,
+   callback `https://dashboard.weight-of-office.workers.dev/auth/callback`.
+   Put its client ID in `GITHUB_CLIENT_ID` in `wrangler.toml` (it's
+   public), and generate a client secret.
+2. **The migration** for `reports`, then the Worker, with the same short-lived
+   token and `cf` helper as above, from `telemetry/dashboard/`:
+
+```sh
+npm ci
+cf d1 migrations apply weight-of-office-telemetry --remote
+cf deploy
+# Secrets, without echoing them:
+cf secret put GITHUB_CLIENT_SECRET            # paste the OAuth app's secret
+openssl rand -hex 32 | cf secret put SESSION_KEY
+RKEY="r$(date +%Y%m):$(openssl rand -hex 24)"
+printf '{"%s":"%s"}' "${RKEY%%:*}" "${RKEY#*:}" | cf secret put REPORT_KEYS
+printf '%s' "$RKEY" > ~/.config/weight-of-office/report-key && chmod 600 ~/.config/weight-of-office/report-key
+unset RKEY
+```
+
+3. **Check by hand:** sign in at the URL; then from a private window (or
+   another GitHub account) `/` and `/auth/callback` should give a blank
+   `404`.
+
+Until the three secrets and the client ID are set, every request gets a
+`404`.
+
+### Uploading a report
+
+```sh
+cargo run --release -p polsim -- telemetry report telemetry-data --json > /tmp/report.json
+REPORT_KEY="$(cat ~/.config/weight-of-office/report-key)" \
+  node telemetry/dashboard/scripts/upload-report.mjs https://dashboard.weight-of-office.workers.dev /tmp/report.json
+```
+
+### Working on the dashboard
+
+```sh
+cd telemetry/dashboard
+npm ci
+npm test            # vitest in the Workers runtime, with a local D1 from ../worker/migrations
+npm run typecheck
+```
+
+For `npm run dev`, put test values in `.dev.vars` (git-ignored):
+`GITHUB_CLIENT_SECRET`, `SESSION_KEY` (32+ characters) and `REPORT_KEYS`.
+CI runs these tests in the gate whenever `telemetry/` changes.
+
 ## Client
 
 The game's side, in `crates/game` (`src/telemetry.rs` and
@@ -416,3 +531,62 @@ fails if `docs/PRIVACY.md` doesn't name every type, key and file kind.
   without consent or with both answers "no", the upload's shape and a fixed
   serialisation, offline queuing and resending, the cap, toggles emptying
   the queue, delete, and keeping secrets out of the queue and the view.
+
+## Analysis
+
+`polsim telemetry` (#256) turns uploaded replays into a report. It runs by
+hand on Paul's machine, because it needs Cloudflare read access and the sim.
+
+### Pulling
+
+```sh
+export TELEMETRY_ACCOUNT_ID=<telemetry account id>   # from the dashboard
+export TELEMETRY_D1_ID=cdc96f02-5a23-4891-b119-50ec8e5e1648
+cargo run --release -p polsim -- telemetry pull --since 2026-12-01 --out telemetry-data
+```
+
+- **The token:** a Cloudflare API token with **only Account → D1 → Read**,
+  on the telemetry account, limited to your IP, with a short TTL. Put it in
+  `~/.config/weight-of-office/cf-read-token` (or `TELEMETRY_D1_TOKEN`).
+  `polsim` never prints it. Delete the token when you're done.
+- `pull` reads the `files` table through D1's HTTP query API with bound
+  parameters only, paging by `(uploaded_day, install_id, kind, id)`. It
+  skips files it already has from the same upload day, so a re-run only
+  fetches what's new or replaced.
+- **Layout:** one folder per install, and per game `<game_id>.replay.json`
+  and `<game_id>.timing.json`, each with a `.meta.json` holding its
+  `game_version` and `uploaded_day`. Names are built from validated UUIDs
+  only; rows with anything else are skipped. `telemetry-data/` is
+  gitignored: it is players' data, never commit it.
+
+### Reporting
+
+```sh
+cargo run --release -p polsim -- telemetry report telemetry-data > report.md
+cargo run --release -p polsim -- telemetry report telemetry-data --json   # for the dashboard (#262): it shows `headlines`
+cargo run --release -p polsim -- telemetry report --sample 50             # no real data needed
+```
+
+- **Every game is replayed** with `Replay::start` / `apply`. A replay of
+  today's content uses it directly. Otherwise the report takes the commit
+  hash, then the tag, from the file's `game_version` (for example
+  `v0.0.5 (26a8736)`), extracts that ref's `content/` with `git archive`, and
+  replays on it. Run it in a clone with full history and tags.
+- **Nothing is guessed.** A replay that doesn't parse, whose content can't
+  be found, or that diverges is counted under **dropped**, by reason.
+- **Each install counts at most 50 games** (`MAX_GAMES_PER_INSTALL`), so
+  one heavy or hostile tester can't skew the numbers.
+- **Sections:** coverage (games, installs, content versions, dropped); how
+  games end next to the greedy and random bots on today's content
+  (`--bot-runs`, default 300); pick rate per dilemma option, flagging
+  options players never pick but the greedy bot does, or always pick when
+  the bot doesn't (from 5 decisions); median and 90th-percentile seconds
+  per decision (the agonised-over list); the turn abandoned games stopped
+  at; and the mean `lean` of players' choices per term.
+- Options are matched to the bots by label, so a renamed option shows no
+  bot share.
+- The report is deterministic for a given folder: sorted output, fixed bot
+  seeds, no clock.
+- `polsim telemetry sample --games N --out DIR` writes bot-played games in
+  the pull layout. The tests use it, with a corrupt replay and a game from
+  an older tag.

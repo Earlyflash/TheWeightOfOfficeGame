@@ -61,12 +61,18 @@ impl LeaderApp {
         let cfg = &content.world.game;
 
         egui::Panel::top("top").show(ui, |ui| {
+            crate::style::chrome_ui(ui);
             ui.add_space(6.0);
-            // At large text sizes the bar doesn't fit on one line: the
-            // settings and the vote outlook move to a second row.
-            let narrow = ui.available_width() < TOP_BAR_ONE_ROW;
+            // When the bar doesn't fit on one line (a long date late in a
+            // run) the "Re-election chance" words drop first; if it still
+            // doesn't fit (large text, a narrow window) the settings and the
+            // vote outlook move to a second row. Their widths are measured
+            // on the previous frame (#299).
+            let right_id = egui::Id::unique("top-bar-right-width");
+            let measured: Option<TopBarWidths> = ui.data(|d| d.get_temp(right_id));
+            let full_width = ui.available_width();
             let view = &mut self.view;
-            let mut right = |ui: &mut egui::Ui| {
+            let mut right = |ui: &mut egui::Ui, compact: bool| -> f32 {
                 ui.checkbox(&mut view.classic, "Classic").on_hover_text(
                     "Plain panels instead of the office, folder, notebook and gauges",
                 );
@@ -137,8 +143,12 @@ impl LeaderApp {
                 )
                 .on_hover_text(&why);
                 swingometer(ui, needle).on_hover_text(&why);
-                ui.label(RichText::new("Re-election chance").chrome(Type::Body))
-                    .on_hover_text(&why);
+                let before = ui.min_rect().width();
+                if !compact {
+                    ui.label(RichText::new("Re-election chance").chrome(Type::Body))
+                        .on_hover_text(&why);
+                }
+                let words = ui.min_rect().width() - before;
                 ui.separator();
                 // Spell it out on the first turn; after that the mark is enough.
                 let party = &content.world.election.party;
@@ -149,33 +159,61 @@ impl LeaderApp {
                 };
                 ui.label(RichText::new(text).chrome(Type::Body).color(ACCENT))
                     .on_hover_text(format!("You lead the {party}."));
+                words
             };
             let rtl = egui::Layout::right_to_left(egui::Align::Center);
-            ui.horizontal(|ui| {
-                ui.label(RichText::new(&cfg.title).ty(Type::Label).color(ACCENT));
-                ui.separator();
-                ui.label(
-                    RichText::new(format!(
-                        "Term {} of {} · {}",
-                        game.term().min(cfg.terms),
-                        cfg.terms,
-                        game.date_label()
-                    ))
-                    .chrome(Type::Body),
-                )
-                .on_hover_text(format!(
-                    "{} {} of {} in this term",
-                    cfg.turn_label,
-                    game.turn_in_term(),
-                    cfg.turns_per_term
-                ));
-                if !narrow {
-                    ui.with_layout(rtl, &mut right);
+            let mut draw_right = |ui: &mut egui::Ui, compact: bool| {
+                let (width, words) = ui
+                    .with_layout(rtl, |ui| {
+                        let words = right(ui, compact);
+                        (ui.min_rect().width(), words)
+                    })
+                    .inner;
+                // Compact leaves the words out, so keep their last width.
+                let words = match (compact, measured) {
+                    (true, Some(m)) => m.words,
+                    _ => words,
+                };
+                let now = TopBarWidths {
+                    full: if compact { width + words } else { width },
+                    words,
+                };
+                if measured.is_none_or(|m| !m.same(now)) {
+                    ui.data_mut(|d| d.insert_temp(right_id, now));
+                    ui.ctx().request_repaint();
                 }
-            });
+            };
+            let narrow = ui
+                .horizontal(|ui| {
+                    ui.label(RichText::new(&cfg.title).ty(Type::Label).color(ACCENT));
+                    ui.separator();
+                    ui.label(
+                        RichText::new(format!(
+                            "Term {} of {} · {}",
+                            game.term().min(cfg.terms),
+                            cfg.terms,
+                            game.date_label()
+                        ))
+                        .chrome(Type::Body),
+                    )
+                    .on_hover_text(format!(
+                        "{} {} of {} in this term",
+                        cfg.turn_label,
+                        game.turn_in_term(),
+                        cfg.turns_per_term
+                    ));
+                    let layout = top_bar_layout(ui.available_width(), full_width, measured);
+                    match layout {
+                        TopBar::OneRow => draw_right(ui, false),
+                        TopBar::Compact => draw_right(ui, true),
+                        TopBar::TwoRows => {}
+                    }
+                    layout == TopBar::TwoRows
+                })
+                .inner;
             if narrow {
                 ui.add_space(4.0);
-                ui.horizontal(|ui| ui.with_layout(rtl, &mut right));
+                ui.horizontal(|ui| draw_right(ui, false));
             }
             ui.add_space(6.0);
         });
@@ -183,7 +221,7 @@ impl LeaderApp {
         let view = View {
             // Countdowns stop while the game is paused, the phone is up or
             // you are leafing through the in-tray.
-            paused: self.pause.open || self.view.phone || self.view.tray,
+            paused: self.pause.open || self.view.phone || self.view.tray || self.view.ministries,
             ..self.view
         };
         if egui::Panel::left("meters")
@@ -213,6 +251,12 @@ impl LeaderApp {
         let mut tray = egui::Rect::NOTHING;
         let mut desk_top = f32::INFINITY;
         egui::CentralPanel::default().show(ui, |ui| {
+            // Short windows (1280x800, or 150% zoom) get the packed layout,
+            // so the whole paper fits without scrolling (#173).
+            let view = View {
+                compact: ui.available_height() < COMPACT_BELOW,
+                ..view
+            };
             // The dilemma card is wider than the report and game-over cards.
             let card = match self.screen {
                 Screen::Playing => DILEMMA_WIDTH,
@@ -238,7 +282,7 @@ impl LeaderApp {
                 desk_top = desk.top;
             }
             egui::ScrollArea::vertical().show_fit(ui, "main panel", |ui| {
-                ui.add_space(10.0);
+                ui.add_space(if view.compact { 2.0 } else { 10.0 });
                 match &self.screen {
                     Screen::Playing if game.forming_government().is_some() => {
                         let formed =
@@ -386,10 +430,23 @@ impl LeaderApp {
         } else {
             self.view.tray = false;
         }
+        // The Ministries overview (#97), opened from a name card.
+        if crate::widgets::take_ministries_request(ui.ctx()) {
+            self.view.ministries = true;
+        }
+        let mut open = self.view.ministries;
+        egui::Window::new("The ministries")
+            .open(&mut open)
+            .collapsible(false)
+            .resizable(false)
+            .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
+            .show(ui.ctx(), |ui| crate::widgets::ministries_section(ui, game));
+        self.view.ministries = open;
         // Polls take no turn; save straight away so a reload can't reroll.
         let polled = asked.is_some_and(|tier| game.commission_poll(&tier).is_ok());
         let moved = pressed.is_some_and(|(m, p)| game.press_move(&m, &p).is_ok());
-        let reshuffled = sacked.is_some_and(|id| game.reshuffle(&id).is_ok());
+        let reshuffled =
+            sacked.is_some_and(|(id, pick)| game.reshuffle_to(&id, Some(pick)).is_ok());
         if (polled || moved || reshuffled) && next.is_none() {
             self.autosave();
         }
@@ -462,3 +519,68 @@ fn plural_turns(label: &str, n: u32) -> String {
 
 /// Below this width (in points) the top bar takes two rows.
 const TOP_BAR_ONE_ROW: f32 = 1200.0;
+/// Below this desk height, in points, the dilemma paper uses its packed
+/// layout (#173). 1280x800 and 150% zoom are under it; 1920x1080 is not.
+const COMPACT_BELOW: f32 = 900.0;
+/// The least space kept between the date and the party label (#299).
+const TOP_BAR_GAP: f32 = 24.0;
+
+/// The measured widths of the top bar's right-hand group (settings, vote
+/// outlook, party): all of it, and the "Re-election chance" words alone.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct TopBarWidths {
+    full: f32,
+    words: f32,
+}
+
+impl TopBarWidths {
+    fn same(self, other: Self) -> bool {
+        (self.full - other.full).abs() < 0.5 && (self.words - other.words).abs() < 0.5
+    }
+}
+
+/// How the top bar lays out its right-hand group.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum TopBar {
+    /// Everything on one row.
+    OneRow,
+    /// One row without the "Re-election chance" words (the gauge keeps
+    /// its hover text).
+    Compact,
+    /// The group moves to a second row.
+    TwoRows,
+}
+
+/// Picks the top bar's layout: `room` is what the title and date leave on
+/// the first row, `full` the whole bar, `measured` the group's widths from
+/// the previous frame. Before the first measurement the bar's width decides.
+fn top_bar_layout(room: f32, full: f32, measured: Option<TopBarWidths>) -> TopBar {
+    match measured {
+        Some(m) if m.full + TOP_BAR_GAP <= room => TopBar::OneRow,
+        Some(m) if m.full - m.words + TOP_BAR_GAP <= room => TopBar::Compact,
+        Some(_) => TopBar::TwoRows,
+        None if full < TOP_BAR_ONE_ROW => TopBar::TwoRows,
+        None => TopBar::OneRow,
+    }
+}
+
+#[cfg(test)]
+mod top_bar_tests {
+    use super::*;
+
+    #[test]
+    fn a_long_date_drops_the_words_before_wrapping() {
+        let m = Some(TopBarWidths {
+            full: 700.0,
+            words: 140.0,
+        });
+        assert_eq!(top_bar_layout(800.0, 1280.0, m), TopBar::OneRow);
+        // A later, longer date leaves less room: the words go first.
+        assert_eq!(top_bar_layout(710.0, 1280.0, m), TopBar::Compact);
+        // Large text or a narrow window: a second row.
+        assert_eq!(top_bar_layout(500.0, 1280.0, m), TopBar::TwoRows);
+        // Before anything is measured, the bar's width decides.
+        assert_eq!(top_bar_layout(900.0, 1100.0, None), TopBar::TwoRows);
+        assert_eq!(top_bar_layout(900.0, 1300.0, None), TopBar::OneRow);
+    }
+}

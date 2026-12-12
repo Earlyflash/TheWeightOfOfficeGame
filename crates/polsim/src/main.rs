@@ -5,6 +5,7 @@
 //!   polsim play --seed 7       play in the terminal
 //!   polsim list                content inventory
 //!   polsim history             balance trend from reports/history/
+//!   polsim telemetry report    replay players' uploaded games into a report
 
 use clap::{Parser, Subcommand};
 use serde::{Deserialize, Serialize};
@@ -15,6 +16,8 @@ use std::io::{BufRead, Write};
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::Arc;
+
+mod telemetry;
 
 #[derive(Parser)]
 #[command(name = "polsim", version, about)]
@@ -109,6 +112,9 @@ enum Cmd {
     List,
     /// Print the decision tree (followups + flag links) as Mermaid.
     Graph,
+    /// Pull players' uploaded games and report on them (docs/TELEMETRY.md).
+    #[command(subcommand)]
+    Telemetry(telemetry::TelemetryCmd),
 }
 
 fn main() -> ExitCode {
@@ -186,6 +192,7 @@ fn main() -> ExitCode {
         } => cmd_play(content, seed, reveal, record.as_deref()),
         Cmd::Replay { file, turns } => cmd_replay(content, &file, turns),
         Cmd::Graph => cmd_graph(&content),
+        Cmd::Telemetry(cmd) => telemetry::run(content, cmd),
         Cmd::List => {
             for d in &content.dilemmas {
                 let kind = if d.followup_only { " (followup)" } else { "" };

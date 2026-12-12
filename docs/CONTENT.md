@@ -182,6 +182,8 @@ resign_text = "Shown if they resign too (optional)."
 agenda = "loyalist"   # optional; successors default to loyalist (they owe you the job)
 honesty = 90          # optional; their own honesty when briefing, else the seat's
 slant = "rosy"        # optional; which way they shade figures, else the seat's
+leaning = 1           # optional, -3 (left) .. +3 (right); 0 = none
+bias = "a free-trader" # needed with a leaning; shown when you choose them
 ```
 
 **Successors.** When a minister resigns, the next `successors` entry takes the
@@ -193,6 +195,13 @@ scheduled effect carries on. With no successors left, the seat stays empty.
 A successor's own `honesty` and `slant` replace the seat's in their
 briefings, so a new minister can report the same department quite
 differently; the validator rejects a successor honesty outside 0-100.
+A successor's `leaning` changes what they say in cabinet once seated: they
+keep quiet on `against` advice for options whose `lean` is on their side,
+and on `for` advice for options leaning the other way (options with lean 0
+are unaffected). Their real view still moves their confidence, as with a
+hidden agenda. The `bias` is appended to their bio ("Seen as …") when you
+pick between candidates and when they take the seat. The validator rejects
+a leaning outside -3..3 or one without a bias.
 
 Turning disloyal clears `loyal_<id>` and the reverse. The streak restarts once
 the flag is set, so an option that `clear_flags` it (a minister brought back
@@ -216,6 +225,24 @@ Confidence still follows a minister's real view, said or not, so a silent
 minister who minds being ignored is one way to catch them out. Write advice as usual; just don't rely
 on a single minister being the only voice against an option, since a plotter
 may stay silent and that option then looks unopposed. That trap is the point.
+
+### Ministries overview (`remit`, `cares`)
+
+The Ministries window (#97, opened from a name card on the cabinet table)
+lists each seat with what it is responsible for and the meters it cares
+about. Presentation only; the simulation never reads either field.
+
+```toml
+[[advisors]]
+id = "finance"
+remit = "Sets the budget and taxes, borrows for the state ..."  # one sentence
+cares = ["treasury", "economy", "business"]                    # stats or factions
+```
+
+Unlike `briefs`, a meter may be on several ministries' `cares`. The
+validator rejects a remit over 160 characters, a `cares` entry that is not
+a meter or is listed twice, and (once any advisor has a remit) an advisor
+without one.
 
 ### Briefed values (`honesty`, `briefs`, `slant`, `[briefings]`)
 
@@ -408,6 +435,24 @@ shows it beside their speech bubbles and in the cabinet report.
   Record the source and licence of any replacement art in
   `portraits/CREDITS.md`.
 
+## `events/*.png`
+
+The picture beside each dilemma's headline (#72). 48×32 pixel art, drawn
+at whole-number scales like portraits (`docs/ART.md`). Which one a dilemma
+gets:
+
+1. its own `image = "events/<name>.png"`, if set;
+2. else `events/<tag>.png` for the first of its `tags` that has one;
+3. else `events/default.png` (the Assembly at dusk).
+
+- Embedded into the binary; a file here overrides the embedded copy.
+- Art only: `image` is not part of the content version, so new pictures
+  never stop old saves or replays loading.
+- `polsim validate` errors if an `image` is not a PNG under `events/` or the
+  file is missing; `cargo test -p game` checks every picture is 48×32,
+  embedded, and named after a tag or an `image` (no orphans).
+- The current set are placeholders from `scripts/gen-placeholder-events.py`.
+
 ## `dilemmas/*.toml`
 
 Any number of files, any sub-folders. One file per story arc. Long text and
@@ -419,6 +464,7 @@ id = "port_strike"
 title = "The Docks Fall Silent"
 advisor = "labour"              # who briefs you (optional)
 tags = ["economy", "arc:selm"]
+image = "events/port_strike.png"  # optional picture; see `events/` below
 weight = 10                     # relative draw chance (default 10)
 once = true                     # default true; false = repeatable
 cooldown = 4                    # min turns between repeats (repeatable only)
@@ -594,7 +640,8 @@ dilemma**, **free lunches** (an option with no cost now, later or via the
 past), lean outside -3..3, chance outside (0, 1], a `[defer]` that pays you
 or has a cost without a `why`, a `[dilemma.deferred]` block on a dilemma with
 `deferrable = false`, honesty outside 0-100, a meter on two
-ministers' `briefs` or (once anyone briefs) on none.
+ministers' `briefs` or (once anyone briefs) on none, a dilemma `image` that
+isn't a PNG under `events/` or doesn't exist.
 
 Warnings: overlong text/labels, missing outcome text, unreachable followups,
 every option gated, **dangling decisions** (a flag set but never read — every

@@ -7,6 +7,7 @@ use super::voters::{Slice, voter_donut};
 use super::{Band, in_danger, meter_bar, meter_tip, section, short_role};
 use crate::fit::ShowFit;
 use crate::style::palette;
+use crate::style::{Type, TypeExt};
 use eframe::egui::{self, RichText};
 use sim::Game;
 use sim::content::{CABINET_BANDS, FACTION_BANDS, STAT_BANDS, band_index};
@@ -49,7 +50,7 @@ pub(crate) fn meters_panel(
     };
     let mut phone = false;
     egui::ScrollArea::vertical().show_fit(ui, "nation panel", |ui| {
-        ui.add_space(10.0);
+        ui.add_space(4.0);
         section(ui, "THE NATION");
         if classic {
             for m in &content.world.stats {
@@ -191,13 +192,13 @@ pub(crate) fn meters_panel(
         if (hidden || classic) && !content.world.polls.tiers.is_empty() {
             ui.add_space(4.0);
             phone = ui
-                .small_button("Ring the pollsters")
+                .add(crate::style::button("Ring the pollsters"))
                 .on_hover_text(
                     "Commission a poll to put rough numbers on the factions. Or pick up the phone on your desk.",
                 )
                 .clicked();
         }
-        ui.add_space(8.0);
+        ui.add_space(4.0);
         let cab = &content.world.cabinet;
         let minister = |ui: &mut egui::Ui, a: &sim::content::AdvisorDef| {
             meter_bar(
@@ -250,11 +251,11 @@ pub(crate) fn meters_panel(
         }
         ui.label(
             RichText::new(format!(
-                "{} of {} resignations brings the government down",
-                game.state.resigned.len(),
-                cab.max_resignations
+                "Government falls at {} resignations ({} so far)",
+                cab.max_resignations,
+                game.state.resigned.len()
             ))
-            .small()
+            .ty(Type::Caption)
             .color(if game.state.resigned.is_empty() {
                 palette().muted
             } else {
@@ -262,8 +263,12 @@ pub(crate) fn meters_panel(
             }),
         );
         if !game.state.history.is_empty() {
-            ui.add_space(8.0);
-            ui.label(RichText::new(format!("Seen as: {}", game.lean_label())).color(palette().muted))
+            ui.add_space(4.0);
+            ui.label(
+                RichText::new(format!("Seen as: {}", game.lean_label()))
+                    .ty(Type::Caption)
+                    .color(palette().muted),
+            )
                 .on_hover_text(
                     "How commentators read your decisions so far. The press is not neutral about it.",
                 );
@@ -275,7 +280,7 @@ pub(crate) fn meters_panel(
 /// A section heading that opens and closes (closed at first). Returns
 /// whether it is open.
 fn collapsible(ui: &mut egui::Ui, title: &str, add: impl FnOnce(&mut egui::Ui)) -> bool {
-    egui::CollapsingHeader::new(RichText::new(title).color(palette().muted).strong())
+    egui::CollapsingHeader::new(crate::style::section_text(title))
         .default_open(false)
         .show(ui, add)
         .body_returned
