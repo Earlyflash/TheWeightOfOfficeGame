@@ -180,6 +180,14 @@ pub struct AdvisorDef {
     /// Which way their department shades the figures it reports.
     #[serde(default)]
     pub slant: Slant,
+    /// What this ministry is responsible for, in one sentence, for the
+    /// Ministries overview (#97). Presentation only.
+    #[serde(default)]
+    pub remit: String,
+    /// The meters this ministry cares about most, shown in the Ministries
+    /// overview. Unlike `briefs` a meter may be on several ministries' lists.
+    #[serde(default)]
+    pub cares: Vec<String>,
     /// Who takes over this ministry after a resignation, in order. Each
     /// starts with a fresh relationship (their own starting confidence, no
     /// grudge); flags, meters and scheduled effects carry on. Empty: the
@@ -211,6 +219,27 @@ pub struct SuccessorDef {
     /// minister can brief the same department quite differently.
     #[serde(default)]
     pub slant: Option<Slant>,
+    /// Political leaning, -3 (left) .. +3 (right); 0 for none. In the seat
+    /// they keep quiet on warnings about options that lean their way, and
+    /// on support for options that lean the other way.
+    #[serde(default)]
+    pub leaning: i32,
+    /// How Westminster-watchers sum them up (e.g. "union-friendly"); shown
+    /// when you choose them and when they take the seat. Needed when
+    /// `leaning` isn't 0.
+    #[serde(default)]
+    pub bias: String,
+}
+
+impl SuccessorDef {
+    /// Their bio, with their bias when they have one.
+    pub fn blurb(&self) -> String {
+        let bio = self.bio.trim();
+        match self.bias.trim() {
+            "" => bio.to_string(),
+            b => format!("{bio} Seen as {b}."),
+        }
+    }
 }
 
 /// A minister's hidden personal agenda: how honestly they brief you. Drawn
@@ -834,6 +863,13 @@ pub struct Dilemma {
     /// wait a quarter). Must not be deferrable.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub speech: bool,
+    /// Optional picture shown on the dilemma card, as a path under the
+    /// content folder (`events/<name>.png`, 48x32 pixel art). Without one
+    /// the GUI falls back to the first tag with art, then
+    /// `events/default.png`. Presentation only: not serialized, so it is
+    /// not part of [`Content::version`] and new art never breaks a save.
+    #[serde(default, skip_serializing)]
+    pub image: Option<String>,
     pub options: Vec<Choice>,
     /// Filled in by the loader, not authored.
     #[serde(skip)]
@@ -946,6 +982,9 @@ pub struct Content {
     /// `voices.toml`: what people in the street say after a decision
     /// (see [`crate::voices`]). Text only, so not part of the version.
     pub voices: crate::voices::Voices,
+    /// The folder this content was loaded from (`None` for in-memory
+    /// content). The validator checks referenced art exists under it.
+    pub root: Option<PathBuf>,
     dilemma_index: HashMap<String, usize>,
     meter_index: HashMap<String, MeterRef>,
     version: String,
@@ -992,6 +1031,7 @@ impl Content {
             scenarios.push(parse_file::<Scenario>(&f)?);
         }
         let mut content = Self::from_parts(world, dilemmas);
+        content.root = Some(dir.to_path_buf());
         content.set_scenarios(scenarios);
         let history_path = dir.join("history.toml");
         if history_path.is_file() {
@@ -1057,6 +1097,7 @@ impl Content {
         out.history = self.history.clone();
         out.press = self.press.clone();
         out.voices = self.voices.clone();
+        out.root = self.root.clone();
         out.scenario = Some(sc.id);
         out.refresh_version();
         Some(out)
@@ -1129,6 +1170,7 @@ impl Content {
             history: Default::default(),
             press: Default::default(),
             voices: Default::default(),
+            root: None,
             dilemma_index,
             meter_index,
             version,

@@ -12,7 +12,7 @@ use crate::portraits::{NATIVE, Portraits};
 use crate::style::palette;
 use crate::style::{Type, TypeExt};
 use crate::widgets::frame::{self, Kind, Pixel};
-use eframe::egui::{self, Color32, Rect, RichText, pos2, vec2};
+use eframe::egui::{self, Rect, RichText, pos2, vec2};
 use sim::rng::Rng;
 
 const TITLE: &str = "The Docks Fall Silent";
@@ -459,7 +459,7 @@ impl CabinetRoom {
             ui.scope_builder(column(i), |ui| {
                 let first = v.name.split(' ').next().unwrap_or(v.name);
                 if ui
-                    .button(format!("Back {first}"))
+                    .add(crate::style::button(format!("Back {first}")))
                     .on_hover_text("Their next line lands harder, and they speak next.")
                     .clicked()
                 {
@@ -467,7 +467,7 @@ impl CabinetRoom {
                 }
                 let talking = self.scene.speaking(i).is_some();
                 if ui
-                    .add_enabled(talking, egui::Button::new("Cut off"))
+                    .add_enabled(talking, crate::style::button("Cut off"))
                     .on_hover_text("Silences them for a while. They'll remember.")
                     .clicked()
                 {
@@ -477,7 +477,7 @@ impl CabinetRoom {
         }
         ui.scope_builder(column(VOICES.len()), |ui| {
             if ui
-                .button("What are the numbers?")
+                .add(crate::style::button("What are the numbers?"))
                 .on_hover_text("Fenn briefs the room. Everyone stops talking.")
                 .clicked()
             {
@@ -500,11 +500,11 @@ impl CabinetRoom {
             ui.label(RichText::new("The room goes quiet. Your decision:").italics());
             ui.horizontal_wrapped(|ui| {
                 for (o, label) in OPTIONS.iter().enumerate() {
-                    if ui.button(*label).clicked() {
+                    if ui.add(crate::style::button(*label)).clicked() {
                         self.scene.act(Action::Call(o));
                     }
                 }
-                if ui.button("Not yet").clicked() {
+                if ui.add(crate::style::button("Not yet")).clicked() {
                     self.calling = false;
                 }
             });
@@ -544,10 +544,13 @@ impl CabinetRoom {
                     .italics(),
             );
             ui.horizontal(|ui| {
-                if ui.button("Play the scene again").clicked() {
+                if ui
+                    .add(crate::style::button("Play the scene again"))
+                    .clicked()
+                {
                     *self = Self::new(self.scene.seed.wrapping_add(1), 0.0, self.still);
                 }
-                if ui.button("Quit").clicked() {
+                if ui.add(crate::style::button("Quit")).clicked() {
                     quit = true;
                 }
             });
@@ -563,7 +566,7 @@ fn clock(t: f32) -> String {
 
 fn header(ui: &mut egui::Ui, scene: &Scene) {
     ui.horizontal(|ui| {
-        ui.heading(RichText::new(TITLE).strong());
+        ui.label(RichText::new(TITLE).ty(Type::Heading).strong());
         ui.label(RichText::new("The Cabinet Room · prototype").color(palette().muted));
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             ui.label(RichText::new(clock(scene.clock)).ty(Type::Label));
@@ -628,9 +631,9 @@ fn room(ui: &mut egui::Ui, scene: &Scene, portraits: &mut Portraits) {
         p.rect_filled(chair, 3.0, palette().leather);
         let line = live.iter().find(|s| s.who == who);
         let tint = if line.is_some() || live.is_empty() {
-            Color32::WHITE
+            crate::style::TINT_NONE
         } else {
-            Color32::from_gray(150)
+            crate::style::TINT_DIM
         };
         portraits.paint(ui, face, id, name, tint);
         if let Some(s) = line {

@@ -1,12 +1,13 @@
 //! The credits page, opened from the title menu (#64). The words live in
 //! `content/credits.toml`; the simulation never sees them.
 
-use super::title_scene::{GOLD, PARCHMENT};
+use super::title_scene::{GOLD, NIGHT, PARCHMENT};
 use crate::LeaderApp;
 use crate::fit::ShowFit;
 use crate::style::palette;
 use crate::style::{Type, TypeExt};
-use eframe::egui::{self, Align2, Key, RichText, vec2};
+use crate::widgets::{Kind, Pixel, plaque};
+use eframe::egui::{self, Key, RichText};
 use serde::Deserialize;
 use std::path::Path;
 
@@ -55,50 +56,77 @@ impl Credits {
     }
 }
 
+/// The credits card's width: two columns of sections side by side.
+const WIDTH: f32 = 760.0;
+
 impl LeaderApp {
-    /// The credits window. Returns true when it should close.
+    /// The credits card, in the title scene's pixel frame. Its sections sit
+    /// in two columns so it fits without scrolling (#173). Returns true when
+    /// it should close.
     pub(crate) fn credits_window(&mut self, ctx: &egui::Context) -> bool {
-        let mut open = true;
         let mut close = ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::Escape));
-        egui::Window::new(RichText::new("Credits").color(GOLD))
-            .open(&mut open)
-            .collapsible(false)
-            .resizable(false)
-            .anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0))
-            .default_width(460.0)
+        let px = Pixel::new(Kind::Panel).fill(NIGHT).margin(20);
+        let modal = egui::Modal::new(egui::Id::unique("credits-card"))
+            .backdrop_color(crate::style::scrim())
+            .frame(px.frame())
             .show(ctx, |ui| {
-                ui.set_width(460.0);
+                ui.set_width(WIDTH);
+                ui.vertical_centered(|ui| plaque(ui, "CREDITS"));
+                ui.add_space(10.0);
                 egui::ScrollArea::vertical()
-                    .max_height(ctx.content_rect().height() - 160.0)
+                    .max_height(ctx.content_rect().height() - 190.0)
                     .show_fit(ui, "credits", |ui| {
-                        ui.vertical_centered(|ui| {
-                            if self.credits.section.is_empty() {
+                        let sections = &self.credits.section;
+                        if sections.is_empty() {
+                            ui.vertical_centered(|ui| {
                                 ui.label(RichText::new("No credits found.").color(PARCHMENT));
+                            });
+                        }
+                        let half = sections.len().div_ceil(2);
+                        ui.columns(2, |cols| {
+                            for (col, part) in cols.iter_mut().zip(sections.chunks(half.max(1))) {
+                                col.vertical_centered(|ui| {
+                                    for s in part {
+                                        section(ui, s);
+                                    }
+                                });
                             }
-                            for s in &self.credits.section {
-                                ui.label(RichText::new(&s.title).ty(Type::Label).color(GOLD));
-                                for name in &s.names {
-                                    ui.label(RichText::new(name).color(PARCHMENT));
-                                }
-                                if !s.note.is_empty() {
-                                    ui.label(
-                                        RichText::new(s.note.trim()).small().color(palette().muted),
-                                    );
-                                }
-                                ui.add_space(12.0);
-                            }
+                        });
+                        ui.vertical_centered(|ui| {
                             ui.label(
                                 RichText::new(crate::crash::VERSION)
-                                    .small()
+                                    .ty(Type::Caption)
                                     .color(palette().muted),
                             );
                         });
                     });
-                ui.add_space(4.0);
-                close |= ui.button("Back").clicked();
+                ui.add_space(8.0);
+                ui.vertical_centered(|ui| {
+                    close |= ui.add(crate::style::button("Back")).clicked();
+                });
             });
-        close || !open
+        px.bevel_on(ctx, &modal.response);
+        close || modal.should_close()
     }
+}
+
+/// One section: its title, its names and its note.
+fn section(ui: &mut egui::Ui, s: &Section) {
+    ui.label(RichText::new(&s.title).ty(Type::Label).color(GOLD));
+    for name in &s.names {
+        ui.add(egui::Label::new(RichText::new(name).color(PARCHMENT)).wrap());
+    }
+    if !s.note.is_empty() {
+        ui.add(
+            egui::Label::new(
+                RichText::new(s.note.trim())
+                    .ty(Type::Caption)
+                    .color(palette().muted),
+            )
+            .wrap(),
+        );
+    }
+    ui.add_space(12.0);
 }
 
 #[cfg(test)]

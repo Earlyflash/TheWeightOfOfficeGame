@@ -54,6 +54,8 @@ pub(crate) fn log_panel(ui: &mut egui::Ui, game: &Game, hidden: bool, notebook: 
     } else {
         section(ui, "CHRONICLE");
     }
+    super::timeline(ui, game, notebook);
+    ui.add_space(6.0);
     // Announced for a named month (`in_months`): the calendar pins them too.
     for u in game.upcoming() {
         ui.label(
@@ -62,14 +64,18 @@ pub(crate) fn log_panel(ui: &mut egui::Ui, game: &Game, hidden: bool, notebook: 
                 sim::calendar::date_label(u.month),
                 u.title
             ))
-            .small()
+            .ty(Type::Caption)
             .italics()
             .color(when_color),
         );
     }
     egui::ScrollArea::vertical().show_fit(ui, "chronicle", |ui| {
         for e in game.state.log.iter().rev() {
-            ui.label(RichText::new(when(game, e.turn)).small().color(when_color));
+            ui.label(
+                RichText::new(when(game, e.turn))
+                    .ty(Type::Caption)
+                    .color(when_color),
+            );
             ui.label(&e.text);
             if let Some(o) = &e.origin {
                 ui.label(
@@ -78,7 +84,7 @@ pub(crate) fn log_panel(ui: &mut egui::Ui, game: &Game, hidden: bool, notebook: 
                         o.title,
                         when(game, o.turn)
                     ))
-                    .small()
+                    .ty(Type::Caption)
                     .italics()
                     .color(echo),
                 );

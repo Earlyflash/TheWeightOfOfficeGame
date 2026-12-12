@@ -2,7 +2,7 @@
 //! the term's last front page has been read.
 //!
 //! The night runs on a clock. "Polls have closed" opens it; then each region
-//! counts in turn, smallest first, its seats lighting up in the chamber
+//! counts in turn, its seats lighting up seat by seat in a mixed order
 //! while it pulses on the map, with a pause for the next region and a longer
 //! one before the last. The tally of your side against the majority line
 //! tells you when the night is won or out of reach. After a final hold comes
@@ -11,7 +11,10 @@
 //!
 //! Presentation only. Seats come in region by region in proportion to where
 //! each party's votes are (`sim::election::regions`), and every party ends
-//! on exactly its national seats.
+//! on exactly its national seats. The result is known before the night
+//! starts, so the regions declare in the order that keeps it most open
+//! (`suspense_order`): the lead changes hands where the result allows and
+//! the majority is won or lost as late as it can be (#273).
 
 use super::hemicycle::{calm_key, fixed_key, on_side, party_colour, seat_chart};
 use super::results_map::{
@@ -76,7 +79,11 @@ struct Night {
 
 fn steps(game: &Game, el: &ElectionResult) -> Vec<Step> {
     let regions: Vec<(Option<usize>, f64)> = if has_map(game, el) {
-        declare_order(&el.regions)
+        let order = match &el.count {
+            Some(count) => suspense_order(el, count),
+            None => declare_order(&el.regions),
+        };
+        order
             .into_iter()
             .map(|i| (Some(i), f64::from(el.regions[i].size)))
             .collect()
@@ -137,6 +144,115 @@ fn seats_after(el: &ElectionResult, count: &Count, steps: &[Step], k: usize) -> 
         .collect()
 }
 
+/// The seats a region declares, one party index per seat, in the order
+/// its constituencies come in: each party's seats spread through the
+/// region's count with a fixed jitter, so the parties trade the lead seat
+/// by seat instead of filling together.
+fn seat_order(gains: &[u32], term: u32, step: usize) -> Vec<usize> {
+    let mut seats: Vec<(f64, usize)> = Vec::new();
+    for (p, &n) in gains.iter().enumerate() {
+        for j in 0..n {
+            let h = mix(u64::from(term), step as u64, p as u64, u64::from(j));
+            let jitter = (h >> 11) as f64 / (1u64 << 53) as f64;
+            seats.push(((f64::from(j) + jitter) / f64::from(n), p));
+        }
+    }
+    seats.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+    seats.into_iter().map(|(_, p)| p).collect()
+}
+
+/// A fixed hash (splitmix64) of the seat's place in the night.
+fn mix(a: u64, b: u64, c: u64, d: u64) -> u64 {
+    let mut z = a
+        .wrapping_mul(0x9E37_79B9_7F4A_7C15)
+        .wrapping_add(b.wrapping_mul(0xBF58_476D_1CE4_E5B9))
+        .wrapping_add(c.wrapping_mul(0x94D0_49BB_1331_11EB))
+        .wrapping_add(d.wrapping_add(1).wrapping_mul(0x2545_F491_4F6C_DD1D));
+    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    z ^ (z >> 31)
+}
+
+/// Above this many regions, try no orders and declare smallest first.
+const MAX_SUSPENSE_REGIONS: usize = 7;
+
+/// The order of regions (indices into `ElectionResult::regions`) that keeps
+/// the night most open. Every order is tried and scored on your side's
+/// seats against everyone else's after each region but the last: a point
+/// for each time the lead changes hands, more the later the majority is
+/// won or put out of reach, less the wider the gap. Ties keep the first
+/// order found, so the night is the same every time.
+fn suspense_order(el: &ElectionResult, count: &Count) -> Vec<usize> {
+    let n = el.regions.len();
+    if n <= 1 || n > MAX_SUSPENSE_REGIONS {
+        return declare_order(&el.regions);
+    }
+    let mut perm: Vec<usize> = (0..n).collect();
+    let mut best = (f64::NEG_INFINITY, perm.clone());
+    loop {
+        let score = suspense(el, count, &perm);
+        if score > best.0 {
+            best = (score, perm.clone());
+        }
+        if !next_permutation(&mut perm) {
+            break;
+        }
+    }
+    best.1
+}
+
+fn suspense(el: &ElectionResult, count: &Count, order: &[usize]) -> f64 {
+    let steps: Vec<Step> = order
+        .iter()
+        .map(|&r| Step {
+            region: Some(r),
+            gap: 0.0,
+            declare: 0.0,
+        })
+        .collect();
+    let n = steps.len();
+    let mut score = 0.0;
+    let mut leader = 0i32;
+    let mut decided = n;
+    for k in 1..n {
+        let seats = seats_after(el, count, &steps, k);
+        let govt: u32 = count
+            .parties
+            .iter()
+            .zip(&seats)
+            .filter(|(p, _)| on_side(count, p, false))
+            .map(|(_, s)| *s)
+            .sum();
+        let declared: u32 = seats.iter().sum();
+        let rest = declared - govt;
+        let left = count.total_seats.saturating_sub(declared);
+        let lead = (govt as i32 - rest as i32).signum();
+        if lead != 0 {
+            if leader != 0 && lead != leader {
+                score += 3.0;
+            }
+            leader = lead;
+        }
+        if decided == n && (govt >= count.majority || govt + left < count.majority) {
+            decided = k;
+        }
+        score -= 2.0 * f64::from(govt.abs_diff(rest)) / f64::from(declared.max(1));
+    }
+    score + 2.0 * decided as f64
+}
+
+/// Steps `v` to the next permutation in lexicographic order; false after
+/// the last.
+fn next_permutation(v: &mut [usize]) -> bool {
+    let Some(i) = (1..v.len()).rev().find(|&i| v[i - 1] < v[i]) else {
+        return false;
+    };
+    let j = (i..v.len()).rev().find(|&j| v[j] > v[i - 1]).unwrap_or(i);
+    v.swap(i - 1, j);
+    v[i..].reverse();
+    true
+}
+
 impl Night {
     fn at(t: f64, el: &ElectionResult, count: &Count, steps: &[Step]) -> Self {
         let total = length(steps);
@@ -172,11 +288,14 @@ impl Night {
         let before = seats_after(el, count, steps, done);
         let seats = if let Phase::Declaring(k) = phase {
             let after = seats_after(el, count, steps, k + 1);
-            before
-                .iter()
-                .zip(&after)
-                .map(|(&b, &a)| b + ((a - b) as f32 * fill).floor() as u32)
-                .collect()
+            let gains: Vec<u32> = before.iter().zip(&after).map(|(&b, &a)| a - b).collect();
+            let order = seat_order(&gains, el.term, k);
+            let lit = ((order.len() as f32 * fill).floor() as usize).min(order.len());
+            let mut seats = before;
+            for &p in &order[..lit] {
+                seats[p] += 1;
+            }
+            seats
         } else {
             before
         };
@@ -619,5 +738,77 @@ mod tests {
         let start = Night::at(0.0, &el, &count, &steps);
         assert_eq!(start.phase, Phase::Intro);
         assert_eq!(start.seats, vec![0, 0]);
+    }
+
+    #[test]
+    fn suspense_order_keeps_the_majority_open_late() {
+        use sim::election::{PartyResult, RegionResult};
+        let party = |id: &str, seats: u32| PartyResult {
+            id: id.into(),
+            name: id.into(),
+            votes: 0.0,
+            seats,
+            willing: false,
+            mood: 0.0,
+        };
+        let count = Count {
+            parties: vec![party(sim::election::YOUR_PARTY, 82), party("b", 69)],
+            total_seats: 151,
+            majority: 76,
+            coalition: vec![],
+            won: true,
+            costliest: vec![],
+        };
+        let region = |size: f32, ours: f32| RegionResult {
+            id: String::new(),
+            size,
+            votes: vec![ours, 100.0 - ours],
+        };
+        let el = ElectionResult {
+            term: 1,
+            share: 54.0,
+            won: true,
+            breakdown: Default::default(),
+            count: Some(count.clone()),
+            regions: vec![
+                region(30.0, 65.0),
+                region(10.0, 40.0),
+                region(25.0, 55.0),
+                region(20.0, 35.0),
+                region(15.0, 70.0),
+            ],
+            hung: false,
+        };
+        let order = suspense_order(&el, &count);
+        assert_eq!(order, suspense_order(&el, &count), "same every time");
+        let mut sorted = order.clone();
+        sorted.sort();
+        assert_eq!(sorted, vec![0, 1, 2, 3, 4]);
+        // You trail first, and the majority is only won with the last region.
+        let steps: Vec<Step> = order
+            .iter()
+            .map(|&r| Step {
+                region: Some(r),
+                gap: GAP,
+                declare: MIN_DECLARE,
+            })
+            .collect();
+        let first = seats_after(&el, &count, &steps, 1);
+        assert!(first[0] < first[1], "{order:?}: {first:?}");
+        let before_last = seats_after(&el, &count, &steps, 4);
+        assert!(before_last[0] < count.majority, "{before_last:?}");
+        assert_eq!(seats_after(&el, &count, &steps, 5), vec![82, 69]);
+    }
+
+    #[test]
+    fn a_region_declares_its_seats_mixed() {
+        let order = seat_order(&[6, 3, 0, 2], 2, 1);
+        assert_eq!(order.len(), 11);
+        for (p, n) in [(0, 6), (1, 3), (3, 2)] {
+            assert_eq!(order.iter().filter(|&&q| q == p).count(), n);
+        }
+        // Not party by party: the first seats are not all one party's.
+        assert!(order[..4].iter().any(|&p| p != 0), "{order:?}");
+        assert_eq!(order, seat_order(&[6, 3, 0, 2], 2, 1));
     }
 }

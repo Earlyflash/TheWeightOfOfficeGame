@@ -115,7 +115,18 @@ they don't conflict with each other):
   achieves (`polsim balance --tighten`: only ever tighter, rounded to leave a
   little room, never past the target in the comment);
 - regenerates `docs/DECISION_TREE.md`;
-- bumps the version in `Cargo.toml` / `Cargo.lock`.
+- bumps the version in `Cargo.toml` / `Cargo.lock`;
+- writes the release's save fixtures into `tests/fixtures/saves/v0.2.0/`: a
+  mid-game save, a save during a hung parliament, a whole game's replay (with
+  how it ended) and a settings file. From then on `check.sh` loads every
+  release's fixtures in the current build
+  (`crates/sim/tests/fixtures.rs`, and the settings tests in
+  `crates/game/src/settings.rs`). A save must resume or be refused with a
+  clear message (different content, or an older `SAVE_FORMAT`); a field
+  changed without bumping `SAVE_FORMAT` (or a migration in
+  `SaveGame::from_json`) fails the gate, as does a settings file that no
+  longer parses. Bump the format only on purpose, and say so in the PR's
+  changelog fragment, because players lose their saved game.
 
 Watch it under **Actions → Release**. When it finishes, the release page is
 `https://github.com/Earlyflash/TheWeightOfOfficeGame/releases/tag/v0.2.0`; send

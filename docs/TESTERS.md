@@ -12,6 +12,9 @@ and portraits from there and will not start without it.
 
 ### Windows (10 or 11, 64-bit)
 
+Nothing else to install: the game doesn't need the Visual C++
+Redistributable. Every release is launched on Windows Server 2022 and 2025.
+
 1. Unzip `the-weight-of-office-<version>-windows-x86_64.zip` somewhere you can
    write to, such as your Desktop. Don't run it from inside the zip.
 2. Double-click `leader.exe`.
@@ -25,11 +28,19 @@ and portraits from there and will not start without it.
 1. Extract the archive:
    `tar xzf the-weight-of-office-<version>-linux-x86_64.tar.gz`
 2. Run it: `cd the-weight-of-office-<version>-linux-x86_64 && ./leader`
-3. It needs working graphics drivers (Vulkan or OpenGL) and Wayland or X11,
-   which a normal desktop install has. If it fails to start with an error
-   about `libxkbcommon-x11` or `CreateSurfaceError`, install the missing
-   libraries (Debian/Ubuntu:
-   `sudo apt install libxkbcommon-x11-0 libvulkan1 mesa-vulkan-drivers libgl1`)
+3. It needs what a normal desktop install already has: X11 or Wayland,
+   Vulkan or OpenGL graphics drivers, ALSA sound and libudev. Every release
+   is launched on stock Ubuntu 22.04 and 24.04, Debian 12 and Fedora with
+   only these installed. If it fails to start naming a missing library (for
+   example `libxkbcommon-x11` or `CreateSurfaceError`), install them:
+   - Debian/Ubuntu: `sudo apt install libx11-6 libx11-xcb1 libxcursor1
+     libxrandr2 libxi6 libxkbcommon0 libxkbcommon-x11-0 libgl1 libegl1
+     libvulkan1 mesa-vulkan-drivers libasound2 libudev1` (on Ubuntu 24.04 the
+     sound library is `libasound2t64`)
+   - Fedora: `sudo dnf install libX11 libX11-xcb libXcursor libXrandr libXi
+     libxkbcommon libxkbcommon-x11 mesa-libGL mesa-libEGL mesa-dri-drivers
+     mesa-vulkan-drivers vulkan-loader alsa-lib systemd-libs`
+
    and include the terminal output in your bug report.
 
 macOS is not supported yet.

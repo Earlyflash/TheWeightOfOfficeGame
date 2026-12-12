@@ -40,8 +40,14 @@ pub enum Action {
     Form {
         government: crate::forming::Government,
     },
-    /// Sacked the minister holding `advisor`'s seat in a reshuffle.
-    Reshuffle { advisor: String },
+    /// Sacked the minister holding `advisor`'s seat in a reshuffle, and
+    /// brought in successor `candidate` (index into the seat's
+    /// `successors`; missing means the first in line).
+    Reshuffle {
+        advisor: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        candidate: Option<u32>,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -171,8 +177,8 @@ impl Replay {
                 .press_move(press_move, paper)
                 .map(|e| Step::Pressed(Box::new(e)))
                 .map_err(|e| diverged(format!("press `{press_move}` on `{paper}`: {e}"))),
-            Action::Reshuffle { advisor } => game
-                .reshuffle(advisor)
+            Action::Reshuffle { advisor, candidate } => game
+                .reshuffle_to(advisor, candidate.map(|c| c as usize))
                 .map(|a| Step::Reshuffled(Box::new(a)))
                 .map_err(|e| diverged(format!("reshuffle `{advisor}`: {e}"))),
             Action::Form { government } => game

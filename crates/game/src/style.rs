@@ -69,6 +69,21 @@ pub(crate) struct Palette {
     pub clothes: [Color32; 6],
     /// The "worried" quote card, between good and bad ink.
     pub ink_worried: Color32,
+    /// The pixel menu rows (title, pause, options, privacy): the fill of the
+    /// focused row, a hovered row, the rest edge, the dark well behind a
+    /// keycap or level block, and a chosen (ticked) row.
+    pub menu_lit: Color32,
+    pub menu_hover: Color32,
+    pub menu_edge: Color32,
+    pub menu_well: Color32,
+    pub menu_chosen: Color32,
+    /// Extra colours for the small pixel icons (moods, ministries): white,
+    /// red, blue and two greys.
+    pub icon_white: Color32,
+    pub icon_red: Color32,
+    pub icon_blue: Color32,
+    pub icon_light: Color32,
+    pub icon_dark: Color32,
 }
 
 impl Palette {
@@ -136,6 +151,16 @@ impl Palette {
             Color32::from_rgb(178, 96, 60),
         ],
         ink_worried: Color32::from_rgb(150, 100, 20),
+        menu_lit: Color32::from_rgb(58, 34, 80),
+        menu_hover: Color32::from_rgb(46, 30, 70),
+        menu_edge: Color32::from_rgb(74, 34, 87),
+        menu_well: Color32::from_rgb(40, 24, 56),
+        menu_chosen: Color32::from_rgb(70, 46, 30),
+        icon_white: Color32::from_rgb(255, 255, 255),
+        icon_red: Color32::from_rgb(214, 64, 84),
+        icon_blue: Color32::from_rgb(70, 110, 180),
+        icon_light: Color32::from_rgb(186, 186, 186),
+        icon_dark: Color32::from_rgb(92, 92, 92),
     };
 
     /// Colour-blind safe (#63): good and bad become blue and orange, which
@@ -526,6 +551,107 @@ pub(crate) fn pixel_font(size: f32) -> FontId {
     FontId::new(size, FontFamily::Name(PIXEL.into()))
 }
 
+/// The body (reading) font at an explicit size, for text drawn to fit art
+/// that scales with its frame (the title strapline, the zoomed decision
+/// map). Prefer [`Type`] everywhere else.
+pub(crate) fn body_font(size: f32) -> FontId {
+    FontId::new(size, Type::Body.family())
+}
+
+/// A fixed-width font for raw data shown as-is (the telemetry payload on
+/// the privacy screen). Not for prose or numbers in running text.
+pub(crate) fn code_font() -> FontId {
+    FontId::monospace(Type::Small.size())
+}
+
+/// The one look for a section heading on a panel, window or card ("THE
+/// NATION", "THE PRESS OFFICE"): pixel capitals at [`Type::Label`] in the
+/// muted colour. Use it, or [`section_text`] inside a collapsing header,
+/// rather than styling headings by hand.
+pub(crate) fn section_text(title: &str) -> RichText {
+    RichText::new(title.to_uppercase())
+        .ty(Type::Label)
+        .color(palette().muted)
+}
+
+/// Lay this `ui`'s plain text in the body font whatever the reading font,
+/// for chrome laid out to a fixed width (the top bar): the reading font is
+/// for running text, and OpenDyslexic's wide letters overflow the bar.
+pub(crate) fn chrome_ui(ui: &mut egui::Ui) {
+    let s = &mut ui.style_mut().text_styles;
+    s.insert(egui::TextStyle::Body, Type::Body.chrome());
+    s.insert(egui::TextStyle::Small, Type::Caption.chrome());
+}
+
+/// An image tint that leaves the image as drawn.
+pub(crate) const TINT_NONE: Color32 = Color32::WHITE;
+/// The tint for a portrait that isn't speaking: dimmed into the background.
+pub(crate) const TINT_DIM: Color32 = Color32::from_gray(150);
+/// The tint for a portrait that has left office: darker still.
+pub(crate) const TINT_GONE: Color32 = Color32::from_gray(90);
+
+/// `c` at `alpha` (0 to 255), for veils and glows over a scene.
+pub(crate) fn veil(c: Color32, alpha: u8) -> Color32 {
+    Color32::from_rgba_unmultiplied(c.r(), c.g(), c.b(), alpha)
+}
+
+/// Black at `alpha`: a shade laid over a scene to dim it.
+pub(crate) fn shade(alpha: u8) -> Color32 {
+    Color32::from_black_alpha(alpha)
+}
+
+/// The hard drop shadow under pixel panels and menu rows.
+pub(crate) fn drop_shadow() -> Color32 {
+    shade(140)
+}
+
+/// The backdrop behind a modal (pause, options, privacy).
+pub(crate) fn scrim() -> Color32 {
+    shade(170)
+}
+
+/// How a pixel menu row is drawn: fill, border and ink.
+pub(crate) struct MenuLook {
+    pub fill: Color32,
+    pub border: Color32,
+    pub ink: Color32,
+}
+
+/// The state of a pixel menu row.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Menu {
+    Rest,
+    /// Under the pointer but not focused (title scenario cards).
+    Hover,
+    /// Focused or under the pointer.
+    Lit,
+    /// Picked (a ticked choice).
+    Chosen,
+    Disabled,
+}
+
+/// The one look for pixel menu rows, shared by the title, pause, options
+/// and privacy screens so they match.
+pub(crate) fn menu_look(state: Menu) -> MenuLook {
+    let p = palette();
+    let (fill, border, ink) = match state {
+        Menu::Rest => (p.plum, p.menu_edge, p.parchment),
+        Menu::Hover => (p.menu_hover, veil(p.gold, 153), p.parchment),
+        Menu::Lit => (p.menu_lit, p.gold, p.gold),
+        Menu::Chosen => (p.menu_chosen, p.gold, p.gold),
+        Menu::Disabled => (p.plum, p.menu_edge, p.muted),
+    };
+    MenuLook { fill, border, ink }
+}
+
+/// A button in the one button style: [`Type::Label`] pixel text. Use it
+/// (`ui.add(style::button("Back"))`) rather than `ui.button("Back")`: egui
+/// 0.37 lays out a plain-string label in the body font, so plain-string
+/// buttons came out in a different font from the rest.
+pub(crate) fn button(text: impl Into<String>) -> egui::Button<'static> {
+    egui::Button::new(RichText::new(text).ty(Type::Label))
+}
+
 /// Shorthand: `RichText::new(s).ty(Type::Body)`.
 pub(crate) trait TypeExt {
     fn ty(self, t: Type) -> Self;
@@ -553,9 +679,9 @@ fn text_styles() -> std::collections::BTreeMap<egui::TextStyle, FontId> {
     use egui::TextStyle;
     [
         (TextStyle::Heading, Type::Heading.font()),
-        (TextStyle::Body, FontId::proportional(Type::Body.size())),
+        (TextStyle::Body, Type::Body.font()),
         (TextStyle::Button, Type::Label.font()),
-        (TextStyle::Small, FontId::proportional(Type::Caption.size())),
+        (TextStyle::Small, Type::Caption.font()),
         // Kept for genuine numbers in tables only.
         (TextStyle::Monospace, FontId::monospace(Type::Small.size())),
     ]
@@ -636,6 +762,161 @@ pub(crate) fn visuals(p: &Palette) -> egui::Visuals {
         s.expansion = 0.0;
     }
     v
+}
+
+/// A colour `k` (0 to 1) of the way from `a` to `b`, for gradients in the
+/// illustrated scenes.
+pub(crate) fn mix(a: Color32, b: Color32, k: f32) -> Color32 {
+    let m = |x: u8, y: u8| (x as f32 + (y as f32 - x as f32) * k).round() as u8;
+    Color32::from_rgb(m(a.r(), b.r()), m(a.g(), b.g()), m(a.b(), b.b()))
+}
+
+/// The hand-picked colours of the illustrated scenes: the title screen's
+/// parliament at sunset, the office around the desk and the view from its
+/// window. They are art, not interface, so they stay the same in every
+/// palette; keeping them here means every colour the game draws lives in
+/// this one file (#180). Where a scene colour equals a palette step it uses
+/// that step.
+pub(crate) mod art {
+    use super::{Color32, Palette};
+
+    const P: Palette = Palette::STANDARD;
+
+    // Shared by the title and the office: Calder's flag and brass.
+    /// The teal of Calder's flag.
+    pub(crate) const TEAL: Color32 = Color32::from_rgb(31, 138, 138);
+    /// The flag's teal in shadow.
+    pub(crate) const TEAL_DARK: Color32 = Color32::from_rgb(22, 98, 104);
+    /// Brass fittings, and the flag's gold in shadow.
+    pub(crate) const BRASS: Color32 = Color32::from_rgb(200, 150, 60);
+    /// A lit window across the city.
+    pub(crate) const WINDOW_LIT: Color32 = Color32::from_rgb(255, 207, 107);
+    /// A clear day sky.
+    pub(crate) const DAY_SKY: Color32 = Color32::from_rgb(108, 168, 220);
+
+    // Title screen.
+    /// The title's sky, top to horizon.
+    pub(crate) const TITLE_SKY: [Color32; 10] = [
+        P.night,
+        Color32::from_rgb(31, 22, 56),
+        P.plum,
+        P.menu_edge,
+        Color32::from_rgb(110, 42, 92),
+        Color32::from_rgb(151, 58, 90),
+        Color32::from_rgb(196, 80, 90),
+        Color32::from_rgb(226, 112, 79),
+        P.ember,
+        P.gold,
+    ];
+    /// A faint star.
+    pub(crate) const STAR: Color32 = Color32::from_rgb(170, 150, 200);
+    /// The haze around the setting sun (drawn veiled).
+    pub(crate) const SUN_HAZE: Color32 = Color32::from_rgb(255, 190, 110);
+    /// The sun's top edge.
+    pub(crate) const SUN_TOP: Color32 = Color32::from_rgb(255, 224, 140);
+    /// The sun's lower edge.
+    pub(crate) const SUN_LOW: Color32 = Color32::from_rgb(255, 110, 92);
+    /// A sunset cloud (drawn veiled).
+    pub(crate) const CLOUD: Color32 = Color32::from_rgb(196, 92, 120);
+    /// The sunlit underside of a cloud (drawn veiled).
+    pub(crate) const CLOUD_LIT: Color32 = Color32::from_rgb(250, 150, 110);
+    /// Parliament's stone.
+    pub(crate) const STONE: Color32 = Color32::from_rgb(214, 196, 170);
+    /// Stone catching the sun.
+    pub(crate) const STONE_LIT: Color32 = Color32::from_rgb(238, 222, 194);
+    /// Stone in shade.
+    pub(crate) const STONE_SHADE: Color32 = Color32::from_rgb(150, 124, 120);
+    /// The deep shadow between columns.
+    pub(crate) const STONE_DEEP: Color32 = Color32::from_rgb(92, 66, 84);
+    /// The copper dome.
+    pub(crate) const DOME: Color32 = Color32::from_rgb(120, 158, 150);
+    /// The dome's sunlit side.
+    pub(crate) const DOME_LIT: Color32 = Color32::from_rgb(168, 204, 186);
+    /// The dome's ribs.
+    pub(crate) const DOME_RIB: Color32 = Color32::from_rgb(96, 130, 124);
+    /// The glow of the open doorway (drawn veiled).
+    pub(crate) const DOOR_GLOW: Color32 = Color32::from_rgb(255, 200, 110);
+    /// The plaza's paving.
+    pub(crate) const PLAZA: Color32 = Color32::from_rgb(28, 19, 40);
+    /// A light paving seam.
+    pub(crate) const PLAZA_SEAM: Color32 = Color32::from_rgb(36, 25, 50);
+    /// A dark paving seam.
+    pub(crate) const PLAZA_SEAM_DARK: Color32 = Color32::from_rgb(32, 22, 45);
+    /// The reflecting pool.
+    pub(crate) const POOL: Color32 = Color32::from_rgb(58, 32, 74);
+    /// The pool's rim.
+    pub(crate) const POOL_RIM: Color32 = Color32::from_rgb(90, 50, 96);
+    /// Iron posts and flag bases.
+    pub(crate) const IRON: Color32 = Color32::from_rgb(14, 10, 22);
+    /// A street lamp's halo (drawn veiled).
+    pub(crate) const LAMP_HALO: Color32 = Color32::from_rgb(255, 210, 130);
+    /// A street lamp's light.
+    pub(crate) const LAMP_LIGHT: Color32 = Color32::from_rgb(255, 227, 154);
+    /// Citizens crossing the square, in silhouette.
+    pub(crate) const CROWD: Color32 = Color32::from_rgb(12, 8, 18);
+
+    // The office.
+    /// The window glass at the top, at night.
+    pub(crate) const GLASS_TOP: Color32 = P.night;
+    /// The window glass at the bottom, at night.
+    pub(crate) const GLASS_LOW: Color32 = P.menu_lit;
+    /// The city's rooftops at night.
+    pub(crate) const CITY: Color32 = Color32::from_rgb(30, 24, 48);
+    /// Sunlight through the window.
+    pub(crate) const SUN: Color32 = Color32::from_rgb(255, 226, 150);
+    /// The green banker's lamp.
+    pub(crate) const LAMP_GREEN: Color32 = Color32::from_rgb(46, 110, 70);
+    /// Paper on the desk.
+    pub(crate) const PAPER: Color32 = Color32::from_rgb(226, 218, 200);
+    /// Paper's shaded edge.
+    pub(crate) const PAPER_SHADE: Color32 = Color32::from_rgb(186, 176, 156);
+    /// A folder on the desk.
+    pub(crate) const FOLDER: Color32 = Color32::from_rgb(214, 180, 112);
+    /// A folder's shaded edge.
+    pub(crate) const FOLDER_SHADE: Color32 = Color32::from_rgb(160, 126, 70);
+    /// The window's sky at dusk: glass top, glass bottom, rooftops.
+    pub(crate) const DUSK_SKY: [Color32; 3] = [
+        Color32::from_rgb(58, 40, 96),
+        Color32::from_rgb(228, 120, 84),
+        Color32::from_rgb(42, 30, 58),
+    ];
+    /// The window's sky at dawn: glass top, glass bottom, rooftops.
+    pub(crate) const DAWN_SKY: [Color32; 3] = [
+        Color32::from_rgb(92, 112, 172),
+        Color32::from_rgb(248, 190, 150),
+        Color32::from_rgb(64, 58, 88),
+    ];
+    /// The window's sky by day: glass top, glass bottom, rooftops.
+    pub(crate) const DAY_WINDOW: [Color32; 3] = [
+        DAY_SKY,
+        Color32::from_rgb(192, 222, 240),
+        Color32::from_rgb(86, 94, 120),
+    ];
+
+    // The view outside.
+    /// Snow.
+    pub(crate) const SNOW: Color32 = Color32::from_rgb(236, 240, 248);
+    /// Rain.
+    pub(crate) const RAIN: Color32 = Color32::from_rgb(150, 170, 196);
+    /// Smoke after the fireworks.
+    pub(crate) const SMOKE: Color32 = Color32::from_rgb(92, 90, 96);
+    /// A tree trunk.
+    pub(crate) const TRUNK: Color32 = Color32::from_rgb(70, 48, 36);
+    /// A pink firework.
+    pub(crate) const FIREWORK_PINK: Color32 = Color32::from_rgb(244, 120, 170);
+    /// Spring leaves.
+    pub(crate) const LEAF_SPRING: Color32 = Color32::from_rgb(96, 168, 84);
+    /// Spring blossom.
+    pub(crate) const BLOSSOM: Color32 = Color32::from_rgb(244, 178, 200);
+    /// Summer leaves.
+    pub(crate) const LEAF_SUMMER: Color32 = Color32::from_rgb(46, 120, 62);
+    /// Autumn leaves.
+    pub(crate) const LEAF_AUTUMN: Color32 = Color32::from_rgb(200, 112, 40);
+
+    /// A grey of lightness `l`, cooled a touch, for an overcast sky.
+    pub(crate) fn overcast(l: u8) -> Color32 {
+        Color32::from_rgb(l, l, l.saturating_add(6))
+    }
 }
 
 #[cfg(test)]

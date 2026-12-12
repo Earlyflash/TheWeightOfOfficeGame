@@ -1,0 +1,30 @@
+window = "borderless"
+resolution = [1600, 900]
+vsync = true
+ui_scale = 125
+master = 80
+music = 30
+effects = 80
+voice = 100
+muted = true
+hidden_stats = true
+estimates = true
+chronicle = false
+classic = false
+briefed = false
+timers = false
+guide_seen = true
+colours = "high-contrast"
+reduced_motion = true
+font = "dyslexic"
+line_spacing = "wide"
+share_play = true
+send_crashes = false
+install_id = "0b6e4f1c-6a8e-4c1e-9d43-5b2f3a1c7e90"
+install_secret = ""
+
+[keys]
+up = "W"
+down = "S"
+confirm = "Space"
+defer = "Q"

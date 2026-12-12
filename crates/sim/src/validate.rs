@@ -22,6 +22,8 @@ pub struct Issue {
 pub const MAX_TEXT_CHARS: usize = 700;
 pub const MAX_LABEL_CHARS: usize = 60;
 pub const MAX_OPTIONS: usize = 5;
+/// Longest a ministry's `remit` may be, so the Ministries overview fits.
+pub const REMIT_MAX: usize = 160;
 
 pub fn validate(c: &Content) -> Vec<Issue> {
     let mut out = Vec::new();
@@ -353,6 +355,35 @@ pub fn validate(c: &Content) -> Vec<Issue> {
             }
         }
     }
+    // Ministries overview (#97): a short remit, cares on real meters, and
+    // once any ministry has a remit, every one does.
+    let any_remit = c.world.advisors.iter().any(|a| !a.remit.trim().is_empty());
+    for a in &c.world.advisors {
+        let loc = format!("advisor '{}'", a.id);
+        if any_remit && a.remit.trim().is_empty() {
+            err(
+                loc.clone(),
+                "has no remit (every ministry needs one once any has)".into(),
+            );
+        }
+        if a.remit.chars().count() > REMIT_MAX {
+            err(
+                loc.clone(),
+                format!(
+                    "remit is {} chars; keep it under {REMIT_MAX}",
+                    a.remit.chars().count()
+                ),
+            );
+        }
+        let mut seen = BTreeSet::new();
+        for m in &a.cares {
+            if !meter_ids.contains(&m.as_str()) {
+                err(loc.clone(), format!("cares about unknown meter '{m}'"));
+            } else if !seen.insert(m) {
+                err(loc.clone(), format!("cares lists '{m}' twice"));
+            }
+        }
+    }
     if !briefed.is_empty() {
         for m in &meter_ids {
             if !briefed.contains_key(m) {
@@ -389,6 +420,15 @@ pub fn validate(c: &Content) -> Vec<Issue> {
             }
             if let Some(h) = s.honesty.filter(|h| !(0..=100).contains(h)) {
                 err(loc.clone(), format!("honesty {h} must be 0-100"));
+            }
+            if !(-3..=3).contains(&s.leaning) {
+                err(loc.clone(), format!("leaning {} must be -3..3", s.leaning));
+            }
+            if s.leaning != 0 && s.bias.trim().is_empty() {
+                err(
+                    loc.clone(),
+                    "a leaning needs a bias to show the player".into(),
+                );
             }
             if s.confidence.unwrap_or(a.confidence) <= cab.resign_below {
                 err(loc, "starts at or below resign_below".into());
@@ -464,6 +504,32 @@ pub fn validate(c: &Content) -> Vec<Issue> {
         }
         if df.why.get(k).is_none_or(|w| w.trim().is_empty()) {
             err("world.defer".into(), format!("cost on '{k}' has no why"));
+        }
+    }
+    for d in &c.dilemmas {
+        let Some(img) = &d.image else {
+            continue;
+        };
+        let loc = format!("dilemma '{}'", d.id);
+        let path = std::path::Path::new(img);
+        let tidy = path
+            .components()
+            .all(|p| matches!(p, std::path::Component::Normal(_)));
+        if !tidy || !img.starts_with("events/") || !img.ends_with(".png") {
+            err(
+                loc,
+                format!(
+                    "image '{img}' must be a PNG under events/, e.g. events/{}.png",
+                    d.id
+                ),
+            );
+        } else if let Some(root) = &c.root
+            && !root.join(path).is_file()
+        {
+            err(
+                loc,
+                format!("image '{img}' not found in the content folder"),
+            );
         }
     }
     for d in &c.dilemmas {

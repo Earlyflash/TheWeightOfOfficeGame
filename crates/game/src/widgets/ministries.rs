@@ -1,0 +1,107 @@
+//! The Ministries overview (#97): every seat at the cabinet table with its
+//! minister, what the ministry is responsible for and the meters it cares
+//! about. Opened by clicking a name card on the cabinet table; shown in a
+//! window over the desk. Presentation only.
+
+use super::ministry::{self, ICON};
+use crate::fit::ShowFit;
+use crate::style::palette;
+use crate::style::{Type, TypeExt};
+use eframe::egui::{self, RichText, vec2};
+use sim::Game;
+
+/// Width of one ministry's entry.
+const COLUMN: f32 = 270.0;
+/// Entries side by side, so eight seats fit in three rows.
+const COLUMNS: usize = 3;
+
+/// Where a click on a name card asks for the window, picked up by the desk.
+fn request_id() -> egui::Id {
+    egui::Id::unique("ministries-requested")
+}
+
+/// Asks for the Ministries window (a name card was clicked).
+pub(crate) fn request_ministries(ctx: &egui::Context) {
+    ctx.data_mut(|d| d.insert_temp(request_id(), true));
+}
+
+/// Whether a name card asked for the Ministries window since the last call.
+pub(crate) fn take_ministries_request(ctx: &egui::Context) -> bool {
+    ctx.data_mut(|d| d.remove_temp::<bool>(request_id()))
+        .unwrap_or(false)
+}
+
+/// The window's contents: the ministries in columns, in seat order.
+pub(crate) fn ministries_section(ui: &mut egui::Ui, game: &Game) {
+    ui.label(
+        RichText::new("Who runs what, and what each department watches.")
+            .ty(Type::Small)
+            .color(palette().muted),
+    );
+    ui.add_space(6.0);
+    let max = (ui.ctx().content_rect().height() - 120.0).max(200.0);
+    egui::ScrollArea::vertical()
+        .max_height(max)
+        .min_scrolled_height(max)
+        .auto_shrink([true, true])
+        .show_fit(ui, "ministries", |ui| {
+            egui::Grid::new("ministries-grid")
+                .num_columns(COLUMNS)
+                .spacing(vec2(18.0, 12.0))
+                .show(ui, |ui| {
+                    for (i, a) in game.content.world.advisors.iter().enumerate() {
+                        ui.vertical(|ui| {
+                            ui.set_width(COLUMN);
+                            entry(ui, game, a);
+                        });
+                        if i % COLUMNS == COLUMNS - 1 {
+                            ui.end_row();
+                        }
+                    }
+                });
+        });
+}
+
+/// One ministry: icon and title, its minister, its remit and its meters.
+fn entry(ui: &mut egui::Ui, game: &Game, a: &sim::content::AdvisorDef) {
+    let ppp = ui.ctx().pixels_per_point();
+    let px = (2.0 * ppp).round().max(1.0) / ppp;
+    ui.horizontal(|ui| {
+        let (rect, _) = ui.allocate_exact_size(
+            vec2(ICON as f32 * px, ICON as f32 * px),
+            egui::Sense::hover(),
+        );
+        ministry::paint_icon(ui.painter(), &a.id, rect.min, px, ppp);
+        ui.label(
+            RichText::new(ministry::card_name(&a.role))
+                .ty(Type::Label)
+                .color(palette().gold),
+        );
+    });
+    let who = if game.in_cabinet(&a.id) {
+        format!("{}, {}", game.minister_name(&a.id), a.role)
+    } else {
+        format!("{}: the seat is empty", a.role)
+    };
+    ui.label(RichText::new(who).ty(Type::Small).strong());
+    if !a.remit.is_empty() {
+        ui.label(RichText::new(&a.remit).ty(Type::Small));
+    }
+    if !a.cares.is_empty() {
+        let meters = a
+            .cares
+            .iter()
+            .map(|m| {
+                game.content
+                    .meter(m)
+                    .map_or(m.as_str(), |x| x.name.as_str())
+            })
+            .collect::<Vec<_>>()
+            .join(" · ");
+        ui.label(
+            RichText::new(format!("Cares about: {meters}"))
+                .ty(Type::Caption)
+                .color(palette().muted),
+        );
+    }
+}

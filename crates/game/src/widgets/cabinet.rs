@@ -6,6 +6,7 @@
 //! simulation.
 
 use super::frame::{self, Kind, Pixel};
+use super::icons::{self, Icon};
 use super::ministry::{self, ICON};
 use super::mood::{MOOD, mood, mood_tip, paint_mood};
 use crate::assets;
@@ -21,6 +22,9 @@ use sim::Game;
 pub(crate) struct Line<'a> {
     pub advisor: &'a str,
     pub header: String,
+    /// Their stance on the picked option, shown after the header as a
+    /// pixel tick or cross and a word.
+    pub stance: Option<(Icon, &'static str)>,
     pub text: String,
     pub color: Color32,
 }
@@ -35,12 +39,17 @@ const TAIL: f32 = 20.0;
 const PAD: i8 = 10;
 /// Largest a seated portrait is drawn.
 const HEAD_MAX: f32 = 64.0;
+/// Most physical pixels per art pixel for a seated portrait in the packed
+/// layout for short windows: 64 points at 100%, smaller at 150% zoom.
+const SCALE_COMPACT: f32 = 2.0;
 
 /// Draws the room across the full available width. `alternatives` are the
 /// other sets of lines the room may show for this dilemma (one per option):
 /// room is kept above the heads for the tallest of them, so the table and
 /// seats stay put whichever option is picked. With `hidden` the mood
-/// badges' tooltips give words, not numbers.
+/// badges' tooltips give words, not numbers. `compact` packs the room for
+/// short windows (#173): smaller heads and name cards without the ministry
+/// icon.
 pub(crate) fn cabinet_room(
     ui: &mut egui::Ui,
     game: &Game,
@@ -48,6 +57,7 @@ pub(crate) fn cabinet_room(
     lines: &[Line],
     alternatives: &[Vec<Line>],
     hidden: bool,
+    compact: bool,
 ) {
     let advisors = &game.content.world.advisors;
     let ppp = ui.ctx().pixels_per_point();
@@ -63,7 +73,7 @@ pub(crate) fn cabinet_room(
 
     // Measure every set of bubbles off-screen and reserve the tallest, so
     // short and long speeches leave the heads at the same height.
-    let y0 = origin.y + 10.0;
+    let y0 = origin.y + if compact { 6.0 } else { 10.0 };
     let mut reserve = 0.0_f32;
     for set in alternatives.iter().map(Vec::as_slice).chain([lines]) {
         let (spoken, bw, xs) = speakers(set);
@@ -83,18 +93,42 @@ pub(crate) fn cabinet_room(
     let heads_top = bubbles_bottom + TAIL;
 
     // Seats: chair back, minister, then the table in front of their chest.
-    let scale = assets::whole_scale(NATIVE as f32, HEAD_MAX.min(seat_w - 12.0), ppp);
+    let mut scale = assets::whole_scale(NATIVE as f32, HEAD_MAX.min(seat_w - 12.0), ppp);
+    if compact {
+        scale = scale.min(SCALE_COMPACT);
+    }
     let head = NATIVE as f32 * scale / ppp;
     let table_top = heads_top + head * 0.8;
     let table_front = table_top + 8.0;
     // Name cards stand on the table in front of each seat.
     let px = (3.0 * ppp).round().max(1.0) / ppp;
     let card_top = table_top + 4.0;
-    let card_h = ICON as f32 * px + 38.0;
     let card_w = (seat_w - 10.0).min(124.0);
+    // Each ministry wraps inside its card (#300), and every card is as tall
+    // as the tallest, so the row stays level whatever the width or font.
+    let font = Type::Caption.chrome();
+    let depts: Vec<_> = advisors
+        .iter()
+        .map(|a| {
+            let mut job = egui::text::LayoutJob::simple(
+                ministry::card_name(&a.role),
+                font.clone(),
+                palette().manila_dark,
+                card_w - 8.0,
+            );
+            job.halign = egui::Align::Center;
+            ui.fonts_mut(|f| f.layout_job(job))
+        })
+        .collect();
+    let name_h = ui.fonts_mut(|f| f.row_height(&font));
+    let dept_h = depts.iter().map(|g| g.size().y).fold(0.0, f32::max);
+    let icon_h = if compact { 0.0 } else { ICON as f32 * px + 4.0 };
+    let card_h = icon_h + 5.0 + name_h + 2.0 + dept_h + 6.0;
     let bottom = card_top + card_h + 10.0;
     let p = ui.painter().clone();
-    let mood_px = (3.0 * ppp).round().max(1.0) / ppp;
+    // Smaller mood badges on the packed layout's smaller heads.
+    let mood_art = if compact { 2.0 } else { 3.0 };
+    let mood_px = (mood_art * ppp).round().max(1.0) / ppp;
     for (i, a) in advisors.iter().enumerate() {
         let x = seat_x(i);
         let face = Rect::from_min_size(
@@ -116,9 +150,9 @@ pub(crate) fn cabinet_room(
         if game.in_cabinet(&a.id) {
             let name = game.minister_name(&a.id);
             let tint = if speaking || spoken.is_empty() {
-                Color32::WHITE
+                crate::style::TINT_NONE
             } else {
-                Color32::from_gray(150)
+                crate::style::TINT_DIM
             };
             portraits.paint(ui, face, &game.portrait_id(&a.id), name, tint);
             let confidence = game.confidence(&a.id);
@@ -158,17 +192,27 @@ pub(crate) fn cabinet_room(
             .iter()
             .find(|(_, l)| l.advisor == a.id)
             .map_or(palette().outline, |(_, l)| l.color);
+        // Clicking a name card opens the Ministries overview (#97).
+        let hit = ui
+            .interact(card, ui.scope_id().with(("card", i)), egui::Sense::click())
+            .on_hover_text("Who runs what: open the Ministries overview")
+            .on_hover_cursor(egui::CursorIcon::PointingHand);
+        if hit.clicked() {
+            super::request_ministries(ui.ctx());
+        }
+        let edge = if hit.hovered() { palette().gold } else { edge };
         p.rect_filled(card, 2.0, palette().parchment);
         p.rect_stroke(card, 2.0, Stroke::new(2.0, edge), egui::StrokeKind::Inside);
-        let icon_w = ICON as f32 * px;
-        ministry::paint_icon(&p, &a.id, pos2(x - icon_w / 2.0, card.top() + 5.0), px, ppp);
+        if !compact {
+            let icon_w = ICON as f32 * px;
+            ministry::paint_icon(&p, &a.id, pos2(x - icon_w / 2.0, card.top() + 5.0), px, ppp);
+        }
         let ink = if game.in_cabinet(&a.id) {
             palette().ink
         } else {
             palette().manila_dark
         };
         let name = game.minister_name(&a.id);
-        let font = Type::Caption.chrome();
         let fits = ui
             .fonts_mut(|f| f.layout_no_wrap(name.into(), font.clone(), ink))
             .size()
@@ -179,19 +223,17 @@ pub(crate) fn cabinet_room(
         } else {
             name.split_whitespace().last().unwrap_or(name)
         };
-        let text_top = card.top() + icon_w + 9.0;
+        let text_top = card.top() + icon_h + 5.0;
         p.text(
             pos2(x, text_top),
             egui::Align2::CENTER_TOP,
             shown,
-            font,
+            font.clone(),
             ink,
         );
-        p.text(
-            pos2(x, text_top + 15.0),
-            egui::Align2::CENTER_TOP,
-            ministry::card_name(&a.role),
-            Type::Caption.chrome(),
+        p.galley(
+            pos2(x, text_top + name_h + 2.0),
+            depts[i].clone(),
             palette().manila_dark,
         );
     }
@@ -269,6 +311,47 @@ fn arrange<'l, 'a>(
     (spoken, bw, xs)
 }
 
+/// The bubble's header: name and role, then the stance as a pixel tick or
+/// cross and a word. The stance moves to its own line, icon and word
+/// together, when the header leaves no room for it.
+fn stance_header(ui: &mut egui::Ui, line: &Line) {
+    let header = RichText::new(&line.header).color(line.color).strong();
+    let Some((icon, word)) = line.stance else {
+        ui.label(header);
+        return;
+    };
+    let font = Type::Body.font();
+    let measure = |t: &str| {
+        ui.painter()
+            .layout_no_wrap(t.to_string(), font.clone(), line.color)
+            .size()
+            .x
+    };
+    let ppp = ui.ctx().pixels_per_point();
+    let icon_w = icons::ICON as f32 * icons::icon_px(16.0, ppp);
+    let stance_w = 6.0 + icon_w + 3.0 + measure(word);
+    let fits = measure(&line.header) + stance_w <= ui.available_width();
+    let stance = |ui: &mut egui::Ui| {
+        ui.spacing_mut().item_spacing.x = 3.0;
+        icons::icon(ui, icon, line.color, 16.0);
+        ui.label(RichText::new(word).color(line.color).strong());
+    };
+    if fits {
+        ui.horizontal(|ui| {
+            ui.label(header);
+            ui.add_space(3.0);
+            stance(ui);
+        });
+    } else {
+        // As tight as a wrapped label's second line.
+        ui.scope(|ui| {
+            ui.spacing_mut().item_spacing.y = 0.0;
+            ui.label(header);
+            ui.horizontal(stance);
+        });
+    }
+}
+
 /// Lays out one speech bubble `bw` wide with its top-left at `at`, drawn
 /// only if `visible` (otherwise just measured). Returns its rect.
 fn bubble(ui: &mut egui::Ui, at: egui::Pos2, bw: f32, line: &Line, visible: bool) -> Rect {
@@ -284,7 +367,7 @@ fn bubble(ui: &mut egui::Ui, at: egui::Pos2, bw: f32, line: &Line, visible: bool
         .margin(egui::Margin::symmetric(PAD - frame::EDGE as i8, 6))
         .show(&mut child, |ui| {
             ui.set_width(bw - 2.0 * f32::from(PAD) - 4.0);
-            ui.label(RichText::new(&line.header).color(line.color).strong());
+            stance_header(ui, line);
             ui.label(RichText::new(&line.text).ty(Type::Small).italics());
         })
         .response
@@ -378,6 +461,7 @@ mod tests {
         Line {
             advisor: id,
             header: String::new(),
+            stance: None,
             text: String::new(),
             color: Color32::WHITE,
         }

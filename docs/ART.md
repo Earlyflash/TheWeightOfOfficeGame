@@ -23,6 +23,7 @@ The code behind it is `crates/game/src/assets.rs` (loading and scaling) and
 | Kind | Native size |
 |---|---|
 | Minister portrait | 32×32 |
+| Dilemma picture (`content/events/`) | 48×32 |
 | Street portrait (generated, see `widgets/street.rs`) | 16×16 |
 | Full-window scene | 320×180 |
 
@@ -42,6 +43,15 @@ All colours come from `style::Palette`, UI and art alike: `palette().gold`,
 named colour to the palette instead. Scenes may build local ramps (such as
 the title sky's ten bands) as long as their key colours come from the
 palette.
+
+The illustrated scenes (title, office, the view outside) use a fixed art
+set, `style::art`: stone, dome, sky, sun, plaza, desk paper, weather and
+trees, named by what they paint. Art colours stay the same in every
+palette, like a picture on the wall. Where an art colour equals a palette
+step it is written as that step (`Palette::STANDARD.night`), glows are an
+art colour through `style::veil(colour, alpha)`, and gradients use
+`style::mix`. The style lint's baseline is empty, so no file outside
+`style.rs` names a colour by its numbers.
 
 The Access tab of the options screen (#63) picks the palette:
 `Palette::STANDARD`, `Palette::COLOURBLIND` (good/bad become blue and
@@ -65,6 +75,7 @@ Art is looked up by a key, its path relative to an art root, in
 | Key | Where it lives | Who owns it |
 |---|---|---|
 | `portraits/<advisor id>.png` | `content/portraits/` | Content (moddable) |
+| `events/<tag or name>.png` | `content/events/` | Content (moddable) |
 | anything else, e.g. `scenes/desk.png` | `crates/game/assets/` | The front-end |
 
 - Both roots are embedded into the binary at build time (`crates/game/build.rs`),
@@ -89,6 +100,16 @@ Prefer one PNG per sprite while the art is small. When a sheet is needed
   read the cell size from the name.
 - Animation runs at a fixed frame rate set in code, never tied to the
   display's refresh rate.
+
+## Icons
+
+Small marks (arrows, tick, cross, the worried dot) live in one icon sheet in
+code, `crates/game/src/widgets/icons.rs`: 8x8 grids where `#` takes the
+caller's colour and `o` is the shared outline, drawn at whole physical
+pixels like the mood badges in `widgets/mood.rs`. Use them instead of font
+glyphs (▲ ✔ ✘) or vector shapes, and add new marks to the same sheet. The
+nation gauges (`widgets/gauges.rs`) are rasterised the same way, cell by
+cell on a 2-point grid.
 
 ## Adding new art
 

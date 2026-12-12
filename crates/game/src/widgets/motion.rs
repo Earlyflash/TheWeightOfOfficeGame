@@ -6,7 +6,7 @@
 
 use super::delta_text;
 use crate::style::{Type, palette};
-use eframe::egui::{self, Align2, Color32, Pos2, Rect, Vec2};
+use eframe::egui::{self, Align2, Pos2, Rect, Vec2};
 
 /// How long a meter takes to reach its new value, in seconds.
 pub(crate) const GLIDE: f32 = 0.4;
@@ -108,7 +108,7 @@ pub(crate) fn paint_change(ui: &egui::Ui, rect: Rect, change: i32, age: f32, hid
         Align2::RIGHT_BOTTOM,
         &text,
         Type::Body.font(),
-        Color32::BLACK.gamma_multiply(0.6 * fade),
+        crate::style::shade(255).gamma_multiply(0.6 * fade),
     );
     painter.text(
         pos,

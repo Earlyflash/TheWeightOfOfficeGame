@@ -207,9 +207,9 @@ pub(crate) fn step<T: Copy + PartialOrd>(steps: &[T], value: T, up: bool) -> T {
 mod tests {
     use super::*;
 
-    #[test]
-    fn round_trips_through_toml() {
-        let s = Settings {
+    /// Settings with most values away from their defaults.
+    fn varied() -> Settings {
+        Settings {
             window: WindowMode::Borderless,
             resolution: [1600, 900],
             ui_scale: 125,
@@ -230,8 +230,49 @@ mod tests {
                 ..Bindings::default()
             },
             ..Settings::default()
-        };
+        }
+    }
+
+    #[test]
+    fn round_trips_through_toml() {
+        let s = varied();
         assert_eq!(Settings::from_toml(&s.to_toml()).unwrap(), s);
+    }
+
+    fn fixtures_root() -> std::path::PathBuf {
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/saves")
+    }
+
+    /// Writes `settings.toml` into `$SAVE_FIXTURE_DIR` (#285). Run by
+    /// `scripts/prepare-release.sh`; ignored otherwise.
+    #[test]
+    #[ignore = "writes release fixtures; run by scripts/prepare-release.sh"]
+    fn write_release_fixtures() {
+        let dir = std::env::var_os("SAVE_FIXTURE_DIR").expect("set SAVE_FIXTURE_DIR");
+        let dir = Path::new(&dir);
+        std::fs::create_dir_all(dir).unwrap();
+        std::fs::write(dir.join(FILE), varied().to_toml()).unwrap();
+    }
+
+    /// A settings file from an earlier release must still parse with its
+    /// values intact; a parse error would silently reset the player's
+    /// settings to defaults.
+    #[test]
+    fn old_release_settings_still_load() {
+        let mut checked = 0;
+        for entry in std::fs::read_dir(fixtures_root()).expect("tests/fixtures/saves exists") {
+            let path = entry.unwrap().path().join(FILE);
+            let Ok(text) = std::fs::read_to_string(&path) else {
+                continue;
+            };
+            let s =
+                Settings::from_toml(&text).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+            assert_eq!(s.ui_scale, 125, "{}", path.display());
+            assert_eq!(s.font, BodyFont::Dyslexic, "{}", path.display());
+            assert_eq!(s.keys.defer, eframe::egui::Key::Q, "{}", path.display());
+            checked += 1;
+        }
+        assert!(checked > 0, "no release settings fixtures");
     }
 
     #[test]

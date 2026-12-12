@@ -44,12 +44,18 @@ impl Portraits {
     ) -> egui::Response {
         let (rect, resp) = assets::allocate(ui, Vec2::splat(NATIVE as f32), max_points);
         let tint = if faded {
-            Color32::from_gray(90)
+            crate::style::TINT_GONE
         } else {
-            Color32::WHITE
+            crate::style::TINT_NONE
         };
         self.paint(ui, rect, id, name, tint);
         resp.on_hover_text(name)
+    }
+
+    /// Any piece of art by key (e.g. a dilemma picture), from the same
+    /// cache as the portraits.
+    pub fn texture(&mut self, ctx: &egui::Context, key: &str) -> Option<egui::TextureHandle> {
+        self.art.texture(ctx, key)
     }
 
     /// Paints `id`'s portrait into `rect` (already snapped to whole-number
@@ -57,7 +63,7 @@ impl Portraits {
     pub fn paint(&mut self, ui: &egui::Ui, rect: Rect, id: &str, name: &str, tint: Color32) {
         match self.art.texture(ui.ctx(), &key(id)) {
             Some(tex) => assets::paint(ui, &tex, rect, tint),
-            None => placeholder(ui, rect, id, name, tint != Color32::WHITE),
+            None => placeholder(ui, rect, id, name, tint != crate::style::TINT_NONE),
         }
     }
 }
@@ -86,7 +92,7 @@ fn placeholder(ui: &egui::Ui, rect: Rect, id: &str, name: &str, faded: bool) {
         egui::Align2::CENTER_CENTER,
         initials(name),
         crate::style::pixel_font(rect.height() * 0.38),
-        Color32::from_gray(235),
+        crate::style::palette().parchment,
     );
 }
 

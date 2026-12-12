@@ -5,6 +5,7 @@
 
 use super::cabinet::{Line, cabinet_room};
 use super::frame::{self, Kind, Pixel};
+use super::icons::Icon;
 use super::{View, advisor_name, changes_row_in};
 use crate::keys::Keys;
 use crate::portraits::Portraits;
@@ -14,6 +15,11 @@ use eframe::egui::{self, Align, Align2, Layout, Pos2, RichText, Shape, Stroke};
 use eframe::egui::{Rect, Vec2, epaint::TextShape};
 use sim::Game;
 use sim::content::{Choice, FACTION_BANDS, STAT_BANDS, Stance};
+
+/// Widest the event picture may be drawn, in points: 48px art at 2x.
+const PICTURE_WIDTH: f32 = 96.0;
+/// The picture's width in the packed layout for short windows (#173).
+const PICTURE_COMPACT: f32 = 64.0;
 
 /// What the player decided on the dilemma card.
 pub(crate) enum Decision {
@@ -53,29 +59,55 @@ pub(crate) fn dilemma_card(
         if super::breaking::breaking_news(ui, game, view) {
             picked = Some(Decision::TimeOut);
         }
-        ui.label(RichText::new(&d.title).ty(Type::Heading).color(ACCENT));
-        ui.add_space(6.0);
         let briefer = d.advisor.as_deref().and_then(|a| content.advisor(a));
-        if let Some(a) = briefer {
-            ui.label(
-                RichText::new(format!(
-                    "{} · {} briefs the cabinet",
-                    game.minister_name(&a.id),
-                    a.role
-                ))
-                .color(ACCENT)
-                .strong(),
-            );
-        }
-        for (i, para) in game.briefing().iter().enumerate() {
-            if i == 0 {
-                ui.label(RichText::new(para).ty(Type::Body));
-            } else {
-                ui.add_space(4.0);
-                ui.label(RichText::new(para).ty(Type::Small).italics().color(ECHO));
+        // The event's picture beside its headline and briefer (#72). The
+        // packed layout for short windows (#173) draws it smaller and beside
+        // the briefing too, leaves the briefer to the room (they hand you
+        // the floor in their own bubble), and drops the heading when
+        // breaking news already printed it as the paper's headline.
+        let picture = if view.compact {
+            PICTURE_COMPACT
+        } else {
+            PICTURE_WIDTH
+        };
+        let briefing = |ui: &mut egui::Ui| {
+            for (i, para) in game.briefing().iter().enumerate() {
+                if i == 0 {
+                    ui.label(RichText::new(para).ty(Type::Body));
+                } else {
+                    ui.add_space(4.0);
+                    ui.label(RichText::new(para).ty(Type::Small).italics().color(ECHO));
+                }
             }
+        };
+        ui.horizontal_top(|ui| {
+            crate::pictures::show(ui, portraits, d, picture);
+            ui.vertical(|ui| {
+                if !(view.compact && game.urgent().is_some()) {
+                    ui.label(RichText::new(&d.title).ty(Type::Heading).color(ACCENT));
+                    ui.add_space(6.0);
+                }
+                if let Some(a) = briefer.filter(|_| !view.compact) {
+                    ui.label(
+                        RichText::new(format!(
+                            "{} · {} briefs the cabinet",
+                            game.minister_name(&a.id),
+                            a.role
+                        ))
+                        .color(ACCENT)
+                        .strong(),
+                    );
+                }
+                if view.compact {
+                    briefing(ui);
+                }
+            });
+        });
+        if !view.compact {
+            briefing(ui);
         }
-        ui.add_space(10.0);
+        let gap = if view.compact { 4.0 } else { 10.0 };
+        ui.add_space(gap);
         let briefer_id = briefer.map(|a| a.id.as_str());
         let lines = room_lines(game, &options, selected, briefer_id, view);
         // Every option's speeches, so the room keeps one height for the
@@ -91,8 +123,9 @@ pub(crate) fn dilemma_card(
             &lines,
             &alternatives,
             view.hidden_stats,
+            view.compact,
         );
-        ui.add_space(10.0);
+        ui.add_space(gap);
         option_list(ui, game, portraits, &options, view, &mut selected);
         if let Some(i) = decide(ui, &options, selected) {
             picked = Some(Decision::Choose(i));
@@ -105,7 +138,7 @@ pub(crate) fn dilemma_card(
     if view.classic {
         super::card_sized(ui, super::DILEMMA_WIDTH, 28.0, body);
     } else {
-        folder(ui, super::DILEMMA_WIDTH, &tab, body);
+        folder(ui, super::DILEMMA_WIDTH, &tab, view.compact, body);
     }
     // Enter takes the selected option, as the Decide button does.
     if picked.is_none() && keys.confirm {
@@ -143,7 +176,7 @@ fn option_list(
         if option_row(ui, game, portraits, c, n + 1, view, *selected == Some(*i)) {
             *selected = Some(*i);
         }
-        ui.add_space(6.0);
+        ui.add_space(if view.compact { 3.0 } else { 6.0 });
     }
 }
 
@@ -164,6 +197,7 @@ fn room_lines<'a>(
                 Line {
                     advisor: id,
                     header: format!("{name} · {role}"),
+                    stance: None,
                     text: match figures(game, id, view).filter(|_| view.briefed) {
                         Some(f) => format!(
                             "{f} The floor is yours. Pick an option and we'll each say our piece."
@@ -181,12 +215,13 @@ fn room_lines<'a>(
         .map(|a| {
             let (name, role) = advisor_name(game, &a.advisor);
             let (mark, color) = match a.stance {
-                Stance::For => ("✔ for", palette().good),
-                Stance::Against => ("✘ against", palette().bad),
+                Stance::For => ((Icon::Tick, "for"), palette().good),
+                Stance::Against => ((Icon::Cross, "against"), palette().bad),
             };
             Line {
                 advisor: &a.advisor,
-                header: format!("{name} · {role}   {mark}"),
+                header: format!("{name} · {role}"),
+                stance: Some(mark),
                 text: format!("“{}”", a.text),
                 color,
             }
@@ -341,8 +376,8 @@ fn option_row(
         .margin(egui::Margin {
             left: STUB as i8 + 8,
             right: 10,
-            top: 6,
-            bottom: 6,
+            top: if view.compact { 3 } else { 6 },
+            bottom: if view.compact { 3 } else { 6 },
         })
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -370,7 +405,7 @@ fn option_row(
                                 ui,
                                 &game.portrait_id(&a.advisor),
                                 name,
-                                26.0,
+                                if view.compact { 20.0 } else { 26.0 },
                                 false,
                             );
                             ui.painter().rect_stroke(
@@ -464,10 +499,16 @@ fn stamp(ui: &mut egui::Ui, text: &str) {
 
 /// An opened manila folder: a labelled tab and back cover around the dark
 /// sheet that holds the dilemma.
-fn folder(ui: &mut egui::Ui, max_width: f32, tab: &str, add: impl FnOnce(&mut egui::Ui)) {
+fn folder(
+    ui: &mut egui::Ui,
+    max_width: f32,
+    tab: &str,
+    compact: bool,
+    add: impl FnOnce(&mut egui::Ui),
+) {
     const EDGE: i8 = 12;
     const TAB_H: f32 = 24.0;
-    const SHEET_MARGIN: f32 = 20.0;
+    let sheet_margin: f32 = if compact { 12.0 } else { 20.0 };
     let width = ui.available_width().min(max_width);
     ui.vertical_centered(|ui| {
         let back = ui.painter().add(Shape::Noop);
@@ -481,10 +522,10 @@ fn folder(ui: &mut egui::Ui, max_width: f32, tab: &str, add: impl FnOnce(&mut eg
             .show(ui, |ui| {
                 Pixel::new(Kind::Panel)
                     .fill(palette().card)
-                    .margin(SHEET_MARGIN as i8 - frame::EDGE as i8)
+                    .margin(sheet_margin as i8 - frame::EDGE as i8)
                     .flat()
                     .show(ui, |ui| {
-                        let inner = width - 2.0 * (EDGE as f32 + SHEET_MARGIN + frame::EDGE);
+                        let inner = width - 2.0 * (EDGE as f32 + sheet_margin + frame::EDGE);
                         ui.set_width(inner.max(0.0));
                         ui.with_layout(egui::Layout::top_down(egui::Align::Min), add);
                     });

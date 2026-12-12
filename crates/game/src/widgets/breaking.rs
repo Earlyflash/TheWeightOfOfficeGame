@@ -63,11 +63,14 @@ pub(crate) fn breaking_news(ui: &mut egui::Ui, game: &Game, view: View) -> bool 
             scale,
         );
     } else {
+        // A flatter tilt on the packed layout, whose slimmer margins would
+        // let the paper's corners poke past the sheet.
+        let tilt = if view.compact { -0.012 } else { -0.03 };
         newspaper(
             ui.painter(),
             rect.center(),
             rect.size(),
-            -0.03,
+            tilt,
             &d.title,
             1.0,
         );
@@ -79,7 +82,7 @@ pub(crate) fn breaking_news(ui: &mut egui::Ui, game: &Game, view: View) -> bool 
     }
     let total = u.seconds as f32;
     let left = (total - (elapsed - SPIN).max(0.0)).max(0.0);
-    countdown(ui, game, left / total, left);
+    countdown(ui, game, left / total, left, view.compact);
     left <= 0.0
 }
 
@@ -98,7 +101,7 @@ fn newspaper(painter: &egui::Painter, c: Pos2, size: Vec2, angle: f32, headline:
     };
     painter.add(Shape::convex_polygon(
         corners(5.0 * k, 5.0 * k, hw, hh),
-        Color32::from_black_alpha(120),
+        crate::style::shade(120),
         Stroke::NONE,
     ));
     painter.add(Shape::convex_polygon(
@@ -170,7 +173,7 @@ fn text(
 }
 
 /// The countdown bar: full at the start, empty when events decide.
-fn countdown(ui: &mut egui::Ui, game: &Game, frac: f32, left: f32) {
+fn countdown(ui: &mut egui::Ui, game: &Game, frac: f32, left: f32, compact: bool) {
     let width = ui.available_width();
     let (rect, _) = ui.allocate_exact_size(vec2(width, 14.0), egui::Sense::hover());
     let p = ui.painter();
@@ -204,5 +207,5 @@ fn countdown(ui: &mut egui::Ui, game: &Game, frac: f32, left: f32) {
         .ty(Type::Small)
         .color(palette().muted),
     );
-    ui.add_space(6.0);
+    ui.add_space(if compact { 2.0 } else { 6.0 });
 }
