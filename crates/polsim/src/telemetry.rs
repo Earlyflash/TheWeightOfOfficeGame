@@ -444,6 +444,8 @@ pub fn write_sample(
 
 #[derive(Debug, Serialize, PartialEq)]
 pub struct Report {
+    /// The few numbers the dashboard (#262) shows.
+    pub headlines: Headlines,
     pub games: u64,
     pub installs: u64,
     /// Content version → games replayed on it.
@@ -466,6 +468,21 @@ pub struct Report {
     pub abandoned_at: BTreeMap<u32, u64>,
     /// Term → mean `lean` of the options players chose (-3 left .. +3 right).
     pub lean_by_term: BTreeMap<u32, f64>,
+}
+
+#[derive(Debug, Serialize, PartialEq)]
+pub struct Headlines {
+    pub games: u64,
+    pub installs: u64,
+    pub player_win_rate: f64,
+    pub greedy_win_rate: f64,
+    pub random_win_rate: f64,
+    /// The most common way players' games end.
+    pub top_ending: String,
+    /// Options flagged never or always picked.
+    pub flagged_options: u64,
+    pub abandoned: u64,
+    pub dropped: u64,
 }
 
 #[derive(Debug, Serialize, PartialEq)]
@@ -836,7 +853,33 @@ pub fn report(current: &Arc<Content>, dir: &Path, bot_runs: u64) -> Result<Repor
     });
 
     t.turns.sort_by(f64::total_cmp);
+    let bot_win = |p: &str| {
+        bots.iter()
+            .find(|b| b.policy == p)
+            .map_or(0.0, |b| b.win_rate)
+    };
+    let headlines = Headlines {
+        games: t.games,
+        installs: t.installs.len() as u64,
+        player_win_rate: r3(t.wins as f64 / t.finished.max(1) as f64),
+        greedy_win_rate: bot_win("greedy"),
+        random_win_rate: bot_win("random"),
+        top_ending: t
+            .endings
+            .iter()
+            .max_by(|a, b| a.1.cmp(b.1).then(b.0.cmp(a.0)))
+            .map(|(k, _)| k.clone())
+            .unwrap_or_default(),
+        flagged_options: dilemmas
+            .iter()
+            .flat_map(|d| &d.options)
+            .filter(|o| o.flag.is_some())
+            .count() as u64,
+        abandoned: t.abandoned_at.values().sum(),
+        dropped: dropped.values().sum(),
+    };
     Ok(Report {
+        headlines,
         games: t.games,
         installs: t.installs.len() as u64,
         content_versions: t.versions,

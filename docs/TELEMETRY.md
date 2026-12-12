@@ -448,7 +448,7 @@ cargo run --release -p polsim -- telemetry pull --since 2026-12-01 --out telemet
 
 ```sh
 cargo run --release -p polsim -- telemetry report telemetry-data > report.md
-cargo run --release -p polsim -- telemetry report telemetry-data --json   # for the dashboard (#262)
+cargo run --release -p polsim -- telemetry report telemetry-data --json   # for the dashboard (#262): it shows `headlines`
 cargo run --release -p polsim -- telemetry report --sample 50             # no real data needed
 ```
 

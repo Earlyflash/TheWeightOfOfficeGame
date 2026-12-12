@@ -67,6 +67,8 @@ fn report_is_stable_and_drops_a_corrupt_replay() {
     let v: serde_json::Value = serde_json::from_str(&a).unwrap();
     assert_eq!(v["games"], 5);
     assert_eq!(v["dropped"]["corrupt"], 1);
+    assert_eq!(v["headlines"]["games"], 5);
+    assert_eq!(v["headlines"]["dropped"], 1);
     let _ = std::fs::remove_dir_all(&dir);
 }
 
