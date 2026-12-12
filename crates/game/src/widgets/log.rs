@@ -54,6 +54,8 @@ pub(crate) fn log_panel(ui: &mut egui::Ui, game: &Game, hidden: bool, notebook: 
     } else {
         section(ui, "CHRONICLE");
     }
+    super::timeline(ui, game, notebook);
+    ui.add_space(6.0);
     // Announced for a named month (`in_months`): the calendar pins them too.
     for u in game.upcoming() {
         ui.label(
