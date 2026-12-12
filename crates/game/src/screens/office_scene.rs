@@ -16,7 +16,7 @@ use super::outside::{self, Outside};
 use super::title_scene::{Canvas, h2, lerp};
 use crate::assets;
 use crate::daylight::{self, Light};
-use crate::style::palette;
+use crate::style::{art, palette};
 use eframe::egui::{Color32, Painter, Rect, Stroke, StrokeKind, vec2};
 
 /// Art pixels the panel is at least this tall in, which sets the scale.
@@ -26,18 +26,10 @@ const DESK: f32 = 24.0;
 /// Left edge of the telephone on the desk, in art pixels.
 const PHONE_X: f32 = 30.0;
 
-const TEAL: Color32 = Color32::from_rgb(31, 138, 138);
-const TEAL_DARK: Color32 = Color32::from_rgb(22, 98, 104);
-const BRASS: Color32 = Color32::from_rgb(200, 150, 60);
-const GLASS_TOP: Color32 = Color32::from_rgb(20, 15, 38);
-const GLASS_LOW: Color32 = Color32::from_rgb(58, 34, 80);
-const CITY: Color32 = Color32::from_rgb(30, 24, 48);
-const SUN: Color32 = Color32::from_rgb(255, 226, 150);
-const LAMP_GREEN: Color32 = Color32::from_rgb(46, 110, 70);
-const PAPER: Color32 = Color32::from_rgb(226, 218, 200);
-const PAPER_SHADE: Color32 = Color32::from_rgb(186, 176, 156);
-const FOLDER: Color32 = Color32::from_rgb(214, 180, 112);
-const FOLDER_SHADE: Color32 = Color32::from_rgb(160, 126, 70);
+use crate::style::art::{
+    BRASS, CITY, FOLDER, FOLDER_SHADE, GLASS_LOW, GLASS_TOP, LAMP_GREEN, PAPER, PAPER_SHADE, SUN,
+    TEAL, TEAL_DARK,
+};
 
 /// Where the desk's clickable things ended up on screen.
 pub(crate) struct Desk {
@@ -238,27 +230,13 @@ fn wall(c: &Canvas, w: f32, desk: f32) {
 /// The window's sky at each hour: the top and bottom of the glass, the
 /// city's rooftops, and one in how many of its windows is lit.
 fn sky(light: Light) -> (Color32, Color32, Color32, u32) {
-    match light {
-        Light::Night => (GLASS_TOP, GLASS_LOW, CITY, 3),
-        Light::Dusk => (
-            Color32::from_rgb(58, 40, 96),
-            Color32::from_rgb(228, 120, 84),
-            Color32::from_rgb(42, 30, 58),
-            5,
-        ),
-        Light::Dawn => (
-            Color32::from_rgb(92, 112, 172),
-            Color32::from_rgb(248, 190, 150),
-            Color32::from_rgb(64, 58, 88),
-            9,
-        ),
-        Light::Day => (
-            Color32::from_rgb(108, 168, 220),
-            Color32::from_rgb(192, 222, 240),
-            Color32::from_rgb(86, 94, 120),
-            0,
-        ),
-    }
+    let ([top, low, city], lit) = match light {
+        Light::Night => ([GLASS_TOP, GLASS_LOW, CITY], 3),
+        Light::Dusk => (art::DUSK_SKY, 5),
+        Light::Dawn => (art::DAWN_SKY, 9),
+        Light::Day => (art::DAY_WINDOW, 0),
+    };
+    (top, low, city, lit)
 }
 
 /// A tall sash window onto the capital between red curtains, its sky
