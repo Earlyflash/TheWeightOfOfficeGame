@@ -182,6 +182,8 @@ resign_text = "Shown if they resign too (optional)."
 agenda = "loyalist"   # optional; successors default to loyalist (they owe you the job)
 honesty = 90          # optional; their own honesty when briefing, else the seat's
 slant = "rosy"        # optional; which way they shade figures, else the seat's
+leaning = 1           # optional, -3 (left) .. +3 (right); 0 = none
+bias = "a free-trader" # needed with a leaning; shown when you choose them
 ```
 
 **Successors.** When a minister resigns, the next `successors` entry takes the
@@ -193,6 +195,13 @@ scheduled effect carries on. With no successors left, the seat stays empty.
 A successor's own `honesty` and `slant` replace the seat's in their
 briefings, so a new minister can report the same department quite
 differently; the validator rejects a successor honesty outside 0-100.
+A successor's `leaning` changes what they say in cabinet once seated: they
+keep quiet on `against` advice for options whose `lean` is on their side,
+and on `for` advice for options leaning the other way (options with lean 0
+are unaffected). Their real view still moves their confidence, as with a
+hidden agenda. The `bias` is appended to their bio ("Seen as …") when you
+pick between candidates and when they take the seat. The validator rejects
+a leaning outside -3..3 or one without a bias.
 
 Turning disloyal clears `loyal_<id>` and the reverse. The streak restarts once
 the flag is set, so an option that `clear_flags` it (a minister brought back

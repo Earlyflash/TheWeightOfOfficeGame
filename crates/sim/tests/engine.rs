@@ -742,3 +742,52 @@ fn reshuffles_are_off_unless_configured_and_never_pay() {
             .any(|i| i.severity == Severity::Error && i.message.contains("reshuffle effect"))
     );
 }
+
+#[test]
+fn a_successors_leaning_changes_what_they_argue() {
+    let world = WORLD
+        .replace(
+            "resignation_effects = { press = -10 }\n",
+            "resignation_effects = { press = -10 }\nreshuffles_per_term = 1\n",
+        )
+        .replace(
+            "role = \"Minister of Money\"\n",
+            "role = \"Minister of Money\"\n\n[[advisors.successors]]\nname = \"Kite\"\nbio = \"An auditor.\"\nleaning = -2\nbias = \"a soft touch on spending\"\n",
+        );
+    let c = Arc::new(Content::from_strs(&world, &[DILEMMAS]).unwrap());
+    assert!(validate(&c).iter().all(|i| !i.message.contains("leaning")));
+    let mut g = Game::new(c, 1);
+    assert_eq!(g.current_dilemma().unwrap().id, "spend");
+    let warns = |g: &Game| {
+        let d = g.current_dilemma().unwrap();
+        g.advice(&d.options[0]).any(|a| a.advisor == "hawk")
+    };
+    // The original Minister of Money warns against splurging...
+    assert!(warns(&g));
+    assert_eq!(g.seat_leaning("hawk"), 0);
+    // ...his left-leaning successor keeps that warning to himself, but
+    // still backs saving, which leans neither way.
+    let a = g.reshuffle("hawk").unwrap();
+    assert_eq!(a.bio, "An auditor. Seen as a soft touch on spending.");
+    assert_eq!(g.seat_leaning("hawk"), -2);
+    assert!(!warns(&g));
+    let d = g.current_dilemma().unwrap();
+    assert!(g.advice(&d.options[1]).any(|a| a.advisor == "hawk"));
+}
+
+#[test]
+fn validator_rejects_a_leaning_without_a_bias_or_out_of_range() {
+    for (leaning, bias, msg) in [(2, "", "needs a bias"), (5, "a zealot", "must be -3..3")] {
+        let world = WORLD.replace(
+            "role = \"Minister of Kindness\"\n",
+            &format!(
+                "role = \"Minister of Kindness\"\n\n[[advisors.successors]]\nname = \"Wren\"\nbio = \"A whip.\"\nleaning = {leaning}\nbias = \"{bias}\"\n"
+            ),
+        );
+        let c = Content::from_strs(&world, &[DILEMMAS]).unwrap();
+        assert!(
+            validate(&c).iter().any(|i| i.message.contains(msg)),
+            "{msg}"
+        );
+    }
+}

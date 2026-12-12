@@ -841,7 +841,7 @@ impl Game {
     /// options of the pending dilemma are judged; with fewer than two
     /// available options nobody has a reason to stay quiet.
     fn muted_advice<'a>(&self, choice: &'a Choice) -> Vec<(&'a str, Stance)> {
-        let mut out = Vec::new();
+        let mut out = self.leaning_muted(choice);
         if self.state.agendas.values().all(|a| *a == Agenda::Loyalist) {
             return out;
         }
@@ -897,6 +897,34 @@ impl Game {
             }
         }
         out
+    }
+
+    /// Leaning of whoever holds `advisor`'s seat: a successor's own, else
+    /// 0 (the original ministers argue from their brief alone).
+    pub fn seat_leaning(&self, advisor: &str) -> i32 {
+        if !self.in_cabinet(advisor) {
+            return 0;
+        }
+        self.successor(advisor).map_or(0, |s| s.leaning)
+    }
+
+    /// (advisor, stance) pairs a successor's leaning keeps unsaid: no
+    /// warnings about an option that leans their way, no support for one
+    /// that leans the other way. Their real view still counts for
+    /// confidence (see [`Self::held_advice`]).
+    fn leaning_muted<'a>(&self, choice: &'a Choice) -> Vec<(&'a str, Stance)> {
+        choice
+            .advice
+            .iter()
+            .filter(|a| {
+                let side = self.seat_leaning(&a.advisor).signum() * choice.lean.signum();
+                match a.stance {
+                    Stance::Against => side > 0,
+                    Stance::For => side < 0,
+                }
+            })
+            .map(|a| (a.advisor.as_str(), a.stance))
+            .collect()
     }
 
     /// Effects an option would have now: its own, active callbacks', and
@@ -1587,7 +1615,7 @@ impl Game {
                 "New {}: {}, replacing {replaces}. {}",
                 def.role,
                 next.name,
-                next.bio.trim()
+                next.blurb()
             ),
             changes: Effects::new(),
             origin: None,
@@ -1597,7 +1625,7 @@ impl Game {
             advisor: advisor.to_string(),
             name: next.name.clone(),
             role: def.role.clone(),
-            bio: next.bio.trim().to_string(),
+            bio: next.blurb(),
             replaces,
         });
     }
@@ -1740,7 +1768,7 @@ impl Game {
                 "Reshuffle: you sack {name} as {}. {} takes the seat. {}",
                 def.role,
                 next.name,
-                next.bio.trim()
+                next.blurb()
             ),
             changes,
             origin: None,
@@ -1753,7 +1781,7 @@ impl Game {
             advisor: advisor.to_string(),
             name: next.name.clone(),
             role: def.role.clone(),
-            bio: next.bio.trim().to_string(),
+            bio: next.blurb(),
             replaces: name,
         })
     }

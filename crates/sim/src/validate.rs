@@ -390,6 +390,15 @@ pub fn validate(c: &Content) -> Vec<Issue> {
             if let Some(h) = s.honesty.filter(|h| !(0..=100).contains(h)) {
                 err(loc.clone(), format!("honesty {h} must be 0-100"));
             }
+            if !(-3..=3).contains(&s.leaning) {
+                err(loc.clone(), format!("leaning {} must be -3..3", s.leaning));
+            }
+            if s.leaning != 0 && s.bias.trim().is_empty() {
+                err(
+                    loc.clone(),
+                    "a leaning needs a bias to show the player".into(),
+                );
+            }
             if s.confidence.unwrap_or(a.confidence) <= cab.resign_below {
                 err(loc, "starts at or below resign_below".into());
             }
