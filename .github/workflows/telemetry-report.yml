@@ -1,0 +1,77 @@
+name: Telemetry report
+
+# Every day: pull players' replay and timing files through the private
+# dashboard, replay them with `polsim telemetry report --json` and upload the
+# report, so the dashboard's "Report headlines" stay current (#329).
+#
+# One secret, DASHBOARD_REPORT_KEY: the dashboard's report key (`id:key`,
+# the one in ~/.config/weight-of-office/report-key). It can upload reports
+# and read replay/timing files through the dashboard, nothing else. No
+# Cloudflare credential is kept in GitHub (docs/TELEMETRY.md, "Daily report").
+#
+# This repo is public, so its logs are too: nothing here prints player data,
+# the report or the key. The data lives only in the runner's temp folder.
+on:
+  schedule:
+    - cron: "30 6 * * *" # 06:30 UTC daily
+  workflow_dispatch:
+
+concurrency:
+  group: telemetry-report
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  DASHBOARD_URL: https://dashboard.weight-of-office.workers.dev
+
+jobs:
+  report:
+    if: github.repository == 'Earlyflash/TheWeightOfOfficeGame'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check for the report key
+        id: key
+        env:
+          REPORT_KEY: ${{ secrets.DASHBOARD_REPORT_KEY }}
+        run: |
+          if [[ -z "$REPORT_KEY" ]]; then
+            echo "::notice::DASHBOARD_REPORT_KEY isn't set: skipping (docs/TELEMETRY.md, \"Daily report\")."
+            echo "set=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "set=true" >> "$GITHUB_OUTPUT"
+          fi
+      # Full history and tags: the report replays each game on the content
+      # of the version it was played on (`git archive <tag or commit>`).
+      - name: Check out code
+        if: steps.key.outputs.set == 'true'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install Rust
+        if: steps.key.outputs.set == 'true'
+        uses: dtolnay/rust-toolchain@stable
+      - name: Restore Rust build cache
+        if: steps.key.outputs.set == 'true'
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: telemetry-report
+      - name: Build polsim
+        if: steps.key.outputs.set == 'true'
+        run: cargo build --release -p polsim
+      - name: Pull, report and upload
+        if: steps.key.outputs.set == 'true'
+        env:
+          REPORT_KEY: ${{ secrets.DASHBOARD_REPORT_KEY }}
+        run: |
+          data="$RUNNER_TEMP/telemetry-data"
+          report="$RUNNER_TEMP/report.json"
+          ./target/release/polsim telemetry pull --dashboard "$DASHBOARD_URL" --out "$data"
+          ./target/release/polsim telemetry report "$data" --json > "$report"
+          node telemetry/dashboard/scripts/upload-report.mjs "$DASHBOARD_URL" "$report"
+      - name: Delete the pulled data
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/telemetry-data" "$RUNNER_TEMP/report.json"

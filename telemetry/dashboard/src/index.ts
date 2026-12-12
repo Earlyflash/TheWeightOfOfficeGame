@@ -6,15 +6,18 @@
 //   GET  /auth/callback    GitHub's redirect back
 //   GET  /auth/logout      sign out
 //   POST /v1/report        upload a `polsim telemetry report --json` (signed with a report key)
+//   POST /v1/files         export replay and timing files for the report (same key, #329)
 //
 // Without a valid login every other request gets a bare 404, like the
 // ingest Worker. Panel queries go through a read-only wrapper
-// (src/readonly.ts); storing a report is the only write.
+// (src/readonly.ts), and so does the file export; storing a report is the
+// only write.
 
 import { callback, loggedIn, login, logout, type AuthEnv } from "./auth";
 import { PERIODS, render } from "./page";
 import * as Q from "./queries";
 import { ReadOnlyDb } from "./readonly";
+import { exportFiles, FILES_PATH } from "./files";
 import { REPORT_PATH, uploadReport } from "./reports";
 
 export interface Env extends AuthEnv {
@@ -74,6 +77,7 @@ export default {
     const method = request.method;
 
     if (method === "POST" && url.pathname === REPORT_PATH) return uploadReport(request, env, now);
+    if (method === "POST" && url.pathname === FILES_PATH) return exportFiles(request, env, now);
     if (method !== "GET") return notFound();
     if (url.pathname === "/auth/login") return login(url, env);
     if (url.pathname === "/auth/callback") return callback(request, url, env, nowSeconds);

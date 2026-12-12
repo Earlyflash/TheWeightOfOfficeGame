@@ -1,5 +1,6 @@
-// Report upload (#262). `polsim telemetry report --json` (#256) runs on
-// Paul's machine; scripts/upload-report.mjs sends its output here, signed
+// Report upload (#262). `polsim telemetry report --json` (#256) runs daily
+// in GitHub Actions (#329) or on Paul's machine; scripts/upload-report.mjs
+// sends its output here, signed
 // with a report key (REPORT_KEYS, a Worker secret that never ships in the
 // game) in the same format as the ingest Worker's requests. This is the
 // dashboard's only write, and it can only add a row to `reports`.
