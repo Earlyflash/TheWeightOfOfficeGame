@@ -90,6 +90,8 @@ struct Args {
     phone: bool,
     /// Start with the in-tray open (the dilemmas you put off).
     tray: bool,
+    /// Start with the Ministries overview open (#97).
+    ministries: bool,
     /// Autoplay sleeps on the first N dilemmas it may put off (screenshots
     /// of the in-tray and returning dilemmas).
     sleep: u32,
@@ -186,6 +188,7 @@ impl Args {
                 "--over-page" => a.over_page = it.next().and_then(|p| screens::OverPage::parse(&p)),
                 "--phone" => a.phone = true,
                 "--tray" => a.tray = true,
+                "--ministries" => a.ministries = true,
                 "--sleep" => a.sleep = it.next().and_then(|v| v.parse().ok()).unwrap_or(0),
                 "--pause" => a.pause = Some(screens::Page::Main),
                 "--pause-options" => a.pause = Some(screens::Page::Options),
@@ -252,7 +255,7 @@ impl Args {
                 },
                 "--help" | "-h" => {
                     println!(
-                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER] [--reshuffle ID] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N] [--chronicle] [--classic] [--no-timers] [--phone] [--tray] [--sleep N] [--pause] [--pause-options] [--options [TAB]] [--scenario ID] [--choose-start] [--guide [N]] [--how-to-play] [--credits] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--form-default] [--expect-over] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
+                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER] [--reshuffle ID] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N] [--chronicle] [--classic] [--no-timers] [--phone] [--tray] [--ministries] [--sleep N] [--pause] [--pause-options] [--options [TAB]] [--scenario ID] [--choose-start] [--guide [N]] [--how-to-play] [--credits] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--form-default] [--expect-over] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
                     );
                     println!(
                         "Hidden stats are on by default; --show-stats starts with exact numbers."
@@ -421,6 +424,7 @@ impl LeaderApp {
             chronicle: app.args.chronicle || s.chronicle,
             phone: app.args.phone,
             tray: app.args.tray,
+            ministries: app.args.ministries,
             classic: app.args.classic || s.classic,
             briefed: app.args.briefed || s.briefed,
             no_timers: app.args.no_timers || !s.timers,

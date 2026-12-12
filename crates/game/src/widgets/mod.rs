@@ -13,6 +13,7 @@ mod gauges;
 mod hemicycle;
 mod log;
 mod meters;
+mod ministries;
 mod ministry;
 mod mood;
 pub(crate) mod motion;
@@ -38,6 +39,7 @@ pub(crate) use frame::{Kind, Pixel, plaque};
 pub(crate) use hemicycle::{fix_seat_progress, set_reduced_motion};
 pub(crate) use log::{log_panel, notebook_frame};
 pub(crate) use meters::meters_panel;
+pub(crate) use ministries::{ministries_section, request_ministries, take_ministries_request};
 pub(crate) use polls::polls_section;
 pub(crate) use press_office::press_section;
 pub(crate) use red_box::{fix_red_box_time, red_box};
@@ -80,6 +82,8 @@ pub(crate) struct View {
     pub phone: bool,
     /// The in-tray on the desk is open: the dilemmas you slept on.
     pub tray: bool,
+    /// The Ministries overview is open (#97): a name card was clicked.
+    pub ministries: bool,
     /// The classic layout: plain panels and cards instead of the pixel-art
     /// office, folder, notebook and gauges. Easier to read for some players.
     pub classic: bool,

@@ -112,11 +112,12 @@ impl LeaderApp {
         let waiting = self.options.listening.is_some();
         if !waiting && ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape)) {
             if !self.pause.open {
-                // The phone and in-tray windows are the inner layer: close
-                // them first.
-                if self.view.phone || self.view.tray {
+                // The phone, in-tray and ministries windows are the inner
+                // layer: close them first.
+                if self.view.phone || self.view.tray || self.view.ministries {
                     self.view.phone = false;
                     self.view.tray = false;
+                    self.view.ministries = false;
                 } else {
                     self.pause.open_at(Page::Main);
                 }
@@ -270,6 +271,7 @@ impl LeaderApp {
                 self.pause = PauseState::default();
                 self.view.phone = false;
                 self.view.tray = false;
+                self.view.ministries = false;
                 self.screen = Screen::Title;
                 self.refresh_save_slot();
                 // Straight to the menu, not the "press any key" splash.

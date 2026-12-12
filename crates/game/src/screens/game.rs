@@ -221,7 +221,7 @@ impl LeaderApp {
         let view = View {
             // Countdowns stop while the game is paused, the phone is up or
             // you are leafing through the in-tray.
-            paused: self.pause.open || self.view.phone || self.view.tray,
+            paused: self.pause.open || self.view.phone || self.view.tray || self.view.ministries,
             ..self.view
         };
         if egui::Panel::left("meters")
@@ -430,6 +430,18 @@ impl LeaderApp {
         } else {
             self.view.tray = false;
         }
+        // The Ministries overview (#97), opened from a name card.
+        if crate::widgets::take_ministries_request(ui.ctx()) {
+            self.view.ministries = true;
+        }
+        let mut open = self.view.ministries;
+        egui::Window::new("The ministries")
+            .open(&mut open)
+            .collapsible(false)
+            .resizable(false)
+            .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
+            .show(ui.ctx(), |ui| crate::widgets::ministries_section(ui, game));
+        self.view.ministries = open;
         // Polls take no turn; save straight away so a reload can't reroll.
         let polled = asked.is_some_and(|tier| game.commission_poll(&tier).is_ok());
         let moved = pressed.is_some_and(|(m, p)| game.press_move(&m, &p).is_ok());
