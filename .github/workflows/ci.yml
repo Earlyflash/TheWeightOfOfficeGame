@@ -97,7 +97,7 @@ jobs:
             fi
           fi
           echo "code=$code" >> "$GITHUB_OUTPUT"
-          # The telemetry Worker (telemetry/worker, #253) has its own tests:
+          # The telemetry Worker (telemetry/worker, #253) and dashboard (#262) have their own tests:
           # run them in this required check when it changes.
           worker=false
           if [[ "${{ github.event_name }}" != pull_request ]] || grep -q '^telemetry/' <<<"$files"; then
@@ -110,10 +110,16 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: telemetry/worker/package-lock.json
+          cache-dependency-path: telemetry/*/package-lock.json
       - name: Telemetry Worker typecheck and tests
         if: runner.os == 'Linux' && steps.changes.outputs.worker == 'true'
         working-directory: telemetry/worker
+        run: npm ci --no-audit --no-fund && npm run typecheck && npm test
+      # The private dashboard (telemetry/dashboard, #262) reads the Worker's
+      # schema, so it runs whenever anything under telemetry/ changes.
+      - name: Telemetry dashboard typecheck and tests
+        if: runner.os == 'Linux' && steps.changes.outputs.worker == 'true'
+        working-directory: telemetry/dashboard
         run: npm ci --no-audit --no-fund && npm run typecheck && npm test
       - name: Install Rust (stable, with rustfmt and clippy)
         if: steps.changes.outputs.code == 'true'
