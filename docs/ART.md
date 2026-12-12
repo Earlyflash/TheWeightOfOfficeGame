@@ -44,6 +44,15 @@ named colour to the palette instead. Scenes may build local ramps (such as
 the title sky's ten bands) as long as their key colours come from the
 palette.
 
+The illustrated scenes (title, office, the view outside) use a fixed art
+set, `style::art`: stone, dome, sky, sun, plaza, desk paper, weather and
+trees, named by what they paint. Art colours stay the same in every
+palette, like a picture on the wall. Where an art colour equals a palette
+step it is written as that step (`Palette::STANDARD.night`), glows are an
+art colour through `style::veil(colour, alpha)`, and gradients use
+`style::mix`. The style lint's baseline is empty, so no file outside
+`style.rs` names a colour by its numbers.
+
 The Access tab of the options screen (#63) picks the palette:
 `Palette::STANDARD`, `Palette::COLOURBLIND` (good/bad become blue and
 orange, party colours come from a colour-blind safe set) or

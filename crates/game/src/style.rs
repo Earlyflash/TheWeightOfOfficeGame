@@ -764,6 +764,161 @@ pub(crate) fn visuals(p: &Palette) -> egui::Visuals {
     v
 }
 
+/// A colour `k` (0 to 1) of the way from `a` to `b`, for gradients in the
+/// illustrated scenes.
+pub(crate) fn mix(a: Color32, b: Color32, k: f32) -> Color32 {
+    let m = |x: u8, y: u8| (x as f32 + (y as f32 - x as f32) * k).round() as u8;
+    Color32::from_rgb(m(a.r(), b.r()), m(a.g(), b.g()), m(a.b(), b.b()))
+}
+
+/// The hand-picked colours of the illustrated scenes: the title screen's
+/// parliament at sunset, the office around the desk and the view from its
+/// window. They are art, not interface, so they stay the same in every
+/// palette; keeping them here means every colour the game draws lives in
+/// this one file (#180). Where a scene colour equals a palette step it uses
+/// that step.
+pub(crate) mod art {
+    use super::{Color32, Palette};
+
+    const P: Palette = Palette::STANDARD;
+
+    // Shared by the title and the office: Calder's flag and brass.
+    /// The teal of Calder's flag.
+    pub(crate) const TEAL: Color32 = Color32::from_rgb(31, 138, 138);
+    /// The flag's teal in shadow.
+    pub(crate) const TEAL_DARK: Color32 = Color32::from_rgb(22, 98, 104);
+    /// Brass fittings, and the flag's gold in shadow.
+    pub(crate) const BRASS: Color32 = Color32::from_rgb(200, 150, 60);
+    /// A lit window across the city.
+    pub(crate) const WINDOW_LIT: Color32 = Color32::from_rgb(255, 207, 107);
+    /// A clear day sky.
+    pub(crate) const DAY_SKY: Color32 = Color32::from_rgb(108, 168, 220);
+
+    // Title screen.
+    /// The title's sky, top to horizon.
+    pub(crate) const TITLE_SKY: [Color32; 10] = [
+        P.night,
+        Color32::from_rgb(31, 22, 56),
+        P.plum,
+        P.menu_edge,
+        Color32::from_rgb(110, 42, 92),
+        Color32::from_rgb(151, 58, 90),
+        Color32::from_rgb(196, 80, 90),
+        Color32::from_rgb(226, 112, 79),
+        P.ember,
+        P.gold,
+    ];
+    /// A faint star.
+    pub(crate) const STAR: Color32 = Color32::from_rgb(170, 150, 200);
+    /// The haze around the setting sun (drawn veiled).
+    pub(crate) const SUN_HAZE: Color32 = Color32::from_rgb(255, 190, 110);
+    /// The sun's top edge.
+    pub(crate) const SUN_TOP: Color32 = Color32::from_rgb(255, 224, 140);
+    /// The sun's lower edge.
+    pub(crate) const SUN_LOW: Color32 = Color32::from_rgb(255, 110, 92);
+    /// A sunset cloud (drawn veiled).
+    pub(crate) const CLOUD: Color32 = Color32::from_rgb(196, 92, 120);
+    /// The sunlit underside of a cloud (drawn veiled).
+    pub(crate) const CLOUD_LIT: Color32 = Color32::from_rgb(250, 150, 110);
+    /// Parliament's stone.
+    pub(crate) const STONE: Color32 = Color32::from_rgb(214, 196, 170);
+    /// Stone catching the sun.
+    pub(crate) const STONE_LIT: Color32 = Color32::from_rgb(238, 222, 194);
+    /// Stone in shade.
+    pub(crate) const STONE_SHADE: Color32 = Color32::from_rgb(150, 124, 120);
+    /// The deep shadow between columns.
+    pub(crate) const STONE_DEEP: Color32 = Color32::from_rgb(92, 66, 84);
+    /// The copper dome.
+    pub(crate) const DOME: Color32 = Color32::from_rgb(120, 158, 150);
+    /// The dome's sunlit side.
+    pub(crate) const DOME_LIT: Color32 = Color32::from_rgb(168, 204, 186);
+    /// The dome's ribs.
+    pub(crate) const DOME_RIB: Color32 = Color32::from_rgb(96, 130, 124);
+    /// The glow of the open doorway (drawn veiled).
+    pub(crate) const DOOR_GLOW: Color32 = Color32::from_rgb(255, 200, 110);
+    /// The plaza's paving.
+    pub(crate) const PLAZA: Color32 = Color32::from_rgb(28, 19, 40);
+    /// A light paving seam.
+    pub(crate) const PLAZA_SEAM: Color32 = Color32::from_rgb(36, 25, 50);
+    /// A dark paving seam.
+    pub(crate) const PLAZA_SEAM_DARK: Color32 = Color32::from_rgb(32, 22, 45);
+    /// The reflecting pool.
+    pub(crate) const POOL: Color32 = Color32::from_rgb(58, 32, 74);
+    /// The pool's rim.
+    pub(crate) const POOL_RIM: Color32 = Color32::from_rgb(90, 50, 96);
+    /// Iron posts and flag bases.
+    pub(crate) const IRON: Color32 = Color32::from_rgb(14, 10, 22);
+    /// A street lamp's halo (drawn veiled).
+    pub(crate) const LAMP_HALO: Color32 = Color32::from_rgb(255, 210, 130);
+    /// A street lamp's light.
+    pub(crate) const LAMP_LIGHT: Color32 = Color32::from_rgb(255, 227, 154);
+    /// Citizens crossing the square, in silhouette.
+    pub(crate) const CROWD: Color32 = Color32::from_rgb(12, 8, 18);
+
+    // The office.
+    /// The window glass at the top, at night.
+    pub(crate) const GLASS_TOP: Color32 = P.night;
+    /// The window glass at the bottom, at night.
+    pub(crate) const GLASS_LOW: Color32 = P.menu_lit;
+    /// The city's rooftops at night.
+    pub(crate) const CITY: Color32 = Color32::from_rgb(30, 24, 48);
+    /// Sunlight through the window.
+    pub(crate) const SUN: Color32 = Color32::from_rgb(255, 226, 150);
+    /// The green banker's lamp.
+    pub(crate) const LAMP_GREEN: Color32 = Color32::from_rgb(46, 110, 70);
+    /// Paper on the desk.
+    pub(crate) const PAPER: Color32 = Color32::from_rgb(226, 218, 200);
+    /// Paper's shaded edge.
+    pub(crate) const PAPER_SHADE: Color32 = Color32::from_rgb(186, 176, 156);
+    /// A folder on the desk.
+    pub(crate) const FOLDER: Color32 = Color32::from_rgb(214, 180, 112);
+    /// A folder's shaded edge.
+    pub(crate) const FOLDER_SHADE: Color32 = Color32::from_rgb(160, 126, 70);
+    /// The window's sky at dusk: glass top, glass bottom, rooftops.
+    pub(crate) const DUSK_SKY: [Color32; 3] = [
+        Color32::from_rgb(58, 40, 96),
+        Color32::from_rgb(228, 120, 84),
+        Color32::from_rgb(42, 30, 58),
+    ];
+    /// The window's sky at dawn: glass top, glass bottom, rooftops.
+    pub(crate) const DAWN_SKY: [Color32; 3] = [
+        Color32::from_rgb(92, 112, 172),
+        Color32::from_rgb(248, 190, 150),
+        Color32::from_rgb(64, 58, 88),
+    ];
+    /// The window's sky by day: glass top, glass bottom, rooftops.
+    pub(crate) const DAY_WINDOW: [Color32; 3] = [
+        DAY_SKY,
+        Color32::from_rgb(192, 222, 240),
+        Color32::from_rgb(86, 94, 120),
+    ];
+
+    // The view outside.
+    /// Snow.
+    pub(crate) const SNOW: Color32 = Color32::from_rgb(236, 240, 248);
+    /// Rain.
+    pub(crate) const RAIN: Color32 = Color32::from_rgb(150, 170, 196);
+    /// Smoke after the fireworks.
+    pub(crate) const SMOKE: Color32 = Color32::from_rgb(92, 90, 96);
+    /// A tree trunk.
+    pub(crate) const TRUNK: Color32 = Color32::from_rgb(70, 48, 36);
+    /// A pink firework.
+    pub(crate) const FIREWORK_PINK: Color32 = Color32::from_rgb(244, 120, 170);
+    /// Spring leaves.
+    pub(crate) const LEAF_SPRING: Color32 = Color32::from_rgb(96, 168, 84);
+    /// Spring blossom.
+    pub(crate) const BLOSSOM: Color32 = Color32::from_rgb(244, 178, 200);
+    /// Summer leaves.
+    pub(crate) const LEAF_SUMMER: Color32 = Color32::from_rgb(46, 120, 62);
+    /// Autumn leaves.
+    pub(crate) const LEAF_AUTUMN: Color32 = Color32::from_rgb(200, 112, 40);
+
+    /// A grey of lightness `l`, cooled a touch, for an overcast sky.
+    pub(crate) fn overcast(l: u8) -> Color32 {
+        Color32::from_rgb(l, l, l.saturating_add(6))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
