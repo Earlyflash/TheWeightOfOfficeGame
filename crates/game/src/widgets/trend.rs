@@ -5,6 +5,7 @@
 //! Presentation only: the history comes from `sim::Game`.
 
 use super::delta_text;
+use super::icons::{self, ICON, Icon};
 use crate::style::{Type, palette};
 use eframe::egui::{self, Align2, Color32, Pos2, Rect, Sense, Shape, Stroke, Vec2};
 use sim::{Game, MeterDef};
@@ -68,18 +69,8 @@ pub(crate) fn trend_row(
             let values = game.recent_values(&m.id, QUARTERS);
             sparkline(painter, line, &values, m);
         }
-        let (text, color) = mark(m, q.delta, hidden);
-        let at = if hidden {
-            Pos2::new(rect.center().x, rect.center().y)
-        } else {
-            Pos2::new(rect.max.x - 2.0, rect.center().y)
-        };
-        let align = if hidden {
-            Align2::CENTER_CENTER
-        } else {
-            Align2::RIGHT_CENTER
-        };
-        painter.text(at, align, text, Type::Small.font(), color);
+        let (_, color) = mark(m, q.delta, hidden);
+        paint_mark(ui, rect, q.delta, hidden, color);
     }
     response.on_hover_text(tip(game, m, hidden))
 }
@@ -121,6 +112,72 @@ fn sparkline(painter: &egui::Painter, rect: Rect, values: &[i32], m: &MeterDef) 
     let last = *points.last().unwrap();
     painter.add(Shape::line(points, Stroke::new(1.5, palette().muted)));
     painter.circle_filled(last, 2.0, palette().text);
+}
+
+/// How many pixel arrows a change shows, and which way: one with the
+/// number beside it, or with hidden stats one to three for its rough size
+/// (the same steps as `delta_text`).
+pub(crate) fn arrows(delta: i32, hidden: bool) -> (Option<Icon>, usize) {
+    let icon = match delta.signum() {
+        1 => Icon::Up,
+        -1 => Icon::Down,
+        _ => return (None, 0),
+    };
+    let n = if !hidden {
+        1
+    } else {
+        match delta.unsigned_abs() {
+            1..=3 => 1,
+            4..=8 => 2,
+            _ => 3,
+        }
+    };
+    (Some(icon), n)
+}
+
+/// Paints the change mark into the right of `rect` (centred when hidden):
+/// pixel arrows from the icon sheet, then the size of the change.
+fn paint_mark(ui: &egui::Ui, rect: Rect, delta: i32, hidden: bool, color: Color32) {
+    let painter = ui.painter();
+    let (icon, n) = arrows(delta, hidden);
+    let Some(icon) = icon else {
+        painter.text(
+            rect.center(),
+            Align2::CENTER_CENTER,
+            "–",
+            Type::Small.font(),
+            color,
+        );
+        return;
+    };
+    let ppp = ui.ctx().pixels_per_point();
+    let px = icons::icon_px(HEIGHT - 4.0, ppp);
+    let side = ICON as f32 * px;
+    let font = Type::Small.font();
+    let num = if hidden {
+        String::new()
+    } else {
+        delta.abs().to_string()
+    };
+    let num_w = painter
+        .layout_no_wrap(num.clone(), font.clone(), color)
+        .size()
+        .x;
+    let width = side * n as f32 + if hidden { 0.0 } else { 1.0 + num_w };
+    let left = if hidden {
+        rect.center().x - width / 2.0
+    } else {
+        rect.max.x - 2.0 - width
+    };
+    let top = rect.center().y - side / 2.0;
+    for k in 0..n {
+        let at = Pos2::new(left + k as f32 * side, top);
+        icons::paint_icon(painter, icon, color, at, px, ppp);
+    }
+    if !hidden {
+        let at = Pos2::new(rect.max.x - 2.0, rect.center().y);
+        painter.text(at, Align2::RIGHT_CENTER, num, font, color);
+    }
 }
 
 /// What moved the meter last quarter, one line per logged event.
@@ -186,5 +243,18 @@ mod tests {
         let (hidden, _) = mark(&m, 4, true);
         assert!(!hidden.chars().any(|c| c.is_ascii_digit()));
         assert_eq!(mark(&m, 0, true).0, "–");
+    }
+
+    #[test]
+    fn arrows_match_the_hidden_size_steps() {
+        assert_eq!(arrows(0, true), (None, 0));
+        assert_eq!(arrows(5, false), (Some(Icon::Up), 1));
+        assert_eq!(arrows(-2, true), (Some(Icon::Down), 1));
+        assert_eq!(arrows(6, true), (Some(Icon::Up), 2));
+        assert_eq!(arrows(-12, true), (Some(Icon::Down), 3));
+        // The same steps as the text form.
+        for v in [-12, -6, -2, 2, 6, 12] {
+            assert_eq!(arrows(v, true).1, delta_text(v, true).chars().count());
+        }
     }
 }

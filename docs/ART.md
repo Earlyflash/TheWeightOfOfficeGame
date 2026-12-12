@@ -101,6 +101,16 @@ Prefer one PNG per sprite while the art is small. When a sheet is needed
 - Animation runs at a fixed frame rate set in code, never tied to the
   display's refresh rate.
 
+## Icons
+
+Small marks (arrows, tick, cross, the worried dot) live in one icon sheet in
+code, `crates/game/src/widgets/icons.rs`: 8x8 grids where `#` takes the
+caller's colour and `o` is the shared outline, drawn at whole physical
+pixels like the mood badges in `widgets/mood.rs`. Use them instead of font
+glyphs (▲ ✔ ✘) or vector shapes, and add new marks to the same sheet. The
+nation gauges (`widgets/gauges.rs`) are rasterised the same way, cell by
+cell on a 2-point grid.
+
 ## Adding new art
 
 1. Draw it at native size using the palette.

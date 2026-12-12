@@ -6,6 +6,7 @@
 //! simulation.
 
 use super::frame::{self, Kind, Pixel};
+use super::icons::{self, Icon};
 use super::ministry::{self, ICON};
 use super::mood::{MOOD, mood, mood_tip, paint_mood};
 use crate::assets;
@@ -21,6 +22,9 @@ use sim::Game;
 pub(crate) struct Line<'a> {
     pub advisor: &'a str,
     pub header: String,
+    /// Their stance on the picked option, shown after the header as a
+    /// pixel tick or cross and a word.
+    pub stance: Option<(Icon, &'static str)>,
     pub text: String,
     pub color: Color32,
 }
@@ -307,6 +311,47 @@ fn arrange<'l, 'a>(
     (spoken, bw, xs)
 }
 
+/// The bubble's header: name and role, then the stance as a pixel tick or
+/// cross and a word. The stance moves to its own line, icon and word
+/// together, when the header leaves no room for it.
+fn stance_header(ui: &mut egui::Ui, line: &Line) {
+    let header = RichText::new(&line.header).color(line.color).strong();
+    let Some((icon, word)) = line.stance else {
+        ui.label(header);
+        return;
+    };
+    let font = Type::Body.font();
+    let measure = |t: &str| {
+        ui.painter()
+            .layout_no_wrap(t.to_string(), font.clone(), line.color)
+            .size()
+            .x
+    };
+    let ppp = ui.ctx().pixels_per_point();
+    let icon_w = icons::ICON as f32 * icons::icon_px(16.0, ppp);
+    let stance_w = 6.0 + icon_w + 3.0 + measure(word);
+    let fits = measure(&line.header) + stance_w <= ui.available_width();
+    let stance = |ui: &mut egui::Ui| {
+        ui.spacing_mut().item_spacing.x = 3.0;
+        icons::icon(ui, icon, line.color, 16.0);
+        ui.label(RichText::new(word).color(line.color).strong());
+    };
+    if fits {
+        ui.horizontal(|ui| {
+            ui.label(header);
+            ui.add_space(3.0);
+            stance(ui);
+        });
+    } else {
+        // As tight as a wrapped label's second line.
+        ui.scope(|ui| {
+            ui.spacing_mut().item_spacing.y = 0.0;
+            ui.label(header);
+            ui.horizontal(stance);
+        });
+    }
+}
+
 /// Lays out one speech bubble `bw` wide with its top-left at `at`, drawn
 /// only if `visible` (otherwise just measured). Returns its rect.
 fn bubble(ui: &mut egui::Ui, at: egui::Pos2, bw: f32, line: &Line, visible: bool) -> Rect {
@@ -322,7 +367,7 @@ fn bubble(ui: &mut egui::Ui, at: egui::Pos2, bw: f32, line: &Line, visible: bool
         .margin(egui::Margin::symmetric(PAD - frame::EDGE as i8, 6))
         .show(&mut child, |ui| {
             ui.set_width(bw - 2.0 * f32::from(PAD) - 4.0);
-            ui.label(RichText::new(&line.header).color(line.color).strong());
+            stance_header(ui, line);
             ui.label(RichText::new(&line.text).ty(Type::Small).italics());
         })
         .response
@@ -416,6 +461,7 @@ mod tests {
         Line {
             advisor: id,
             header: String::new(),
+            stance: None,
             text: String::new(),
             color: Color32::WHITE,
         }

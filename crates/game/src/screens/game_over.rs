@@ -2,6 +2,7 @@
 
 use crate::style::{ACCENT, palette};
 use crate::style::{Type, TypeExt};
+use crate::widgets::icons::{self, Icon};
 use crate::widgets::{big_button, card, changes_row_in, decision_map, run_chart, section, when};
 use eframe::egui::{self, RichText};
 use sim::{Ending, Game};
@@ -177,15 +178,18 @@ fn verdict(ui: &mut egui::Ui, game: &Game, body: &str) {
         .color(palette().muted),
     );
     for el in &game.state.elections {
-        ui.label(
-            RichText::new(format!(
-                "Election {}: {:.1}% {}",
-                el.term,
-                el.share,
-                if el.won { "✔" } else { "✘" }
-            ))
-            .color(palette().muted),
-        );
+        ui.horizontal(|ui| {
+            ui.label(
+                RichText::new(format!("Election {}: {:.1}%", el.term, el.share))
+                    .color(palette().muted),
+            );
+            let (icon, color, word) = if el.won {
+                (Icon::Tick, palette().good, "won")
+            } else {
+                (Icon::Cross, palette().bad, "lost")
+            };
+            icons::icon(ui, icon, color, 16.0).on_hover_text(word);
+        });
     }
 }
 
