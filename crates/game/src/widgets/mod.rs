@@ -25,6 +25,7 @@ mod results_map;
 mod run_chart;
 mod street;
 mod swingometer;
+mod timeline;
 mod trend;
 mod voters;
 
@@ -44,6 +45,7 @@ pub(crate) use report::report_card;
 pub(crate) use reshuffle::{preselect_sacking, reshuffle_section};
 pub(crate) use run_chart::run_chart;
 pub(crate) use swingometer::{Outlook, swingometer};
+pub(crate) use timeline::timeline;
 
 use crate::style::{ACCENT, palette};
 use crate::style::{Type, TypeExt};
