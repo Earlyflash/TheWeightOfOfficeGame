@@ -11,6 +11,7 @@ mod election_night;
 pub(crate) mod frame;
 mod gauges;
 mod hemicycle;
+pub(crate) mod icons;
 mod log;
 mod meters;
 mod ministries;
@@ -281,11 +282,35 @@ pub(crate) fn changes_row_in(
                 Some(MeterRef::Faction(_)) if !hidden => "♟ ",
                 _ => "",
             };
-            ui.label(
-                RichText::new(format!("{prefix}{name} {}", delta_text(*v, hidden)))
-                    .ty(Type::Caption)
-                    .color(color),
-            );
+            if !hidden {
+                ui.label(
+                    RichText::new(format!("{prefix}{name} {}", delta_text(*v, false)))
+                        .ty(Type::Caption)
+                        .color(color),
+                );
+                continue;
+            }
+            // Hidden stats: the name, then pixel arrows for direction and
+            // rough size, set close together.
+            // egui adds the spacing after each widget as it is placed, so
+            // tighten it for the name and all but the last arrow.
+            let gap = ui.spacing().item_spacing.x;
+            ui.spacing_mut().item_spacing.x = 2.0;
+            ui.label(RichText::new(name).ty(Type::Caption).color(color));
+            match trend::arrows(*v, true) {
+                (Some(icon), n) => {
+                    for k in 0..n {
+                        if k + 1 == n {
+                            ui.spacing_mut().item_spacing.x = gap;
+                        }
+                        icons::icon(ui, icon, color, 10.0);
+                    }
+                }
+                (None, _) => {
+                    ui.spacing_mut().item_spacing.x = gap;
+                    ui.label(RichText::new("–").ty(Type::Caption).color(color));
+                }
+            }
         }
     });
 }

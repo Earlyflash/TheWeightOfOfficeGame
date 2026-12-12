@@ -1,5 +1,5 @@
-//! The nation's meters as dial gauges on the office wall: a brass-rimmed
-//! paper face with a red danger arc, a green arc for good health and an ink
+//! The nation's meters as pixel-art dial gauges on the office wall: a
+//! stepped brass-rimmed paper face with a red danger arc, a green arc for good health and an ink
 //! needle. With hidden stats the needle only ever rests in the middle of a
 //! band and the dial shows the band's word, never a number.
 //! Presentation only: nothing here touches the simulation.
@@ -7,13 +7,15 @@
 use super::{Band, meter_reading};
 use crate::style::Type;
 use crate::style::palette;
-use eframe::egui::{self, Align2, Color32, Pos2, Rect, Shape, Stroke, Vec2};
+use eframe::egui::{self, Align2, Color32, Pos2, Rect, Vec2};
 use std::f32::consts::PI;
 
 /// Size of one gauge, label included. Two sit side by side in the left panel.
 pub(crate) const GAUGE: Vec2 = Vec2::new(112.0, 86.0);
 /// Radius of the dial.
 const R: f32 = 38.0;
+/// About how many points one art pixel of the dial covers.
+const PX: f32 = 2.0;
 
 /// Where on the dial (0 = far left, 1 = far right) the needle points, and
 /// which stretches are painted as danger and as good health.
@@ -64,6 +66,52 @@ pub(super) fn arc(centre: Pos2, radius: f32, from: f32, to: f32) -> Vec<Pos2> {
         .collect()
 }
 
+/// The colour of the dial at `off` from its centre (y up is negative), or
+/// `None` outside the face. Rings from the outside in: outline, brass rim,
+/// danger/good zones, ticks, then paper; the needle and hub sit on top.
+pub(crate) fn dial_cell(off: Vec2, dial: &Dial) -> Option<Color32> {
+    let d = off.length();
+    if d > R + 1.5 || off.y > 0.0 {
+        return None;
+    }
+    let t = 1.0 - (-off.y).atan2(off.x) / PI;
+    if d < 4.0 {
+        return Some(if d < 2.0 {
+            palette().gold
+        } else {
+            palette().ink
+        });
+    }
+    // Distance from the needle's line, for cells along its length.
+    let dir = on_arc(Pos2::ZERO, 1.0, dial.needle).to_vec2();
+    let along = off.dot(dir);
+    let across = (off - dir * along).length();
+    if along > 0.0 && along < R - 8.0 && across < 2.2 {
+        return Some(palette().ink);
+    }
+    if d > R {
+        return Some(palette().outline);
+    }
+    if d > R - 3.0 {
+        return Some(palette().gold);
+    }
+    let tick = (t * 10.0).round();
+    let near_tick = (t - tick / 10.0).abs() * PI * d < 1.2;
+    let tick_len = if tick as i32 % 5 == 0 { 14.0 } else { 10.0 };
+    if near_tick && d > R - tick_len {
+        return Some(palette().ink);
+    }
+    if d > R - 9.0 {
+        if t < dial.danger {
+            return Some(palette().ink_bad.gamma_multiply(0.85));
+        }
+        if t > dial.good {
+            return Some(palette().ink_good.gamma_multiply(0.85));
+        }
+    }
+    Some(palette().parchment)
+}
+
 /// One dial gauge: draws it and returns its response (hover for the tip).
 pub(crate) fn gauge(
     ui: &mut egui::Ui,
@@ -86,55 +134,39 @@ pub(crate) fn gauge(
         super::motion::paint_change(ui, rect, change, age, band.is_some());
     }
     let painter = ui.painter();
-    let centre = Pos2::new(rect.center().x, rect.min.y + R + 4.0);
+    let ppp = ui.ctx().pixels_per_point();
+    let centre = crate::assets::snap(Pos2::new(rect.center().x, rect.min.y + R + 4.0), ppp);
 
-    // The face: a paper half-disc with a brass rim on a dark plinth.
+    // A dark plinth, then the face drawn cell by cell on a pixel grid
+    // (#183): a stepped brass rim, chunky zones and ticks, and a needle
+    // that moves in whole art pixels.
     let plinth = Rect::from_min_max(
         Pos2::new(centre.x - R - 4.0, centre.y - 2.0),
         Pos2::new(centre.x + R + 4.0, centre.y + 6.0),
     );
-    painter.rect_filled(plinth, 2.0, palette().wood_dark);
-    let mut face = arc(centre, R, 0.0, 1.0);
-    face.push(centre);
-    painter.add(Shape::convex_polygon(
-        face,
-        palette().parchment,
-        Stroke::NONE,
-    ));
-    let zone = |from: f32, to: f32, c: Color32| {
-        if to > from {
-            painter.add(Shape::line(
-                arc(centre, R - 6.0, from, to),
-                Stroke::new(6.0, c),
-            ));
+    painter.rect_filled(plinth, 0.0, palette().wood_dark);
+    let px = crate::assets::whole_scale(1.0, PX, ppp) / ppp;
+    let n = ((R + 2.0) / px).ceil() as i32;
+    for gy in -n..=0 {
+        // Runs of one colour along the row, painted as one rect each.
+        let mut run: Option<(i32, Color32)> = None;
+        for gx in -n..=n + 1 {
+            let c = (gx <= n)
+                .then(|| {
+                    let off = Vec2::new((gx as f32 + 0.5) * px, (gy as f32 - 0.5) * px);
+                    dial_cell(off, &dial)
+                })
+                .flatten();
+            if run.map(|r| r.1) != c {
+                if let Some((x0, col)) = run {
+                    let min = centre + Vec2::new(x0 as f32 * px, (gy - 1) as f32 * px);
+                    let size = Vec2::new((gx - x0) as f32 * px, px);
+                    painter.rect_filled(Rect::from_min_size(min, size), 0.0, col);
+                }
+                run = c.map(|c| (gx, c));
+            }
         }
-    };
-    zone(0.0, dial.danger, palette().ink_bad.gamma_multiply(0.85));
-    zone(dial.good, 1.0, palette().ink_good.gamma_multiply(0.85));
-    for i in 0..=10 {
-        let t = i as f32 / 10.0;
-        let inner = if i % 5 == 0 { R - 14.0 } else { R - 10.0 };
-        painter.line_segment(
-            [on_arc(centre, inner, t), on_arc(centre, R - 3.0, t)],
-            Stroke::new(1.0, palette().ink),
-        );
     }
-    painter.add(Shape::line(
-        arc(centre, R, 0.0, 1.0),
-        Stroke::new(3.0, palette().gold),
-    ));
-    painter.add(Shape::line(
-        arc(centre, R + 1.5, 0.0, 1.0),
-        Stroke::new(1.0, palette().outline),
-    ));
-
-    // The needle and its hub.
-    painter.line_segment(
-        [centre, on_arc(centre, R - 8.0, dial.needle)],
-        Stroke::new(2.0, palette().ink),
-    );
-    painter.circle_filled(centre, 4.0, palette().ink);
-    painter.circle_filled(centre, 1.5, palette().gold);
 
     // The reading under the dial, then the meter's name.
     painter.text(
@@ -168,6 +200,26 @@ mod tests {
         assert_eq!(Dial::new(0, 100, Some(30), None).danger, 0.45);
         // Out-of-range values pin the needle to the ends.
         assert_eq!(Dial::new(140, 100, None, None).needle, 1.0);
+    }
+
+    #[test]
+    fn pixel_dial_has_rim_zones_and_needle() {
+        let d = Dial::new(50, 100, Some(5), None);
+        // Straight up from the hub the needle (pointing at 0.5) is ink;
+        // further out is the brass rim, and outside the face is empty.
+        assert_eq!(dial_cell(Vec2::new(0.0, -20.0), &d), Some(palette().ink));
+        assert_eq!(
+            dial_cell(Vec2::new(0.0, -R + 1.0), &d),
+            Some(palette().gold)
+        );
+        assert_eq!(dial_cell(Vec2::new(0.0, -R - 3.0), &d), None);
+        assert_eq!(dial_cell(Vec2::new(0.0, 5.0), &d), None);
+        // The far left of the face sits in the danger zone, the far right
+        // in the good zone (between ticks).
+        let zone = |t: f32| dial_cell(on_arc(Pos2::ZERO, R - 6.0, t).to_vec2(), &d);
+        assert_eq!(zone(0.05), Some(palette().ink_bad.gamma_multiply(0.85)));
+        assert_eq!(zone(0.85), Some(palette().ink_good.gamma_multiply(0.85)));
+        assert_eq!(zone(0.45), Some(palette().parchment));
     }
 
     #[test]

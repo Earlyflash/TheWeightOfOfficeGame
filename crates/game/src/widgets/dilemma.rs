@@ -5,6 +5,7 @@
 
 use super::cabinet::{Line, cabinet_room};
 use super::frame::{self, Kind, Pixel};
+use super::icons::Icon;
 use super::{View, advisor_name, changes_row_in};
 use crate::keys::Keys;
 use crate::portraits::Portraits;
@@ -196,6 +197,7 @@ fn room_lines<'a>(
                 Line {
                     advisor: id,
                     header: format!("{name} · {role}"),
+                    stance: None,
                     text: match figures(game, id, view).filter(|_| view.briefed) {
                         Some(f) => format!(
                             "{f} The floor is yours. Pick an option and we'll each say our piece."
@@ -213,12 +215,13 @@ fn room_lines<'a>(
         .map(|a| {
             let (name, role) = advisor_name(game, &a.advisor);
             let (mark, color) = match a.stance {
-                Stance::For => ("✔ for", palette().good),
-                Stance::Against => ("✘ against", palette().bad),
+                Stance::For => ((Icon::Tick, "for"), palette().good),
+                Stance::Against => ((Icon::Cross, "against"), palette().bad),
             };
             Line {
                 advisor: &a.advisor,
-                header: format!("{name} · {role}   {mark}"),
+                header: format!("{name} · {role}"),
+                stance: Some(mark),
                 text: format!("“{}”", a.text),
                 color,
             }
