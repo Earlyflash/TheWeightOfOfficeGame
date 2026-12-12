@@ -22,6 +22,8 @@ pub struct Issue {
 pub const MAX_TEXT_CHARS: usize = 700;
 pub const MAX_LABEL_CHARS: usize = 60;
 pub const MAX_OPTIONS: usize = 5;
+/// Longest a ministry's `remit` may be, so the Ministries overview fits.
+pub const REMIT_MAX: usize = 160;
 
 pub fn validate(c: &Content) -> Vec<Issue> {
     let mut out = Vec::new();
@@ -350,6 +352,35 @@ pub fn validate(c: &Content) -> Vec<Issue> {
                     loc.clone(),
                     format!("meter '{m}' is already on '{other}''s brief"),
                 );
+            }
+        }
+    }
+    // Ministries overview (#97): a short remit, cares on real meters, and
+    // once any ministry has a remit, every one does.
+    let any_remit = c.world.advisors.iter().any(|a| !a.remit.trim().is_empty());
+    for a in &c.world.advisors {
+        let loc = format!("advisor '{}'", a.id);
+        if any_remit && a.remit.trim().is_empty() {
+            err(
+                loc.clone(),
+                "has no remit (every ministry needs one once any has)".into(),
+            );
+        }
+        if a.remit.chars().count() > REMIT_MAX {
+            err(
+                loc.clone(),
+                format!(
+                    "remit is {} chars; keep it under {REMIT_MAX}",
+                    a.remit.chars().count()
+                ),
+            );
+        }
+        let mut seen = BTreeSet::new();
+        for m in &a.cares {
+            if !meter_ids.contains(&m.as_str()) {
+                err(loc.clone(), format!("cares about unknown meter '{m}'"));
+            } else if !seen.insert(m) {
+                err(loc.clone(), format!("cares lists '{m}' twice"));
             }
         }
     }

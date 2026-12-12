@@ -226,6 +226,24 @@ minister who minds being ignored is one way to catch them out. Write advice as u
 on a single minister being the only voice against an option, since a plotter
 may stay silent and that option then looks unopposed. That trap is the point.
 
+### Ministries overview (`remit`, `cares`)
+
+The Ministries window (#97, opened from a name card on the cabinet table)
+lists each seat with what it is responsible for and the meters it cares
+about. Presentation only; the simulation never reads either field.
+
+```toml
+[[advisors]]
+id = "finance"
+remit = "Sets the budget and taxes, borrows for the state ..."  # one sentence
+cares = ["treasury", "economy", "business"]                    # stats or factions
+```
+
+Unlike `briefs`, a meter may be on several ministries' `cares`. The
+validator rejects a remit over 160 characters, a `cares` entry that is not
+a meter or is listed twice, and (once any advisor has a remit) an advisor
+without one.
+
 ### Briefed values (`honesty`, `briefs`, `slant`, `[briefings]`)
 
 The first step of the core pillar (docs/DESIGN_PILLAR.md). Each advisor may

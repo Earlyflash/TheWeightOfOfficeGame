@@ -188,6 +188,15 @@ pub(crate) fn cabinet_room(
             .iter()
             .find(|(_, l)| l.advisor == a.id)
             .map_or(palette().outline, |(_, l)| l.color);
+        // Clicking a name card opens the Ministries overview (#97).
+        let hit = ui
+            .interact(card, ui.scope_id().with(("card", i)), egui::Sense::click())
+            .on_hover_text("Who runs what: open the Ministries overview")
+            .on_hover_cursor(egui::CursorIcon::PointingHand);
+        if hit.clicked() {
+            super::request_ministries(ui.ctx());
+        }
+        let edge = if hit.hovered() { palette().gold } else { edge };
         p.rect_filled(card, 2.0, palette().parchment);
         p.rect_stroke(card, 2.0, Stroke::new(2.0, edge), egui::StrokeKind::Inside);
         if !compact {

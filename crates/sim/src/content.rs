@@ -180,6 +180,14 @@ pub struct AdvisorDef {
     /// Which way their department shades the figures it reports.
     #[serde(default)]
     pub slant: Slant,
+    /// What this ministry is responsible for, in one sentence, for the
+    /// Ministries overview (#97). Presentation only.
+    #[serde(default)]
+    pub remit: String,
+    /// The meters this ministry cares about most, shown in the Ministries
+    /// overview. Unlike `briefs` a meter may be on several ministries' lists.
+    #[serde(default)]
+    pub cares: Vec<String>,
     /// Who takes over this ministry after a resignation, in order. Each
     /// starts with a fresh relationship (their own starting confidence, no
     /// grudge); flags, meters and scheduled effects carry on. Empty: the

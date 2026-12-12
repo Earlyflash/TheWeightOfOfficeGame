@@ -49,6 +49,9 @@ screens=(
   "desk-all-panels|--seed 3 --autoplay 6 --estimates --show-stats --chronicle"
   "report|--seed 3 --autoplay 2 --report"
   "phone|--seed 3 --autoplay 2 --phone"
+  # The window is the same in both layouts; over the classic desk, so the
+  # pixel desk's known nation-panel overflow at 150% (#173) isn't counted twice.
+  "ministries|--seed 3 --autoplay 2 --ministries --classic"
   "pause|--seed 3 --autoplay 2 --pause"
   "calendar|--seed 3 --autoplay 3 --calendar 1"
   "election-paper|--seed 3 --autoplay 11 --report"
