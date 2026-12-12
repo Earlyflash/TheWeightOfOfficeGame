@@ -29,8 +29,16 @@ fi
 
 # A prebuilt target dir left by the environment's setup script: use it, so only
 # the workspace crates recompile. CLOUD_TARGET_DIR overrides the location.
+# Move it into the repo rather than symlink it: a ./target that resolves outside
+# the session's working directories makes every command that reads it (e.g.
+# copying target/ui-walk/*.png) stop on a permission prompt, which stalls
+# unattended overnight runs. On the same filesystem the move is instant.
 CACHE="${CLOUD_TARGET_DIR:-/opt/cargo-target}"
-if [[ -d $CACHE && ! -e target ]]; then ln -s "$CACHE" target; fi
+if [[ -L target ]]; then
+  src=$(readlink -f target); rm target
+  if [[ -d $src ]]; then mv "$src" target && mkdir -p "$src"; fi
+fi
+if [[ -d $CACHE && ! -e target ]]; then mv "$CACHE" target && mkdir -p "$CACHE"; fi
 
 # Compile everything scripts/check.sh needs, so the gate itself only runs.
 cargo build --workspace
