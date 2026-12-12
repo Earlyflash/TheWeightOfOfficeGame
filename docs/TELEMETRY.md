@@ -8,7 +8,7 @@ reference for the whole design. The work is tracked in #89:
 - **#254, the game's client:** in `crates/game/src/telemetry.rs`; see
   **Client** below.
 - **#255, crash reports:** its section lands with it.
-- **#256, analysis:** `polsim telemetry`.
+- **#256, analysis:** `polsim telemetry`; see **Analysis** below.
 
 ## Design
 
@@ -416,3 +416,62 @@ fails if `docs/PRIVACY.md` doesn't name every type, key and file kind.
   without consent or with both answers "no", the upload's shape and a fixed
   serialisation, offline queuing and resending, the cap, toggles emptying
   the queue, delete, and keeping secrets out of the queue and the view.
+
+## Analysis
+
+`polsim telemetry` (#256) turns uploaded replays into a report. It runs by
+hand on Paul's machine, because it needs Cloudflare read access and the sim.
+
+### Pulling
+
+```sh
+export TELEMETRY_ACCOUNT_ID=<telemetry account id>   # from the dashboard
+export TELEMETRY_D1_ID=cdc96f02-5a23-4891-b119-50ec8e5e1648
+cargo run --release -p polsim -- telemetry pull --since 2026-12-01 --out telemetry-data
+```
+
+- **The token:** a Cloudflare API token with **only Account → D1 → Read**,
+  on the telemetry account, limited to your IP, with a short TTL. Put it in
+  `~/.config/weight-of-office/cf-read-token` (or `TELEMETRY_D1_TOKEN`).
+  `polsim` never prints it. Delete the token when you're done.
+- `pull` reads the `files` table through D1's HTTP query API with bound
+  parameters only, paging by `(uploaded_day, install_id, kind, id)`. It
+  skips files it already has from the same upload day, so a re-run only
+  fetches what's new or replaced.
+- **Layout:** one folder per install, and per game `<game_id>.replay.json`
+  and `<game_id>.timing.json`, each with a `.meta.json` holding its
+  `game_version` and `uploaded_day`. Names are built from validated UUIDs
+  only; rows with anything else are skipped. `telemetry-data/` is
+  gitignored: it is players' data, never commit it.
+
+### Reporting
+
+```sh
+cargo run --release -p polsim -- telemetry report telemetry-data > report.md
+cargo run --release -p polsim -- telemetry report telemetry-data --json   # for the dashboard (#262)
+cargo run --release -p polsim -- telemetry report --sample 50             # no real data needed
+```
+
+- **Every game is replayed** with `Replay::start` / `apply`. A replay of
+  today's content uses it directly. Otherwise the report takes the commit
+  hash, then the tag, from the file's `game_version` (for example
+  `v0.0.5 (26a8736)`), extracts that ref's `content/` with `git archive`, and
+  replays on it. Run it in a clone with full history and tags.
+- **Nothing is guessed.** A replay that doesn't parse, whose content can't
+  be found, or that diverges is counted under **dropped**, by reason.
+- **Each install counts at most 50 games** (`MAX_GAMES_PER_INSTALL`), so
+  one heavy or hostile tester can't skew the numbers.
+- **Sections:** coverage (games, installs, content versions, dropped); how
+  games end next to the greedy and random bots on today's content
+  (`--bot-runs`, default 300); pick rate per dilemma option, flagging
+  options players never pick but the greedy bot does, or always pick when
+  the bot doesn't (from 5 decisions); median and 90th-percentile seconds
+  per decision (the agonised-over list); the turn abandoned games stopped
+  at; and the mean `lean` of players' choices per term.
+- Options are matched to the bots by label, so a renamed option shows no
+  bot share.
+- The report is deterministic for a given folder: sorted output, fixed bot
+  seeds, no clock.
+- `polsim telemetry sample --games N --out DIR` writes bot-played games in
+  the pull layout. The tests use it, with a corrupt replay and a game from
+  an older tag.
