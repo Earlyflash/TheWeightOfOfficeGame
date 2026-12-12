@@ -179,6 +179,9 @@ max_plotters = 1
 # Once a term you may sack a sitting minister between decisions; the next
 # successor in line takes the seat with a fresh relationship. Sacking sets
 # sacked_<id> (content reads it) and does not count as a resignation.
+# A successor's `leaning` (-3 left .. +3 right) changes what they say once
+# seated: no warnings about options leaning their way, no support for ones
+# leaning the other way. Their `bias` is shown when you choose them.
 reshuffles_per_term = 1
 reshuffle_effects = { press = -4, stability = -2 }
 collapse_text = "A third minister walks out, and this time the others follow. By evening the coalition partners have withdrawn support; by morning Parliament has passed a motion of no confidence. Your government is over."
@@ -476,6 +479,8 @@ slant = "gloomy"   # a central banker: plain figures, a little cautious
 [[advisors.successors]]   # next in line after that
 name = "Odile Varga"
 bio = "A provincial treasurer who halved her region's debt and closed a hospital wing to do it."
+leaning = 2
+bias = "a cost-cutter"
 honesty = 60
 slant = "rosy"   # sells her cuts as already working
 
@@ -493,6 +498,8 @@ disloyal_text = "Tomas Brand has gone quiet in cabinet. His department's briefin
 [[advisors.successors]]   # takes the seat if they resign
 name = "Sabine Kroll"
 bio = "A career police commissioner, promoted from the ranks, with a reputation for reading every file herself."
+leaning = 1
+bias = "tough on crime"
 honesty = 85
 slant = "gloomy"   # reads every file; shades only toward caution
 
@@ -516,12 +523,16 @@ disloyal_text = "Petra Halloran has started skipping your Monday meetings to spe
 [[advisors.successors]]   # takes the seat if they resign
 name = "Dario Mendes"
 bio = "A shipyard union negotiator who once kept a strike going for nine weeks and still talks about it."
+leaning = -2
+bias = "union-friendly"
 honesty = 45
 slant = "gloomy"   # a negotiator: hardship is his opening bid
 
 [[advisors.successors]]   # next in line after that
 name = "Yana Brecht"
 bio = "A care-home owner turned employers' negotiator, who has sat on both sides of the table and trusts neither."
+leaning = 1
+bias = "close to the employers"
 honesty = 70
 slant = "rosy"   # trusts neither side, tells you the deal is holding
 
@@ -543,6 +554,8 @@ slant = "rosy"   # a diplomat's polish, but little of it
 [[advisors.successors]]   # next in line after that
 name = "Celia Marr"
 bio = "A trade envoy who measures every alliance in export orders."
+leaning = 1
+bias = "a free-trader"
 honesty = 55
 slant = "rosy"   # counts export orders, talks up every alliance
 
@@ -557,12 +570,16 @@ disloyal_text = "Dr. Oskar Lind has started answering health questions with 'you
 [[advisors.successors]]   # takes the seat if they resign
 name = "Greta Sorell"
 bio = "A hospital trust manager who balanced the books at the cost of two closed wards, and defends both."
+leaning = 1
+bias = "a budget hawk"
 honesty = 65
 slant = "gloomy"   # plays up waiting lists to win budget
 
 [[advisors.successors]]   # next in line after that
 name = "Dr. Faris Holm"
 bio = "A public-health professor who wants fewer hospital beds and more prevention, and says so on the radio."
+leaning = -1
+bias = "a public-health reformer"
 honesty = 90
 slant = "gloomy"   # a clinician; reports what the wards report
 
@@ -579,12 +596,16 @@ resign_text = "Jonas Wilk leaves the cabinet and drives home to the provinces. B
 [[advisors.successors]]   # takes the seat if they resign
 name = "Bram Oduya"
 bio = "A dairy farmer turned regional councillor, who still milks before cabinet on Mondays."
+leaning = -1
+bias = "a champion of small farms"
 honesty = 70
 slant = "rosy"   # wants the farm deals to look like his success
 
 [[advisors.successors]]   # next in line after that
 name = "Ilse Moor"
 bio = "Head of the farmers' co-operative bank, who knows which farms are one bad harvest from foreclosure."
+leaning = 1
+bias = "close to the lenders"
 honesty = 50
 slant = "gloomy"   # pleads the farmers' case harder than Wilk did
 
@@ -601,12 +622,16 @@ loyal_text = "Amara Vos has started defending you in cabinet before anyone else 
 [[advisors.successors]]   # takes the seat if they resign
 name = "Teodor Lisk"
 bio = "A defence barrister who made his name freeing the wrongly convicted, and wants the courts left alone."
+leaning = -2
+bias = "a civil-liberties campaigner"
 honesty = 75
 slant = "rosy"   # plays down the activists' anger to keep the peace
 
 [[advisors.successors]]   # next in line after that
 name = "Rosalind Achter"
 bio = "A former chief prosecutor with the highest conviction rate in Calder, and the most appeals."
+leaning = 2
+bias = "a hardliner on sentencing"
 honesty = 60
 slant = "gloomy"   # warns of unrest to win time for reform
 

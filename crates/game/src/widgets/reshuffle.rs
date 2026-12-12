@@ -105,7 +105,7 @@ pub(crate) fn reshuffle_section(ui: &mut egui::Ui, game: &Game) -> Option<(Strin
             .as_deref()
             .zip(candidate)
             .and_then(|(id, i)| game.content.advisor(id)?.successors.get(i))
-            .map(|s| (s.name.as_str(), s.bio.trim()));
+            .map(|s| (s.name.as_str(), s.blurb()));
         let hover = match (&ok, incoming) {
             (None, _) => "Pick a minister first.".to_string(),
             (Some(Ok(())), Some((name, bio))) => format!("{name} takes the seat. {bio}"),
@@ -141,7 +141,7 @@ pub(crate) fn reshuffle_section(ui: &mut egui::Ui, game: &Game) -> Option<(Strin
                             Some(*i),
                             RichText::new(&s.name).ty(Type::Body),
                         )
-                        .on_hover_text(s.bio.trim());
+                        .on_hover_text(s.blurb());
                     }
                 });
             ui.label(

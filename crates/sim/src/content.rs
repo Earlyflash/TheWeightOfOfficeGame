@@ -211,6 +211,27 @@ pub struct SuccessorDef {
     /// minister can brief the same department quite differently.
     #[serde(default)]
     pub slant: Option<Slant>,
+    /// Political leaning, -3 (left) .. +3 (right); 0 for none. In the seat
+    /// they keep quiet on warnings about options that lean their way, and
+    /// on support for options that lean the other way.
+    #[serde(default)]
+    pub leaning: i32,
+    /// How Westminster-watchers sum them up (e.g. "union-friendly"); shown
+    /// when you choose them and when they take the seat. Needed when
+    /// `leaning` isn't 0.
+    #[serde(default)]
+    pub bias: String,
+}
+
+impl SuccessorDef {
+    /// Their bio, with their bias when they have one.
+    pub fn blurb(&self) -> String {
+        let bio = self.bio.trim();
+        match self.bias.trim() {
+            "" => bio.to_string(),
+            b => format!("{bio} Seen as {b}."),
+        }
+    }
 }
 
 /// A minister's hidden personal agenda: how honestly they brief you. Drawn
