@@ -126,6 +126,9 @@ struct Args {
     /// Open the game-over card on this page (`verdict`, `history`,
     /// `record`, `legacy` or `road`), for screenshots.
     over_page: Option<screens::OverPage>,
+    /// Open the turn report on this page (`front`, `papers`, `street` or
+    /// `inside`), for screenshots.
+    report_page: Option<widgets::ReportPage>,
     /// After autoplay, show the calendar between the last two turns held
     /// at this many seconds (`--calendar [S]`), for screenshots.
     calendar: Option<f32>,
@@ -185,6 +188,9 @@ impl Args {
                 }
                 "--election-night" => a.election_night = true,
                 "--decision-map" => a.decision_map = true,
+                "--report-page" => {
+                    a.report_page = it.next().and_then(|p| widgets::ReportPage::parse(&p))
+                }
                 "--over-page" => a.over_page = it.next().and_then(|p| screens::OverPage::parse(&p)),
                 "--phone" => a.phone = true,
                 "--tray" => a.tray = true,
@@ -464,6 +470,13 @@ impl LeaderApp {
                 .position(|q| *q == p)
                 .unwrap_or(0);
             screenshot::OVER_PAGE.store(i, std::sync::atomic::Ordering::Relaxed);
+        }
+        if let Some(p) = app.args.report_page {
+            let i = widgets::ReportPage::ALL
+                .iter()
+                .position(|q| *q == p)
+                .unwrap_or(0);
+            screenshot::REPORT_PAGE.store(i, std::sync::atomic::Ordering::Relaxed);
         }
         if app.args.resume {
             app.continue_game();

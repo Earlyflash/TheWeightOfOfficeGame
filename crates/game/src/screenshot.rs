@@ -22,6 +22,16 @@ pub(crate) fn over_page() -> crate::screens::OverPage {
     OverPage::ALL.get(i).copied().unwrap_or(OverPage::Verdict)
 }
 
+/// `--report-page`: the page the turn report opens on, as an index into
+/// [`ReportPage::ALL`](crate::widgets::ReportPage::ALL).
+pub(crate) static REPORT_PAGE: AtomicUsize = AtomicUsize::new(0);
+
+pub(crate) fn report_page() -> crate::widgets::ReportPage {
+    use crate::widgets::ReportPage;
+    let i = REPORT_PAGE.load(Ordering::Relaxed);
+    ReportPage::ALL.get(i).copied().unwrap_or(ReportPage::Front)
+}
+
 impl LeaderApp {
     pub(crate) fn handle_screenshot(&mut self, ctx: &egui::Context) {
         let Some(path) = self.args.screenshot.clone() else {

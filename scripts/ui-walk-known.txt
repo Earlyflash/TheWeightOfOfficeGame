@@ -6,8 +6,3 @@ desk-all-panels 1280x800 chronicle
 desk-all-panels 1280x800 main panel
 desk-all-panels 1920x1080-150 chronicle
 desk-all-panels 1920x1080-150 main panel
-election-paper 1280x800 main panel
-election-paper 1920x1080-150 main panel
-report 1280x800 main panel
-report 1920x1080 main panel
-report 1920x1080-150 main panel
