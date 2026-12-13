@@ -70,6 +70,17 @@ effects = { stability = -4, press = -1 }
 why = { stability = "A government without a majority can fall on any vote.", press = "The papers start a countdown to the first defeat." }
 set_flags = ["minority_government"]
 
+# Leading the opposition (#205): after an election loss that leaves your
+# party with at least `min_seats`, the result screen offers to go on as
+# leader of the opposition. `dilemma` is the first card on the opposition
+# benches (content/dilemmas/opposition.toml); for now the run ends after it.
+[election.opposition]
+min_seats = 30
+offer = "Your party kept enough seats to lead the opposition. Stay on and hold the new government to account."
+text = "You stay on as leader of the opposition. Your old office is being repainted for someone else; your new one has a view of the car park."
+dilemma = "opposition_first_budget"
+ending_text = "The first weeks on the opposition benches are behind you. What comes next, a long road back or a quiet exit, is a story still to be written."
+
 [[election.parties]]
 id = "common_cause"
 name = "Common Cause"

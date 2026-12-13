@@ -1,6 +1,6 @@
 //! The main game screen: top bar, side panels and the central card.
 
-use super::game_over::game_over_card;
+use super::game_over::{OverChoice, game_over_card};
 use super::office_scene;
 use super::outside;
 use super::scenery;
@@ -396,9 +396,14 @@ impl LeaderApp {
                             });
                         }
                     }
-                    Screen::Over if game_over_card(ui, game, view.briefed) | keys.confirm => {
-                        next = Some(Screen::Title);
-                    }
+                    Screen::Over => match game_over_card(ui, game, view.briefed) {
+                        OverChoice::Opposition if game.lead_opposition().is_ok() => {
+                            next = Some(Screen::Playing);
+                        }
+                        OverChoice::Title => next = Some(Screen::Title),
+                        _ if keys.confirm => next = Some(Screen::Title),
+                        _ => {}
+                    },
                     _ => {}
                 }
             });

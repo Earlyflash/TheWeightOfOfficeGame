@@ -115,7 +115,13 @@ pub struct Account {
 }
 
 /// The ending kinds a fragment may name.
-pub const ENDING_KINDS: [&str; 4] = ["retired", "lost_election", "collapse", "cabinet_collapse"];
+pub const ENDING_KINDS: [&str; 5] = [
+    "retired",
+    "lost_election",
+    "collapse",
+    "cabinet_collapse",
+    "opposition",
+];
 
 fn kind(e: &Ending) -> &'static str {
     match e {
@@ -123,6 +129,7 @@ fn kind(e: &Ending) -> &'static str {
         Ending::LostElection { .. } => "lost_election",
         Ending::Collapse { .. } => "collapse",
         Ending::CabinetCollapse { .. } => "cabinet_collapse",
+        Ending::Opposition { .. } => "opposition",
     }
 }
 

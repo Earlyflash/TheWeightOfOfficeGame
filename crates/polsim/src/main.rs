@@ -659,6 +659,7 @@ fn cmd_replay(content: Arc<Content>, file: &std::path::Path, turns: Option<usize
                 "{header} · reshuffle: {} out as {}, {} in",
                 a.replaces, a.role, a.name
             ),
+            Ok(sim::Step::Opposition) => println!("{header} · you lead the opposition"),
             Ok(sim::Step::Chose(report)) => {
                 decisions += 1;
                 let label = game
@@ -894,6 +895,16 @@ fn play_loop(content: &Arc<Content>, game: &mut Game, reveal: bool) -> ExitCode 
         }
         Some(sim::Ending::Retired { terms }) => {
             println!("You leave office after {terms} terms. History will judge.")
+        }
+        Some(sim::Ending::Opposition { .. }) => {
+            let text = content
+                .world
+                .election
+                .opposition
+                .as_ref()
+                .map(|o| o.ending_text.trim().to_string())
+                .unwrap_or_default();
+            println!("TO BE CONTINUED\n{text}")
         }
         None => {}
     }

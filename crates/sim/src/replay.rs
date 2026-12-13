@@ -51,6 +51,8 @@ pub enum Action {
     /// Right after a resignation filled `advisor`'s seat, appointed
     /// successor `candidate` (index into the seat's `successors`) instead.
     Appoint { advisor: String, candidate: u32 },
+    /// After losing an election, chose to lead the opposition.
+    LeadOpposition,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -104,6 +106,8 @@ pub enum Step {
     Polled(Box<crate::game::Poll>),
     Pressed(Box<crate::game::LogEntry>),
     Reshuffled(Box<crate::game::Appointment>),
+    /// Took up the offer to lead the opposition.
+    Opposition,
 }
 
 impl Replay {
@@ -188,6 +192,10 @@ impl Replay {
                 .appoint_instead(advisor, *candidate as usize)
                 .map(|a| Step::Reshuffled(Box::new(a)))
                 .map_err(|e| diverged(format!("appoint to `{advisor}`: {e}"))),
+            Action::LeadOpposition => game
+                .lead_opposition()
+                .map(|()| Step::Opposition)
+                .map_err(|e: GameError| diverged(format!("lead the opposition: {e}"))),
             Action::Form { government } => game
                 .form_government(government.clone())
                 .map(|r| Step::Chose(Box::new(r)))

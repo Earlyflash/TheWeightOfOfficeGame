@@ -1,0 +1,119 @@
+# ARC: Leading the opposition (#205, step 1 of #112). After an election
+# loss that leaves your party with enough seats, the result screen offers
+# to lead the opposition ([election.opposition] in world.toml); this is the
+# first card on the opposition benches. For now the run ends after it
+# ("to be continued"), so its delayed effects wait for the opposition
+# phase that later steps of #112 build.
+# Reads: coalition, minority_government (how your last government stood).
+
+[[dilemma]]
+id = "opposition_first_budget"
+title = "The Other Side of the Chamber"
+advisor = "chief_of_staff"
+deferrable = false   # the vote is on Thursday
+followup_only = true
+once = true
+tags = ["politics", "economy", "arc:opposition"]
+text = """
+Three weeks after the count, the new government's first budget raises fuel duty to pay down hospital waiting lists. It is the kind of bill you might have brought yourself. Your party, sore and smaller, wants a fight; the country is watching to see what kind of opposition you will be.
+"""
+
+[[dilemma.callbacks]]
+requires = { flags = ["coalition"] }
+text = "Your former coalition partners sit on the government benches now. One of them wrote the hospital clauses while still in your cabinet."
+[[dilemma.callbacks]]
+requires = { flags = ["minority_government"] }
+text = "You spent a term begging the other benches for votes. Now they need yours, and they know you remember."
+
+[[dilemma.options]]
+label = "Vote for it: the waiting lists come first"
+lean = -1
+outcome = "You walk through the government's lobby with your whole party behind you. The budget passes by ninety votes. The papers call it statesmanlike; your own members call it surrender."
+effects = { standing = 3, workers = -2, press = 2 }
+[dilemma.options.why]
+standing = "Abroad, an opposition that backs a sensible budget looks like a safe pair of hands."
+workers = "Drivers and hauliers in your party's heartlands pay the duty."
+press = "The papers like a grown-up opposition, for a week."
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "for"
+text = "Those lists were on our desk last month. Voting against the money now would be voting against our own plan."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "against"
+text = "Our members drive for a living. If we vote for their fuel bill, the unions will ask what we are for."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.4
+text = "Because you voted for the government's first budget, its whips start counting on your benches, and your own backbenchers start a rival slate."
+effects = { stability = -2 }
+
+[[dilemma.options]]
+label = "Vote against and call it a tax on working people"
+lean = 1
+outcome = "You lead your party into the No lobby and promise to scrap the rise. The budget passes anyway. Your members cheer; the hospital trusts write to ask which waiting lists you would leave alone."
+effects = { workers = 3, business = 2, progressives = -3, press = -1 }
+[dilemma.options.why]
+workers = "Commuters and hauliers hear someone take their side."
+business = "Firms with fleets of vans like a party that fights fuel duty."
+progressives = "Voting against hospital money, whatever the tax, reads as cynicism."
+press = "The papers note that you planned the same rise in office."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "for"
+text = "An opposition that agrees with the government is a waiting room. Give our people a reason to stay."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "That rise is in our own last forecast. The first time we oppose it, someone will publish the page."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.5
+text = "Because you voted against the fuel duty, the government's papers print your old Treasury forecast, rise and all, on the front page."
+effects = { press = -3 }
+
+[[dilemma.options]]
+label = "Table a levy on energy profits instead"
+lean = -2
+outcome = "You put down an amendment: same hospital money, paid by a levy on the energy companies' profits. It fails by twenty votes, but it is the first thing the new government has had to argue against."
+effects = { progressives = 3, workers = 2, business = -4 }
+[dilemma.options.why]
+progressives = "Making the big firms pay is the fight your left flank wanted."
+workers = "The pump price stays where it is, at least on paper."
+business = "Boardrooms hear that you have learned nothing from losing."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "for"
+text = "This is the line our members can knock doors with: same nurses, different bill."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "A levy on profits that move abroad raises half what it promises. We would be costing a policy we know won't add up."
+[[dilemma.options.delayed]]
+in_turns = 4
+chance = 0.35
+text = "Because you proposed an energy levy, two of the big suppliers publish a study on what it would do to investment. It names your party twelve times."
+effects = { business = -2, economy = -1 }
+
+[[dilemma.options]]
+label = "Abstain, and let them own it"
+lean = 0
+outcome = "Your party sits on its hands. The budget passes, and so does the week. The sketch writers have fun with a front bench that cannot decide what it thinks."
+effects = { stability = 1, press = -2, standing = -1 }
+[dilemma.options.why]
+stability = "No split in your party: nobody has to vote against their conscience."
+press = "An opposition that abstains on its first big vote is an easy column."
+standing = "Observers abroad wonder whether anyone leads your party at all."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "for"
+text = "It is their mandate and their budget. Let the record show it is theirs alone when it goes wrong."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "against"
+text = "Abstaining on the first vote tells the party nobody is driving. Leadership challenges start that way."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.4
+text = "Because you abstained on the budget, a backbencher from your own party announces they will stand for the leadership 'when the time comes'."
+effects = { stability = -2 }
