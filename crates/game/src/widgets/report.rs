@@ -30,14 +30,16 @@ const SIDEBAR_WIDTH: f32 = 190.0;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum ReportPage {
     Front,
+    Memo,
     Papers,
     Street,
     Inside,
 }
 
 impl ReportPage {
-    pub(crate) const ALL: [ReportPage; 4] = [
+    pub(crate) const ALL: [ReportPage; 5] = [
         ReportPage::Front,
+        ReportPage::Memo,
         ReportPage::Papers,
         ReportPage::Street,
         ReportPage::Inside,
@@ -46,6 +48,7 @@ impl ReportPage {
     fn label(self) -> &'static str {
         match self {
             ReportPage::Front => "Front page",
+            ReportPage::Memo => "Your deputy",
             ReportPage::Papers => "The papers",
             ReportPage::Street => "The street",
             ReportPage::Inside => "Inside",
@@ -56,6 +59,7 @@ impl ReportPage {
     pub(crate) fn parse(s: &str) -> Option<ReportPage> {
         Some(match s {
             "front" => ReportPage::Front,
+            "memo" => ReportPage::Memo,
             "papers" => ReportPage::Papers,
             "street" => ReportPage::Street,
             "inside" => ReportPage::Inside,
@@ -76,6 +80,7 @@ impl ReportPage {
             .into_iter()
             .filter(|p| match p {
                 ReportPage::Front => true,
+                ReportPage::Memo => r.deputy.is_some(),
                 ReportPage::Papers => papers,
                 ReportPage::Street => street,
                 ReportPage::Inside => inside,
@@ -123,6 +128,11 @@ pub(crate) fn report_card(
         }
         match page {
             ReportPage::Front => lead_story(ui, game, r, hidden),
+            ReportPage::Memo => {
+                if let Some(m) = &r.deputy {
+                    deputy_memo(ui, game, m, hidden);
+                }
+            }
             ReportPage::Papers => {
                 morning_papers(ui, r);
                 if let Some(el) = &r.election
@@ -283,7 +293,9 @@ fn decision<'a>(game: &'a Game, r: &TurnReport) -> Option<&'a sim::game::Origin>
     if r.deferred {
         None
     } else {
-        game.state.history.last()
+        // Your own decision, not the one your deputy took while you were
+        // away (that one is on the memo page).
+        game.state.history.iter().rev().find(|o| !o.deputy)
     }
 }
 
@@ -359,6 +371,42 @@ fn lead_story(ui: &mut egui::Ui, game: &Game, r: &TurnReport, hidden: bool) {
             numbers_box(ui, content, r);
         }
     }
+}
+
+/// The note your deputy left on the desk after deciding while you were
+/// away: in their voice, then what they decided and what it did.
+fn deputy_memo(ui: &mut egui::Ui, game: &Game, m: &sim::DeputyMemo, hidden: bool) {
+    kicker(ui, &m.heading, palette().stamp);
+    ui.label(
+        RichText::new(format!("A note from {}", m.name))
+            .ty(Type::Heading)
+            .strong()
+            .color(palette().ink),
+    );
+    ui.add_space(6.0);
+    ui.label(
+        RichText::new(format!("“{}”", m.memo))
+            .ty(Type::Lead)
+            .italics(),
+    );
+    ui.add_space(10.0);
+    rule(ui, false);
+    ui.add_space(4.0);
+    kicker(ui, &m.dilemma, palette().ink);
+    ui.label(
+        RichText::new(headline(&m.choice))
+            .ty(Type::Body)
+            .strong()
+            .color(palette().ink),
+    );
+    ui.label(RichText::new(&m.outcome).ty(Type::Small));
+    for c in &m.consequences {
+        let why = c.why.trim();
+        if !why.is_empty() {
+            ui.label(RichText::new(sentence(why)).ty(Type::Small));
+        }
+    }
+    tally(ui, &game.content, &m.changes, hidden);
 }
 
 /// "What the papers say": each rival paper's front page on the decision,
@@ -753,7 +801,7 @@ mod tests {
     #[test]
     fn report_pages_parse_and_keep_their_order() {
         for (i, p) in ReportPage::ALL.iter().enumerate() {
-            let name = ["front", "papers", "street", "inside"][i];
+            let name = ["front", "memo", "papers", "street", "inside"][i];
             assert_eq!(ReportPage::parse(name), Some(*p));
         }
         assert_eq!(ReportPage::ALL[0], ReportPage::Front);

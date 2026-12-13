@@ -3,7 +3,7 @@
 
 use crate::content::{
     Advice, AdvisorDef, Agenda, Callback, Choice, Content, Delayed, Dilemma, Effects, MeterDef,
-    MeterRef, PollTier, PromiseDef, Requirements, Stance, SuccessorDef, UrgentDef,
+    MeterRef, PollTier, PromiseDef, Requirements, Stance, SuccessorDef, Temperament, UrgentDef,
 };
 use crate::election::{self, Count, RegionResult};
 use crate::newsroom::PressError;
@@ -105,6 +105,9 @@ pub struct Origin {
     pub dilemma: String,
     pub title: String,
     pub choice: String,
+    /// Your deputy took this decision while you were away.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub deputy: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -196,6 +199,36 @@ pub struct TurnReport {
     /// when it was put off or there is no `press.toml`.
     #[serde(default)]
     pub papers: Vec<crate::press::FrontPage>,
+    /// You were away (an `away` option): your deputy decided the next
+    /// dilemma too. Its net effects are already in `changes`, its events,
+    /// cabinet moves and any election in the rest of this report; its
+    /// direct consequences are in the memo.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub deputy: Option<DeputyMemo>,
+}
+
+/// What your deputy decided while you were away, in their own words.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct DeputyMemo {
+    /// The seat (advisor id) of the deputy.
+    pub advisor: String,
+    /// The deputy's name.
+    pub name: String,
+    pub temperament: Temperament,
+    /// The memo's heading (`[deputy] title`).
+    pub heading: String,
+    /// The dilemma they decided and the option they took.
+    pub dilemma: String,
+    pub choice: String,
+    /// Their memo, from `[deputy] memos`.
+    pub memo: String,
+    /// The decision's outcome text.
+    pub outcome: String,
+    /// What their decision changed, incl. callbacks (also counted in the
+    /// report's `changes`).
+    pub changes: Effects,
+    /// Its direct consequences, each with its reason.
+    pub consequences: Vec<Consequence>,
 }
 
 /// One number as a poll measured it: a best guess and the range the true
@@ -1506,7 +1539,152 @@ impl Game {
         Ok(report)
     }
 
+    /// Take option `option` of the pending dilemma. If it sends you away
+    /// (`away = true`), your deputy then decides the next dilemma too, and
+    /// the report carries their memo (see [`Self::deputy`]). The dilemma's
+    /// own `advisor` goes with you.
     pub fn choose(&mut self, option: usize) -> Result<TurnReport, GameError> {
+        let away = self
+            .current_dilemma()
+            .filter(|d| d.options.get(option).is_some_and(|c| c.away))
+            .map(|d| d.advisor.clone());
+        let mut report = self.decide(option, true)?;
+        if let Some(travelling) = away {
+            self.deputy_turn(travelling.as_deref(), &mut report);
+        }
+        Ok(report)
+    }
+
+    /// Who stands in for you while you are away: the minister in the
+    /// cabinet most confident in you (the first listed, on a tie), other
+    /// than `travelling`, the minister who goes with you (the away
+    /// dilemma's `advisor`).
+    pub fn deputy(&self, travelling: Option<&str>) -> Option<&str> {
+        let mut best: Option<(&str, i32)> = None;
+        for a in &self.content.world.advisors {
+            if !self.in_cabinet(&a.id) || travelling == Some(a.id.as_str()) {
+                continue;
+            }
+            let c = self.confidence(&a.id);
+            if best.is_none_or(|(_, b)| c > b) {
+                best = Some((&a.id, c));
+            }
+        }
+        best.map(|(id, _)| id)
+    }
+
+    /// How the holder of `advisor`'s seat decides as deputy.
+    pub fn temperament(&self, advisor: &str) -> Temperament {
+        self.successor(advisor)
+            .and_then(|s| s.temperament)
+            .or_else(|| self.content.advisor(advisor).map(|a| a.temperament))
+            .unwrap_or_default()
+    }
+
+    /// The option `advisor` would take on the pending dilemma as deputy,
+    /// by their temperament. Ties go to the first option listed.
+    pub fn deputy_pick(&self, advisor: &str) -> Option<usize> {
+        let temperament = self.temperament(advisor);
+        let cares: Vec<&String> = self
+            .content
+            .advisor(advisor)
+            .map(|a| a.cares.iter().chain(&a.briefs).collect())
+            .unwrap_or_default();
+        let n = self.state.history.len() as i32;
+        let total = self.state.lean_total;
+        let mut best: Option<(usize, (i32, i32))> = None;
+        for (i, c) in self.available_options() {
+            let fx = self.option_effects(c);
+            let key = match temperament {
+                Temperament::Cautious => {
+                    (fx.values().filter(|v| **v < 0).sum::<i32>(), -c.lean.abs())
+                }
+                Temperament::Bold => (c.lean.abs(), fx.values().map(|v| v.abs()).sum()),
+                Temperament::Loyal => (-(c.lean * n.max(1) - total).abs(), 0),
+                Temperament::Ambitious => (
+                    cares.iter().filter_map(|m| fx.get(m.as_str())).sum(),
+                    c.advice
+                        .iter()
+                        .filter(|a| a.advisor == advisor && a.stance == Stance::For)
+                        .count() as i32,
+                ),
+            };
+            if best.is_none_or(|(_, b)| key > b) {
+                best = Some((i, key));
+            }
+        }
+        best.map(|(i, _)| i)
+    }
+
+    /// You are away: the deputy decides the pending dilemma, and what
+    /// happened is folded into `report` with their memo. Skipped when
+    /// there is nothing to decide, or it is an election card you must
+    /// play yourself.
+    fn deputy_turn(&mut self, travelling: Option<&str>, report: &mut TurnReport) {
+        if self.is_over() || self.state.forming || self.state.opposition {
+            return;
+        }
+        let Some(d) = self.current_dilemma() else {
+            return;
+        };
+        if d.campaign || d.speech {
+            return;
+        }
+        let Some(advisor) = self.deputy(travelling).map(str::to_string) else {
+            return;
+        };
+        let Some(option) = self.deputy_pick(&advisor) else {
+            return;
+        };
+        let temperament = self.temperament(&advisor);
+        let name = self.minister_name(&advisor).to_string();
+        let title = d.title.clone();
+        let choice = d.options[option].label.clone();
+        let Ok(r) = self.decide(option, false) else {
+            return;
+        };
+        let cfg = &self.content.world.deputy;
+        let memo = cfg
+            .memos
+            .get(temperament.as_str())
+            .map(|m| {
+                m.trim()
+                    .replace("{title}", &title)
+                    .replace("{choice}", &choice)
+            })
+            .unwrap_or_default();
+        for (k, v) in &r.changes {
+            *report.changes.entry(k.clone()).or_default() += v;
+        }
+        report.changes.retain(|_, v| *v != 0);
+        report.callbacks.extend(r.callbacks);
+        report.cabinet.extend(r.cabinet);
+        report.appointments.extend(r.appointments);
+        report.events.extend(r.events);
+        if r.election.is_some() {
+            report.election = r.election;
+        }
+        if r.ending.is_some() {
+            report.ending = r.ending;
+        }
+        report.deputy = Some(DeputyMemo {
+            advisor,
+            name,
+            temperament,
+            heading: cfg.title.clone(),
+            dilemma: title,
+            choice,
+            memo,
+            outcome: r.outcome,
+            changes: r.changes,
+            consequences: r.consequences,
+        });
+    }
+
+    /// Decide the pending dilemma. `by_you` is false when your deputy
+    /// decides it: no action is recorded, because replaying the choice
+    /// that sent you away brings the deputy's decision with it.
+    fn decide(&mut self, option: usize, by_you: bool) -> Result<TurnReport, GameError> {
         if self.is_over() {
             return Err(GameError::GameOver);
         }
@@ -1520,16 +1698,19 @@ impl Game {
         let effects = self.option_effects(choice);
         let escalated = self.state.deferred.remove(&id);
         self.state.appointing.clear();
-        self.state.actions.push(Action::Choose {
-            dilemma: dilemma.id.clone(),
-            option,
-        });
+        if by_you {
+            self.state.actions.push(Action::Choose {
+                dilemma: dilemma.id.clone(),
+                option,
+            });
+        }
         let turn = self.state.turn;
         let origin = Origin {
             turn,
             dilemma: dilemma.id.clone(),
             title: dilemma.title.clone(),
             choice: choice.label.clone(),
+            deputy: !by_you,
         };
         let outcome = if choice.outcome.trim().is_empty() {
             choice.label.clone()

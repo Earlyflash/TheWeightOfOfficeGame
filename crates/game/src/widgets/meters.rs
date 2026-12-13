@@ -222,7 +222,6 @@ pub(crate) fn meters_panel(
                 )
                 .clicked();
         }
-        ui.add_space(4.0);
         let cab = &content.world.cabinet;
         let minister = |ui: &mut egui::Ui, a: &sim::content::AdvisorDef| {
             meter_bar(
@@ -265,11 +264,17 @@ pub(crate) fn meters_panel(
             }
         });
         if !open {
+            // Folded away, a minister near resigning gets one warning line
+            // rather than a full bar, so the panel still fits (#173).
             for a in &content.world.advisors {
                 if game.in_cabinet(&a.id)
                     && in_danger(game.confidence(&a.id), Some(cab.resign_below))
                 {
-                    minister(ui, a);
+                    ui.label(
+                        RichText::new(format!("{} may resign", game.minister_name(&a.id)))
+                        .ty(Type::Caption)
+                        .color(palette().bad),
+                    );
                 }
             }
         }
@@ -287,7 +292,6 @@ pub(crate) fn meters_panel(
             }),
         );
         if !game.state.history.is_empty() {
-            ui.add_space(4.0);
             ui.label(
                 RichText::new(format!("Seen as: {}", game.lean_label()))
                     .ty(Type::Caption)

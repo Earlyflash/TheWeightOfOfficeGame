@@ -52,6 +52,7 @@ screens=(
   "report-papers|--seed 3 --autoplay 2 --report --report-page papers"
   "report-street|--seed 3 --autoplay 2 --report --report-page street"
   "report-inside|--seed 3 --autoplay 2 --report --report-page inside"
+  "report-memo|--seed 146 --autoplay 4 --report --report-page memo"
   "phone|--seed 3 --autoplay 2 --phone"
   "ministries|--seed 3 --autoplay 2 --ministries"
   "pause|--seed 3 --autoplay 2 --pause"

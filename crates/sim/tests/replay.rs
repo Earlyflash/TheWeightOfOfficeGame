@@ -51,7 +51,7 @@ fn replay_reproduces_the_final_state() {
         assert_eq!(replay.format, REPLAY_FORMAT);
         assert_eq!(
             replay.actions.len(),
-            game.state.history.len()
+            game.state.history.iter().filter(|o| !o.deputy).count()
                 + game.state.polls.len()
                 + game
                     .state
