@@ -1,0 +1,44 @@
+name: Throughput report
+
+# Every day: how work on the repo is going (merges, cycle time, rework, CI
+# cost, idea queue), in weekly buckets from the GitHub REST API. Read-only.
+# The report is this run's job summary, plus an artifact with the HTML page
+# and the raw JSON. Metric definitions: docs/THROUGHPUT.md (#275).
+on:
+  schedule:
+    - cron: "50 6 * * *" # 06:50 UTC daily, after the 06:05 tidy-up
+  workflow_dispatch:
+    inputs:
+      weeks:
+        description: Weeks to cover
+        default: "8"
+
+concurrency:
+  group: throughput
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+  actions: read
+
+jobs:
+  report:
+    if: github.repository == 'Earlyflash/TheWeightOfOfficeGame'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+      - name: Build the report
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WEEKS: ${{ inputs.weeks || '8' }}
+        run: python3 scripts/throughput.py --weeks "$WEEKS" --out "$RUNNER_TEMP/throughput" > /dev/null
+      - name: Upload the report
+        uses: actions/upload-artifact@v4
+        with:
+          name: throughput-report
+          path: ${{ runner.temp }}/throughput/
+          retention-days: 30
