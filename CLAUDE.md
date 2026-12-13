@@ -100,6 +100,26 @@ to be done by automated agents; this file is their contract.
    In a cloud session without an authenticated `gh`, use the GitHub MCP
    tools (`list_issues`, `issue_read`, `issue_write`, `list_pull_requests`).
 
+## Multi-agent fleet
+
+Several agents build ideas in parallel: `claude-a` and `claude-b` (two Claude
+accounts) and later `codex`. Paul talks to one coordinator, which routes work.
+
+- **Routing:** the coordinator labels an issue `agent:claude-a`,
+  `agent:claude-b` or `agent:codex`. A worker builds issues labelled for it
+  first, then unlabelled ones; it never builds an issue labelled for another
+  agent. Remove or change the label to re-route.
+- **Claims:** set Stage to In progress (or add `in-progress`) and comment
+  with the branch and your agent name, e.g. "Working on this in
+  `feat/x` (claude-b)". If another agent's claim comment is earlier, release
+  yours and stop.
+- **One open PR per Area across all agents**, and all build PRs go into
+  `next` (rule 10). Only Paul merges into `main`.
+- **Stale claims:** claude-a's 06:05 tidy-up releases any claim, from any
+  agent, that has no open PR.
+- All agents use identical build logic; only the agent name and schedule
+  differ.
+
 ## Useful commands
 
 ```sh
