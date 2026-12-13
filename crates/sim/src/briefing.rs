@@ -123,7 +123,8 @@ impl Game {
     /// Honesty of whoever holds `advisor`'s seat: a successor's own, if
     /// they have one, else the seat's.
     pub fn seat_honesty(&self, advisor: &str) -> i32 {
-        let seat = self.content.advisor(advisor).map_or(100, |a| a.honesty);
+        let (home, _) = self.person(advisor);
+        let seat = self.content.advisor(home).map_or(100, |a| a.honesty);
         self.successor(advisor)
             .and_then(|s| s.honesty)
             .unwrap_or(seat)
@@ -131,7 +132,8 @@ impl Game {
 
     /// Slant of whoever holds `advisor`'s seat, as for [`Self::seat_honesty`].
     pub fn seat_slant(&self, advisor: &str) -> Slant {
-        let seat = self.content.advisor(advisor).map(|a| a.slant);
+        let (home, _) = self.person(advisor);
+        let seat = self.content.advisor(home).map(|a| a.slant);
         self.successor(advisor)
             .and_then(|s| s.slant)
             .or(seat)

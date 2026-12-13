@@ -24,7 +24,7 @@ pub use content::{Choice, Content, ContentError, Difficulty, Dilemma, MeterDef, 
 pub use forming::{Government, Offer};
 pub use game::{
     AppointError, Ending, Game, GameError, Poll, PollError, PollReading, QuarterChange,
-    ReshuffleError, Sacking, Snapshot, TurnReport, Upcoming,
+    ReshuffleError, Sacking, Seated, Snapshot, Swap, TurnReport, Upcoming,
 };
 pub use replay::{Action, REPLAY_FORMAT, Replay, ReplayError, Step};
 pub use save::{SAVE_FORMAT, SaveError, SaveGame};
