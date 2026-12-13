@@ -10,9 +10,10 @@ use crate::keys::Keys;
 use crate::style::{ACCENT, palette};
 use crate::style::{Type, TypeExt};
 use crate::widgets::{
-    CARD_WIDTH, DILEMMA_WIDTH, Decision, Outlook, ReportView, View, calendar, coalition_card,
-    dilemma_card, election_night, log_panel, meters_panel, motion, notebook_frame, polls_section,
-    press_section, red_box, report_card, reshuffle_section, swingometer, vote_word, your_mark,
+    CARD_WIDTH, DILEMMA_WIDTH, Decision, Outlook, ReportView, ReshuffleAsk, View, calendar,
+    coalition_card, dilemma_card, election_night, log_panel, meters_panel, motion, notebook_frame,
+    polls_section, press_section, red_box, report_card, reshuffle_section, swingometer, vote_word,
+    your_mark,
 };
 use crate::{LeaderApp, Screen};
 use eframe::egui::{self, RichText};
@@ -501,8 +502,10 @@ impl LeaderApp {
         // Polls take no turn; save straight away so a reload can't reroll.
         let polled = asked.is_some_and(|tier| game.commission_poll(&tier).is_ok());
         let moved = pressed.is_some_and(|(m, p)| game.press_move(&m, &p).is_ok());
-        let reshuffled =
-            sacked.is_some_and(|(id, pick)| game.reshuffle_to(&id, Some(pick)).is_ok());
+        let reshuffled = sacked.is_some_and(|ask| match ask {
+            ReshuffleAsk::Sack(id, pick) => game.reshuffle_to(&id, Some(pick)).is_ok(),
+            ReshuffleAsk::Swap(a, b) => game.swap(&a, &b).is_ok(),
+        });
         if (polled || moved || reshuffled || appointed) && next.is_none() {
             self.autosave();
         }

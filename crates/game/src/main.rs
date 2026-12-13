@@ -54,6 +54,9 @@ struct Args {
     poll: Option<String>,
     /// Sack this minister (advisor id) in a reshuffle after autoplay.
     reshuffle: Option<String>,
+    /// Swap these two ministers (advisor ids, `A,B`) on Reshuffle night
+    /// after autoplay.
+    swap: Option<String>,
     /// Pick this minister (advisor id) in the phone's reshuffle list, so a
     /// screenshot shows who could replace them.
     sack_pick: Option<String>,
@@ -169,6 +172,7 @@ impl Args {
                 "--show-stats" => a.hidden_stats = Some(false),
                 "--poll" => a.poll = it.next(),
                 "--reshuffle" => a.reshuffle = it.next(),
+                "--swap" => a.swap = it.next(),
                 "--sack-pick" => a.sack_pick = it.next(),
                 "--continue" => a.resume = true,
                 "--splash" => a.splash = true,
@@ -261,7 +265,7 @@ impl Args {
                 },
                 "--help" | "-h" => {
                     println!(
-                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER] [--reshuffle ID] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N] [--chronicle] [--classic] [--no-timers] [--phone] [--tray] [--ministries] [--sleep N] [--pause] [--pause-options] [--options [TAB]] [--scenario ID] [--choose-start] [--guide [N]] [--how-to-play] [--credits] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--form-default] [--expect-over] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
+                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N] [--chronicle] [--classic] [--no-timers] [--phone] [--tray] [--ministries] [--sleep N] [--pause] [--pause-options] [--options [TAB]] [--scenario ID] [--choose-start] [--guide [N]] [--how-to-play] [--credits] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--form-default] [--expect-over] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
                     );
                     println!(
                         "Hidden stats are on by default; --show-stats starts with exact numbers."
@@ -689,6 +693,12 @@ impl LeaderApp {
             && let Err(e) = game.reshuffle(id)
         {
             eprintln!("--reshuffle {id}: {e}");
+        }
+        if let Some(pair) = &self.args.swap {
+            let (a, b) = pair.split_once(',').unwrap_or((pair, ""));
+            if let Err(e) = game.swap(a, b) {
+                eprintln!("--swap {pair}: {e}");
+            }
         }
         if !self.args.stop_on_report {
             self.screen = if game.is_over() {
