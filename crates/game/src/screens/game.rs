@@ -86,14 +86,14 @@ impl LeaderApp {
             let full_width = ui.available_width();
             let view = &mut self.view;
             let mut right = |ui: &mut egui::Ui, compact: bool| -> f32 {
-                ui.checkbox(&mut view.classic, "Classic").on_hover_text(
+                crate::widgets::icons::checkbox(ui, &mut view.classic, "Classic").on_hover_text(
                     "Plain panels instead of the office, folder, notebook and gauges",
                 );
-                ui.checkbox(&mut view.chronicle, "Chronicle")
+                crate::widgets::icons::checkbox(ui, &mut view.chronicle, "Chronicle")
                     .on_hover_text("Show the log of past events on the right");
-                ui.checkbox(&mut view.hidden_stats, "Hidden stats")
+                crate::widgets::icons::checkbox(ui, &mut view.hidden_stats, "Hidden stats")
                     .on_hover_text("Words and rough bars instead of exact numbers");
-                ui.checkbox(&mut view.estimates, "Advisor estimates");
+                crate::widgets::icons::checkbox(ui, &mut view.estimates, "Advisor estimates");
                 ui.separator();
                 // Right to left: the words, then the swingometer.
                 let now = game.projected_election(0.0);

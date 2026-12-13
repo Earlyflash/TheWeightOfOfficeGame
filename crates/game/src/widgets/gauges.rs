@@ -112,6 +112,38 @@ pub(crate) fn dial_cell(off: Vec2, dial: &Dial) -> Option<Color32> {
     Some(palette().parchment)
 }
 
+/// Paints the upper half-disc of radius `reach` around `centre` on a pixel
+/// grid of about `art_px` points per art pixel, each cell coloured by
+/// `cell` (given its offset from the centre, y up negative; `None` leaves
+/// it empty). Runs of one colour along a row are painted as one rect.
+pub(super) fn paint_cells(
+    painter: &egui::Painter,
+    centre: Pos2,
+    reach: f32,
+    art_px: f32,
+    ppp: f32,
+    cell: impl Fn(Vec2) -> Option<Color32>,
+) {
+    let px = crate::assets::whole_scale(1.0, art_px, ppp) / ppp;
+    let n = (reach / px).ceil() as i32;
+    for gy in -n..=0 {
+        let mut run: Option<(i32, Color32)> = None;
+        for gx in -n..=n + 1 {
+            let c = (gx <= n)
+                .then(|| cell(Vec2::new((gx as f32 + 0.5) * px, (gy as f32 - 0.5) * px)))
+                .flatten();
+            if run.map(|r| r.1) != c {
+                if let Some((x0, col)) = run {
+                    let min = centre + Vec2::new(x0 as f32 * px, (gy - 1) as f32 * px);
+                    let size = Vec2::new((gx - x0) as f32 * px, px);
+                    painter.rect_filled(Rect::from_min_size(min, size), 0.0, col);
+                }
+                run = c.map(|c| (gx, c));
+            }
+        }
+    }
+}
+
 /// One dial gauge: draws it and returns its response (hover for the tip).
 pub(crate) fn gauge(
     ui: &mut egui::Ui,
@@ -145,28 +177,9 @@ pub(crate) fn gauge(
         Pos2::new(centre.x + R + 4.0, centre.y + 6.0),
     );
     painter.rect_filled(plinth, 0.0, palette().wood_dark);
-    let px = crate::assets::whole_scale(1.0, PX, ppp) / ppp;
-    let n = ((R + 2.0) / px).ceil() as i32;
-    for gy in -n..=0 {
-        // Runs of one colour along the row, painted as one rect each.
-        let mut run: Option<(i32, Color32)> = None;
-        for gx in -n..=n + 1 {
-            let c = (gx <= n)
-                .then(|| {
-                    let off = Vec2::new((gx as f32 + 0.5) * px, (gy as f32 - 0.5) * px);
-                    dial_cell(off, &dial)
-                })
-                .flatten();
-            if run.map(|r| r.1) != c {
-                if let Some((x0, col)) = run {
-                    let min = centre + Vec2::new(x0 as f32 * px, (gy - 1) as f32 * px);
-                    let size = Vec2::new((gx - x0) as f32 * px, px);
-                    painter.rect_filled(Rect::from_min_size(min, size), 0.0, col);
-                }
-                run = c.map(|c| (gx, c));
-            }
-        }
-    }
+    paint_cells(painter, centre, R + 2.0, PX, ppp, |off| {
+        dial_cell(off, &dial)
+    });
 
     // The reading under the dial, then the meter's name.
     painter.text(
