@@ -492,6 +492,29 @@ pub struct ElectionConfig {
     /// Forming a government after a hung parliament: the player picks the
     /// deal. None = the sim picks the biggest willing partners, as before.
     pub forming: Option<FormingConfig>,
+    /// Leading the opposition after a lost election (#205). None = a lost
+    /// election simply ends the game.
+    pub opposition: Option<OppositionConfig>,
+}
+
+/// `[election.opposition]`: after an election loss that leaves your party
+/// with at least `min_seats`, the result screen offers to lead the
+/// opposition (see [`crate::game::Game::lead_opposition`]).
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+#[serde(deny_unknown_fields, default)]
+pub struct OppositionConfig {
+    /// Seats your party must keep for the offer to appear (1 or more).
+    pub min_seats: u32,
+    /// The one-line offer shown beside "Lead the opposition".
+    pub offer: String,
+    /// Log line when you take up the offer.
+    pub text: String,
+    /// The first dilemma in opposition: a `followup_only`, not deferrable
+    /// card for the leader of the opposition.
+    pub dilemma: String,
+    /// The ending's paragraph once that dilemma is decided ("to be
+    /// continued" until opposition play is built).
+    pub ending_text: String,
 }
 
 /// `[election.forming]`: what a hung parliament offers the player (see
@@ -553,6 +576,7 @@ impl Default for ElectionConfig {
             regions: Vec::new(),
             map: Vec::new(),
             forming: None,
+            opposition: None,
         }
     }
 }

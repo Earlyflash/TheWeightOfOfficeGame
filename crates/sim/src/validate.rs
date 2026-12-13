@@ -126,6 +126,29 @@ pub fn validate(c: &Content) -> Vec<Issue> {
             err(loc, "refuse_text is required".into());
         }
     }
+    if let Some(o) = &el.opposition {
+        let loc = "world.election.opposition".to_string();
+        if o.min_seats == 0 || o.min_seats > el.seats {
+            err(
+                loc.clone(),
+                format!("min_seats must be 1-{} (the seats in parliament)", el.seats),
+            );
+        }
+        if o.offer.trim().is_empty() || o.ending_text.trim().is_empty() {
+            err(loc.clone(), "offer and ending_text are required".into());
+        }
+        match c.dilemma(&o.dilemma) {
+            None => err(loc, format!("unknown dilemma '{}'", o.dilemma)),
+            Some(d) if !d.followup_only || d.deferrable => err(
+                loc,
+                format!(
+                    "dilemma '{}' must be followup_only and not deferrable, so it only comes up in opposition",
+                    o.dilemma
+                ),
+            ),
+            Some(_) => {}
+        }
+    }
 
     // Regions: real factions, and every faction's voters add up to its
     // weight so the regions add up to the national vote.
@@ -705,6 +728,13 @@ pub fn validate(c: &Content) -> Vec<Issue> {
                 .story
                 .iter()
                 .filter_map(|s| s.dilemma.as_deref()),
+        )
+        .chain(
+            c.world
+                .election
+                .opposition
+                .iter()
+                .map(|o| o.dilemma.as_str()),
         )
         .collect();
     check_newsroom(c, &settable, &mut err);

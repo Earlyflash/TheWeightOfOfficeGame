@@ -107,6 +107,24 @@ why = { treasury = "...", workers = "..." }
 ```
 `minority.set_flags` and `court_flags` are cleared at the next election.
 
+**Leading the opposition** (#205). With `[election.opposition]` set, an
+election loss (or refusing every deal) that leaves your party at least
+`min_seats` offers "Lead the opposition" on the game-over card
+(`Game::lead_opposition`). The game goes on with `dilemma` on the desk; for
+now deciding it ends the run as `Ending::Opposition` ("to be continued"),
+with `ending_text`. The dilemma must be `followup_only` and not
+`deferrable`, so it never comes up in government. Bots never take the offer.
+History fragments can name the `opposition` ending.
+
+```toml
+[election.opposition]
+min_seats = 30            # 1..seats
+offer = "Shown beside the button."
+text = "Log line when you take it."
+dilemma = "opposition_first_budget"
+ending_text = "The ending's paragraph."
+```
+
 Election night's results map comes from `[[election.regions]]` and
 `[election] map`:
 

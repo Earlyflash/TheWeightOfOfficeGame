@@ -41,6 +41,14 @@ opposition = "After {quarters} quarters the public finally got its say, and it s
 textbook = "After {quarters} quarters in office the {leader}'s government lost its majority at the polls and handed over power peacefully."
 
 [[fragment]]
+id = "open_opposition"
+part = "opening"
+endings = ["opposition"]
+biographer = "The voters turned the {leader} out after {quarters} quarters, but not out of politics. They crossed the chamber the next morning and led their party into opposition, which is harder than it looks and lonelier than it sounds."
+opposition = "After {quarters} quarters the public said no, and the {leader} declined to hear it. Defeated leaders usually have the grace to go; this one took the seat opposite instead."
+textbook = "After {quarters} quarters in office the {leader}'s government lost its majority. Unusually, the {leader} stayed on to lead the party in opposition."
+
+[[fragment]]
 id = "open_lost_first_term"
 part = "opening"
 weight = 1

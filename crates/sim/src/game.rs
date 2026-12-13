@@ -23,6 +23,10 @@ pub enum Ending {
     CabinetCollapse { resigned: Vec<String> },
     /// Served every term. The "win".
     Retired { terms: u32 },
+    /// Lost the election of `term` but kept `seats`, and chose to lead the
+    /// opposition (#205). For now the story stops after the first decision
+    /// on the opposition benches.
+    Opposition { term: u32, seats: u32 },
 }
 
 impl Ending {
@@ -37,6 +41,7 @@ impl Ending {
             Ending::LostElection { term, .. } => format!("lost_election:term{term}"),
             Ending::CabinetCollapse { .. } => "cabinet_collapse".into(),
             Ending::Retired { .. } => "retired".into(),
+            Ending::Opposition { .. } => "opposition".into(),
         }
     }
 }
@@ -335,6 +340,9 @@ pub enum GameError {
     NotForming,
     /// That government can't be formed (see [`Game::can_form`]).
     InvalidGovernment,
+    /// Leading the opposition isn't on offer (see
+    /// [`Game::can_lead_opposition`]).
+    NoOpposition,
 }
 
 impl std::fmt::Display for GameError {
@@ -347,6 +355,7 @@ impl std::fmt::Display for GameError {
             GameError::NotUrgent => write!(f, "this decision has no time limit"),
             GameError::NotForming => write!(f, "no government is being formed"),
             GameError::InvalidGovernment => write!(f, "that government can't be formed"),
+            GameError::NoOpposition => write!(f, "leading the opposition is not on offer"),
         }
     }
 }
@@ -438,6 +447,10 @@ pub struct GameState {
     /// [`Game::appoint_instead`]).
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub appointing: BTreeSet<String>,
+    /// You lost an election and chose to lead the opposition (see
+    /// [`Game::lead_opposition`]).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub opposition: bool,
     scheduled: Vec<Scheduled>,
     /// (due turn, dilemma id)
     queued: Vec<(u32, String)>,
@@ -502,6 +515,7 @@ impl Game {
                 press_moves: Vec::new(),
                 forming: false,
                 appointing: BTreeSet::new(),
+                opposition: false,
                 scheduled: Vec::new(),
                 queued: Vec::new(),
                 rng: Rng::new(seed),
@@ -1547,10 +1561,65 @@ impl Game {
             papers,
             ..Default::default()
         };
-        self.apply_cabinet(cabinet, &mut report);
-        self.advance(&mut report);
+        if self.state.opposition {
+            // Opposition play is a stub for now (#205): the story stops
+            // after the first decision on the opposition benches.
+            let (term, seats) = self.opposition_seats();
+            self.end(Ending::Opposition { term, seats }, &mut report);
+        } else {
+            self.apply_cabinet(cabinet, &mut report);
+            self.advance(&mut report);
+        }
         self.snapshot_turns();
         Ok(report)
+    }
+
+    /// The last election's term and the seats your party kept in it.
+    fn opposition_seats(&self) -> (u32, u32) {
+        self.state.elections.last().map_or((0, 0), |el| {
+            (el.term, el.count.as_ref().map_or(0, |c| c.yours().seats))
+        })
+    }
+
+    /// Whether the game, just lost at an election, may go on with you as
+    /// leader of the opposition: `[election.opposition]` is set and your
+    /// party kept at least its `min_seats`.
+    pub fn can_lead_opposition(&self) -> bool {
+        let Some(cfg) = &self.content.world.election.opposition else {
+            return false;
+        };
+        matches!(self.state.ending, Some(Ending::LostElection { .. }))
+            && !self.state.opposition
+            && cfg.min_seats > 0
+            && self.opposition_seats().1 >= cfg.min_seats
+            && self.content.dilemma(&cfg.dilemma).is_some()
+    }
+
+    /// Take up the offer to lead the opposition after a lost election: the
+    /// game goes on with `[election.opposition]`'s dilemma on the desk.
+    /// Takes no turn.
+    pub fn lead_opposition(&mut self) -> Result<(), GameError> {
+        if !self.can_lead_opposition() {
+            return Err(GameError::NoOpposition);
+        }
+        let content = Arc::clone(&self.content);
+        let Some(cfg) = &content.world.election.opposition else {
+            return Err(GameError::NoOpposition);
+        };
+        self.state.ending = None;
+        self.state.opposition = true;
+        if !cfg.text.trim().is_empty() {
+            self.state.log.push(LogEntry {
+                turn: self.state.turn,
+                text: cfg.text.trim().to_string(),
+                changes: Effects::new(),
+                origin: None,
+            });
+        }
+        self.state.seen.insert(cfg.dilemma.clone(), self.state.turn);
+        self.state.current = Some(cfg.dilemma.clone());
+        self.state.actions.push(Action::LeadOpposition);
+        Ok(())
     }
 
     /// The papers' headlines on `choice`, judged by the Press meter as the
@@ -1809,7 +1878,7 @@ impl Game {
         if cab.reshuffles_per_term == 0 {
             return Err(ReshuffleError::Off);
         }
-        if self.state.forming || self.state.current.is_none() {
+        if self.state.forming || self.state.opposition || self.state.current.is_none() {
             return Err(ReshuffleError::NotNow);
         }
         if self.reshuffles_left() == 0 {
