@@ -3,6 +3,7 @@
 use super::game_over::game_over_card;
 use super::office_scene;
 use super::outside;
+use super::scenery;
 use crate::daylight;
 use crate::fit::ShowFit;
 use crate::keys::Keys;
@@ -60,7 +61,19 @@ impl LeaderApp {
         let content = Arc::clone(&game.content);
         let cfg = &content.world.game;
 
-        egui::Panel::top("top").show(ui, |ui| {
+        // Outside the classic layout the bar is a wooden strip with a brass
+        // rail and the column a leather blotter (#184).
+        let dressed = !self.view.classic;
+        let mut top = egui::Panel::top("top");
+        if dressed {
+            top = top.frame(scenery::top_bar_frame(ui.style()));
+        }
+        let window_h = ui.ctx().content_rect().height();
+        let ppp = ui.ctx().pixels_per_point();
+        let bar = top.show(ui, |ui| {
+            // A slot under the widgets for the strip, filled in once the
+            // bar's height is known.
+            let slot = (ui.layer_id(), ui.painter().add(egui::Shape::Noop));
             crate::style::chrome_ui(ui);
             ui.add_space(6.0);
             // When the bar doesn't fit on one line (a long date late in a
@@ -219,7 +232,16 @@ impl LeaderApp {
                 ui.horizontal(|ui| draw_right(ui, false));
             }
             ui.add_space(6.0);
+            slot
         });
+        if dressed {
+            let (layer, idx) = bar.inner;
+            let strip = scenery::top_bar(bar.response.rect, window_h, ppp);
+            ui.ctx()
+                .layer_painter(layer)
+                .with_clip_rect(bar.response.rect)
+                .set(idx, strip);
+        }
 
         let view = View {
             // Countdowns stop while the game is paused, the phone is up or
@@ -227,13 +249,24 @@ impl LeaderApp {
             paused: self.pause.open || self.view.phone || self.view.tray || self.view.ministries,
             ..self.view
         };
-        if egui::Panel::left("meters")
-            .exact_size(250.0)
-            .show(ui, |ui| {
-                meters_panel(ui, game, view.hidden_stats, view.classic, view.briefed)
-            })
-            .inner
-        {
+        let mut meters = egui::Panel::left("meters").exact_size(250.0);
+        if dressed {
+            meters = meters.frame(scenery::blotter_frame(ui.style(), window_h, ppp));
+        }
+        let column = meters.show(ui, |ui| {
+            let slot = (ui.layer_id(), ui.painter().add(egui::Shape::Noop));
+            let phone = meters_panel(ui, game, view.hidden_stats, view.classic, view.briefed);
+            (slot, phone)
+        });
+        let ((layer, idx), phone) = column.inner;
+        if dressed {
+            let leather = scenery::blotter(column.response.rect, window_h, ppp);
+            ui.ctx()
+                .layer_painter(layer)
+                .with_clip_rect(column.response.rect)
+                .set(idx, leather);
+        }
+        if phone {
             self.view.phone = !self.view.phone;
         }
 
