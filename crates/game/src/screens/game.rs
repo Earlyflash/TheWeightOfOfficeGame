@@ -10,9 +10,9 @@ use crate::keys::Keys;
 use crate::style::{ACCENT, palette};
 use crate::style::{Type, TypeExt};
 use crate::widgets::{
-    CARD_WIDTH, DILEMMA_WIDTH, Decision, Outlook, View, calendar, coalition_card, dilemma_card,
-    election_night, log_panel, meters_panel, motion, notebook_frame, polls_section, press_section,
-    red_box, report_card, reshuffle_section, swingometer, vote_word, your_mark,
+    CARD_WIDTH, DILEMMA_WIDTH, Decision, Outlook, ReportView, View, calendar, coalition_card,
+    dilemma_card, election_night, log_panel, meters_panel, motion, notebook_frame, polls_section,
+    press_section, red_box, report_card, reshuffle_section, swingometer, vote_word, your_mark,
 };
 use crate::{LeaderApp, Screen};
 use eframe::egui::{self, RichText};
@@ -368,8 +368,11 @@ impl LeaderApp {
                             game,
                             portraits,
                             report,
-                            view.hidden_stats,
-                            view.still || view.reduced_motion,
+                            ReportView {
+                                hidden: view.hidden_stats,
+                                still: view.still || view.reduced_motion,
+                                confirm: keys.confirm,
+                            },
                         );
                         // "Appoint instead" on the appointment card (#67).
                         if let Some((seat, pick)) = crate::widgets::take_appoint_request(ui.ctx())
@@ -383,7 +386,7 @@ impl LeaderApp {
                             appointed = true;
                         }
                         let night = report.election.as_ref().is_some_and(|e| e.count.is_some());
-                        if card || keys.confirm {
+                        if card {
                             next = Some(if night {
                                 Screen::Election
                             } else if game.is_over() {
