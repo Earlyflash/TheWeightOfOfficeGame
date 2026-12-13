@@ -370,6 +370,11 @@ fn option_row(
     } else {
         palette().parchment.gamma_multiply(0.9)
     };
+    let inline = view.compact && view.estimates;
+    let estimates = |ui: &mut egui::Ui| {
+        let ink = (palette().ink_good, palette().ink_bad);
+        changes_row_in(ui, content, &game.option_effects(c), view.hidden_stats, ink);
+    };
     let frame = Pixel::new(Kind::Paper)
         .fill(paper)
         .outline(stroke)
@@ -382,54 +387,71 @@ fn option_row(
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.visuals_mut().override_text_color = Some(palette().ink);
-            ui.horizontal(|ui| {
-                ui.label(
-                    RichText::new(&c.label)
-                        .ty(Type::Label)
-                        .strong()
-                        .color(palette().ink),
-                );
-                if selected {
-                    stamp(ui, "CHOSEN");
+            // The faces sit at the top right, beside both the label and the
+            // estimates, so they don't add a line of their own (#339).
+            ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
+                let spacing = ui.spacing().item_spacing;
+                ui.spacing_mut().item_spacing.x = 2.0;
+                let mut face_h: f32 = 0.0;
+                // Opponents rightmost, so the eye catches the cost first.
+                for (stance, color) in [
+                    (Stance::Against, palette().ink_bad),
+                    (Stance::For, palette().ink_good),
+                ] {
+                    for a in game.advice(c).filter(|a| a.stance == stance) {
+                        let (name, role) = advisor_name(game, &a.advisor);
+                        let face = portraits.show(
+                            ui,
+                            &game.portrait_id(&a.advisor),
+                            name,
+                            if view.compact { 20.0 } else { 26.0 },
+                            false,
+                        );
+                        face_h = face_h.max(face.rect.height());
+                        ui.painter().rect_stroke(
+                            face.rect.expand(1.0),
+                            2.0,
+                            Stroke::new(1.5, color),
+                            egui::StrokeKind::Outside,
+                        );
+                        let verb = if stance == Stance::For {
+                            "for"
+                        } else {
+                            "against"
+                        };
+                        face.on_hover_text(format!("{name} ({role}) is {verb} this"));
+                    }
+                    ui.add_space(6.0);
                 }
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    ui.spacing_mut().item_spacing.x = 2.0;
-                    // Opponents rightmost, so the eye catches the cost first.
-                    for (stance, color) in [
-                        (Stance::Against, palette().ink_bad),
-                        (Stance::For, palette().ink_good),
-                    ] {
-                        for a in game.advice(c).filter(|a| a.stance == stance) {
-                            let (name, role) = advisor_name(game, &a.advisor);
-                            let face = portraits.show(
-                                ui,
-                                &game.portrait_id(&a.advisor),
-                                name,
-                                if view.compact { 20.0 } else { 26.0 },
-                                false,
-                            );
-                            ui.painter().rect_stroke(
-                                face.rect.expand(1.0),
-                                2.0,
-                                Stroke::new(1.5, color),
-                                egui::StrokeKind::Outside,
-                            );
-                            let verb = if stance == Stance::For {
-                                "for"
-                            } else {
-                                "against"
-                            };
-                            face.on_hover_text(format!("{name} ({role}) is {verb} this"));
+                ui.with_layout(Layout::top_down(Align::Min), |ui| {
+                    ui.spacing_mut().item_spacing = spacing;
+                    ui.horizontal(|ui| {
+                        // A one-line slip centres its label on the faces.
+                        if inline || !view.estimates {
+                            ui.set_min_height(face_h);
                         }
-                        ui.add_space(6.0);
+                        ui.label(
+                            RichText::new(&c.label)
+                                .ty(Type::Label)
+                                .strong()
+                                .color(palette().ink),
+                        );
+                        if selected {
+                            stamp(ui, "CHOSEN");
+                        }
+                        // The packed layout for short windows puts the
+                        // estimates beside the label, a line per slip less.
+                        if inline {
+                            ui.add_space(12.0);
+                            estimates(ui);
+                        }
+                    });
+                    super::danger::sink_line(ui, game, c, palette().ink_bad);
+                    if view.estimates && !inline {
+                        estimates(ui);
                     }
                 });
             });
-            super::danger::sink_line(ui, game, c, palette().ink_bad);
-            if view.estimates {
-                let ink = (palette().ink_good, palette().ink_bad);
-                changes_row_in(ui, content, &game.option_effects(c), view.hidden_stats, ink);
-            }
         })
         .response;
     tear_off_stub(ui.painter(), frame.rect, number);
