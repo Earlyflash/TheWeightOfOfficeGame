@@ -195,6 +195,12 @@ max_plotters = 1
 # leaning the other way. Their `bias` is shown when you choose them.
 reshuffles_per_term = 1
 reshuffle_effects = { press = -4, stability = -2 }
+# Reshuffle night: instead of sacking, swap two sitting ministers between
+# departments (same once-a-term allowance, no press cost). Each takes their
+# honesty, slant, leaning, agenda and confidence with them; the brief and the
+# line of successors stay with the department. Each moved minister loses
+# move_grudge confidence, unless they are a loyal ally.
+move_grudge = -6
 collapse_text = "A third minister walks out, and this time the others follow. By evening the coalition partners have withdrawn support; by morning Parliament has passed a motion of no confidence. Your government is over."
 
 # ------------------------------------------------------------ briefings ---

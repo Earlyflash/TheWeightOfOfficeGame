@@ -334,6 +334,10 @@ pub struct CabinetConfig {
     pub reshuffles_per_term: u32,
     /// Applied to meters each time you reshuffle (never positive).
     pub reshuffle_effects: Effects,
+    /// Confidence each minister loses when Reshuffle night swaps them into
+    /// another department (never positive). A loyal ally (`loyal_<id>`)
+    /// loses nothing. See [`crate::Game::swap`].
+    pub move_grudge: i32,
 }
 
 impl Default for CabinetConfig {
@@ -355,6 +359,7 @@ impl Default for CabinetConfig {
             max_plotters: 1,
             reshuffles_per_term: 0,
             reshuffle_effects: Effects::new(),
+            move_grudge: 0,
         }
     }
 }
