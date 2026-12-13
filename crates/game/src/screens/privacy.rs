@@ -162,7 +162,8 @@ impl LeaderApp {
                 pick = pick.or(question(
                     ui,
                     "Send crash reports?",
-                    "If the game crashes, what went wrong and where, so it can be fixed.",
+                    "If the game crashes, what went wrong and where, with the game so far, so \
+                     it can be fixed.",
                     ["Send", "Don't send"],
                     draft.crashes,
                     focus,

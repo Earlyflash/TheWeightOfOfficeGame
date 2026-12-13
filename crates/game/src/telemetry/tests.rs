@@ -354,6 +354,7 @@ fn the_upload_body_is_stable() {
         version: "v0.0.3 (abc1234)".into(),
         event,
         file,
+        crash: false,
     };
     let items = vec![
         item(
@@ -439,6 +440,7 @@ fn the_queue_cap_drops_the_oldest() {
                 id: format!("{n}"),
                 body: body.clone(),
             }),
+            crash: false,
         });
         s.cap();
     }
@@ -452,6 +454,93 @@ fn the_queue_cap_drops_the_oldest() {
     assert!(s.items[0].n > 0);
     // A batch keeps to the Worker's file limit.
     assert!(s.batch().len() <= BATCH_FILES);
+}
+
+/// Leave a crash behind in `dir`, as the panic hook would, during a game
+/// played from seed 7.
+fn leave_a_crash(dir: &Path, t: &mut Telemetry) {
+    let mut g = game();
+    t.game_start(&g);
+    play(t, &mut g, 3);
+    let log = "The Weight of Office v0 crashed.\n\
+               Time: 2026-12-13 09:00:00 UTC\n\
+               Panic: no file /home/alice/.config/leader/x\n\
+               At: C:\\Users\\alice\\src\\main.rs:1:1\n";
+    std::fs::write(dir.join("crash-1.log"), log).unwrap();
+    let facts = crate::crash::Facts {
+        seed: Some(g.state.seed),
+        turn: Some(g.state.turn),
+        panic: "no file /home/alice/.config/leader/x".into(),
+        replay: g.to_replay().map(|r| r.to_json()),
+    };
+    std::fs::write(
+        dir.join("crash-1.json"),
+        serde_json::to_string(&facts).unwrap(),
+    )
+    .unwrap();
+    std::fs::write(dir.join("last-crash.txt"), "crash-1.log").unwrap();
+}
+
+fn crashes_only() -> Consent {
+    Consent {
+        share: Some(false),
+        crashes: Some(true),
+    }
+}
+
+#[test]
+fn a_crash_is_reported_once_with_its_replay_and_no_home_folder() {
+    let mock = Mock::start(503);
+    let dir = temp_dir("crash");
+    let mut t = Telemetry::start(Some(dir.clone()), Some(mock.config()), yes(), identity());
+    leave_a_crash(&dir, &mut t);
+    let game_id = t.track.as_ref().unwrap().game_id.clone();
+    drop(t);
+    // The next launch: crash reports on, "Share how I play" off.
+    let t = Telemetry::start(
+        Some(dir.clone()),
+        Some(mock.config()),
+        crashes_only(),
+        identity(),
+    );
+    let items = queued(&t);
+    assert!(items.iter().all(|i| i.is_crash()), "only the crash report");
+    let events: Vec<&Event> = items.iter().filter_map(|i| i.event.as_ref()).collect();
+    assert_eq!(events.len(), 1);
+    assert_eq!(events[0].kind, "crash");
+    assert_eq!(events[0].game_id.as_deref(), Some(game_id.as_str()));
+    assert_eq!(events[0].data["panic"], json!("no file ~/.config/leader/x"));
+    let files: Vec<&File> = items.iter().filter_map(|i| i.file.as_ref()).collect();
+    let log = files.iter().find(|f| f.kind == "crash_log").unwrap();
+    assert!(!log.body.contains("alice"), "{}", log.body);
+    assert!(!log.body.contains("Time:"), "no time of day");
+    let replay = files.iter().find(|f| f.kind == "replay").unwrap();
+    assert_eq!(replay.id, game_id);
+    assert!(sim::Replay::from_json(&replay.body).is_ok());
+    let first = items.len();
+    drop(t);
+    // A second launch doesn't send it again.
+    let t = Telemetry::start(
+        Some(dir.clone()),
+        Some(mock.config()),
+        crashes_only(),
+        identity(),
+    );
+    assert_eq!(queued(&t).len(), first);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn with_crash_reports_off_no_crash_is_queued() {
+    let mock = Mock::start(503);
+    let dir = temp_dir("crash-off");
+    let mut t = Telemetry::start(Some(dir.clone()), Some(mock.config()), yes(), identity());
+    leave_a_crash(&dir, &mut t);
+    drop(t);
+    let t = Telemetry::start(Some(dir.clone()), Some(mock.config()), yes(), identity());
+    assert!(!queued(&t).iter().any(|i| i.is_crash()));
+    assert!(crate::crash::unsent(&dir).is_some(), "kept for later");
+    let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[test]

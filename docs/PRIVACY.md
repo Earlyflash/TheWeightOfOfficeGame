@@ -5,7 +5,8 @@ only if you say yes. The first time you start the game it asks you two
 questions, and nothing is collected until you have answered both:
 
 - **Share how I play?** The choices you make and how your games end.
-- **Send crash reports?** What went wrong when the game crashes.
+- **Send crash reports?** What went wrong when the game crashes, and the
+  game you were playing up to then.
 
 You can say yes to one, both or neither. You can change your answers at any
 time in **Options → Privacy**.
@@ -100,9 +101,32 @@ earlier one.
 
 ## If you choose "Send crash reports"
 
-Crash reports are not sent yet. When they are, this section will list
-exactly what they contain before any are sent. Your answer is kept until
-then.
+If the game crashes, the next time you start it, it sends one crash
+report. Each crash is reported once. It goes even if you don't share how
+you play, because we need the game's choices to make the crash happen
+again and fix it.
+
+**`crash`**: one event per crash.
+
+| Item | What it is | Example | Why |
+|---|---|---|---|
+| `turn` | The turn the game was on, or nothing if no game was in play | `12` | To find the moment it crashed |
+| `panic` | The first line of the error, at most 200 characters, cleaned as below | `index out of bounds: the len is 3 but the index is 3` | To tell one crash from another |
+
+It also says which version of the game crashed, as every upload does, and
+names the game's ID if a game was in play.
+
+**Files** sent with it:
+
+| File | What it contains | Why |
+|---|---|---|
+| `crash_log` | The crash log the game saved: the game's version, your operating system (for example `linux x86_64`), the game's seed and turn, the error, and where in the game's code it happened (a list of the game's functions, called a backtrace). The time of day is taken out | To see what went wrong and where |
+| `replay` | The game you were playing, up to the crash, exactly as described under "Share how I play" above | To make the crash happen again |
+
+**Cleaned before it is sent:** your home folder (for example
+`/home/yourname` or `C:\Users\yourname`) and your user name are replaced with
+`~` everywhere in the log and the error. Nothing else from your computer
+is in it.
 
 ## What we never collect
 
@@ -110,7 +134,8 @@ then.
 - your IP address. The server uses it for a moment to stop floods of
   requests, and never stores or logs it;
 - hardware IDs, serial numbers or anything that identifies your computer;
-- file paths, other software on your computer, or the time of day (dates
+- file paths on your computer (a crash log names only the game's own code
+  files), other software on your computer, or the time of day (dates
   only);
 - anything you type.
 
