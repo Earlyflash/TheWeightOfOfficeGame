@@ -3,6 +3,7 @@
 //! crate); hover for the values in a quarter, click a chip to show or hide
 //! a line.
 
+use super::icons::{self, Icon};
 use crate::style::palette;
 use crate::style::{Type, TypeExt};
 use eframe::egui::{self, Color32, Pos2, Rect, RichText, Sense, Stroke, Vec2};
@@ -165,22 +166,40 @@ fn plot(ui: &mut egui::Ui, game: &Game, shown: &[&Series]) {
             Stroke::new(1.5, palette().parchment.gamma_multiply(0.35)),
         );
         let term = (t / tpt) as u32;
-        let label = match game.state.elections.iter().find(|e| e.term == term) {
-            Some(e) if e.won => format!("Election {term} ✔ {:.0}%", e.share),
-            Some(e) => format!("Election {term} ✘ {:.0}%", e.share),
-            None => format!("Term {}", term + 1),
+        let anchor = Pos2::new(x.min(area.right()), rect.top());
+        let align = if t + 1 == n {
+            egui::Align2::RIGHT_TOP
+        } else {
+            egui::Align2::CENTER_TOP
         };
-        painter.text(
-            Pos2::new(x.min(area.right()), rect.top()),
-            if t + 1 == n {
-                egui::Align2::RIGHT_TOP
-            } else {
-                egui::Align2::CENTER_TOP
-            },
-            label,
-            small.clone(),
-            palette().parchment,
-        );
+        match game.state.elections.iter().find(|e| e.term == term) {
+            Some(e) => {
+                let mark = if e.won {
+                    (Icon::Tick, palette().good)
+                } else {
+                    (Icon::Cross, palette().bad)
+                };
+                icons::paint_with_text(
+                    &painter,
+                    anchor,
+                    align,
+                    mark,
+                    false,
+                    format!("Election {term} {:.0}%", e.share),
+                    small.clone(),
+                    palette().parchment,
+                );
+            }
+            None => {
+                painter.text(
+                    anchor,
+                    align,
+                    format!("Term {}", term + 1),
+                    small.clone(),
+                    palette().parchment,
+                );
+            }
+        }
         t += tpt;
     }
     // Date labels: the start of each term.

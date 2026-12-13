@@ -2,7 +2,7 @@
 //! seat, filling in as results declare, with the majority line through the
 //! top of the arc and a legend of seats underneath.
 
-use super::YOUR_MARK;
+use super::your_mark;
 use crate::style::palette;
 use crate::style::{Type, TypeExt};
 use eframe::egui::{self, Color32, Pos2, RichText, Sense, Stroke, Vec2};
@@ -330,7 +330,7 @@ fn legend(
                 ui.painter()
                     .rect_filled(rect.shrink(1.0), 2.0, party_colour(i));
                 let name = if yours {
-                    format!("{YOUR_MARK} {} (your party)", p.name)
+                    format!("{} (your party)", p.name)
                 } else if partner && done {
                     format!("{} (partner)", p.name)
                 } else if partner {
@@ -347,7 +347,15 @@ fn legend(
                     let t = RichText::new(text).color(color);
                     if yours { t.strong() } else { t }
                 };
-                ui.label(cell(name));
+                if yours {
+                    ui.horizontal(|ui| {
+                        ui.spacing_mut().item_spacing.x = 4.0;
+                        your_mark(ui, color, Type::Body);
+                        ui.label(cell(name));
+                    });
+                } else {
+                    ui.label(cell(name));
+                }
                 ui.label(cell(format!("{:.1}%", p.votes)));
                 let lit = seats.get(i).copied().unwrap_or(0);
                 ui.label(cell(format!("{lit} seats")));

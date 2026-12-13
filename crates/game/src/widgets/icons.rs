@@ -23,11 +23,23 @@ pub(crate) enum Icon {
     Level,
     Tick,
     Cross,
+    /// Marks the player's own party wherever parties are listed.
+    Star,
+    /// A faction (voter bloc) in a list of meter changes.
+    Pawn,
 }
 
 impl Icon {
     #[cfg(test)]
-    pub(crate) const ALL: [Icon; 5] = [Icon::Up, Icon::Down, Icon::Level, Icon::Tick, Icon::Cross];
+    pub(crate) const ALL: [Icon; 7] = [
+        Icon::Up,
+        Icon::Down,
+        Icon::Level,
+        Icon::Tick,
+        Icon::Cross,
+        Icon::Star,
+        Icon::Pawn,
+    ];
 
     fn grid(self) -> &'static Grid {
         match self {
@@ -36,6 +48,8 @@ impl Icon {
             Icon::Level => &LEVEL,
             Icon::Tick => &TICK,
             Icon::Cross => &CROSS,
+            Icon::Star => &STAR,
+            Icon::Pawn => &PAWN,
         }
     }
 }
@@ -54,6 +68,13 @@ const TICK: Grid = [
 ];
 const CROSS: Grid = [
     "oo....oo", "o#o..o#o", ".o#oo#o.", "..o##o..", "..o##o..", ".o#oo#o.", "o#o..o#o", "oo....oo",
+];
+
+const STAR: Grid = [
+    "...oo...", "..o##o..", "oo####oo", "o######o", ".o####o.", ".o####o.", "o##oo##o", "oo....oo",
+];
+const PAWN: Grid = [
+    "...oo...", "..o##o..", "..o##o..", "...oo...", "..o##o..", ".o####o.", "o######o", "oooooooo",
 ];
 
 /// Physical pixels per art pixel for an icon about `points` tall.
@@ -100,6 +121,46 @@ pub(crate) fn icon(ui: &mut egui::Ui, icon: Icon, color: Color32, points: f32) -
         paint_icon(ui.painter(), icon, color, rect.min, px, ppp);
     }
     response
+}
+
+/// Paints `text` with `icon` beside it (before it when `icon_first`), the
+/// pair placed as one block at `anchor` by `align`, the icon no taller
+/// as the font. For painter-drawn labels such as chart captions and
+/// buttons. Returns the area covered.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn paint_with_text(
+    painter: &Painter,
+    anchor: Pos2,
+    align: egui::Align2,
+    (icon, icon_color): (Icon, Color32),
+    icon_first: bool,
+    text: String,
+    font: egui::FontId,
+    text_color: Color32,
+) -> Rect {
+    let ppp = painter.ctx().pixels_per_point();
+    let px = icon_px(font.size, ppp);
+    let side = ICON as f32 * px;
+    let gap = (font.size * 0.3).round();
+    let galley = painter.layout_no_wrap(text, font, text_color);
+    let size = vec2(galley.size().x + gap + side, galley.size().y.max(side));
+    let rect = align.anchor_size(anchor, size);
+    let (text_x, icon_x) = if icon_first {
+        (rect.left() + side + gap, rect.left())
+    } else {
+        (rect.left(), rect.left() + galley.size().x + gap)
+    };
+    let text_y = rect.center().y - galley.size().y / 2.0;
+    paint_icon(
+        painter,
+        icon,
+        icon_color,
+        Pos2::new(icon_x, rect.center().y - side / 2.0),
+        px,
+        ppp,
+    );
+    painter.galley(Pos2::new(text_x, text_y), galley, text_color);
+    rect
 }
 
 #[cfg(test)]

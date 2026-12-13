@@ -9,6 +9,7 @@ use crate::fit::ShowFit;
 use crate::keys::{self, Action};
 use crate::style::{Palette, Type, TypeExt, palette};
 use crate::telemetry::{self, Consent};
+use crate::widgets::icons::{self, Icon};
 use crate::widgets::{Kind, Pixel, plaque};
 use eframe::egui::{self, Align2, Color32, Key, Modifiers, RichText, Sense, vec2};
 
@@ -473,18 +474,26 @@ fn button(
         egui::Stroke::new(width, border),
         egui::StrokeKind::Inside,
     );
-    let label = if chosen {
-        format!("✔ {text}")
+    if chosen {
+        icons::paint_with_text(
+            p,
+            rect.center(),
+            Align2::CENTER_CENTER,
+            (Icon::Tick, ink),
+            true,
+            text.to_string(),
+            Type::Label.font(),
+            ink,
+        );
     } else {
-        text.to_string()
-    };
-    p.text(
-        rect.center(),
-        Align2::CENTER_CENTER,
-        label,
-        Type::Label.font(),
-        ink,
-    );
+        p.text(
+            rect.center(),
+            Align2::CENTER_CENTER,
+            text,
+            Type::Label.font(),
+            ink,
+        );
+    }
     resp
 }
 

@@ -23,8 +23,8 @@ pub mod voices;
 pub use content::{Choice, Content, ContentError, Difficulty, Dilemma, MeterDef, Scenario};
 pub use forming::{Government, Offer};
 pub use game::{
-    Ending, Game, GameError, Poll, PollError, PollReading, QuarterChange, ReshuffleError, Sacking,
-    Snapshot, TurnReport, Upcoming,
+    AppointError, Ending, Game, GameError, Poll, PollError, PollReading, QuarterChange,
+    ReshuffleError, Sacking, Snapshot, TurnReport, Upcoming,
 };
 pub use replay::{Action, REPLAY_FORMAT, Replay, ReplayError, Step};
 pub use save::{SAVE_FORMAT, SaveError, SaveGame};
