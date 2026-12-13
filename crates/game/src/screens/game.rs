@@ -247,6 +247,7 @@ impl LeaderApp {
         let portraits = &mut self.portraits;
         let shown_turn = &mut self.shown_turn;
         let mut next: Option<Screen> = None;
+        let mut appointed = false;
         let mut phone = egui::Rect::NOTHING;
         let mut tray = egui::Rect::NOTHING;
         let mut desk_top = f32::INFINITY;
@@ -283,7 +284,7 @@ impl LeaderApp {
             }
             egui::ScrollArea::vertical().show_fit(ui, "main panel", |ui| {
                 ui.add_space(if view.compact { 2.0 } else { 10.0 });
-                match &self.screen {
+                match &mut self.screen {
                     Screen::Playing if game.forming_government().is_some() => {
                         let formed =
                             coalition_card(ui, game, view, keys).map(|g| game.form_government(g));
@@ -334,6 +335,17 @@ impl LeaderApp {
                             view.hidden_stats,
                             view.still || view.reduced_motion,
                         );
+                        // "Appoint instead" on the appointment card (#67).
+                        if let Some((seat, pick)) = crate::widgets::take_appoint_request(ui.ctx())
+                            && let Ok(ap) = game.appoint_instead(&seat, pick)
+                        {
+                            if let Some(old) =
+                                report.appointments.iter_mut().find(|a| a.advisor == seat)
+                            {
+                                *old = ap;
+                            }
+                            appointed = true;
+                        }
                         let night = report.election.as_ref().is_some_and(|e| e.count.is_some());
                         if card || keys.confirm {
                             next = Some(if night {
@@ -447,7 +459,7 @@ impl LeaderApp {
         let moved = pressed.is_some_and(|(m, p)| game.press_move(&m, &p).is_ok());
         let reshuffled =
             sacked.is_some_and(|(id, pick)| game.reshuffle_to(&id, Some(pick)).is_ok());
-        if (polled || moved || reshuffled) && next.is_none() {
+        if (polled || moved || reshuffled || appointed) && next.is_none() {
             self.autosave();
         }
         if let Some(s) = next {

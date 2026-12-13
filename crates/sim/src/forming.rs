@@ -125,6 +125,7 @@ impl Game {
             .forming
             .clone()
             .unwrap_or_default();
+        self.state.appointing.clear();
         self.state.actions.push(Action::Form {
             government: government.clone(),
         });
