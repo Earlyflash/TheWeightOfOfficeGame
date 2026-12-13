@@ -124,10 +124,17 @@ jobs:
           save-if: false
       - name: Install Linux GUI libraries
         if: steps.plan.outputs.mode == 'full'
-        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libx11-dev libxcursor-dev libxrandr-dev libxi-dev libgl1-mesa-dev libudev-dev libasound2-dev
+        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libx11-dev libxcursor-dev libxrandr-dev libxi-dev libgl1-mesa-dev libudev-dev libasound2-dev xvfb libxkbcommon-x11-0 mesa-vulkan-drivers
       - name: Prepare the release (changelog, balance ratchet, decision tree, version)
         if: steps.plan.outputs.mode == 'full'
         run: scripts/prepare-release.sh "${{ steps.plan.outputs.version }}"
+      # README screenshots of this build (#263). A shot that fails to render
+      # keeps the old image and warns in the run summary: it never blocks
+      # the release. The images go into the release commit below.
+      - name: Refresh the README screenshots
+        if: steps.plan.outputs.mode == 'full'
+        continue-on-error: true
+        run: xvfb-run -a -s "-screen 0 1920x1200x24" scripts/readme-shots.sh
       - name: Format, clippy, tests, validate content, balance (3,000 games)
         if: steps.plan.outputs.mode == 'full'
         run: ./scripts/check.sh
