@@ -9,9 +9,9 @@ use crate::keys::Keys;
 use crate::style::{ACCENT, palette};
 use crate::style::{Type, TypeExt};
 use crate::widgets::{
-    CARD_WIDTH, DILEMMA_WIDTH, Decision, Outlook, View, YOUR_MARK, calendar, coalition_card,
-    dilemma_card, election_night, log_panel, meters_panel, motion, notebook_frame, polls_section,
-    press_section, red_box, report_card, reshuffle_section, swingometer, vote_word,
+    CARD_WIDTH, DILEMMA_WIDTH, Decision, Outlook, View, calendar, coalition_card, dilemma_card,
+    election_night, log_panel, meters_panel, motion, notebook_frame, polls_section, press_section,
+    red_box, report_card, reshuffle_section, swingometer, vote_word, your_mark,
 };
 use crate::{LeaderApp, Screen};
 use eframe::egui::{self, RichText};
@@ -153,12 +153,15 @@ impl LeaderApp {
                 // Spell it out on the first turn; after that the mark is enough.
                 let party = &content.world.election.party;
                 let text = if game.state.turn == 0 {
-                    format!("{YOUR_MARK} Your party: {party}")
+                    format!("Your party: {party}")
                 } else {
-                    format!("{YOUR_MARK} {party}")
+                    party.clone()
                 };
+                let hover = format!("You lead the {party}.");
+                // Right to left: the label first puts the star before it.
                 ui.label(RichText::new(text).chrome(Type::Body).color(ACCENT))
-                    .on_hover_text(format!("You lead the {party}."));
+                    .on_hover_text(&hover);
+                your_mark(ui, ACCENT, Type::Body).on_hover_text(hover);
                 words
             };
             let rtl = egui::Layout::right_to_left(egui::Align::Center);
