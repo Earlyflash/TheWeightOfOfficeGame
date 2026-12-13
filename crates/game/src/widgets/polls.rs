@@ -3,7 +3,7 @@
 //! phone on your desk. With hidden stats, polls are the way to put numbers
 //! on the factions.
 
-use super::YOUR_MARK;
+use super::your_mark;
 use crate::style::{ACCENT, palette};
 use crate::style::{Type, TypeExt};
 use eframe::egui::{self, Color32, RichText};
@@ -72,12 +72,17 @@ pub(crate) fn polls_section(ui: &mut egui::Ui, game: &Game) -> Option<String> {
             } else {
                 ACCENT
             };
-            ui.label(
-                RichText::new(format!("{YOUR_MARK} {} vote", content.world.election.party))
-                    .strong()
-                    .color(fade(palette().muted)),
-            )
-            .on_hover_text("Your party's share of the national vote.");
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 4.0;
+                let why = "Your party's share of the national vote.";
+                your_mark(ui, fade(palette().muted), Type::Body).on_hover_text(why);
+                ui.label(
+                    RichText::new(format!("{} vote", content.world.election.party))
+                        .strong()
+                        .color(fade(palette().muted)),
+                )
+                .on_hover_text(why);
+            });
             ui.label(
                 RichText::new(format!("{:.0}% ±{:.0}", v.estimate, (v.high - v.low) / 2.0))
                     .strong()

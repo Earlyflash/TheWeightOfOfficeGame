@@ -400,6 +400,9 @@ pub(crate) struct CabinetRoom {
     calling: bool,
     /// Screenshot runs: the clock doesn't move on its own.
     still: bool,
+    /// Screen y of the table's bottom edge last frame, where the wall's
+    /// wainscot rail runs behind it (#184).
+    rail: Option<f32>,
 }
 
 impl CabinetRoom {
@@ -415,6 +418,7 @@ impl CabinetRoom {
             scene,
             calling: false,
             still,
+            rail: None,
         }
     }
 
@@ -426,9 +430,18 @@ impl CabinetRoom {
         }
         let mut quit = false;
         egui::CentralPanel::default().show(ui, |ui| {
+            // The office's panelled wall behind the whole meeting, its
+            // wainscot rail along the table's lower edge (#184).
+            let panel = ui.clip_rect();
+            let rail = self.rail.unwrap_or(panel.center().y);
+            super::scenery::panelled_wall(ui.painter(), panel, rail);
             header(ui, &self.scene);
             ui.add_space(6.0);
-            room(ui, &self.scene, portraits);
+            let table = room(ui, &self.scene, portraits);
+            if self.rail != Some(table) {
+                self.rail = Some(table);
+                ui.ctx().request_repaint();
+            }
             ui.add_space(8.0);
             match self.scene.decision {
                 None => self.controls(ui),
@@ -588,7 +601,9 @@ fn header(ui: &mut egui::Ui, scene: &Scene) {
 
 /// The wall, four seats (three ministers and the Chief of Staff at the end)
 /// and a bubble over everyone speaking.
-fn room(ui: &mut egui::Ui, scene: &Scene, portraits: &mut Portraits) {
+/// Draws the seats, faces, bubbles and table. Returns the screen y of the
+/// table's bottom edge.
+fn room(ui: &mut egui::Ui, scene: &Scene, portraits: &mut Portraits) -> f32 {
     let ppp = ui.ctx().pixels_per_point();
     let full = ui.available_width();
     let origin = ui.cursor().min;
@@ -602,11 +617,6 @@ fn room(ui: &mut egui::Ui, scene: &Scene, portraits: &mut Portraits) {
     let table_top = heads_top + head * 0.8;
     let bottom = table_top + 46.0;
     let p = ui.painter().clone();
-    p.rect_filled(
-        Rect::from_min_max(origin, pos2(origin.x + full, bottom)),
-        6.0,
-        palette().wall,
-    );
     let live = scene.live();
     let names: Vec<(&str, &str, &str)> = VOICES
         .iter()
@@ -672,6 +682,7 @@ fn room(ui: &mut egui::Ui, scene: &Scene, portraits: &mut Portraits) {
         Rect::from_min_max(origin, pos2(origin.x + full, bottom)),
         egui::Sense::hover(),
     );
+    table.max.y
 }
 
 /// A speech bubble `w` wide, centred on `x`, hanging down to `bottom` with
