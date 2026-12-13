@@ -791,3 +791,63 @@ fn validator_rejects_a_leaning_without_a_bias_or_out_of_range() {
         );
     }
 }
+
+#[test]
+fn after_a_resignation_you_may_appoint_someone_else_in_line() {
+    let mut g = Game::new(reshuffle_content(""), 1);
+    // Dove is overruled twice and walks out; Wren, first in line, comes in.
+    g.choose(1).unwrap();
+    let r = g.choose(0).unwrap();
+    assert!(r.cabinet.iter().any(|c| c.advisor == "dove" && c.resigned));
+    assert_eq!(r.appointments[0].name, "Wren");
+    assert!(g.can_appoint("dove"));
+    assert!(!g.can_appoint("hawk"));
+    assert_eq!(g.candidate_portrait_id("dove", 1), "dove_3");
+    // Only a seat a resignation just filled, and only someone in line.
+    assert_eq!(
+        g.appoint_instead("hawk", 0).unwrap_err(),
+        sim::AppointError::NotOpen
+    );
+    assert_eq!(
+        g.appoint_instead("dove", 7).unwrap_err(),
+        sim::AppointError::NotACandidate
+    );
+    let press = g.value("press");
+    let a = g.appoint_instead("dove", 1).unwrap();
+    assert_eq!(a.name, "Finch");
+    assert_eq!(a.replaces, "Dove");
+    // Finch holds the seat, free of charge; Wren goes back in line.
+    assert_eq!(g.value("press"), press);
+    assert_eq!(g.minister_name("dove"), "Finch");
+    assert_eq!(g.portrait_id("dove"), "dove_3");
+    assert_eq!(g.state.appointed["dove"], 1);
+    let left: Vec<_> = g.candidates("dove").iter().map(|(i, _)| *i).collect();
+    assert_eq!(left, [0]);
+    assert_eq!(g.resigned_names(), vec!["Dove".to_string()]);
+    // Settled: no second change of mind.
+    assert!(!g.can_appoint("dove"));
+    assert!(matches!(
+        g.state.actions.last(),
+        Some(sim::Action::Appoint { candidate: 1, .. })
+    ));
+    let replayed = g.to_replay().unwrap().run(Arc::clone(&g.content)).unwrap();
+    assert_eq!(
+        serde_json::to_string(&replayed.state).unwrap(),
+        serde_json::to_string(&g.state).unwrap()
+    );
+}
+
+#[test]
+fn the_chance_to_appoint_someone_else_ends_with_the_next_decision() {
+    let mut g = Game::new(reshuffle_content(""), 1);
+    g.choose(1).unwrap();
+    g.choose(0).unwrap();
+    assert!(g.can_appoint("dove"));
+    play_safe(&mut g);
+    assert!(!g.can_appoint("dove"));
+    assert_eq!(
+        g.appoint_instead("dove", 1).unwrap_err(),
+        sim::AppointError::NotOpen
+    );
+    assert_eq!(g.minister_name("dove"), "Wren");
+}

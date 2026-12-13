@@ -286,6 +286,29 @@ impl std::fmt::Display for ReshuffleError {
     }
 }
 
+/// Why [`Game::appoint_instead`] was refused.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum AppointError {
+    GameOver,
+    /// The seat wasn't just filled after a resignation, or the next
+    /// decision has been taken since.
+    NotOpen,
+    /// The chosen replacement is not in line for the seat.
+    NotACandidate,
+}
+
+impl std::fmt::Display for AppointError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            AppointError::GameOver => write!(f, "the game is over"),
+            AppointError::NotOpen => write!(f, "that appointment is already settled"),
+            AppointError::NotACandidate => write!(f, "they are not in line for that seat"),
+        }
+    }
+}
+
+impl std::error::Error for AppointError {}
+
 impl std::error::Error for ReshuffleError {}
 
 /// A minister sacked in a reshuffle.
@@ -410,6 +433,11 @@ pub struct GameState {
     /// [`Game::form_government`]); no dilemma is pending meanwhile.
     #[serde(default)]
     pub forming: bool,
+    /// Seats (advisor ids) filled by a resignation since the last decision,
+    /// where you may still appoint someone else in line instead (see
+    /// [`Game::appoint_instead`]).
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub appointing: BTreeSet<String>,
     scheduled: Vec<Scheduled>,
     /// (due turn, dilemma id)
     queued: Vec<(u32, String)>,
@@ -473,6 +501,7 @@ impl Game {
                 stories: Vec::new(),
                 press_moves: Vec::new(),
                 forming: false,
+                appointing: BTreeSet::new(),
                 scheduled: Vec::new(),
                 queued: Vec::new(),
                 rng: Rng::new(seed),
@@ -1302,6 +1331,7 @@ impl Game {
             return Err(GameError::CannotDefer);
         }
         let cfg = &content.world.defer;
+        self.state.appointing.clear();
         self.state.actions.push(Action::Defer {
             dilemma: dilemma.id.clone(),
         });
@@ -1406,6 +1436,7 @@ impl Game {
         let choice = &dilemma.options[option];
         let effects = self.option_effects(choice);
         let escalated = self.state.deferred.remove(&id);
+        self.state.appointing.clear();
         self.state.actions.push(Action::Choose {
             dilemma: dilemma.id.clone(),
             option,
@@ -1621,6 +1652,9 @@ impl Game {
             origin: None,
         };
         self.state.log.push(entry);
+        if !self.candidates(advisor).is_empty() {
+            self.state.appointing.insert(advisor.to_string());
+        }
         report.appointments.push(Appointment {
             advisor: advisor.to_string(),
             name: next.name.clone(),
@@ -1668,6 +1702,87 @@ impl Game {
             .agendas
             .insert(advisor.to_string(), next.agenda.unwrap_or(Agenda::Loyalist));
         Some(next)
+    }
+
+    /// Whether you may still appoint someone else to `advisor`'s seat, which
+    /// a resignation has just filled with the first in line. Open until the
+    /// next decision; costs nothing and takes no turn.
+    pub fn can_appoint(&self, advisor: &str) -> bool {
+        !self.is_over() && self.state.appointing.contains(advisor)
+    }
+
+    /// Art key for the successor listed `index`th for `advisor`'s seat (as
+    /// in [`Game::candidates`]).
+    pub fn candidate_portrait_id(&self, advisor: &str, index: usize) -> String {
+        format!("{advisor}_{}", index + 2)
+    }
+
+    /// After a resignation filled `advisor`'s seat with the first in line,
+    /// appoint `candidate` (index into the seat's `successors`, still in
+    /// line) instead. The newcomer you turn down goes back in line. Free,
+    /// takes no turn, and is open until the next decision.
+    pub fn appoint_instead(
+        &mut self,
+        advisor: &str,
+        candidate: usize,
+    ) -> Result<Appointment, AppointError> {
+        if self.is_over() {
+            return Err(AppointError::GameOver);
+        }
+        if !self.state.appointing.contains(advisor) {
+            return Err(AppointError::NotOpen);
+        }
+        if !self
+            .candidates(advisor)
+            .iter()
+            .any(|(i, _)| *i == candidate)
+        {
+            return Err(AppointError::NotACandidate);
+        }
+        let content = Arc::clone(&self.content);
+        let def = content.advisor(advisor).ok_or(AppointError::NotOpen)?;
+        let turned_down = self.minister_name(advisor).to_string();
+        // Who resigned: whoever held the seat before the newcomer.
+        let n = self.state.appointed.get(advisor).copied().unwrap_or(0);
+        let replaced = match n.saturating_sub(1) {
+            0 => def.name.clone(),
+            k => self
+                .holder_def(advisor, k)
+                .map_or_else(|| def.name.clone(), |s| s.name.clone()),
+        };
+        // Take the newcomer back out of the seat: they return to the line.
+        self.state
+            .appointed
+            .insert(advisor.to_string(), n.saturating_sub(1));
+        if let Some(p) = self.state.picks.get_mut(advisor) {
+            p.truncate(n.saturating_sub(1) as usize);
+        }
+        let next = self
+            .install_successor(advisor, Some(candidate))
+            .ok_or(AppointError::NotACandidate)?;
+        self.state.appointing.remove(advisor);
+        self.state.log.push(LogEntry {
+            turn: self.state.turn,
+            text: format!(
+                "You appoint {} as {} instead of {turned_down}, who stays in line. {}",
+                next.name,
+                def.role,
+                next.blurb()
+            ),
+            changes: Effects::new(),
+            origin: None,
+        });
+        self.state.actions.push(Action::Appoint {
+            advisor: advisor.to_string(),
+            candidate: candidate as u32,
+        });
+        Ok(Appointment {
+            advisor: advisor.to_string(),
+            name: next.name.clone(),
+            role: def.role.clone(),
+            bio: next.blurb(),
+            replaces: replaced,
+        })
     }
 
     /// Reshuffles you may still make this term.
@@ -1759,6 +1874,7 @@ impl Game {
             name: name.clone(),
         });
         self.state.flags.insert(format!("sacked_{advisor}"));
+        self.state.appointing.remove(advisor);
         let next = self
             .install_successor(advisor, candidate)
             .ok_or(ReshuffleError::NoReplacement)?;
