@@ -48,6 +48,9 @@ pub enum Action {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         candidate: Option<u32>,
     },
+    /// Right after a resignation filled `advisor`'s seat, appointed
+    /// successor `candidate` (index into the seat's `successors`) instead.
+    Appoint { advisor: String, candidate: u32 },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -181,6 +184,10 @@ impl Replay {
                 .reshuffle_to(advisor, candidate.map(|c| c as usize))
                 .map(|a| Step::Reshuffled(Box::new(a)))
                 .map_err(|e| diverged(format!("reshuffle `{advisor}`: {e}"))),
+            Action::Appoint { advisor, candidate } => game
+                .appoint_instead(advisor, *candidate as usize)
+                .map(|a| Step::Reshuffled(Box::new(a)))
+                .map_err(|e| diverged(format!("appoint to `{advisor}`: {e}"))),
             Action::Form { government } => game
                 .form_government(government.clone())
                 .map(|r| Step::Chose(Box::new(r)))

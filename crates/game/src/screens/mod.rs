@@ -10,6 +10,7 @@ mod options;
 mod outside;
 mod pause;
 mod privacy;
+mod scenery;
 mod title;
 mod title_scene;
 

@@ -3,15 +3,16 @@
 use super::game_over::game_over_card;
 use super::office_scene;
 use super::outside;
+use super::scenery;
 use crate::daylight;
 use crate::fit::ShowFit;
 use crate::keys::Keys;
 use crate::style::{ACCENT, palette};
 use crate::style::{Type, TypeExt};
 use crate::widgets::{
-    CARD_WIDTH, DILEMMA_WIDTH, Decision, Outlook, View, YOUR_MARK, calendar, coalition_card,
-    dilemma_card, election_night, log_panel, meters_panel, motion, notebook_frame, polls_section,
-    press_section, red_box, report_card, reshuffle_section, swingometer, vote_word,
+    CARD_WIDTH, DILEMMA_WIDTH, Decision, Outlook, View, calendar, coalition_card, dilemma_card,
+    election_night, log_panel, meters_panel, motion, notebook_frame, polls_section, press_section,
+    red_box, report_card, reshuffle_section, swingometer, vote_word, your_mark,
 };
 use crate::{LeaderApp, Screen};
 use eframe::egui::{self, RichText};
@@ -60,7 +61,19 @@ impl LeaderApp {
         let content = Arc::clone(&game.content);
         let cfg = &content.world.game;
 
-        egui::Panel::top("top").show(ui, |ui| {
+        // Outside the classic layout the bar is a wooden strip with a brass
+        // rail and the column a leather blotter (#184).
+        let dressed = !self.view.classic;
+        let mut top = egui::Panel::top("top");
+        if dressed {
+            top = top.frame(scenery::top_bar_frame(ui.style()));
+        }
+        let window_h = ui.ctx().content_rect().height();
+        let ppp = ui.ctx().pixels_per_point();
+        let bar = top.show(ui, |ui| {
+            // A slot under the widgets for the strip, filled in once the
+            // bar's height is known.
+            let slot = (ui.layer_id(), ui.painter().add(egui::Shape::Noop));
             crate::style::chrome_ui(ui);
             ui.add_space(6.0);
             // When the bar doesn't fit on one line (a long date late in a
@@ -153,12 +166,15 @@ impl LeaderApp {
                 // Spell it out on the first turn; after that the mark is enough.
                 let party = &content.world.election.party;
                 let text = if game.state.turn == 0 {
-                    format!("{YOUR_MARK} Your party: {party}")
+                    format!("Your party: {party}")
                 } else {
-                    format!("{YOUR_MARK} {party}")
+                    party.clone()
                 };
+                let hover = format!("You lead the {party}.");
+                // Right to left: the label first puts the star before it.
                 ui.label(RichText::new(text).chrome(Type::Body).color(ACCENT))
-                    .on_hover_text(format!("You lead the {party}."));
+                    .on_hover_text(&hover);
+                your_mark(ui, ACCENT, Type::Body).on_hover_text(hover);
                 words
             };
             let rtl = egui::Layout::right_to_left(egui::Align::Center);
@@ -216,7 +232,16 @@ impl LeaderApp {
                 ui.horizontal(|ui| draw_right(ui, false));
             }
             ui.add_space(6.0);
+            slot
         });
+        if dressed {
+            let (layer, idx) = bar.inner;
+            let strip = scenery::top_bar(bar.response.rect, window_h, ppp);
+            ui.ctx()
+                .layer_painter(layer)
+                .with_clip_rect(bar.response.rect)
+                .set(idx, strip);
+        }
 
         let view = View {
             // Countdowns stop while the game is paused, the phone is up or
@@ -224,13 +249,24 @@ impl LeaderApp {
             paused: self.pause.open || self.view.phone || self.view.tray || self.view.ministries,
             ..self.view
         };
-        if egui::Panel::left("meters")
-            .exact_size(250.0)
-            .show(ui, |ui| {
-                meters_panel(ui, game, view.hidden_stats, view.classic, view.briefed)
-            })
-            .inner
-        {
+        let mut meters = egui::Panel::left("meters").exact_size(250.0);
+        if dressed {
+            meters = meters.frame(scenery::blotter_frame(ui.style(), window_h, ppp));
+        }
+        let column = meters.show(ui, |ui| {
+            let slot = (ui.layer_id(), ui.painter().add(egui::Shape::Noop));
+            let phone = meters_panel(ui, game, view.hidden_stats, view.classic, view.briefed);
+            (slot, phone)
+        });
+        let ((layer, idx), phone) = column.inner;
+        if dressed {
+            let leather = scenery::blotter(column.response.rect, window_h, ppp);
+            ui.ctx()
+                .layer_painter(layer)
+                .with_clip_rect(column.response.rect)
+                .set(idx, leather);
+        }
+        if phone {
             self.view.phone = !self.view.phone;
         }
 
@@ -247,6 +283,7 @@ impl LeaderApp {
         let portraits = &mut self.portraits;
         let shown_turn = &mut self.shown_turn;
         let mut next: Option<Screen> = None;
+        let mut appointed = false;
         let mut phone = egui::Rect::NOTHING;
         let mut tray = egui::Rect::NOTHING;
         let mut desk_top = f32::INFINITY;
@@ -283,7 +320,7 @@ impl LeaderApp {
             }
             egui::ScrollArea::vertical().show_fit(ui, "main panel", |ui| {
                 ui.add_space(if view.compact { 2.0 } else { 10.0 });
-                match &self.screen {
+                match &mut self.screen {
                     Screen::Playing if game.forming_government().is_some() => {
                         let formed =
                             coalition_card(ui, game, view, keys).map(|g| game.form_government(g));
@@ -334,6 +371,17 @@ impl LeaderApp {
                             view.hidden_stats,
                             view.still || view.reduced_motion,
                         );
+                        // "Appoint instead" on the appointment card (#67).
+                        if let Some((seat, pick)) = crate::widgets::take_appoint_request(ui.ctx())
+                            && let Ok(ap) = game.appoint_instead(&seat, pick)
+                        {
+                            if let Some(old) =
+                                report.appointments.iter_mut().find(|a| a.advisor == seat)
+                            {
+                                *old = ap;
+                            }
+                            appointed = true;
+                        }
                         let night = report.election.as_ref().is_some_and(|e| e.count.is_some());
                         if card || keys.confirm {
                             next = Some(if night {
@@ -447,7 +495,7 @@ impl LeaderApp {
         let moved = pressed.is_some_and(|(m, p)| game.press_move(&m, &p).is_ok());
         let reshuffled =
             sacked.is_some_and(|(id, pick)| game.reshuffle_to(&id, Some(pick)).is_ok());
-        if (polled || moved || reshuffled) && next.is_none() {
+        if (polled || moved || reshuffled || appointed) && next.is_none() {
             self.autosave();
         }
         if let Some(s) = next {

@@ -171,12 +171,12 @@ pub(crate) fn highlight(painter: &Painter, rect: Rect) {
 
 /// Points per art pixel: the largest whole number of physical pixels that
 /// still fits at least [`ROWS`] art pixels into `height`.
-fn scale(height: f32, ppp: f32) -> f32 {
+pub(super) fn scale(height: f32, ppp: f32) -> f32 {
     (height * ppp / ROWS).floor().max(1.0) / ppp
 }
 
 /// Striped wallpaper over a panelled wainscot, with a picture rail.
-fn wall(c: &Canvas, w: f32, desk: f32) {
+pub(super) fn wall(c: &Canvas, w: f32, desk: f32) {
     let rail = desk - 52.0;
     c.rect(0.0, 0.0, w, desk, palette().wall);
     let stripe = lerp(palette().wall, palette().wall_dark, 0.6);

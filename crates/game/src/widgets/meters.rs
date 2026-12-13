@@ -12,6 +12,15 @@ use eframe::egui::{self, RichText};
 use sim::Game;
 use sim::content::{CABINET_BANDS, FACTION_BANDS, STAT_BANDS, band_index};
 
+/// Below this panel height, in points, the dial gauges pack closer (#173).
+/// 1280x720 at 150% zoom is under it; 1280x800 and 1920x1080 are not.
+const PACK_BELOW: f32 = 700.0;
+/// The gap between dial rows and their trend rows when packed.
+const PACKED_SPACING: f32 = 0.0;
+/// How far the packed trend row rises into the foot of its gauge, which
+/// is empty below the meter's name.
+const PACKED_TUCK: f32 = 4.0;
+
 /// Returns true when the player asked to ring the pollsters.
 ///
 /// Kept short on purpose (playtesters found the sides overwhelming): the
@@ -49,6 +58,9 @@ pub(crate) fn meters_panel(
         None => String::new(),
     };
     let mut phone = false;
+    // On short panels (150% zoom) the dial rows pack closer so the whole
+    // panel fits without scrolling (#173).
+    let packed = !classic && ui.available_height() < PACK_BELOW;
     egui::ScrollArea::vertical().show_fit(ui, "nation panel", |ui| {
         ui.add_space(4.0);
         section(ui, "THE NATION");
@@ -73,6 +85,10 @@ pub(crate) fn meters_panel(
             }
         } else {
             let gap = (ui.available_width() - 2.0 * GAUGE.x).max(0.0);
+            let spacing = ui.spacing().item_spacing.y;
+            if packed {
+                ui.spacing_mut().item_spacing.y = PACKED_SPACING;
+            }
             for row in content.world.stats.chunks(2) {
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = gap;
@@ -96,6 +112,11 @@ pub(crate) fn meters_panel(
                         dial.on_hover_text(meter_tip(m, &told_by(&m.id)));
                     }
                 });
+                // Packed, the trend row tucks into the empty strip at the
+                // foot of the gauge, under its name.
+                if packed {
+                    ui.add_space(-PACKED_TUCK);
+                }
                 // Where each dial is heading, under it.
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = gap;
@@ -106,8 +127,11 @@ pub(crate) fn meters_panel(
                         trend_row(ui, game, m, hidden, GAUGE.x);
                     }
                 });
-                ui.add_space(2.0);
+                if !packed {
+                    ui.add_space(2.0);
+                }
             }
+            ui.spacing_mut().item_spacing.y = spacing;
         }
         // A minister warns about each meter one bad decision from the line.
         let danger = game.meters_in_danger();
@@ -117,7 +141,7 @@ pub(crate) fn meters_panel(
                 danger_note(ui, game, m);
             }
         }
-        ui.add_space(8.0);
+        ui.add_space(if packed { 2.0 } else { 8.0 });
         let total: f32 = content.world.factions.iter().map(|f| f.weight).sum();
         let faction = |ui: &mut egui::Ui, f: &sim::MeterDef| {
             let share = f.weight / total * 100.0;
@@ -172,7 +196,7 @@ pub(crate) fn meters_panel(
                 })
                 .collect();
             voter_donut(ui, &slices);
-            ui.add_space(6.0);
+            ui.add_space(if packed { 0.0 } else { 6.0 });
         }
         let open = collapsible(ui, "FACTION APPROVAL", |ui| {
             for f in &content.world.factions {

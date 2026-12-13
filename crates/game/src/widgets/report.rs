@@ -546,6 +546,66 @@ fn cabinet_column(
                 );
             });
         });
+        appointment_choice(ui, game, portraits, &ap.advisor);
+    }
+}
+
+/// Where the report keeps a request to appoint someone else, until the
+/// screen acts on it.
+fn appoint_request_id() -> egui::Id {
+    egui::Id::unique("appoint-instead")
+}
+
+/// The seat and successor (index into its `successors`) the player asked
+/// to appoint instead, since the last call.
+pub(crate) fn take_appoint_request(ctx: &egui::Context) -> Option<(String, usize)> {
+    ctx.data_mut(|d| d.remove_temp::<(String, usize)>(appoint_request_id()))
+}
+
+/// The appointment card's other half: while the seat a resignation just
+/// filled is still open, the others in line, each with a button to bring
+/// them in instead.
+fn appointment_choice(ui: &mut egui::Ui, game: &Game, portraits: &mut Portraits, advisor: &str) {
+    if !game.can_appoint(advisor) {
+        return;
+    }
+    let in_line = game.candidates(advisor);
+    if in_line.is_empty() {
+        return;
+    }
+    ui.add_space(4.0);
+    ui.label(
+        RichText::new("Also in line. Free to change your mind until your next decision:")
+            .ty(Type::Caption)
+            .color(palette().ink_faded),
+    );
+    for (i, s) in in_line {
+        ui.horizontal(|ui| {
+            let face = game.candidate_portrait_id(advisor, i);
+            portraits.show(ui, &face, &s.name, 32.0, false);
+            ui.vertical(|ui| {
+                ui.label(
+                    RichText::new(&s.name)
+                        .ty(Type::Label)
+                        .strong()
+                        .color(palette().ink),
+                );
+                ui.label(RichText::new(s.blurb()).ty(Type::Caption).italics());
+                // The button keeps the game's own dark look on the paper.
+                let b = ui
+                    .scope(|ui| {
+                        ui.visuals_mut().override_text_color = None;
+                        ui.add(crate::style::button(format!("Appoint {}", s.name)))
+                    })
+                    .inner
+                    .on_hover_text(format!("{} takes the seat instead.", s.name));
+                if b.clicked() {
+                    let ask = (advisor.to_string(), i);
+                    ui.ctx()
+                        .data_mut(|d| d.insert_temp(appoint_request_id(), ask));
+                }
+            });
+        });
     }
 }
 

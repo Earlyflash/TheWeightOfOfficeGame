@@ -44,7 +44,7 @@ pub(crate) use ministries::{ministries_section, request_ministries, take_ministr
 pub(crate) use polls::polls_section;
 pub(crate) use press_office::press_section;
 pub(crate) use red_box::{fix_red_box_time, red_box};
-pub(crate) use report::report_card;
+pub(crate) use report::{report_card, take_appoint_request};
 pub(crate) use reshuffle::{preselect_sacking, reshuffle_section};
 pub(crate) use run_chart::run_chart;
 pub(crate) use swingometer::{Outlook, swingometer};
@@ -258,8 +258,11 @@ pub(crate) fn vote_word(game: &sim::Game) -> &'static str {
     }
 }
 
-/// Marks the player's own party wherever parties are listed.
-pub(crate) const YOUR_MARK: &str = "★";
+/// Marks the player's own party wherever parties are listed: the pixel
+/// star from the icon sheet, no taller than `ty`'s text.
+pub(crate) fn your_mark(ui: &mut egui::Ui, color: egui::Color32, ty: Type) -> egui::Response {
+    icons::icon(ui, icons::Icon::Star, color, ty.size())
+}
 
 /// A row of meter changes in the given (good, bad) colours, e.g. ink on a
 /// paper slip.
@@ -277,14 +280,17 @@ pub(crate) fn changes_row_in(
         for (k, v) in fx {
             let name = content.meter(k).map(|m| m.name.as_str()).unwrap_or(k);
             let color = if *v >= 0 { good } else { bad };
-            let prefix = match content.meter_ref(k) {
-                // The pawn glyph looks like ▲ at this size; skip it next to arrows.
-                Some(MeterRef::Faction(_)) if !hidden => "♟ ",
-                _ => "",
-            };
             if !hidden {
+                // Factions get the pixel pawn; it would read as an arrow
+                // next to the hidden-stats arrows, so only here.
+                if matches!(content.meter_ref(k), Some(MeterRef::Faction(_))) {
+                    let gap = ui.spacing().item_spacing.x;
+                    ui.spacing_mut().item_spacing.x = 3.0;
+                    icons::icon(ui, icons::Icon::Pawn, color, 10.0);
+                    ui.spacing_mut().item_spacing.x = gap;
+                }
                 ui.label(
-                    RichText::new(format!("{prefix}{name} {}", delta_text(*v, false)))
+                    RichText::new(format!("{name} {}", delta_text(*v, false)))
                         .ty(Type::Caption)
                         .color(color),
                 );
