@@ -398,6 +398,13 @@ fn crash_note(ui: &mut egui::Ui, log: &Path) -> Option<bool> {
             .ty(Type::Caption)
             .color(palette().muted),
     );
+    if crash::was_sent(log) {
+        ui.label(
+            RichText::new("A crash report is being sent, so it can be fixed.")
+                .ty(Type::Caption)
+                .color(palette().muted),
+        );
+    }
     let mut choice = None;
     ui.horizontal(|ui| {
         if ui.add(crate::style::button("Open folder")).clicked() {

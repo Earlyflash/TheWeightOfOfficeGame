@@ -68,10 +68,11 @@ pub(crate) const EVENTS: &[(&str, &[&str])] = &[
     ("game_start", &["scenario", "seed"]),
     ("election", &["turn", "result", "seats"]),
     ("game_over", &["cause", "turn", "elections_won"]),
+    ("crash", &["turn", "panic"]),
 ];
 
 /// Every kind of file the client can send. Also checked against the page.
-pub(crate) const FILE_KINDS: &[&str] = &["replay", "timing"];
+pub(crate) const FILE_KINDS: &[&str] = &["replay", "timing", "crash_log"];
 
 /// The players' two answers and the install's identity, as kept in
 /// `settings.toml`. `None` means not answered yet.
@@ -256,13 +257,17 @@ pub(crate) struct Item {
     event: Option<Event>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     file: Option<File>,
+    /// Part of a crash report, like the replay that goes with one.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    crash: bool,
 }
 
 impl Item {
     /// Crash reports (#255) answer to the second question; everything else
     /// to "Share how I play".
     fn is_crash(&self) -> bool {
-        self.event.as_ref().is_some_and(|e| e.kind == "crash")
+        self.crash
+            || self.event.as_ref().is_some_and(|e| e.kind == "crash")
             || self.file.as_ref().is_some_and(|f| f.kind == "crash_log")
     }
 }
@@ -455,6 +460,57 @@ impl Telemetry {
         t
     }
 
+    /// Queue a report of the last run's crash, if the player sends crash
+    /// reports and none has gone for it: a `crash` event, the scrubbed log
+    /// and the game's replay so far. Each crash is reported once.
+    fn report_crash(&mut self) {
+        if !(self.available() && self.consent.answered() && self.consent.crashes == Some(true)) {
+            return;
+        }
+        let Some(dir) = self.dir.clone() else {
+            return;
+        };
+        let Some(c) = crate::crash::unsent(&dir) else {
+            return;
+        };
+        let game_id = c.facts.seed.map(|seed| {
+            std::fs::read_to_string(dir.join(GAME_FILE))
+                .ok()
+                .and_then(|t| serde_json::from_str::<Track>(&t).ok())
+                .filter(|t| t.seed == seed)
+                .map(|t| t.game_id)
+                .unwrap_or_else(|| uuid::Uuid::new_v4().to_string())
+        });
+        self.seq += 1;
+        let event = Event {
+            seq: self.seq,
+            kind: "crash".into(),
+            date: today(),
+            game_id: game_id.clone(),
+            data: BTreeMap::from([
+                ("turn".to_string(), json!(c.facts.turn)),
+                ("panic".to_string(), json!(c.facts.panic)),
+            ]),
+        };
+        self.push_item(Some(event), None, true);
+        let log = File {
+            kind: "crash_log".into(),
+            id: uuid::Uuid::new_v4().to_string(),
+            body: c.log,
+        };
+        self.push_item(None, Some(log), true);
+        if let (Some(id), Some(replay)) = (game_id, c.facts.replay) {
+            let replay = File {
+                kind: "replay".into(),
+                id,
+                body: replay,
+            };
+            self.push_item(None, Some(replay), true);
+        }
+        crate::crash::mark_sent(&dir, &c.name);
+        self.flush();
+    }
+
     /// Telemetry can run at all in this build and run.
     pub(crate) fn available(&self) -> bool {
         self.dir.is_some() && self.config.is_some()
@@ -476,6 +532,8 @@ impl Telemetry {
         if s.items.len() != before {
             s.persist();
         }
+        drop(s);
+        self.report_crash();
     }
 
     /// The install ID in use.
@@ -613,6 +671,10 @@ impl Telemetry {
     }
 
     fn push(&mut self, event: Option<Event>, file: Option<File>) {
+        self.push_item(event, file, false);
+    }
+
+    fn push_item(&mut self, event: Option<Event>, file: Option<File>, crash: bool) {
         let mut s = self.shared.lock().expect("telemetry lock");
         let n = s.next_n;
         s.next_n += 1;
@@ -621,6 +683,7 @@ impl Telemetry {
             version: crate::crash::VERSION.into(),
             event,
             file,
+            crash,
         });
         s.cap();
         s.persist();
