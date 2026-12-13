@@ -175,6 +175,13 @@ reshuffles_per_term = 1  # sack a minister between decisions, once a term (0 = o
                          #   the next successor takes the seat, the sim sets
                          #   sacked_<id>, and it is not a resignation
 reshuffle_effects = { press = -4, stability = -2 }  # its cost (never positive)
+move_grudge = -6      # Reshuffle night swaps instead use the term's reshuffle:
+                      #   two ministers trade departments, taking their name,
+                      #   honesty, slant, leaning, agenda, confidence and
+                      #   loyal_/disloyal_ flag with them (the brief and the
+                      #   successors stay). Each loses this much confidence
+                      #   (-100..0), unless loyal; a swap that would make one
+                      #   resign is refused
 
 [politics]            # DESIGN EXPERIMENT: press bias against left governments
 press_bias_left = 0.75   # press lost per point of average left lean; 0 = off

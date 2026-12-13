@@ -851,3 +851,135 @@ fn the_chance_to_appoint_someone_else_ends_with_the_next_decision() {
     );
     assert_eq!(g.minister_name("dove"), "Wren");
 }
+
+// ---------------------------------------------------------------- swaps ---
+
+/// Reshuffle content where Hawk is a straight, rosy dealer and Dove a
+/// shady, gloomy one, so who sits where changes what you're told.
+fn swap_content(grudge: i32) -> Arc<Content> {
+    let world = WORLD
+        .replace(
+            "resignation_effects = { press = -10 }\n",
+            &format!(
+                "resignation_effects = {{ press = -10 }}\nreshuffles_per_term = 1\nmove_grudge = {grudge}\n"
+            ),
+        )
+        .replace(
+            "role = \"Minister of Money\"\n",
+            "role = \"Minister of Money\"\nhonesty = 90\nslant = \"rosy\"\n\n[[advisors.successors]]\nname = \"Kite\"\nbio = \"An auditor.\"\n",
+        )
+        .replace(
+            "role = \"Minister of Kindness\"\n",
+            "role = \"Minister of Kindness\"\nhonesty = 30\nslant = \"gloomy\"\n\n[[advisors.successors]]\nname = \"Wren\"\nbio = \"A whip.\"\n",
+        );
+    Arc::new(Content::from_strs(&world, &[DILEMMAS]).unwrap())
+}
+
+#[test]
+fn reshuffle_night_swaps_who_sits_where() {
+    let c = swap_content(-6);
+    assert!(
+        validate(&c).iter().all(|i| i.severity != Severity::Error),
+        "move_grudge validates"
+    );
+    let mut g = Game::new(c, 1);
+    g.state.confidence.insert("hawk".into(), 70);
+    g.state.confidence.insert("dove".into(), 50);
+    g.state
+        .agendas
+        .insert("dove".into(), sim::content::Agenda::Plotter);
+    g.state.flags.insert("disloyal_dove".into());
+    let press = g.value("press");
+    let entry = g.swap("hawk", "dove").unwrap();
+    assert!(
+        entry
+            .text
+            .contains("Hawk moves from Minister of Money to Minister of Kindness")
+    );
+    assert!(entry.text.contains("Dove takes Minister of Money"));
+    // Who they are moved with them...
+    assert_eq!(g.minister_name("hawk"), "Dove");
+    assert_eq!(g.minister_name("dove"), "Hawk");
+    assert_eq!(g.portrait_id("hawk"), "dove");
+    assert_eq!(g.seat_honesty("hawk"), 30);
+    assert_eq!(g.seat_honesty("dove"), 90);
+    assert_eq!(g.seat_slant("dove"), sim::content::Slant::Rosy);
+    assert_eq!(g.agenda("hawk"), sim::content::Agenda::Plotter);
+    assert!(g.state.flags.contains("disloyal_hawk"));
+    assert!(!g.state.flags.contains("disloyal_dove"));
+    // ...less the grudge of being moved.
+    assert_eq!(g.confidence("dove"), 64);
+    assert_eq!(g.confidence("hawk"), 44);
+    // No press cost, and it was the term's reshuffle.
+    assert_eq!(g.value("press"), press);
+    assert_eq!(g.reshuffles_left(), 0);
+    assert_eq!(
+        g.can_reshuffle("dove"),
+        Err(sim::ReshuffleError::UsedThisTerm)
+    );
+    assert_eq!(g.state.resigned.len(), 0);
+}
+
+#[test]
+fn a_loyal_ally_takes_a_move_in_their_stride() {
+    let mut g = Game::new(swap_content(-6), 1);
+    g.state.flags.insert("loyal_hawk".into());
+    let (h, d) = (g.confidence("hawk"), g.confidence("dove"));
+    g.swap("hawk", "dove").unwrap();
+    assert_eq!(g.confidence("dove"), h, "the ally loses nothing");
+    assert_eq!(g.confidence("hawk"), d - 6);
+    assert!(g.state.flags.contains("loyal_dove"));
+    assert!(!g.state.flags.contains("loyal_hawk"));
+}
+
+#[test]
+fn a_swap_never_forces_a_resignation() {
+    let mut g = Game::new(swap_content(-6), 1);
+    assert_eq!(
+        g.can_swap("hawk", "hawk"),
+        Err(sim::ReshuffleError::SameSeat)
+    );
+    g.state.confidence.insert("dove".into(), 26);
+    assert_eq!(
+        g.can_swap("hawk", "dove"),
+        Err(sim::ReshuffleError::WouldResign)
+    );
+    assert!(g.swap("hawk", "dove").is_err());
+    assert_eq!(g.minister_name("hawk"), "Hawk");
+    assert!(g.state.actions.is_empty());
+    // Off without reshuffles.
+    let g = Game::new(Arc::new(Content::from_strs(WORLD, &[DILEMMAS]).unwrap()), 1);
+    assert_eq!(g.can_swap("hawk", "dove"), Err(sim::ReshuffleError::Off));
+}
+
+#[test]
+fn a_moved_minister_who_resigns_is_replaced_from_the_seats_own_line() {
+    let mut g = Game::new(swap_content(0), 1);
+    g.swap("hawk", "dove").unwrap();
+    // Hawk now sits in Dove's seat; Dove's seat is overruled on "Save".
+    g.state.confidence.insert("dove".into(), 25);
+    let r = g.choose(1).unwrap();
+    assert!(r.cabinet.iter().any(|c| c.advisor == "dove" && c.resigned));
+    assert_eq!(r.appointments[0].name, "Wren");
+    assert_eq!(r.appointments[0].replaces, "Hawk");
+    assert_eq!(g.resigned_names(), vec!["Hawk".to_string()]);
+    assert_eq!(g.minister_name("dove"), "Wren");
+    assert_eq!(g.portrait_id("dove"), "dove_2");
+    // Dove is still at the Treasury.
+    assert_eq!(g.minister_name("hawk"), "Dove");
+    // A swap replays like any other action.
+    let mut g = Game::new(swap_content(-6), 1);
+    g.swap("hawk", "dove").unwrap();
+    play_safe(&mut g);
+    play_safe(&mut g);
+    let replay = g.to_replay().unwrap();
+    let c = Arc::clone(&g.content);
+    let again = sim::Replay::from_json(&replay.to_json())
+        .unwrap()
+        .run(c)
+        .unwrap();
+    assert_eq!(
+        serde_json::to_string(&again.state).unwrap(),
+        serde_json::to_string(&g.state).unwrap()
+    );
+}

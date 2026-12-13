@@ -1,6 +1,7 @@
 //! Reshuffle night: once a term, sack a minister and choose who of those
-//! in line takes the seat. Shown in the phone window under the press office. See
-//! `sim::Game::reshuffle`.
+//! in line takes the seat, or swap two ministers' departments. Shown in the
+//! phone window under the press office. See `sim::Game::reshuffle` and
+//! `sim::Game::swap`.
 
 use crate::style::palette;
 use crate::style::{Type, TypeExt};
@@ -17,10 +18,17 @@ pub(crate) fn preselect_sacking(ctx: &egui::Context, advisor: &str) {
     ctx.data_mut(|d| d.insert_temp(pick_id(), Some(advisor.to_string())));
 }
 
-/// Draws the reshuffle list. Returns the seat (advisor id) to reshuffle,
-/// and the successor (index into its `successors`) to bring in, if one was
-/// asked for.
-pub(crate) fn reshuffle_section(ui: &mut egui::Ui, game: &Game) -> Option<(String, usize)> {
+/// What the player asked for on Reshuffle night.
+pub(crate) enum ReshuffleAsk {
+    /// Sack the minister in this seat and bring in this successor (index
+    /// into the seat's `successors`).
+    Sack(String, usize),
+    /// Swap the ministers in these two seats.
+    Swap(String, String),
+}
+
+/// Draws the reshuffle list. Returns what was asked for, if anything.
+pub(crate) fn reshuffle_section(ui: &mut egui::Ui, game: &Game) -> Option<ReshuffleAsk> {
     let cab = &game.content.world.cabinet;
     if cab.reshuffles_per_term == 0 {
         return None;
@@ -47,7 +55,7 @@ pub(crate) fn reshuffle_section(ui: &mut egui::Ui, game: &Game) -> Option<(Strin
         .join(" and ");
     ui.label(
         RichText::new(format!(
-            "Once a term: sack a minister and choose who replaces them. Costs {hurts}."
+            "Once a term: sack a minister and choose who replaces them (costs {hurts}), or swap two ministers' departments."
         ))
         .ty(Type::Caption)
         .color(palette().muted),
@@ -120,7 +128,10 @@ pub(crate) fn reshuffle_section(ui: &mut egui::Ui, game: &Game) -> Option<(Strin
             .on_hover_text(&hover)
             .on_disabled_hover_text(&hover);
         if b.clicked() {
-            asked = picked.take().zip(candidate);
+            asked = picked
+                .take()
+                .zip(candidate)
+                .map(|(id, i)| ReshuffleAsk::Sack(id, i));
         }
     });
     // With more than one in line, you choose who comes in; the one you
@@ -151,10 +162,83 @@ pub(crate) fn reshuffle_section(ui: &mut egui::Ui, game: &Game) -> Option<(Strin
             );
         });
     }
+    if asked.is_none()
+        && let Some(id) = chosen.as_deref()
+    {
+        asked =
+            swap_row(ui, game, id, &seats).map(|other| ReshuffleAsk::Swap(id.to_string(), other));
+    }
     pick = chosen.clone().zip(candidate);
     ui.data_mut(|d| {
         d.insert_temp(memory, chosen);
         d.insert_temp(pick_memory, pick);
     });
+    asked
+}
+
+/// "Swap with …": move the picked minister into another department and
+/// that department's minister into theirs. Returns the other seat when the
+/// swap is asked for.
+fn swap_row(
+    ui: &mut egui::Ui,
+    game: &Game,
+    id: &str,
+    seats: &[&sim::content::AdvisorDef],
+) -> Option<String> {
+    let memory = egui::Id::unique("reshuffle-swap");
+    let mut other: Option<String> = ui.data(|d| d.get_temp(memory)).flatten();
+    if other
+        .as_deref()
+        .is_some_and(|o| o == id || !seats.iter().any(|a| a.id == o))
+    {
+        other = None;
+    }
+    let mut asked = None;
+    ui.horizontal(|ui| {
+        let shown = other
+            .as_deref()
+            .map_or("Swap with…", |o| game.minister_name(o));
+        egui::ComboBox::from_id_salt("reshuffle-swap")
+            .selected_text(RichText::new(shown).ty(Type::Body))
+            .width(170.0)
+            .show_ui(ui, |ui| {
+                for a in seats.iter().filter(|a| a.id != id) {
+                    let text = format!("{} ({})", game.minister_name(&a.id), a.role);
+                    ui.selectable_value(
+                        &mut other,
+                        Some(a.id.clone()),
+                        RichText::new(text).ty(Type::Body),
+                    );
+                }
+            });
+        let ok = other.as_deref().map(|o| game.can_swap(id, o));
+        let role = |seat: &str| game.content.advisor(seat).map_or("", |a| a.role.as_str());
+        let hover = match (&ok, other.as_deref()) {
+            (Some(Ok(())), Some(o)) => {
+                let sore = if game.move_grudge(id) + game.move_grudge(o) < 0 {
+                    " A move they didn't ask for costs some goodwill."
+                } else {
+                    ""
+                };
+                format!(
+                    "{} goes to {} and {} to {}. Each takes their own way of briefing with them.{sore}",
+                    game.minister_name(id),
+                    role(o),
+                    game.minister_name(o),
+                    role(id)
+                )
+            }
+            (Some(Err(e)), _) => format!("Not now: {e}."),
+            _ => "Pick who they swap with.".to_string(),
+        };
+        let b = ui
+            .add_enabled(matches!(ok, Some(Ok(()))), crate::style::button("Swap"))
+            .on_hover_text(&hover)
+            .on_disabled_hover_text(&hover);
+        if b.clicked() {
+            asked = other.take();
+        }
+    });
+    ui.data_mut(|d| d.insert_temp(memory, other));
     asked
 }

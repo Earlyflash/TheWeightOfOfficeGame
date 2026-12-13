@@ -659,6 +659,7 @@ fn cmd_replay(content: Arc<Content>, file: &std::path::Path, turns: Option<usize
                 "{header} · reshuffle: {} out as {}, {} in",
                 a.replaces, a.role, a.name
             ),
+            Ok(sim::Step::Swapped(e)) => println!("{header} · {}", e.text),
             Ok(sim::Step::Opposition) => println!("{header} · you lead the opposition"),
             Ok(sim::Step::Chose(report)) => {
                 decisions += 1;

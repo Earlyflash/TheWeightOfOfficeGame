@@ -314,6 +314,15 @@ pub fn validate(c: &Content) -> Vec<Issue> {
             );
         }
     }
+    if !(-100..=0).contains(&cab.move_grudge) {
+        err(
+            "world.cabinet".into(),
+            format!(
+                "move_grudge is {}; it must be between -100 and 0 (being moved only costs)",
+                cab.move_grudge
+            ),
+        );
+    }
     if cab.reshuffles_per_term > 0 && !c.world.advisors.iter().any(|a| !a.successors.is_empty()) {
         err(
             "world.cabinet".into(),
