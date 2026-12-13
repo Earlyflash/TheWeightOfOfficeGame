@@ -82,6 +82,17 @@ jobs:
         if: steps.has.outputs.yes == 'true'
         shell: bash
         run: ./scripts/package.sh
+      # The runner's desktop is 1024x768, so Windows shrinks the walk's
+      # 1280x800 window to fit and the walk measures the wrong size.
+      - name: Make the desktop big enough for a 1280x800 window
+        if: steps.has.outputs.yes == 'true'
+        shell: pwsh
+        run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          Add-Type -AssemblyName System.Windows.Forms
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          "Desktop is now $($b.Width)x$($b.Height)"
+          if ($b.Width -lt 1280 -or $b.Height -lt 900) { throw "desktop is too small for the 1280x800 walk" }
       - name: Launch it and walk its screens
         if: steps.has.outputs.yes == 'true'
         shell: bash
