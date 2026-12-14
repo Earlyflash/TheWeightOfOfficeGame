@@ -244,7 +244,8 @@ impl Game {
             .iter()
             .filter(|a| matches!(a, Action::Press { .. }))
             .count();
-        if choices != self.state.history.len()
+        let decided = self.state.history.iter().filter(|o| !o.deputy).count();
+        if choices != decided
             || polls != self.state.polls.len()
             || pressed != self.state.press_moves.len()
         {

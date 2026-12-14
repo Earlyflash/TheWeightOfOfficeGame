@@ -418,6 +418,42 @@ election sets (`coalition`, `partner_<id>`, `minority_government`,
 `coalition_courted`) so exactly one fits; make them `once = false` to come
 back every term. `content/dilemmas/speech.toml` has the shipped ones.
 
+## Summits abroad (`away`, `temperament`, `[deputy]`)
+
+An option with `away = true` sends you abroad for a turn (the Strait Summit
+in `content/dilemmas/summit.toml`). Right after it, your **deputy** decides
+the next dilemma for you: the minister in the cabinet most confident in you
+(the first listed on a tie), except the away dilemma's own `advisor`, who
+travels with you. They pick by their `temperament`, deterministically, from
+the options available:
+
+| temperament | picks |
+|---|---|
+| `cautious` | the option whose losses add up smallest (then the mildest lean) |
+| `bold` | the option that leans hardest either way (then the biggest swings) |
+| `loyal` (default) | the option closest to your average lean so far |
+| `ambitious` | the option that does most for the meters on their `cares` and `briefs` |
+
+A successor can set their own `temperament`; otherwise they keep the seat's.
+The report gets a "Your deputy" page with their memo. Campaign and speech
+cards are never left to a deputy, and can't send you away. Replays record
+only your own choice; the deputy's follows from it.
+
+```toml
+[[advisors]]
+id = "finance"
+temperament = "cautious"   # cautious | bold | loyal | ambitious
+
+[deputy]
+title = "While you were away"   # the memo's heading
+[deputy.memos]                  # one per temperament in the cabinet
+cautious = "{title} could not wait, so I took the careful road: {choice}."
+```
+
+The validator requires a `[deputy]` title and a memo for every temperament
+any minister or successor has once an option sets `away`, and rejects memos
+for unknown temperaments and `away` on campaign or speech cards.
+
 ## `world.toml` — sleep on it
 
 Any dilemma can be put off ("Sleep on it") unless it sets
@@ -666,7 +702,8 @@ past), lean outside -3..3, chance outside (0, 1], a `[defer]` that pays you
 or has a cost without a `why`, a `[dilemma.deferred]` block on a dilemma with
 `deferrable = false`, honesty outside 0-100, a meter on two
 ministers' `briefs` or (once anyone briefs) on none, a dilemma `image` that
-isn't a PNG under `events/` or doesn't exist.
+isn't a PNG under `events/` or doesn't exist, an `away` option without
+`[deputy]` memos for every temperament in the cabinet.
 
 Warnings: overlong text/labels, missing outcome text, unreachable followups,
 every option gated, **dangling decisions** (a flag set but never read — every

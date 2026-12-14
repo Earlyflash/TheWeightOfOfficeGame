@@ -194,6 +194,63 @@ pub struct AdvisorDef {
     /// seat stays vacant.
     #[serde(default)]
     pub successors: Vec<SuccessorDef>,
+    /// How they decide when they stand in for you as deputy while you are
+    /// away (see [`crate::Game::deputy`]).
+    #[serde(default, skip_serializing_if = "Temperament::is_default")]
+    pub temperament: Temperament,
+}
+
+/// How a minister decides as your deputy while you are away at a summit
+/// (an option with `away = true`). Deterministic: the same game state
+/// always gives the same pick.
+#[derive(
+    Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize, Serialize,
+)]
+#[serde(rename_all = "lowercase")]
+pub enum Temperament {
+    /// Takes the option whose worst losses are smallest.
+    Cautious,
+    /// Takes the option that leans hardest either way.
+    Bold,
+    /// Takes the option closest to your own record (your average lean).
+    #[default]
+    Loyal,
+    /// Takes the option that does most for their own department.
+    Ambitious,
+}
+
+impl Temperament {
+    pub const ALL: [Temperament; 4] = [
+        Temperament::Cautious,
+        Temperament::Bold,
+        Temperament::Loyal,
+        Temperament::Ambitious,
+    ];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Temperament::Cautious => "cautious",
+            Temperament::Bold => "bold",
+            Temperament::Loyal => "loyal",
+            Temperament::Ambitious => "ambitious",
+        }
+    }
+
+    fn is_default(&self) -> bool {
+        *self == Temperament::default()
+    }
+}
+
+/// `[deputy]` in `world.toml`: the memo your deputy leaves after deciding
+/// a turn while you were away.
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+#[serde(deny_unknown_fields, default)]
+pub struct DeputyConfig {
+    /// Heading of the memo, e.g. "While you were away".
+    pub title: String,
+    /// temperament -> memo text, in the deputy's voice. `{title}` is the
+    /// dilemma they decided and `{choice}` the option they took.
+    pub memos: BTreeMap<String, String>,
 }
 
 /// A replacement minister, appointed when the seat's holder resigns.
@@ -229,6 +286,9 @@ pub struct SuccessorDef {
     /// `leaning` isn't 0.
     #[serde(default)]
     pub bias: String,
+    /// How they decide as your deputy; defaults to the seat's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub temperament: Option<Temperament>,
 }
 
 impl SuccessorDef {
@@ -406,6 +466,15 @@ pub struct World {
     /// How ministers shade the figures they brief (see [`crate::briefing`]).
     #[serde(default)]
     pub briefings: crate::briefing::BriefingConfig,
+    /// Memos from your deputy after a summit (see [`Choice::away`]).
+    #[serde(default, skip_serializing_if = "DeputyConfig::is_empty")]
+    pub deputy: DeputyConfig,
+}
+
+impl DeputyConfig {
+    fn is_empty(&self) -> bool {
+        self.title.is_empty() && self.memos.is_empty()
+    }
 }
 
 /// "Sleep on it": putting a decision off for a while, at a price. See
@@ -820,6 +889,11 @@ pub struct Choice {
     /// promise costs what its [`PromiseDef`] says, once.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub breaks: Vec<String>,
+    /// Taking this option sends you abroad for a turn: your deputy (the
+    /// minister most confident in you) decides the next dilemma by their
+    /// `temperament` and leaves a `[deputy]` memo.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub away: bool,
 }
 
 /// A campaign promise (`[dilemma.options.promise]`). Making it sets `flag`;

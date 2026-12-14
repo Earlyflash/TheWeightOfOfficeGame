@@ -20,10 +20,12 @@ pub mod save;
 pub mod validate;
 pub mod voices;
 
-pub use content::{Choice, Content, ContentError, Difficulty, Dilemma, MeterDef, Scenario};
+pub use content::{
+    Choice, Content, ContentError, Difficulty, Dilemma, MeterDef, Scenario, Temperament,
+};
 pub use forming::{Government, Offer};
 pub use game::{
-    AppointError, Ending, Game, GameError, Poll, PollError, PollReading, QuarterChange,
+    AppointError, DeputyMemo, Ending, Game, GameError, Poll, PollError, PollReading, QuarterChange,
     ReshuffleError, Sacking, Seated, Snapshot, Swap, TurnReport, Upcoming,
 };
 pub use replay::{Action, REPLAY_FORMAT, Replay, ReplayError, Step};

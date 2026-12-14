@@ -1,7 +1,7 @@
 //! Static checks over content. This is the first gate for any automated
 //! change: errors block merging, warnings are surfaced in the PR.
 
-use crate::content::{Content, Delayed, Difficulty, Requirements, Stance};
+use crate::content::{Content, Delayed, Difficulty, Requirements, Stance, Temperament};
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
@@ -536,6 +536,59 @@ pub fn validate(c: &Content) -> Vec<Issue> {
         }
         if df.why.get(k).is_none_or(|w| w.trim().is_empty()) {
             err("world.defer".into(), format!("cost on '{k}' has no why"));
+        }
+    }
+    // Summits (#209): an `away` option hands a turn to the deputy, who
+    // needs a memo for their temperament; election cards can't send you away.
+    let dep = &c.world.deputy;
+    for k in dep.memos.keys() {
+        if !Temperament::ALL.iter().any(|t| t.as_str() == k) {
+            err(
+                "world.deputy".into(),
+                format!("memo for unknown temperament '{k}'"),
+            );
+        }
+    }
+    let mut sends_away = false;
+    for d in &c.dilemmas {
+        for (i, o) in d.options.iter().enumerate() {
+            if !o.away {
+                continue;
+            }
+            sends_away = true;
+            if d.campaign || d.speech {
+                err(
+                    format!("dilemma '{}' option {}", d.id, i + 1),
+                    "campaign and speech cards can't send you away".into(),
+                );
+            }
+        }
+    }
+    if sends_away {
+        if dep.title.trim().is_empty() {
+            err(
+                "world.deputy".into(),
+                "an option has away = true, so [deputy] needs a title".into(),
+            );
+        }
+        let mut used = BTreeSet::new();
+        for a in &c.world.advisors {
+            used.insert(a.temperament);
+            for s in &a.successors {
+                used.insert(s.temperament.unwrap_or(a.temperament));
+            }
+        }
+        for t in used {
+            if dep
+                .memos
+                .get(t.as_str())
+                .is_none_or(|m| m.trim().is_empty())
+            {
+                err(
+                    "world.deputy".into(),
+                    format!("no memo for temperament '{}'", t.as_str()),
+                );
+            }
         }
     }
     for d in &c.dilemmas {

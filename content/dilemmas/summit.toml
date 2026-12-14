@@ -1,0 +1,95 @@
+# ARC: The summit abroad (#209). Going (`away = true`) hands the next
+# decision to your deputy, the minister most confident in you, who picks
+# by temperament (world.toml `temperament`, memos in [deputy]).
+# Only for members of the Northern Trade Bloc (in_trade_bloc).
+# Flags: summit_attended (read by durmark_gas), summit_snubbed (read by
+# cheap_grain).
+
+[[dilemma]]
+id = "strait_summit"
+title = "The Strait Summit"
+advisor = "foreign"
+once = false
+cooldown = 12        # at most once a term
+weight = 10
+deferrable = false   # the invitation has a date on it
+requires = { flags = ["in_trade_bloc"], min_turn = 2 }   # a member of the bloc gets the invitation
+tags = ["foreign"]
+text = """
+The leaders of the Northern Trade Bloc gather in Vessa for the Strait Council next month to carve up the fishing grounds and a shared power line. Every head of government is expected. Going means four days abroad with a deputy in your chair, and whatever lands on the desk while you're gone is theirs to decide. Staying means an official takes Calder's seat, and the neighbours remember who came.
+"""
+
+[[dilemma.options]]
+label = "Go, and leave a deputy in charge"
+lean = 0
+away = true
+outcome = "You fly out on the Tuesday. Your private office hands the red box to whichever minister trusts you most, and hopes for a quiet week."
+effects = { standing = 5, press = -1 }
+set_flags = ["summit_attended"]
+[dilemma.options.why]
+standing = "Calder at the top table, in person."
+press = "The papers ask who is running the country."
+[[dilemma.options.advice]]
+advisor = "foreign"
+stance = "for"
+text = "The fishing deal will be done over dinner. Only leaders are invited to dinner."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "against"
+text = "Whoever sits in your chair for four days will enjoy it. Before you go, ask yourself who that will be."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.5
+text = "The quota deal you signed in Vessa opens the strait's fish markets to Selm's boats. Harbour towns that expected nothing get a good season."
+effects = { economy = 3, rural = 3 }
+[[dilemma.options.delayed]]
+in_turns = 1
+chance = 0.3
+text = "A microphone left on at the Vessa dinner catches you calling the Durmark premier 'a customs officer with a flag'. Durmark recalls its ambassador for a week."
+effects = { standing = -4, press = -3 }
+
+[[dilemma.options]]
+label = "Send the Foreign Minister in your place"
+lean = 0
+outcome = "Castell takes your seat with a brief from you and a smile for the cameras. The communique thanks 'the Calder delegation'."
+effects = { standing = -3, stability = 1 }
+[dilemma.options.why]
+standing = "The neighbours notice the empty chair at the leaders' table."
+stability = "You stay at your desk, and the country notices that too."
+[[dilemma.options.advice]]
+advisor = "foreign"
+stance = "against"
+text = "Ministers talk to ministers. They'll settle the quotas between the leaders and hand me the minutes."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "for"
+text = "Your place is here. The Council will still be meeting next year."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.35
+text = "The leaders settled the fishing quotas over dinner, without Calder in the room. Selm's boats get the worst of the grounds."
+effects = { rural = -3, economy = -2 }
+
+[[dilemma.options]]
+label = "Decline: Calder's own problems come first"
+lean = 2
+outcome = "You tell the Council that your place is at home. The line goes down well in the towns and badly in every embassy in Vessa."
+effects = { standing = -6, rural = 3, stability = 2 }
+set_flags = ["summit_snubbed"]
+[dilemma.options.why]
+standing = "A snub, and the neighbours take it as one."
+rural = "A leader who puts Calder first."
+stability = "No week of a deputy in charge."
+[[dilemma.options.advice]]
+advisor = "agriculture"
+stance = "for"
+text = "Every one of these summits ends with our farmers and fishermen paying for somebody else's deal."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "The quota deal is worth more to the fishing towns than any speech about putting them first. Our exporters need that table."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.5
+text = "The Strait Council settles the fishing quotas without Calder. Selm's boats are pushed off the best grounds."
+effects = { rural = -4, economy = -3 }
