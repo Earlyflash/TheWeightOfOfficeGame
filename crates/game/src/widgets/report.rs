@@ -25,15 +25,16 @@ const SIDEBAR_WIDTH: f32 = 190.0;
 
 /// One page of the morning paper. The report shows one page at a time so it
 /// fits the window without scrolling (#173): the front page with the lead
-/// story, then the rival papers, the street and the inside pages, each only
-/// when there is something on it.
+/// story, then the rival papers and the inside pages, and last the street
+/// (#191), so the voices come after you've read the news and carry the real
+/// Continue. Each page shows only when there is something on it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum ReportPage {
     Front,
     Memo,
     Papers,
-    Street,
     Inside,
+    Street,
 }
 
 impl ReportPage {
@@ -41,8 +42,8 @@ impl ReportPage {
         ReportPage::Front,
         ReportPage::Memo,
         ReportPage::Papers,
-        ReportPage::Street,
         ReportPage::Inside,
+        ReportPage::Street,
     ];
 
     fn label(self) -> &'static str {
@@ -55,7 +56,7 @@ impl ReportPage {
         }
     }
 
-    /// `--report-page front|papers|street|inside`, for screenshots.
+    /// `--report-page front|memo|papers|inside|street`, for screenshots.
     pub(crate) fn parse(s: &str) -> Option<ReportPage> {
         Some(match s {
             "front" => ReportPage::Front,
@@ -801,10 +802,12 @@ mod tests {
     #[test]
     fn report_pages_parse_and_keep_their_order() {
         for (i, p) in ReportPage::ALL.iter().enumerate() {
-            let name = ["front", "memo", "papers", "street", "inside"][i];
+            let name = ["front", "memo", "papers", "inside", "street"][i];
             assert_eq!(ReportPage::parse(name), Some(*p));
         }
         assert_eq!(ReportPage::ALL[0], ReportPage::Front);
+        // The street is the last page, after the news (#191).
+        assert_eq!(ReportPage::ALL[4], ReportPage::Street);
         assert_eq!(ReportPage::parse("back"), None);
     }
 
