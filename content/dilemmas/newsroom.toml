@@ -4,7 +4,7 @@
 # dinner; handing a paper a story (leaked_to_press, also the press move
 # "Hand them a story") can be traced.
 # Flags: story_broke, denied_story, fought_press, leaked_to_press, press_deal.
-# Reads memoir_injunction (reshuffle.toml).
+# Reads memoir_injunction (reshuffle.toml) and memoir_sued (memoirs.toml).
 
 [[dilemma]]
 id = "press_story_breaks"
@@ -21,6 +21,9 @@ This morning's front page is the one you hoped would never be printed. The edito
 [[dilemma.callbacks]]
 requires = { flags = ["memoir_injunction"] }
 text = "The editor's note says the paper 'will not be gagged twice'. They have not forgotten the memoir."
+[[dilemma.callbacks]]
+requires = { flags = ["memoir_sued"] }
+text = "The paper that serialised the memoir until your injunction stopped it is running this one. Its lawyers checked every line first."
 
 [[dilemma.options]]
 label = "Deny it and question their sources"

@@ -119,6 +119,30 @@ opposition = "A nineteen-year-old docker, Emil Varga, died at the Selm gates und
 textbook = "During the Selm dock strike, army lorries sent to move medicine through the picket killed a young docker, Emil Varga, who became a symbol for the labour movement."
 
 [[fragment]]
+id = "dec_memoir_unanswered"
+weight = 4
+requires = { flags = ["memoir_published"], not_flags = ["memoir_rebutted", "memoir_sued"] }
+biographer = "A former minister's memoir, Nobody Asked Me, painted the {leader} as deaf to advice. They never replied to it, believing a government should be judged on what it did rather than on what it said about itself afterwards."
+opposition = "In Nobody Asked Me, a former minister described a leader who overruled the people they had appointed to know better. The {leader} never denied a word of it."
+textbook = "A former minister's memoir, Nobody Asked Me, gave an unflattering account of cabinet under the {leader}. It went unanswered and remains a standard source for the period."
+
+[[fragment]]
+id = "dec_memoir_rebutted"
+weight = 4
+requires = { flags = ["memoir_published", "memoir_rebutted"] }
+biographer = "When a former minister's memoir, Nobody Asked Me, accused the {leader} of ignoring advice, they answered it with the minutes, chapter by chapter. The record mostly took their side."
+opposition = "Faced with Nobody Asked Me, a former minister's account of being ignored, the {leader} published cabinet minutes to prove they had been ignored correctly."
+textbook = "The {leader}'s government answered a critical memoir by a former minister, Nobody Asked Me, by publishing cabinet minutes, an unusual step that later governments cited."
+
+[[fragment]]
+id = "dec_memoir_sued"
+weight = 5
+requires = { flags = ["memoir_published", "memoir_sued"] }
+biographer = "The {leader} went to court to protect the confidence of the cabinet room when a former minister published Nobody Asked Me. They won the injunction and lost the headlines, and said afterwards that they would do it again."
+opposition = "Nobody Asked Me was the book this government tried to stop. A former minister wrote down what happened in cabinet; the {leader} sent lawyers."
+textbook = "The {leader}'s government sued a former minister over the memoir Nobody Asked Me, a case often cited in debates on cabinet confidentiality."
+
+[[fragment]]
 id = "dec_imf"
 weight = 8
 requires = { flags = ["imf_program"] }

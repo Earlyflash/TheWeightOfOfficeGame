@@ -332,7 +332,7 @@ effects = { press = -8, progressives = -3 }
 label = "Take responsibility yourself"
 lean = 0
 outcome = "You tell Parliament the call came from your office, so it is on you. It is a bad day, and an honest one."
-effects = { press = -4, stability = -1, progressives = 3 }
+effects = { press = -4, stability = -1, progressives = 2 }
 confidence = { justice = 5 }
 [dilemma.options.why]
 press = "'Leader admits pressure on prosecutors.'"
