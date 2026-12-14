@@ -890,7 +890,7 @@ impl eframe::App for LeaderApp {
             }
             Screen::Title => self.title_screen(ui),
             _ => {
-                // The top bar's checkboxes are settings too: keep them.
+                // View settings can change during play (Options, the guide): keep them.
                 let v = &self.view;
                 let before = (
                     v.classic,

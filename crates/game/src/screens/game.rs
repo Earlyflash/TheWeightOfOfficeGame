@@ -79,22 +79,30 @@ impl LeaderApp {
             ui.add_space(6.0);
             // When the bar doesn't fit on one line (a long date late in a
             // run) the "Re-election chance" words drop first; if it still
-            // doesn't fit (large text, a narrow window) the settings and the
+            // doesn't fit (large text, a narrow window) the menu button and the
             // vote outlook move to a second row. Their widths are measured
             // on the previous frame (#299).
             let right_id = egui::Id::unique("top-bar-right-width");
             let measured: Option<TopBarWidths> = ui.data(|d| d.get_temp(right_id));
             let full_width = ui.available_width();
             let view = &mut self.view;
+            let mut open_menu = false;
             let mut right = |ui: &mut egui::Ui, compact: bool| -> f32 {
-                crate::widgets::icons::checkbox(ui, &mut view.classic, "Classic").on_hover_text(
-                    "Plain panels instead of the office, folder, notebook and gauges",
-                );
-                crate::widgets::icons::checkbox(ui, &mut view.chronicle, "Chronicle")
-                    .on_hover_text("Show the log of past events on the right");
-                crate::widgets::icons::checkbox(ui, &mut view.hidden_stats, "Hidden stats")
-                    .on_hover_text("Words and rough bars instead of exact numbers");
-                crate::widgets::icons::checkbox(ui, &mut view.estimates, "Advisor estimates");
+                // The view settings (classic, chronicle, hidden stats,
+                // estimates) live in Options; this opens the pause menu
+                // for mouse players, as Esc does (#190).
+                // Slim padding keeps the bar as tall as the text beside it.
+                let menu = ui.scope(|ui| {
+                    ui.spacing_mut().button_padding.y = 0.0;
+                    ui.add(crate::style::button("Menu"))
+                });
+                if menu
+                    .inner
+                    .on_hover_text("Pause menu (Esc): save, options and quit")
+                    .clicked()
+                {
+                    open_menu = true;
+                }
                 ui.separator();
                 // Right to left: the words, then the swingometer.
                 let now = game.projected_election(0.0);
@@ -233,10 +241,13 @@ impl LeaderApp {
                 ui.horizontal(|ui| draw_right(ui, false));
             }
             ui.add_space(6.0);
-            slot
+            (slot, open_menu)
         });
+        let ((layer, idx), open_menu) = bar.inner;
+        if open_menu {
+            self.pause.open_at(super::Page::Main);
+        }
         if dressed {
-            let (layer, idx) = bar.inner;
             let strip = scenery::top_bar(bar.response.rect, window_h, ppp);
             ui.ctx()
                 .layer_painter(layer)
@@ -584,7 +595,7 @@ const COMPACT_BELOW: f32 = 900.0;
 /// The least space kept between the date and the party label (#299).
 const TOP_BAR_GAP: f32 = 24.0;
 
-/// The measured widths of the top bar's right-hand group (settings, vote
+/// The measured widths of the top bar's right-hand group (menu button, vote
 /// outlook, party): all of it, and the "Re-election chance" words alone.
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct TopBarWidths {
