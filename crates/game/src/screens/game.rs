@@ -330,7 +330,7 @@ impl LeaderApp {
                 tray = desk.tray;
                 desk_top = desk.top;
             }
-            egui::ScrollArea::vertical().show_fit(ui, "main panel", |ui| {
+            let main = egui::ScrollArea::vertical().show_fit(ui, "main panel", |ui| {
                 ui.add_space(if view.compact { 2.0 } else { 10.0 });
                 match &mut self.screen {
                     Screen::Playing if game.forming_government().is_some() => {
@@ -419,6 +419,9 @@ impl LeaderApp {
                     _ => {}
                 }
             });
+            // The cabinet's portraits grow into whatever height is left (#193).
+            let spare = main.inner_rect.height() - main.content_size.y;
+            crate::widgets::note_spare(ui.ctx(), spare);
             // Registered after the card so it wins where the card's edge
             // overlaps the handset; only the part you can see matters.
             if phone.is_positive() {

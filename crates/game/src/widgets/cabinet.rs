@@ -37,11 +37,45 @@ const GAP: f32 = 10.0;
 const TAIL: f32 = 20.0;
 /// Inner padding of a bubble.
 const PAD: i8 = 10;
-/// Largest a seated portrait is drawn.
-const HEAD_MAX: f32 = 64.0;
-/// Most physical pixels per art pixel for a seated portrait in the packed
-/// layout for short windows: 64 points at 100%, smaller at 150% zoom.
+/// Widest a minister's name card gets on the table.
+const CARD_MAX: f32 = 124.0;
+/// Smallest a seated portrait is drawn: the size before #193, which every
+/// window already fits.
+const HEAD_MIN: f32 = 64.0;
+/// Most physical pixels per art pixel for that smallest portrait in the
+/// packed layout for short windows: 64 points at 100%, smaller at 150% zoom.
 const SCALE_COMPACT: f32 = 2.0;
+
+/// Share of a portrait above the table; the rest is hidden behind it.
+const HEAD_SHOWN: f32 = 0.8;
+
+/// The largest whole portrait scale from `least` to `most` whose extra
+/// height over `least` (`step` points per scale step) fits in `slack`.
+fn head_scale(least: f32, most: f32, step: f32, slack: f32) -> f32 {
+    let mut scale = least;
+    while scale < most && (scale + 1.0 - least) * step <= slack {
+        scale += 1.0;
+    }
+    scale
+}
+
+/// Room for the heads, remembered from the last frame: the main panel's
+/// spare height, and how much taller than the smallest the heads made it.
+#[derive(Clone, Copy, Default)]
+struct HeadRoom {
+    spare: f32,
+    extra: f32,
+}
+
+fn head_room_id() -> egui::Id {
+    egui::Id::unique("cabinet head room")
+}
+
+/// Notes how much height the desk's main panel had left this frame, so the
+/// next frame's portraits grow only as far as the panel still fits.
+pub(crate) fn note_spare(ctx: &egui::Context, spare: f32) {
+    ctx.data_mut(|d| d.get_temp_mut_or_default::<HeadRoom>(head_room_id()).spare = spare);
+}
 
 /// Draws the room across the full available width. `alternatives` are the
 /// other sets of lines the room may show for this dilemma (one per option):
@@ -93,17 +127,31 @@ pub(crate) fn cabinet_room(
     let heads_top = bubbles_bottom + TAIL;
 
     // Seats: chair back, minister, then the table in front of their chest.
-    let mut scale = assets::whole_scale(NATIVE as f32, HEAD_MAX.min(seat_w - 12.0), ppp);
+    // Each portrait grows to be as wide as the name card under it (#193),
+    // at a whole number of physical pixels per art pixel so the pixel art
+    // stays crisp, as far as the desk has height to spare.
+    let card_w = (seat_w - 10.0).min(CARD_MAX);
+    let mut least = assets::whole_scale(NATIVE as f32, HEAD_MIN.min(card_w), ppp);
     if compact {
-        scale = scale.min(SCALE_COMPACT);
+        least = least.min(SCALE_COMPACT);
     }
+    let most = assets::whole_scale(NATIVE as f32, card_w, ppp).max(least);
+    let room: HeadRoom = ui
+        .ctx()
+        .data(|d| d.get_temp(head_room_id()))
+        .unwrap_or_default();
+    // What the panel would have spare with the smallest heads.
+    let step = NATIVE as f32 / ppp * HEAD_SHOWN;
+    let scale = head_scale(least, most, step, room.spare + room.extra);
+    ui.ctx().data_mut(|d| {
+        d.get_temp_mut_or_default::<HeadRoom>(head_room_id()).extra = (scale - least) * step;
+    });
     let head = NATIVE as f32 * scale / ppp;
-    let table_top = heads_top + head * 0.8;
+    let table_top = heads_top + head * HEAD_SHOWN;
     let table_front = table_top + 8.0;
     // Name cards stand on the table in front of each seat.
     let px = (3.0 * ppp).round().max(1.0) / ppp;
     let card_top = table_top + 4.0;
-    let card_w = (seat_w - 10.0).min(124.0);
     // Each ministry wraps inside its card (#300), and every card is as tall
     // as the tallest, so the row stays level whatever the width or font.
     let font = Type::Caption.chrome();
@@ -135,9 +183,12 @@ pub(crate) fn cabinet_room(
             assets::snap(pos2(x - head / 2.0, heads_top), ppp),
             vec2(head, head),
         );
+        // The chair back shows round the head but stays inside the seat,
+        // now that the head is nearly as wide as the seat itself.
+        let side = (head * 0.12).min((seat_w - head) / 2.0 - 2.0).max(2.0);
         let chair = Rect::from_min_max(
-            pos2(face.left() - head * 0.12, face.top() - head * 0.14),
-            pos2(face.right() + head * 0.12, table_top),
+            pos2(face.left() - side, face.top() - head * 0.14),
+            pos2(face.right() + side, table_top),
         );
         p.rect_filled(chair, 3.0, palette().leather);
         p.rect_stroke(
@@ -163,7 +214,10 @@ pub(crate) fn cabinet_room(
             // The mood badge sits on the chair's top corner, clear of the
             // bubble tail that comes down to the middle of the head.
             let badge = MOOD as f32 * mood_px;
-            let at = pos2(chair.right() - badge * 0.7, chair.top() - badge * 0.3);
+            // Kept inside the seat, so the end seats' badges stay in the room.
+            let seat_right = origin.x + seat_w * (i + 1) as f32 - 2.0;
+            let left = (chair.right() - badge * 0.7).min(seat_right - badge);
+            let at = pos2(left, chair.top() - badge * 0.3);
             let area = paint_mood(&p, mood(confidence, resign), at, mood_px, ppp);
             ui.interact(area, ui.scope_id().with(("mood", i)), egui::Sense::hover())
                 .on_hover_text(tip);
@@ -456,6 +510,19 @@ fn nudge(speakers: &[f32], bw: f32, left: f32, width: f32) -> Vec<f32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn heads_grow_only_into_spare_height() {
+        // 32px art at 100%: each step adds 25.6 points above the table.
+        let step = 32.0 * HEAD_SHOWN;
+        assert_eq!(head_scale(2.0, 3.0, step, 0.0), 2.0);
+        assert_eq!(head_scale(2.0, 3.0, step, 30.0), 3.0);
+        // Never wider than the name card, however much room there is.
+        assert_eq!(head_scale(2.0, 3.0, step, 500.0), 3.0);
+        // At 150% zoom a short slack only buys some of the steps.
+        let step = 32.0 / 1.5 * HEAD_SHOWN;
+        assert_eq!(head_scale(2.0, 5.0, step, 40.0), 4.0);
+    }
 
     fn line(id: &str) -> Line<'_> {
         Line {
