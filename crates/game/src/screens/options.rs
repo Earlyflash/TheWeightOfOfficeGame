@@ -25,7 +25,16 @@ const GOLD: Color32 = Palette::STANDARD.gold;
 const PARCHMENT: Color32 = Palette::STANDARD.parchment;
 const NIGHT: Color32 = Palette::STANDARD.night;
 const PLUM: Color32 = Palette::STANDARD.plum;
+/// Width of the rows column.
 const WIDTH: f32 = 640.0;
+/// Width of the info panel to the right of the rows (#195), and the least
+/// it narrows to on a small screen.
+const INFO_W: f32 = 270.0;
+const INFO_MIN_W: f32 = 220.0;
+const INFO_GAP: f32 = 16.0;
+/// The info panel is never shorter than this many rows, so it doesn't
+/// change the window's height as focus moves on the shorter tabs.
+const INFO_MIN_ROWS: usize = 6;
 const ROW: f32 = 36.0;
 /// Width of the value area on the right of a row.
 const VALUE_W: f32 = 170.0;
@@ -108,6 +117,27 @@ impl Tab {
         }
     }
 
+    /// What the info panel says while the tab strip or Back has focus.
+    fn about(self) -> &'static str {
+        match self {
+            Tab::Video => "How the game's window sits on your screen, and how big its text is.",
+            Tab::Audio => "How loud each kind of sound plays. Volumes run from 0 to 100.",
+            Tab::Gameplay => {
+                "How much of the country you see, and how the desk is laid out. \
+                 None of these change the rules: they change what you're shown."
+            }
+            Tab::Access => {
+                "Colours, fonts, spacing and motion to make the game easier to \
+                 see, read and follow."
+            }
+            Tab::Keys => "Which keys move up and down, choose, and sleep on a decision.",
+            Tab::Privacy => {
+                "What this copy of the game may send us, and how to see or delete \
+                 it. Everything is off until you say yes."
+            }
+        }
+    }
+
     fn note(self) -> &'static str {
         match self {
             Tab::Video => "Saved as you change them. VSync applies on restart.",
@@ -125,7 +155,7 @@ impl Tab {
 #[derive(Default)]
 pub(crate) struct OptionsState {
     pub(crate) tab: Tab,
-    focus: usize,
+    pub(crate) focus: usize,
     /// Waiting for a key to bind to this action.
     pub(crate) listening: Option<Action>,
     /// A line about the last privacy action, shown under the Privacy tab.
@@ -195,6 +225,84 @@ impl Row {
             Row::DeleteData => "Delete my data",
             Row::WhatsSent => "What's sent",
             Row::WhatWeCollect => "Exactly what we collect",
+        }
+    }
+}
+
+impl Row {
+    /// One or two sentences for the info panel (#195): what the setting
+    /// does and, for a toggle, what On and Off mean.
+    fn about(self) -> &'static str {
+        match self {
+            Row::Window => {
+                "Windowed sits among your other windows. Borderless fills the screen \
+                 but switches away quickly. Fullscreen takes the whole display."
+            }
+            Row::Resolution => "The window's size in pixels. Only used in Windowed mode.",
+            Row::UiScale => {
+                "Makes all text and panels bigger or smaller. Larger sizes suit \
+                 big or distant screens."
+            }
+            Row::Vsync => {
+                "Matches drawing to your screen's refresh to stop tearing. Takes \
+                 effect after a restart."
+            }
+            Row::Master => "The volume of everything at once.",
+            Row::Music => "The volume of the music.",
+            Row::Effects => "The volume of clicks, paper, phones and other sounds.",
+            Row::Voice => "The volume of spoken lines, once narration arrives.",
+            Row::Mute => "On silences the game without losing your volume levels.",
+            Row::HiddenStats => {
+                "On: the country's meters show words and bands, as your ministers \
+                 would put it. Off: exact numbers, an easier way to play."
+            }
+            Row::Briefed => {
+                "On: the meters show what your ministers told you, which may be \
+                 rosy or late. Off: they show the true state of the country."
+            }
+            Row::Estimates => {
+                "On: each option shows its advisors' estimate of the immediate \
+                 effects before you decide. Off: you decide on the arguments alone."
+            }
+            Row::Chronicle => {
+                "On: a notebook beside the desk lists what has happened so far, \
+                 including consequences still to come."
+            }
+            Row::Classic => {
+                "On: a plain layout of panels without the office, desk and phone. \
+                 Off: the full pixel-art office."
+            }
+            Row::Timers => {
+                "On: breaking-news crises give you a countdown to decide. Off: \
+                 take as long as you like."
+            }
+            Row::Colours => {
+                "Standard, Colour-blind (safe for red-green colour blindness) or \
+                 High contrast."
+            }
+            Row::ReducedMotion => "On: less animation, fading and movement on screen.",
+            Row::Font => {
+                "The font for running text: Hyperlegible, or OpenDyslexic for \
+                 readers with dyslexia."
+            }
+            Row::LineSpacing => "More space between lines of running text.",
+            Row::Bind(_) => "Press Enter or click, then press the key you want for this.",
+            Row::ResetKeys => "Puts every key back to how the game came.",
+            Row::SharePlay => {
+                "On: sends anonymous details of how games go, to balance the game. \
+                 \"Exactly what we collect\" lists every field."
+            }
+            Row::SendCrashes => "On: sends a report if the game crashes, so it can be fixed.",
+            Row::InstallId => {
+                "A random ID for this copy of the game, not tied to you. It groups \
+                 your reports together."
+            }
+            Row::ResetId => {
+                "Gives this copy a new random ID, so new reports aren't linked to old ones."
+            }
+            Row::DeleteData => "Asks us to delete everything sent under this copy's ID.",
+            Row::WhatsSent => "Shows the reports this copy has queued or sent.",
+            Row::WhatWeCollect => "Opens the full list of what may be sent, and why.",
         }
     }
 }
@@ -276,15 +384,20 @@ impl LeaderApp {
             .backdrop_color(crate::style::scrim())
             .frame(frame)
             .show(ctx, |ui| {
-                ui.set_width(WIDTH);
+                // Narrow screens (large UI scale) squeeze both columns.
+                let room = ui.ctx().content_rect().width() - 80.0;
+                let full = (WIDTH + INFO_GAP + INFO_W).min(room);
+                let info_w = (full * 0.3).clamp(INFO_MIN_W, INFO_W);
+                let rows_w = full - INFO_GAP - info_w;
+                ui.set_width(full);
                 ui.vertical_centered(|ui| {
                     plaque(ui, "OPTIONS");
                 });
                 ui.add_space(12.0);
 
                 // The tab strip.
-                let (strip, _) = ui.allocate_exact_size(vec2(WIDTH, 34.0), Sense::hover());
-                let tab_w = WIDTH / Tab::ALL.len() as f32;
+                let (strip, _) = ui.allocate_exact_size(vec2(full, 34.0), Sense::hover());
+                let tab_w = full / Tab::ALL.len() as f32;
                 for (n, tab) in Tab::ALL.into_iter().enumerate() {
                     let r = Rect::from_min_size(
                         pos2(strip.left() + tab_w * n as f32, strip.top()),
@@ -300,22 +413,37 @@ impl LeaderApp {
                 }
                 ui.add_space(14.0);
 
-                for (n, &row) in rows.iter().enumerate() {
-                    let value = self.option_value(row);
-                    let enabled =
-                        row != Row::Resolution || self.settings.window == WindowMode::Windowed;
-                    let focused = self.options.focus == n + 1;
-                    let resp = option_row(ui, row.label(), &value, focused, enabled);
-                    if resp.hovered() {
-                        self.options.focus = n + 1;
-                    }
-                    if resp.clicked()
-                        && let Some(pos) = resp.interact_pointer_pos()
-                    {
-                        change = Some(click_change(row, &value, resp.rect, pos));
-                    }
-                    ui.add_space(6.0);
-                }
+                // As tall as the rows: each is ROW high, then 6 and the item gap.
+                let n = rows.len().max(INFO_MIN_ROWS) as f32;
+                let info_h = n * ROW + (n - 1.0) * (6.0 + ui.spacing().item_spacing.y);
+                ui.horizontal_top(|ui| {
+                    ui.spacing_mut().item_spacing.x = INFO_GAP;
+                    ui.vertical(|ui| {
+                        ui.set_width(rows_w);
+                        for (n, &row) in rows.iter().enumerate() {
+                            let value = self.option_value(row);
+                            let enabled = row != Row::Resolution
+                                || self.settings.window == WindowMode::Windowed;
+                            let focused = self.options.focus == n + 1;
+                            let resp = option_row(ui, row.label(), &value, focused, enabled);
+                            if resp.hovered() {
+                                self.options.focus = n + 1;
+                            }
+                            if resp.clicked()
+                                && let Some(pos) = resp.interact_pointer_pos()
+                            {
+                                change = Some(click_change(row, &value, resp.rect, pos));
+                            }
+                            ui.add_space(6.0);
+                        }
+                    });
+                    // What the focused row does; the tab's summary otherwise.
+                    let (title, about) = match self.options.focus.checked_sub(1) {
+                        Some(n) if n < rows.len() => (rows[n].label(), rows[n].about()),
+                        _ => (self.options.tab.label(), self.options.tab.about()),
+                    };
+                    info_panel(ui, title, about, vec2(info_w, info_h));
+                });
 
                 ui.add_space(4.0);
                 ui.vertical_centered(|ui| {
@@ -854,6 +982,36 @@ fn option_row(
     resp
 }
 
+/// The info panel to the right of the rows: the focused setting's name and
+/// what it does.
+fn info_panel(ui: &mut egui::Ui, title: &str, about: &str, size: Vec2) {
+    let pal = palette();
+    let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
+    let p = ui.painter();
+    p.rect_filled(
+        rect.translate(vec2(4.0, 4.0)),
+        0.0,
+        crate::style::drop_shadow(),
+    );
+    p.rect_filled(rect, 0.0, pal.menu_well);
+    p.rect_stroke(
+        rect,
+        0.0,
+        egui::Stroke::new(2.0, pal.menu_edge),
+        egui::StrokeKind::Inside,
+    );
+    let inner = rect.shrink(14.0);
+    let builder = egui::UiBuilder::new()
+        .max_rect(inner)
+        .layout(egui::Layout::top_down(egui::Align::Min));
+    ui.scope_builder(builder, |ui| {
+        ui.set_width(inner.width());
+        ui.label(egui::RichText::new(title).ty(Type::Label).color(GOLD));
+        ui.add_space(8.0);
+        ui.add(egui::Label::new(egui::RichText::new(about).ty(Type::Body).color(PARCHMENT)).wrap());
+    });
+}
+
 fn back_button(ui: &mut egui::Ui, focused: bool) -> egui::Response {
     let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 40.0), Sense::click());
     let on = focused || resp.hovered();
@@ -881,4 +1039,27 @@ fn back_button(ui: &mut egui::Ui, focused: bool) -> egui::Response {
         ink,
     );
     resp
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Every row on every tab explains itself in the info panel (#195),
+    /// briefly enough to fit it.
+    #[test]
+    fn every_row_and_tab_has_an_explanation() {
+        for tab in Tab::ALL {
+            assert!(!tab.about().is_empty(), "{:?} has no summary", tab);
+            for row in tab.rows() {
+                let about = row.about();
+                assert!(!about.is_empty(), "{} has no explanation", row.label());
+                assert!(
+                    about.len() <= 160,
+                    "{} explanation is too long",
+                    row.label()
+                );
+            }
+        }
+    }
 }
