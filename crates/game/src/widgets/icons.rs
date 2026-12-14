@@ -27,11 +27,14 @@ pub(crate) enum Icon {
     Star,
     /// A faction (voter bloc) in a list of meter changes.
     Pawn,
+    /// An empty tick box, and one ticked (the tick in outline ink).
+    Box,
+    BoxTicked,
 }
 
 impl Icon {
     #[cfg(test)]
-    pub(crate) const ALL: [Icon; 7] = [
+    pub(crate) const ALL: [Icon; 9] = [
         Icon::Up,
         Icon::Down,
         Icon::Level,
@@ -39,6 +42,8 @@ impl Icon {
         Icon::Cross,
         Icon::Star,
         Icon::Pawn,
+        Icon::Box,
+        Icon::BoxTicked,
     ];
 
     fn grid(self) -> &'static Grid {
@@ -50,6 +55,8 @@ impl Icon {
             Icon::Cross => &CROSS,
             Icon::Star => &STAR,
             Icon::Pawn => &PAWN,
+            Icon::Box => &BOX,
+            Icon::BoxTicked => &BOX_TICKED,
         }
     }
 }
@@ -75,6 +82,13 @@ const STAR: Grid = [
 ];
 const PAWN: Grid = [
     "...oo...", "..o##o..", "..o##o..", "...oo...", "..o##o..", ".o####o.", "o######o", "oooooooo",
+];
+
+const BOX: Grid = [
+    "oooooooo", "o######o", "o######o", "o######o", "o######o", "o######o", "o######o", "oooooooo",
+];
+const BOX_TICKED: Grid = [
+    "oooooooo", "o######o", "o#####oo", "o####ooo", "oo##oo#o", "ooooo##o", "o#oo###o", "oooooooo",
 ];
 
 /// Physical pixels per art pixel for an icon about `points` tall.
@@ -161,6 +175,60 @@ pub(crate) fn paint_with_text(
     );
     painter.galley(Pos2::new(text_x, text_y), galley, text_color);
     rect
+}
+
+/// A tick box drawn from the sheet, in place of egui's vector one: a
+/// pixel box the height of the label's font, ticked in outline ink, with
+/// the label beside it. Clicking the box or its label toggles `checked`.
+pub(crate) fn checkbox(
+    ui: &mut egui::Ui,
+    checked: &mut bool,
+    text: impl Into<egui::WidgetText>,
+) -> egui::Response {
+    let text: egui::WidgetText = text.into();
+    let galley = (!text.is_empty()).then(|| {
+        text.into_galley(
+            ui,
+            Some(egui::TextWrapMode::Extend),
+            f32::INFINITY,
+            egui::FontSelection::Default,
+        )
+    });
+    let ppp = ui.ctx().pixels_per_point();
+    let line = galley
+        .as_ref()
+        .map_or(ui.spacing().interact_size.y, |g| g.size().y);
+    let px = icon_px(line * 0.8, ppp);
+    let side = ICON as f32 * px;
+    let gap = ui.spacing().icon_spacing;
+    let width = side + galley.as_ref().map_or(0.0, |g| gap + g.size().x);
+    let height = line.max(side).max(ui.spacing().interact_size.y);
+    let (rect, mut response) = ui.allocate_exact_size(vec2(width, height), Sense::click());
+    if response.clicked() {
+        *checked = !*checked;
+        response.mark_changed();
+    }
+    let label = galley
+        .as_ref()
+        .map_or(String::new(), |g| g.text().to_owned());
+    let (on, enabled) = (*checked, ui.is_enabled());
+    response.widget_info(|| egui::WidgetInfo::selected(egui::Role::CheckBox, enabled, on, &label));
+    if ui.is_rect_visible(rect) {
+        let fill = if response.hovered() {
+            palette().manila
+        } else {
+            palette().parchment
+        };
+        let icon = if *checked { Icon::BoxTicked } else { Icon::Box };
+        let at = Pos2::new(rect.left(), rect.center().y - side / 2.0);
+        paint_icon(ui.painter(), icon, fill, at, px, ppp);
+        if let Some(g) = galley {
+            let color = ui.style().interact(&response).text_color();
+            let pos = Pos2::new(rect.left() + side + gap, rect.center().y - g.size().y / 2.0);
+            ui.painter().galley(pos, g, color);
+        }
+    }
+    response
 }
 
 #[cfg(test)]
