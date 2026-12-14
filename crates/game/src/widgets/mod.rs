@@ -31,6 +31,7 @@ mod timeline;
 mod trend;
 mod voters;
 
+pub(crate) use cabinet::note_spare;
 pub(crate) use calendar::{calendar, fix_calendar_time};
 pub(crate) use coalition::coalition_card;
 pub(crate) use decision_map::decision_map;
