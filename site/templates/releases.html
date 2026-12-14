@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{#- Release history (#266): every version in CHANGELOG.md as a wall-calendar
+    page, newest first. The pages come from scripts/site-releases.sh. -#}
+{% block title %}{{ section.title }} · {{ config.title }}{% endblock title %}
+{% block description %}{{ section.description }}{% endblock description %}
+{% block content %}
+<div class="banner" style="--banner: url('{{ get_url(path=section.extra.banner) }}')" role="img" aria-label="{{ section.extra.banner_alt }}"></div>
+<article class="page frame paper">
+  <h1 class="nameplate">{{ section.title }}</h1>
+  {{ section.content | safe }}
+  <p><a class="button" href="{{ get_url(path='/releases/compare/') }}">Compare two versions</a></p>
+</article>
+<section aria-labelledby="timeline-title">
+  <h2 id="timeline-title" class="visually-hidden">Every version, newest first</h2>
+  <ol class="timeline">
+    {% for p in section.pages %}
+    <li class="sheet">
+      <a href="{{ p.permalink | safe }}" aria-label="Version {{ p.extra.version }}, released {{ p.date | date(format='%-d %B %Y') }}">
+        <span class="rings" aria-hidden="true"></span>
+        <span class="month">{{ p.date | date(format="%B %Y") }}</span>
+        <span class="day">{{ p.date | date(format="%-d") }}</span>
+        <span class="version">v{{ p.extra.version }}{% if loop.first %} <span class="tag new">Latest</span>{% endif %}</span>
+        <span class="counts">
+          {% if p.extra.added > 0 %}<span>{{ p.extra.added }} added</span>{% endif %}
+          {% if p.extra.changed > 0 %}<span>{{ p.extra.changed }} changed</span>{% endif %}
+          {% if p.extra.fixed > 0 %}<span>{{ p.extra.fixed }} fixed</span>{% endif %}
+        </span>
+        {% if p.extra.shots | length > 0 %}
+        <img src="{{ get_url(path='releases/v' ~ p.extra.version ~ '/' ~ p.extra.shots[0]) }}" alt="" loading="lazy" width="320" height="200">
+        {% endif %}
+      </a>
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+{% endblock content %}

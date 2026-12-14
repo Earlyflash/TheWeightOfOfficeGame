@@ -59,6 +59,11 @@ scripts/check-site-features.sh > /dev/null
 latest=$(grep -m1 -oE '^## \[[0-9][^]]*\]' CHANGELOG.md | tr -d '#[] ' || true)
 printf 'latest = "%s"\n' "$latest" > "$SITE/data/release.toml"
 
+# Release history (#266): a page per version in CHANGELOG.md, with each
+# release's screenshots and downloads from GitHub (cached; offline it falls
+# back to the changelog alone).
+scripts/site-releases.sh
+
 # Press kit zip: the scene renders and screenshots it shows.
 rm -f "$SITE/static/presskit.zip"
 if command -v zip >/dev/null; then
