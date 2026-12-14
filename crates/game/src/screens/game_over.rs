@@ -76,10 +76,19 @@ impl OverPage {
     }
 }
 
+/// What the player asked for on the game-over card.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum OverChoice {
+    Stay,
+    Title,
+    /// Lead the opposition after a lost election (#205).
+    Opposition,
+}
+
 /// The game-over card: the ending's headline, a row of page tabs, one page
-/// and the way back to the title screen.
-pub(crate) fn game_over_card(ui: &mut egui::Ui, game: &Game, briefed: bool) -> bool {
-    let mut back = false;
+/// and the way back to the title screen (or on, into opposition).
+pub(crate) fn game_over_card(ui: &mut egui::Ui, game: &Game, briefed: bool) -> OverChoice {
+    let mut choice = OverChoice::Stay;
     card(ui, |ui| {
         let (title, body) = ending_text(game);
         ui.label(RichText::new(title).ty(Type::Heading).color(ACCENT));
@@ -111,12 +120,27 @@ pub(crate) fn game_over_card(ui: &mut egui::Ui, game: &Game, briefed: bool) -> b
             OverPage::Road => decision_map(ui, game),
         }
         ui.add_space(10.0);
+        if let Some(o) = game
+            .content
+            .world
+            .election
+            .opposition
+            .as_ref()
+            .filter(|_| game.can_lead_opposition())
+        {
+            ui.label(RichText::new(o.offer.trim()).ty(Type::Body));
+            ui.add_space(4.0);
+            if big_button(ui, "Lead the opposition").clicked() {
+                choice = OverChoice::Opposition;
+            }
+            ui.add_space(4.0);
+        }
         let enter = crate::pad::prompt(ui.ctx(), crate::pad::Prompt::Confirm);
         if big_button(ui, &format!("Return to title ({enter})")).clicked() {
-            back = true;
+            choice = OverChoice::Title;
         }
     });
-    back
+    choice
 }
 
 /// The ending's headline and the paragraph under it.
@@ -159,6 +183,22 @@ fn ending_text(game: &Game) -> (String, String) {
         }
         Some(Ending::Collapse { text, .. }) => {
             ("Your government has fallen".to_string(), text.clone())
+        }
+        Some(Ending::Opposition { seats, .. }) => {
+            let text = content
+                .world
+                .election
+                .opposition
+                .as_ref()
+                .map(|o| o.ending_text.trim().to_string())
+                .unwrap_or_default();
+            (
+                "To be continued: leader of the opposition".to_string(),
+                format!(
+                    "You lead {} from the opposition benches, {seats} seats strong. {text}",
+                    content.world.election.party
+                ),
+            )
         }
         None => ("…".into(), String::new()),
     }

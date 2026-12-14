@@ -127,13 +127,12 @@ pub(crate) fn dilemma_card(
         );
         ui.add_space(gap);
         option_list(ui, game, portraits, &options, view, &mut selected);
-        if let Some(i) = decide(ui, &options, selected) {
-            picked = Some(Decision::Choose(i));
+        if let Some(d) = footer(ui, game, &options, selected, view.compact) {
+            picked = Some(d);
         }
-        if sleep_on_it(ui, game) || (keys.defer && game.can_defer()) {
+        if keys.defer && game.can_defer() {
             picked = Some(Decision::Defer);
         }
-        key_hint(ui, game, options.len(), selected.is_some());
     };
     if view.classic {
         super::card_sized(ui, super::DILEMMA_WIDTH, 28.0, body);
@@ -172,12 +171,20 @@ fn option_list(
     view: View,
     selected: &mut Option<usize>,
 ) {
-    for (n, (i, c)) in options.iter().enumerate() {
-        if option_row(ui, game, portraits, c, n + 1, view, *selected == Some(*i)) {
-            *selected = Some(*i);
+    ui.scope(|ui| {
+        // The packed layout sets the slips closer together (#343).
+        if view.compact {
+            ui.spacing_mut().item_spacing.y = 4.0;
         }
-        ui.add_space(if view.compact { 3.0 } else { 6.0 });
-    }
+        for (n, (i, c)) in options.iter().enumerate() {
+            if option_row(ui, game, portraits, c, n + 1, view, *selected == Some(*i)) {
+                *selected = Some(*i);
+            }
+            if !view.compact {
+                ui.add_space(6.0);
+            }
+        }
+    });
 }
 
 /// Who speaks in the cabinet room: with an option selected, each minister
@@ -254,34 +261,58 @@ fn figures(game: &Game, advisor: &str, view: View) -> Option<String> {
     (!said.is_empty()).then(|| format!("“My figures this quarter: {}.”", said.join(", ")))
 }
 
-/// The selected option's description and the button that commits it.
-/// Returns the option index once confirmed.
-fn decide(
+/// The row under the options: the keys on the left, and on the right
+/// "Sleep on it" (when the dilemma can be put off) beside the button that
+/// commits the selected option. One row of fixed height whether or not an
+/// option is picked, so picking one never pushes the button off a short
+/// screen (#343). Returns the decision once a button is clicked.
+fn footer(
     ui: &mut egui::Ui,
+    game: &Game,
     options: &[(usize, &Choice)],
     selected: Option<usize>,
-) -> Option<usize> {
-    let &(index, c) = selected.and_then(|s| options.iter().find(|(i, _)| *i == s))?;
+    compact: bool,
+) -> Option<Decision> {
+    let chosen = selected.and_then(|s| options.iter().find(|(i, _)| *i == s));
     let mut picked = None;
-    ui.add_space(4.0);
-    ui.vertical_centered(|ui| {
-        if !c.description.is_empty() {
-            ui.label(RichText::new(&c.description).color(palette().muted));
-            ui.add_space(4.0);
-        }
-        let label = format!("Decide: {}", c.label);
-        let button = egui::Button::new(RichText::new(label).ty(Type::Label).strong())
-            .fill(ACCENT.gamma_multiply(0.35))
-            .stroke(Stroke::new(1.5, ACCENT));
-        if ui.add(button).clicked() {
-            picked = Some(index);
-        }
+    if compact {
+        ui.spacing_mut().button_padding.y = 4.0;
+    } else {
+        ui.add_space(4.0);
+    }
+    ui.horizontal(|ui| {
+        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            let button = egui::Button::new(RichText::new("Decide").ty(Type::Label).strong())
+                .fill(ACCENT.gamma_multiply(0.35))
+                .stroke(Stroke::new(1.5, ACCENT));
+            let resp = ui.add_enabled(chosen.is_some(), button);
+            match chosen {
+                Some(&(index, c)) => {
+                    let mut tip = c.label.clone();
+                    if !c.description.is_empty() {
+                        tip = format!("{tip}\n\n{}", c.description);
+                    }
+                    if resp.on_hover_text(tip).clicked() {
+                        picked = Some(Decision::Choose(index));
+                    }
+                }
+                None => {
+                    resp.on_disabled_hover_text("Pick an option first.");
+                }
+            }
+            if sleep_on_it(ui, game) {
+                picked = Some(Decision::Defer);
+            }
+            ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
+                key_hint(ui, game, options.len(), chosen.is_some());
+            });
+        });
     });
     picked
 }
 
-/// A quiet line under the options naming the keys, for playing without a
-/// mouse.
+/// The quiet words beside the buttons naming the keys, for playing without
+/// a mouse.
 fn key_hint(ui: &mut egui::Ui, game: &Game, options: usize, selected: bool) {
     use crate::pad::{Prompt, active, prompt};
     let ctx = ui.ctx().clone();
@@ -297,54 +328,49 @@ fn key_hint(ui: &mut egui::Ui, game: &Game, options: usize, selected: bool) {
         parts.push(format!("{} to sleep on it", prompt(&ctx, Prompt::Defer)));
     }
     parts.push(format!("{} for the menu", prompt(&ctx, Prompt::Back)));
-    ui.add_space(4.0);
-    ui.vertical_centered(|ui| {
-        ui.label(
+    ui.add(
+        egui::Label::new(
             RichText::new(parts.join(" · "))
                 .ty(Type::Small)
                 .color(palette().muted.gamma_multiply(0.8)),
-        );
-    });
+        )
+        .wrap(),
+    );
 }
 
-/// The quiet "Sleep on it" button under the options, when the dilemma can
-/// be put off. Returns true when clicked.
+/// The quiet "Sleep on it" button beside Decide, when the dilemma can be
+/// put off. Returns true when clicked.
 fn sleep_on_it(ui: &mut egui::Ui, game: &Game) -> bool {
     if !game.can_defer() {
         return false;
     }
     let cfg = &game.content.world.defer;
-    let mut clicked = false;
-    ui.add_space(6.0);
-    ui.vertical_centered(|ui| {
-        let button = egui::Button::new(
-            RichText::new("Sleep on it")
-                .ty(Type::Small)
-                .color(palette().muted),
-        )
-        .fill(egui::Color32::TRANSPARENT)
-        .stroke(Stroke::new(1.0, palette().muted.gamma_multiply(0.6)));
-        let cost: Vec<String> = cfg
-            .cost
-            .iter()
-            .map(|(k, v)| {
-                let name = game
-                    .content
-                    .meter(k)
-                    .map_or(k.as_str(), |m| m.name.as_str());
-                format!("{name} {v:+}")
-            })
-            .collect();
-        let hint = format!(
-            "Put this off for {} turns. Being seen to dither costs {} now, \
+    let button = egui::Button::new(
+        RichText::new("Sleep on it")
+            .ty(Type::Small)
+            .color(palette().muted),
+    )
+    .fill(egui::Color32::TRANSPARENT)
+    .stroke(Stroke::new(1.0, palette().muted.gamma_multiply(0.6)));
+    let cost: Vec<String> = cfg
+        .cost
+        .iter()
+        .map(|(k, v)| {
+            let name = game
+                .content
+                .meter(k)
+                .map_or(k.as_str(), |m| m.name.as_str());
+            format!("{name} {v:+}")
+        })
+        .collect();
+    let hint = format!(
+        "Put this off for {} turns. Being seen to dither costs {} now, \
              and when it comes back every option will hurt more. You can only \
              put it off once.",
-            cfg.in_turns,
-            cost.join(", ")
-        );
-        clicked = ui.add(button).on_hover_text(hint).clicked();
-    });
-    clicked
+        cfg.in_turns,
+        cost.join(", ")
+    );
+    ui.add(button).on_hover_text(hint).clicked()
 }
 
 /// One option as a compact, clickable paper slip: its label, the expected effects
@@ -370,6 +396,11 @@ fn option_row(
     } else {
         palette().parchment.gamma_multiply(0.9)
     };
+    let inline = view.compact && view.estimates;
+    let estimates = |ui: &mut egui::Ui| {
+        let ink = (palette().ink_good, palette().ink_bad);
+        changes_row_in(ui, content, &game.option_effects(c), view.hidden_stats, ink);
+    };
     let frame = Pixel::new(Kind::Paper)
         .fill(paper)
         .outline(stroke)
@@ -382,54 +413,71 @@ fn option_row(
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.visuals_mut().override_text_color = Some(palette().ink);
-            ui.horizontal(|ui| {
-                ui.label(
-                    RichText::new(&c.label)
-                        .ty(Type::Label)
-                        .strong()
-                        .color(palette().ink),
-                );
-                if selected {
-                    stamp(ui, "CHOSEN");
+            // The faces sit at the top right, beside both the label and the
+            // estimates, so they don't add a line of their own (#339).
+            ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
+                let spacing = ui.spacing().item_spacing;
+                ui.spacing_mut().item_spacing.x = 2.0;
+                let mut face_h: f32 = 0.0;
+                // Opponents rightmost, so the eye catches the cost first.
+                for (stance, color) in [
+                    (Stance::Against, palette().ink_bad),
+                    (Stance::For, palette().ink_good),
+                ] {
+                    for a in game.advice(c).filter(|a| a.stance == stance) {
+                        let (name, role) = advisor_name(game, &a.advisor);
+                        let face = portraits.show(
+                            ui,
+                            &game.portrait_id(&a.advisor),
+                            name,
+                            if view.compact { 20.0 } else { 26.0 },
+                            false,
+                        );
+                        face_h = face_h.max(face.rect.height());
+                        ui.painter().rect_stroke(
+                            face.rect.expand(1.0),
+                            2.0,
+                            Stroke::new(1.5, color),
+                            egui::StrokeKind::Outside,
+                        );
+                        let verb = if stance == Stance::For {
+                            "for"
+                        } else {
+                            "against"
+                        };
+                        face.on_hover_text(format!("{name} ({role}) is {verb} this"));
+                    }
+                    ui.add_space(6.0);
                 }
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    ui.spacing_mut().item_spacing.x = 2.0;
-                    // Opponents rightmost, so the eye catches the cost first.
-                    for (stance, color) in [
-                        (Stance::Against, palette().ink_bad),
-                        (Stance::For, palette().ink_good),
-                    ] {
-                        for a in game.advice(c).filter(|a| a.stance == stance) {
-                            let (name, role) = advisor_name(game, &a.advisor);
-                            let face = portraits.show(
-                                ui,
-                                &game.portrait_id(&a.advisor),
-                                name,
-                                if view.compact { 20.0 } else { 26.0 },
-                                false,
-                            );
-                            ui.painter().rect_stroke(
-                                face.rect.expand(1.0),
-                                2.0,
-                                Stroke::new(1.5, color),
-                                egui::StrokeKind::Outside,
-                            );
-                            let verb = if stance == Stance::For {
-                                "for"
-                            } else {
-                                "against"
-                            };
-                            face.on_hover_text(format!("{name} ({role}) is {verb} this"));
+                ui.with_layout(Layout::top_down(Align::Min), |ui| {
+                    ui.spacing_mut().item_spacing = spacing;
+                    ui.horizontal(|ui| {
+                        // A one-line slip centres its label on the faces.
+                        if inline || !view.estimates {
+                            ui.set_min_height(face_h);
                         }
-                        ui.add_space(6.0);
+                        ui.label(
+                            RichText::new(&c.label)
+                                .ty(Type::Label)
+                                .strong()
+                                .color(palette().ink),
+                        );
+                        if selected {
+                            stamp(ui, "CHOSEN");
+                        }
+                        // The packed layout for short windows puts the
+                        // estimates beside the label, a line per slip less.
+                        if inline {
+                            ui.add_space(12.0);
+                            estimates(ui);
+                        }
+                    });
+                    super::danger::sink_line(ui, game, c, palette().ink_bad);
+                    if view.estimates && !inline {
+                        estimates(ui);
                     }
                 });
             });
-            super::danger::sink_line(ui, game, c, palette().ink_bad);
-            if view.estimates {
-                let ink = (palette().ink_good, palette().ink_bad);
-                changes_row_in(ui, content, &game.option_effects(c), view.hidden_stats, ink);
-            }
         })
         .response;
     tear_off_stub(ui.painter(), frame.rect, number);
@@ -476,7 +524,12 @@ fn stamp(ui: &mut egui::Ui, text: &str) {
         .painter()
         .layout_no_wrap(text.to_string(), Type::Label.font(), palette().stamp);
     let size = galley.size() + Vec2::new(14.0, 6.0);
-    let (rect, _) = ui.allocate_exact_size(size + Vec2::new(8.0, 0.0), egui::Sense::hover());
+    // Only as tall as the label it sits beside: the stamp's border may
+    // overhang the line, so picking an option doesn't grow its slip (#343).
+    let (rect, _) = ui.allocate_exact_size(
+        Vec2::new(size.x + 8.0, galley.size().y),
+        egui::Sense::hover(),
+    );
     let centre = rect.center();
     let angle: f32 = -0.08;
     let (sin, cos) = angle.sin_cos();

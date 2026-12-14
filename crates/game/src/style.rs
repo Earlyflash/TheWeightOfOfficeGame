@@ -7,7 +7,7 @@
 use eframe::egui::{self, Color32, FontFamily, FontId, RichText, Vec2};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
-use std::sync::atomic::{AtomicU8, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 
 /// Named colours. Art and UI pick from these rather than hard-coding RGB.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -316,6 +316,15 @@ const READING: &str = "reading";
 /// Access tab (#63). Weighted, wider letterforms that resist flipping.
 const DYSLEXIC_FONT: &[u8] = include_bytes!("../assets/fonts/OpenDyslexic-Regular.otf");
 
+/// OpenDyslexic draws much larger than Hyperlegible at the same size: a
+/// taller x-height and wider letters. Scaled to this, it reads at about the
+/// standard font's size, so the desk's options stay on screen at 1280x800
+/// (#339).
+const DYSLEXIC_SCALE: f32 = 0.85;
+/// OpenDyslexic's line height at "Normal" spacing, as a multiple of the
+/// size: about Hyperlegible's own.
+const DYSLEXIC_LINE: f32 = 1.3;
+
 /// The font for running text, chosen on the Access tab (#63). Titles,
 /// buttons and nameplates keep the pixel font whatever is picked.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -333,6 +342,17 @@ impl BodyFont {
         match self {
             BodyFont::Readable => BODY_FONT,
             BodyFont::Dyslexic => DYSLEXIC_FONT,
+        }
+    }
+
+    /// How this font's glyphs are scaled against the type scale.
+    fn tweak(self) -> egui::FontTweak {
+        egui::FontTweak {
+            scale: match self {
+                BodyFont::Readable => 1.0,
+                BodyFont::Dyslexic => DYSLEXIC_SCALE,
+            },
+            ..Default::default()
         }
     }
 
@@ -414,8 +434,21 @@ pub(crate) fn line_spacing() -> LineSpacing {
     LineSpacing::ALL[LINE_SPACING.load(Ordering::Relaxed) as usize % LineSpacing::ALL.len()]
 }
 
+/// Whether the reading font is OpenDyslexic, read by [`Type::line_height`]
+/// for the same reason as the line spacing.
+static READING_FONT: AtomicBool = AtomicBool::new(false);
+
+fn reading_font() -> BodyFont {
+    if READING_FONT.load(Ordering::Relaxed) {
+        BodyFont::Dyslexic
+    } else {
+        BodyFont::Readable
+    }
+}
+
 /// Switch the reading font. egui rebuilds its font atlas on the next frame.
 pub(crate) fn set_body_font(ctx: &egui::Context, body: BodyFont) {
+    READING_FONT.store(body == BodyFont::Dyslexic, Ordering::Relaxed);
     ctx.set_fonts(fonts(body));
 }
 
@@ -445,7 +478,7 @@ pub(crate) fn fonts(body: BodyFont) -> egui::FontDefinitions {
     if body != BodyFont::Readable {
         f.font_data.insert(
             READING.into(),
-            Arc::new(egui::FontData::from_static(body.bytes())),
+            Arc::new(egui::FontData::from_static(body.bytes()).tweak(body.tweak())),
         );
         reading_family.insert(0, READING.to_string());
     }
@@ -534,14 +567,24 @@ impl Type {
     /// `None` for the font's own. Pixel text is never respaced: it is
     /// short and drawn to fit its art.
     pub(crate) fn line_height(self) -> Option<f32> {
-        self.line_height_with(line_spacing())
+        self.line_height_with(line_spacing(), reading_font())
     }
 
-    fn line_height_with(self, spacing: LineSpacing) -> Option<f32> {
+    fn line_height_with(self, spacing: LineSpacing, font: BodyFont) -> Option<f32> {
         if self.is_pixel() {
             return None;
         }
-        spacing.factor().map(|f| (self.size() * f).round())
+        // OpenDyslexic's own line gap is far looser than Hyperlegible's, so
+        // its "Normal" is set to match the standard font's; Relaxed and Wide
+        // still open it up (#339).
+        let normal = match font {
+            BodyFont::Readable => None,
+            BodyFont::Dyslexic => Some(DYSLEXIC_LINE),
+        };
+        spacing
+            .factor()
+            .or(normal)
+            .map(|f| (self.size() * f).round())
     }
 }
 
@@ -1055,10 +1098,15 @@ mod tests {
         for spacing in LineSpacing::ALL {
             assert_eq!(LineSpacing::parse(spacing.label()), Some(spacing));
         }
-        let wide = LineSpacing::Wide;
-        assert_eq!(Type::Body.line_height_with(wide), Some(29.0));
-        assert_eq!(Type::Heading.line_height_with(wide), None);
-        assert_eq!(Type::Body.line_height_with(LineSpacing::Normal), None);
+        let (wide, normal) = (LineSpacing::Wide, LineSpacing::Normal);
+        let (std, dys) = (BodyFont::Readable, BodyFont::Dyslexic);
+        assert_eq!(Type::Body.line_height_with(wide, std), Some(29.0));
+        assert_eq!(Type::Heading.line_height_with(wide, std), None);
+        assert_eq!(Type::Body.line_height_with(normal, std), None);
+        // OpenDyslexic's loose own spacing is tightened only at Normal (#339).
+        assert_eq!(Type::Body.line_height_with(normal, dys), Some(21.0));
+        assert_eq!(Type::Body.line_height_with(wide, dys), Some(29.0));
+        assert_eq!(Type::Heading.line_height_with(normal, dys), None);
     }
 
     #[test]

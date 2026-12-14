@@ -84,3 +84,81 @@ document.addEventListener("DOMContentLoaded", function () {
   // Escape closes the dialog natively; give focus back to the card.
   box.addEventListener("close", function () { if (current) current.focus(); });
 });
+
+// Compare two versions (#266): the same screenshots from two releases, side
+// by side or stacked under a before/after slider. The slider is a native
+// range input, so arrow keys move it; reduced motion turns off its easing.
+document.addEventListener("DOMContentLoaded", function () {
+  var dataEl = document.getElementById("cmp-data");
+  if (!dataEl) return;
+  var data = JSON.parse(dataEl.textContent);
+  data.base = data.base.replace(/\/?$/, "/");
+  var form = document.querySelector(".compare-form");
+  var selA = document.getElementById("cmp-a");
+  var selB = document.getElementById("cmp-b");
+  var out = document.querySelector(".compare-shots");
+  var count = document.querySelector(".compare-count");
+  var b = new URLSearchParams(window.location.search).get("b");
+  if (b && data.versions[b]) {
+    selB.value = b;
+    var opts = Array.prototype.map.call(selA.options, function (o) { return o.value; });
+    var older = opts[opts.indexOf(b) + 1];
+    if (older) selA.value = older;
+  }
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text) e.textContent = text;
+    return e;
+  }
+  function img(version, shot, label) {
+    var i = el("img");
+    i.src = data.base + "v" + version + "/" + shot;
+    i.alt = label + " in v" + version;
+    i.loading = "lazy";
+    return i;
+  }
+  function render() {
+    var a = selA.value, bv = selB.value;
+    var mode = form.querySelector("input[name=cmp-mode]:checked").value;
+    var shots = data.versions[a].filter(function (s) { return data.versions[bv].indexOf(s) >= 0; });
+    out.textContent = "";
+    shots.forEach(function (s) {
+      var label = s.replace(/^screenshot-/, "").replace(/\.png$/, "").replace(/-/g, " ");
+      label = "The " + label + " screen";
+      var fig = el("figure", "frame cmp-" + mode);
+      if (mode === "side") {
+        [[a, "Before"], [bv, "After"]].forEach(function (pair) {
+          var col = el("div", "cmp-col");
+          col.appendChild(img(pair[0], s, label));
+          col.appendChild(el("span", "tag", pair[1] + ": v" + pair[0]));
+          fig.appendChild(col);
+        });
+      } else {
+        var stage = el("div", "cmp-stage");
+        stage.appendChild(img(a, s, label));
+        var top = img(bv, s, label);
+        top.className = "cmp-after";
+        stage.appendChild(top);
+        fig.appendChild(stage);
+        var range = el("input");
+        range.type = "range"; range.min = 0; range.max = 100; range.value = 50;
+        range.setAttribute("aria-label", "Slide between v" + a + " (left) and v" + bv + " (right): " + label);
+        range.addEventListener("input", function () { stage.style.setProperty("--cut", range.value + "%"); });
+        stage.style.setProperty("--cut", "50%");
+        fig.appendChild(range);
+        var tags = el("p", "cmp-tags");
+        tags.appendChild(el("span", "tag", "Left: v" + a));
+        tags.appendChild(el("span", "tag", "Right: v" + bv));
+        fig.appendChild(tags);
+      }
+      fig.appendChild(el("figcaption", null, label));
+      out.appendChild(fig);
+    });
+    count.textContent = a === bv ? "Pick two different versions."
+      : shots.length + " screen" + (shots.length === 1 ? "" : "s") + " in both v" + a + " and v" + bv + ".";
+  }
+  form.addEventListener("change", render);
+  form.hidden = false;
+  render();
+});

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{#- One release (#266): its date, downloads, screenshots and changelog. -#}
+{% block title %}{{ page.title }} · {{ config.title }}{% endblock title %}
+{% block description %}Version {{ page.extra.version }} of The Weight of Office, released {{ page.date | date(format="%-d %B %Y") }}: what changed, screenshots and downloads.{% endblock description %}
+{% block content %}
+{% set tag = "v" ~ page.extra.version %}
+<article class="page frame paper release">
+  <p class="crumbs"><a href="{{ get_url(path='/releases/') }}">Release history</a></p>
+  <h1 class="nameplate">{{ page.title }}</h1>
+  <p class="released">Released {{ page.date | date(format="%-d %B %Y") }}</p>
+
+  <h2>Download</h2>
+  <ul class="downloads">
+    {% for d in page.extra.downloads %}
+    {% if "windows" in d[0] %}{% set label = "Windows" %}
+    {% elif "linux" in d[0] %}{% set label = "Linux" %}
+    {% elif "SHA256" in d[0] %}{% set label = "Checksums" %}
+    {% else %}{% set label = d[0] %}{% endif %}
+    <li><a class="button" href="{{ d[1] }}">{{ label }}</a> <span class="hint">{{ d[0] }}</span></li>
+    {% else %}
+    <li><a class="button" href="{{ config.extra.repo }}/releases/tag/{{ tag }}">{{ tag }} on GitHub</a></li>
+    {% endfor %}
+  </ul>
+
+  {% if page.extra.shots | length > 0 %}
+  <h2>How it looked</h2>
+  <ul class="release-shots">
+    {% for s in page.extra.shots %}
+    {% set url = get_url(path='releases/' ~ tag ~ '/' ~ s) %}
+    {% set name = s | replace(from="screenshot-", to="") | replace(from=".png", to="") | replace(from="-", to=" ") %}
+    <li><a href="{{ url }}"><img src="{{ url }}" alt="The {{ name }} screen in {{ tag }}" loading="lazy" width="320" height="200"></a><span>{{ name | capitalize }}</span></li>
+    {% endfor %}
+  </ul>
+  <p><a href="{{ get_url(path='/releases/compare/') }}?b={{ page.extra.version }}">Compare {{ tag }} with another version</a></p>
+  {% endif %}
+
+  <h2>What changed</h2>
+  <div class="changes">{{ page.content | safe }}</div>
+
+  <nav class="pager" aria-label="Other releases">
+    {#- Sorted newest first, so "higher" is the older release. -#}
+    {% if page.higher %}<a class="button" href="{{ page.higher.permalink | safe }}" aria-label="Older release: {{ page.higher.title }}">&larr; {{ page.higher.title }}</a>{% endif %}
+    {% if page.lower %}<a class="button newer" href="{{ page.lower.permalink | safe }}" aria-label="Newer release: {{ page.lower.title }}">{{ page.lower.title }} &rarr;</a>{% endif %}
+  </nav>
+</article>
+{% endblock content %}

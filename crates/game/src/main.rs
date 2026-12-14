@@ -54,6 +54,9 @@ struct Args {
     poll: Option<String>,
     /// Sack this minister (advisor id) in a reshuffle after autoplay.
     reshuffle: Option<String>,
+    /// Swap these two ministers (advisor ids, `A,B`) on Reshuffle night
+    /// after autoplay.
+    swap: Option<String>,
     /// Pick this minister (advisor id) in the phone's reshuffle list, so a
     /// screenshot shows who could replace them.
     sack_pick: Option<String>,
@@ -98,9 +101,10 @@ struct Args {
     /// Start with the pause menu open (`--pause`), or its options page
     /// (`--pause-options`), for screenshots.
     pause: Option<screens::Page>,
-    /// Open the options window on this tab (`--options [TAB]`), from the
+    /// Open the options window on this tab (`--options [TAB[:ROW]]`, ROW
+    /// focusing that row from 1), from the
     /// title or, with `--pause`, from the pause menu, for screenshots.
-    options: Option<screens::Tab>,
+    options: Option<(screens::Tab, usize)>,
     /// Show the first-game guide from this note (0-based) even in an
     /// automated run (`--guide [N]`), for screenshots.
     guide: Option<usize>,
@@ -126,6 +130,9 @@ struct Args {
     /// Open the game-over card on this page (`verdict`, `history`,
     /// `record`, `legacy` or `road`), for screenshots.
     over_page: Option<screens::OverPage>,
+    /// Open the turn report on this page (`front`, `papers`, `street` or
+    /// `inside`), for screenshots.
+    report_page: Option<widgets::ReportPage>,
     /// After autoplay, show the calendar between the last two turns held
     /// at this many seconds (`--calendar [S]`), for screenshots.
     calendar: Option<f32>,
@@ -166,6 +173,7 @@ impl Args {
                 "--show-stats" => a.hidden_stats = Some(false),
                 "--poll" => a.poll = it.next(),
                 "--reshuffle" => a.reshuffle = it.next(),
+                "--swap" => a.swap = it.next(),
                 "--sack-pick" => a.sack_pick = it.next(),
                 "--continue" => a.resume = true,
                 "--splash" => a.splash = true,
@@ -185,6 +193,9 @@ impl Args {
                 }
                 "--election-night" => a.election_night = true,
                 "--decision-map" => a.decision_map = true,
+                "--report-page" => {
+                    a.report_page = it.next().and_then(|p| widgets::ReportPage::parse(&p))
+                }
                 "--over-page" => a.over_page = it.next().and_then(|p| screens::OverPage::parse(&p)),
                 "--phone" => a.phone = true,
                 "--tray" => a.tray = true,
@@ -193,11 +204,15 @@ impl Args {
                 "--pause" => a.pause = Some(screens::Page::Main),
                 "--pause-options" => a.pause = Some(screens::Page::Options),
                 "--options" => {
-                    let tab = it.peek().and_then(|t| screens::Tab::parse(t));
-                    if tab.is_some() {
+                    // `TAB` or `TAB:N`, where N focuses the Nth row (#195).
+                    let pick = it.peek().and_then(|t| {
+                        let (tab, row) = t.split_once(':').unwrap_or((t, ""));
+                        Some((screens::Tab::parse(tab)?, row.parse().unwrap_or(0)))
+                    });
+                    if pick.is_some() {
                         it.next();
                     }
-                    a.options = Some(tab.unwrap_or_default());
+                    a.options = Some(pick.unwrap_or_default());
                 }
                 "--guide" => {
                     let n = it.peek().and_then(|t| t.parse().ok());
@@ -255,7 +270,7 @@ impl Args {
                 },
                 "--help" | "-h" => {
                     println!(
-                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER] [--reshuffle ID] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N] [--chronicle] [--classic] [--no-timers] [--phone] [--tray] [--ministries] [--sleep N] [--pause] [--pause-options] [--options [TAB]] [--scenario ID] [--choose-start] [--guide [N]] [--how-to-play] [--credits] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--form-default] [--expect-over] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
+                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N] [--chronicle] [--classic] [--no-timers] [--phone] [--tray] [--ministries] [--sleep N] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--choose-start] [--guide [N]] [--how-to-play] [--credits] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--form-default] [--expect-over] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
                     );
                     println!(
                         "Hidden stats are on by default; --show-stats starts with exact numbers."
@@ -465,6 +480,13 @@ impl LeaderApp {
                 .unwrap_or(0);
             screenshot::OVER_PAGE.store(i, std::sync::atomic::Ordering::Relaxed);
         }
+        if let Some(p) = app.args.report_page {
+            let i = widgets::ReportPage::ALL
+                .iter()
+                .position(|q| *q == p)
+                .unwrap_or(0);
+            screenshot::REPORT_PAGE.store(i, std::sync::atomic::Ordering::Relaxed);
+        }
         if app.args.resume {
             app.continue_game();
         }
@@ -527,8 +549,9 @@ impl LeaderApp {
             app.privacy.draft = c;
         }
         app.privacy.page = app.args.privacy;
-        if let Some(tab) = app.args.options {
+        if let Some((tab, row)) = app.args.options {
             app.options.tab = tab;
+            app.options.focus = row;
             if app.pause.open {
                 app.pause.page = screens::Page::Options;
             } else {
@@ -676,6 +699,12 @@ impl LeaderApp {
             && let Err(e) = game.reshuffle(id)
         {
             eprintln!("--reshuffle {id}: {e}");
+        }
+        if let Some(pair) = &self.args.swap {
+            let (a, b) = pair.split_once(',').unwrap_or((pair, ""));
+            if let Err(e) = game.swap(a, b) {
+                eprintln!("--swap {pair}: {e}");
+            }
         }
         if !self.args.stop_on_report {
             self.screen = if game.is_over() {
@@ -867,7 +896,7 @@ impl eframe::App for LeaderApp {
             }
             Screen::Title => self.title_screen(ui),
             _ => {
-                // The top bar's checkboxes are settings too: keep them.
+                // View settings can change during play (Options, the guide): keep them.
                 let v = &self.view;
                 let before = (
                     v.classic,

@@ -7,7 +7,8 @@ reference for the whole design. The work is tracked in #89:
   live; see **Backend** below.
 - **#254, the game's client:** in `crates/game/src/telemetry.rs`; see
   **Client** below.
-- **#255, crash reports:** its section lands with it.
+- **#255, crash reports:** in `crates/game/src/crash.rs`; see **Crash
+  reports** under **Client**.
 - **#256, analysis:** `polsim telemetry`; see **Analysis** below.
 - **#262, the dashboard:** a private live view in `telemetry/dashboard/`;
   see **Dashboard** below.
@@ -531,6 +532,40 @@ fails if `docs/PRIVACY.md` doesn't name every type, key and file kind.
 - Both are queued when a game ends, and as a snapshot when the window closes
   mid-game. A queued file of the same kind and ID is replaced.
 
+### Crash reports
+
+They answer to "Send crash reports?" alone, so they go with "Share how I
+play" off, replay included: rebuilding the game is how a crash is
+reproduced. The consent card and `docs/PRIVACY.md` say so.
+
+- **On a panic**, the hook (#64) writes `crash-<time>.log`, then
+  `crash-<time>.json` beside it (`seed`, `turn`, the panic's first line and
+  the game's replay so far, which `crash::note_game` refreshes after each
+  decision), then the `last-crash.txt` marker.
+- **On the next launch** (and whenever "Send crash reports" is turned on),
+  if the marker names a log that `crash-sent.txt` doesn't, it queues:
+  - a `crash` event: `turn` (null with no game in play) and `panic`, the
+    panic's first line, scrubbed and cut to 200 characters. Its `game_id`
+    is the game's telemetry ID (from `telemetry-game.json` when the seed
+    matches, otherwise a fresh one), or none with no game in play. The
+    build is the upload's `game_version`;
+  - a `crash_log` file with a fresh ID: the log without its `Time:` line,
+    scrubbed and cut to 120 KB;
+  - the `replay` file under the game's ID, if a game was in play.
+
+  Then `crash-sent.txt` names the log, so it goes once. These items are
+  marked as crash items in the queue, so turning crash reports off deletes
+  them and turning sharing off doesn't.
+- **Scrubbing** (`crash::scrub`): this machine's home folder (`HOME` or
+  `USERPROFILE`) and any `/home/<name>`, `/Users/<name>` or
+  `X:\Users\<name>` (either slash, any case) become `~`, and the user name
+  (`USER` or `USERNAME`, 3+ characters) becomes `~` wherever it stands as a
+  word.
+- The title screen's "The game crashed last time" note adds "A crash report
+  is being sent" once one is queued.
+- To try it: `leader --crash`, then launch again (a release build with
+  crash reports on); the item shows in **What's sent**.
+
 ### Queue and sending
 
 - `telemetry-queue.jsonl` in the save folder, one item per line, capped at
@@ -557,7 +592,9 @@ fails if `docs/PRIVACY.md` doesn't name every type, key and file kind.
   signature vectors in `telemetry/worker/test/vectors.json`, nothing sent
   without consent or with both answers "no", the upload's shape and a fixed
   serialisation, offline queuing and resending, the cap, toggles emptying
-  the queue, delete, and keeping secrets out of the queue and the view.
+  the queue, delete, and keeping secrets out of the queue and the view; a
+  crash reported once with its replay and no home folder, and nothing with
+  crash reports off. `cargo test -p game crash` covers scrubbing.
 
 ## Analysis
 

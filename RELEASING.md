@@ -12,10 +12,13 @@ a `next` -> `main` batch PR has been merged since the last tag, and `main`
 has fragments in `changes/` that haven't been released, it:
 
 1. runs `scripts/prepare-release.sh` for the latest tag's patch + 1;
-2. runs `scripts/check.sh` on the result (it stops here if the gate fails);
-3. commits `admin: release vX.Y.Z` straight to `main` through the API
+2. refreshes the README screenshots with `scripts/readme-shots.sh` (a shot
+   that fails to render keeps its old image and warns; it never stops the
+   release);
+3. runs `scripts/check.sh` on the result (it stops here if the gate fails);
+4. commits `admin: release vX.Y.Z` straight to `main` through the API
    (`scripts/auto/api-commit.sh`, so GitHub signs it);
-4. tags that commit, which starts the Release workflow below.
+5. tags that commit, which starts the Release workflow below.
 
 Otherwise the week is skipped: a PR merged straight into `main` (an
 `admin/` one, say) doesn't start a release on its own. You still decide what
@@ -77,8 +80,9 @@ get past `main`'s ruleset and a tag it pushes doesn't start other workflows.
    autoplay run with a screenshot, a player's launch that stays up with no
    crash log), then walks its screens (`scripts/ui-walk.sh --quick`). If any
    of it fails, nothing is published. Screenshots are kept as artifacts.
-4. **publish**: creates the GitHub Release with both archives and
-   `SHA256SUMS.txt`. The notes are the version's `CHANGELOG.md` section
+4. **publish**: creates the GitHub Release with both archives,
+   `SHA256SUMS.txt` and the README screenshots as `screenshot-<name>.png`,
+   so every version keeps its own look. The notes are the version's `CHANGELOG.md` section
    (`scripts/release-notes.sh`) plus a short note for testers. A tag with a
    suffix such as `v0.2.0-rc.1` is marked as a pre-release.
 
@@ -88,6 +92,7 @@ get past `main`'s ruleset and a tag it pushes doesn't start other workflows.
 git switch main && git pull
 git switch -c admin/release-v0.2.0
 scripts/prepare-release.sh 0.2.0     # see below
+scripts/readme-shots.sh              # README screenshots of this build (Linux without a desktop: xvfb-run -a)
 git diff                             # read the notes as testers will see them
 git commit -am "admin: release v0.2.0"
 git push -u origin admin/release-v0.2.0   # open a PR, let CI pass, squash-merge it

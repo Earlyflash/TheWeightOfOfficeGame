@@ -200,8 +200,7 @@ impl LeaderApp {
                                     ui.add_space(4.0);
                                 }
                                 ui.add_space(6.0);
-                                let hidden = ui
-                                    .checkbox(&mut self.view.hidden_stats, "Hidden stats")
+                                let hidden = crate::widgets::icons::checkbox(ui, &mut self.view.hidden_stats, "Hidden stats")
                                     .on_hover_text(
                                         "Show how things feel (\"Treasury: strained\") instead of exact numbers",
                                     );
@@ -398,6 +397,13 @@ fn crash_note(ui: &mut egui::Ui, log: &Path) -> Option<bool> {
             .ty(Type::Caption)
             .color(palette().muted),
     );
+    if crash::was_sent(log) {
+        ui.label(
+            RichText::new("A crash report is being sent, so it can be fixed.")
+                .ty(Type::Caption)
+                .color(palette().muted),
+        );
+    }
     let mut choice = None;
     ui.horizontal(|ui| {
         if ui.add(crate::style::button("Open folder")).clicked() {

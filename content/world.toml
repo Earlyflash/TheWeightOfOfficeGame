@@ -70,6 +70,17 @@ effects = { stability = -4, press = -1 }
 why = { stability = "A government without a majority can fall on any vote.", press = "The papers start a countdown to the first defeat." }
 set_flags = ["minority_government"]
 
+# Leading the opposition (#205): after an election loss that leaves your
+# party with at least `min_seats`, the result screen offers to go on as
+# leader of the opposition. `dilemma` is the first card on the opposition
+# benches (content/dilemmas/opposition.toml); for now the run ends after it.
+[election.opposition]
+min_seats = 30
+offer = "Your party kept enough seats to lead the opposition. Stay on and hold the new government to account."
+text = "You stay on as leader of the opposition. Your old office is being repainted for someone else; your new one has a view of the car park."
+dilemma = "opposition_first_budget"
+ending_text = "The first weeks on the opposition benches are behind you. What comes next, a long road back or a quiet exit, is a story still to be written."
+
 [[election.parties]]
 id = "common_cause"
 name = "Common Cause"
@@ -184,6 +195,12 @@ max_plotters = 1
 # leaning the other way. Their `bias` is shown when you choose them.
 reshuffles_per_term = 1
 reshuffle_effects = { press = -4, stability = -2 }
+# Reshuffle night: instead of sacking, swap two sitting ministers between
+# departments (same once-a-term allowance, no press cost). Each takes their
+# honesty, slant, leaning, agenda and confidence with them; the brief and the
+# line of successors stay with the department. Each moved minister loses
+# move_grudge confidence, unless they are a loyal ally.
+move_grudge = -6
 collapse_text = "A third minister walks out, and this time the others follow. By evening the coalition partners have withdrawn support; by morning Parliament has passed a motion of no confidence. Your government is over."
 
 # ------------------------------------------------------------ briefings ---
@@ -463,6 +480,7 @@ danger_text = "The officers' mess has stopped returning my calls. Cross the gene
 id = "finance"
 name = "Ines Moravec"
 role = "Minister of Finance"
+temperament = "cautious"   # as deputy (see [deputy])
 remit = "Sets the budget and taxes, borrows for the state and answers to the markets for every coin Calder spends."
 cares = ["treasury", "economy", "business"]
 honesty = 65
@@ -490,6 +508,7 @@ slant = "rosy"   # sells her cuts as already working
 id = "interior"
 name = "Tomas Brand"
 role = "Minister of the Interior"
+temperament = "bold"   # as deputy (see [deputy])
 remit = "Runs the police, the border and the emergency services, and keeps order on Calder's streets."
 cares = ["stability", "military"]
 honesty = 55
@@ -517,6 +536,7 @@ slant = "gloomy"   # sees a supply crisis round every corner
 id = "labour"
 name = "Petra Halloran"
 role = "Minister of Labour"
+temperament = "ambitious"   # as deputy (see [deputy])
 remit = "Wages, pensions, jobs and the unions: the ministry that sits across the table when workers want more."
 cares = ["workers", "economy"]
 honesty = 60
@@ -546,6 +566,7 @@ slant = "rosy"   # trusts neither side, tells you the deal is holding
 id = "foreign"
 name = "Mira Castell"
 role = "Foreign Minister"
+temperament = "loyal"   # as deputy (see [deputy])
 remit = "Embassies, treaties and trade talks: how the neighbours and the wider world see Calder."
 cares = ["standing", "economy"]
 honesty = 75
@@ -571,6 +592,7 @@ slant = "rosy"   # counts export orders, talks up every alliance
 id = "health"
 name = "Dr. Oskar Lind"
 role = "Minister of Health"
+temperament = "cautious"   # as deputy (see [deputy])
 remit = "Hospitals, clinics and public health, and the largest payroll in government."
 cares = ["workers", "treasury", "progressives"]
 honesty = 85
@@ -597,6 +619,7 @@ slant = "gloomy"   # a clinician; reports what the wards report
 id = "agriculture"
 name = "Jonas Wilk"
 role = "Minister of Agriculture and the Regions"
+temperament = "ambitious"   # as deputy (see [deputy])
 remit = "Farming, fisheries, land and the regions outside the capital, from grants to flood defences."
 cares = ["rural", "economy"]
 honesty = 60
@@ -625,6 +648,7 @@ slant = "gloomy"   # pleads the farmers' case harder than Wilk did
 id = "justice"
 name = "Amara Vos"
 role = "Minister of Justice"
+temperament = "bold"   # as deputy (see [deputy])
 remit = "The courts, prisons and civil rights, and the law reforms the progressives watch most closely."
 cares = ["progressives", "stability"]
 honesty = 80
@@ -653,6 +677,7 @@ slant = "gloomy"   # warns of unrest to win time for reform
 id = "chief_of_staff"
 name = "Aldo Fenn"
 role = "Chief of Staff"
+temperament = "loyal"   # as deputy (see [deputy])
 remit = "Runs your office: your diary, the party machine and the line the press is given each morning."
 cares = ["press", "stability"]
 honesty = 50
@@ -672,3 +697,15 @@ name = "Piet Sandor"
 bio = "A civil servant who has run four leaders' offices in thirty years and outlasted all of them."
 honesty = 40
 slant = "rosy"   # a fixer who tells you what you want to hear
+
+# While you are away (a dilemma option with `away = true`, e.g. the Strait
+# Summit), the minister most confident in you decides the next dilemma by
+# their `temperament` and leaves you this memo. {title} is the dilemma,
+# {choice} the option they took.
+[deputy]
+title = "While you were away"
+[deputy.memos]
+cautious = "{title} could not wait for you, so I took the careful road: {choice}. Nothing I did will need undoing when you're back. Nothing will be remembered, either."
+bold = "You left me {title}, so I decided it: {choice}. Some of the cabinet think I overreached. I think they were waiting for someone to do it for them."
+loyal = "On {title} I did what I believe you would have done: {choice}. If I read you wrong the fault is mine, but I don't think I did."
+ambitious = "{title} had to be settled, so I settled it: {choice}. My department is the stronger for it. Welcome home."

@@ -659,17 +659,24 @@ fn cmd_replay(content: Arc<Content>, file: &std::path::Path, turns: Option<usize
                 "{header} · reshuffle: {} out as {}, {} in",
                 a.replaces, a.role, a.name
             ),
+            Ok(sim::Step::Swapped(e)) => println!("{header} · {}", e.text),
+            Ok(sim::Step::Opposition) => println!("{header} · you lead the opposition"),
             Ok(sim::Step::Chose(report)) => {
                 decisions += 1;
                 let label = game
                     .state
                     .history
-                    .last()
+                    .iter()
+                    .rev()
+                    .find(|o| !o.deputy)
                     .map(|o| o.choice.clone())
                     .unwrap_or_default();
                 println!("{header} · {title}\n  ▶ {label}\n  → {}", report.outcome);
                 if !report.changes.is_empty() {
                     println!("    {}", fmt_fx(&content, &report.changes));
+                }
+                if let Some(m) = &report.deputy {
+                    println!("  ✉ {}: {} ▶ {}", m.name, m.dilemma, m.choice);
                 }
                 for e in report.callbacks.iter().chain(&report.events) {
                     println!("  • {}  {}", e.text, fmt_fx(&content, &e.changes));
@@ -838,6 +845,19 @@ fn play_loop(content: &Arc<Content>, game: &mut Game, reveal: bool) -> ExitCode 
         for cb in &report.callbacks {
             println!("  ↩ {}  {}", cb.text, fmt_fx(content, &cb.changes));
         }
+        if let Some(m) = &report.deputy {
+            println!(
+                "\n✉ {} ({}, {} deputy): {}\n  {} ▶ {}\n  → {}\n    {}",
+                m.heading,
+                m.name,
+                m.temperament.as_str(),
+                m.memo,
+                m.dilemma,
+                m.choice,
+                m.outcome,
+                fmt_fx(content, &m.changes)
+            );
+        }
         for p in &report.papers {
             println!("   📰 {}: “{}”", p.paper, p.headline);
         }
@@ -894,6 +914,16 @@ fn play_loop(content: &Arc<Content>, game: &mut Game, reveal: bool) -> ExitCode 
         }
         Some(sim::Ending::Retired { terms }) => {
             println!("You leave office after {terms} terms. History will judge.")
+        }
+        Some(sim::Ending::Opposition { .. }) => {
+            let text = content
+                .world
+                .election
+                .opposition
+                .as_ref()
+                .map(|o| o.ending_text.trim().to_string())
+                .unwrap_or_default();
+            println!("TO BE CONTINUED\n{text}")
         }
         None => {}
     }

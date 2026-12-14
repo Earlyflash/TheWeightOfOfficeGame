@@ -23,33 +23,138 @@ const MASTHEAD: &str = "THE CALDER COURIER";
 /// Widest the lead story's column gets beside "The numbers".
 const SIDEBAR_WIDTH: f32 = 190.0;
 
-/// Returns true when the player clicks Continue.
+/// One page of the morning paper. The report shows one page at a time so it
+/// fits the window without scrolling (#173): the front page with the lead
+/// story, then the rival papers, the street and the inside pages, each only
+/// when there is something on it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum ReportPage {
+    Front,
+    Memo,
+    Papers,
+    Street,
+    Inside,
+}
+
+impl ReportPage {
+    pub(crate) const ALL: [ReportPage; 5] = [
+        ReportPage::Front,
+        ReportPage::Memo,
+        ReportPage::Papers,
+        ReportPage::Street,
+        ReportPage::Inside,
+    ];
+
+    fn label(self) -> &'static str {
+        match self {
+            ReportPage::Front => "Front page",
+            ReportPage::Memo => "Your deputy",
+            ReportPage::Papers => "The papers",
+            ReportPage::Street => "The street",
+            ReportPage::Inside => "Inside",
+        }
+    }
+
+    /// `--report-page front|papers|street|inside`, for screenshots.
+    pub(crate) fn parse(s: &str) -> Option<ReportPage> {
+        Some(match s {
+            "front" => ReportPage::Front,
+            "memo" => ReportPage::Memo,
+            "papers" => ReportPage::Papers,
+            "street" => ReportPage::Street,
+            "inside" => ReportPage::Inside,
+            _ => return None,
+        })
+    }
+
+    /// The pages this report has something to print on.
+    fn shown(game: &Game, r: &TurnReport) -> Vec<ReportPage> {
+        let inset = r.election.as_ref().is_some_and(|e| e.count.is_none());
+        let papers = !r.papers.is_empty() || inset;
+        let street = !game.street_voices(r).is_empty();
+        let inside = !r.callbacks.is_empty()
+            || !r.events.is_empty()
+            || !r.cabinet.is_empty()
+            || !r.appointments.is_empty();
+        Self::ALL
+            .into_iter()
+            .filter(|p| match p {
+                ReportPage::Front => true,
+                ReportPage::Memo => r.deputy.is_some(),
+                ReportPage::Papers => papers,
+                ReportPage::Street => street,
+                ReportPage::Inside => inside,
+            })
+            .collect()
+    }
+}
+
+/// Returns true when the player clicks Continue on the last page (or
+/// presses confirm there); on earlier pages both turn to the next page.
 pub(crate) fn report_card(
     ui: &mut egui::Ui,
     game: &Game,
     portraits: &mut Portraits,
     r: &TurnReport,
-    hidden: bool,
-    still: bool,
+    view: ReportView,
 ) -> bool {
+    let ReportView {
+        hidden,
+        still,
+        confirm,
+    } = view;
     let mut cont = false;
+    let pages = ReportPage::shown(game, r);
+    let id = egui::Id::unique(("report_page", game.state.turn, game.state.history.len()));
+    let mut page = ui
+        .data(|d| d.get_temp::<ReportPage>(id))
+        .unwrap_or_else(crate::screenshot::report_page);
+    if !pages.contains(&page) {
+        page = ReportPage::Front;
+    }
     newspaper(ui, |ui| {
-        masthead(ui, game, r);
-        lead_story(ui, game, r, hidden);
-        morning_papers(ui, r);
-        if let Some(el) = &r.election
-            && el.count.is_none()
-        {
-            // Old saves only: everything else gets election night after
-            // the paper, full screen.
-            ui.add_space(12.0);
-            election_inset(ui, game, el);
+        if page == ReportPage::Front {
+            masthead(ui, game, r);
         }
-        super::street::voices_column(ui, game, r, still);
-        follow_ups(ui, game, r, hidden);
-        cabinet_column(ui, game, portraits, r, hidden);
+        if pages.len() > 1 {
+            ui.horizontal_wrapped(|ui| {
+                for p in &pages {
+                    if ui.selectable_label(page == *p, p.label()).clicked() {
+                        page = *p;
+                    }
+                }
+            });
+            ui.add_space(6.0);
+        }
+        match page {
+            ReportPage::Front => lead_story(ui, game, r, hidden),
+            ReportPage::Memo => {
+                if let Some(m) = &r.deputy {
+                    deputy_memo(ui, game, m, hidden);
+                }
+            }
+            ReportPage::Papers => {
+                morning_papers(ui, r);
+                if let Some(el) = &r.election
+                    && el.count.is_none()
+                {
+                    // Old saves only: everything else gets election night
+                    // after the paper, full screen.
+                    ui.add_space(12.0);
+                    election_inset(ui, game, el);
+                }
+            }
+            ReportPage::Street => super::street::voices_column(ui, game, r, still),
+            ReportPage::Inside => {
+                follow_ups(ui, game, r, hidden);
+                cabinet_column(ui, game, portraits, r, hidden);
+            }
+        }
         ui.add_space(18.0);
-        let label = if r.election.as_ref().is_some_and(|e| e.count.is_some()) {
+        let next = pages.iter().skip_while(|p| **p != page).nth(1).copied();
+        let label = if next.is_some() {
+            "Turn the page"
+        } else if r.election.as_ref().is_some_and(|e| e.count.is_some()) {
             "To election night"
         } else if r.ending.is_some() {
             "The verdict"
@@ -61,12 +166,27 @@ pub(crate) fn report_card(
         ui.vertical_centered(|ui| {
             // The button keeps the game's own dark look on the paper.
             ui.visuals_mut().override_text_color = None;
-            if big_button(ui, label).clicked() {
-                cont = true;
+            if big_button(ui, label).clicked() || confirm {
+                match next {
+                    Some(n) => page = n,
+                    None => cont = true,
+                }
             }
         });
     });
+    ui.data_mut(|d| d.insert_temp(id, page));
     cont
+}
+
+/// How the report is drawn this frame.
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct ReportView {
+    /// Exact numbers are hidden.
+    pub hidden: bool,
+    /// No fades: screenshots and reduced motion.
+    pub still: bool,
+    /// The player pressed confirm (Enter or the pad) this frame.
+    pub confirm: bool,
 }
 
 /// A sheet of newsprint, centred, with everything on it in ink.
@@ -173,7 +293,9 @@ fn decision<'a>(game: &'a Game, r: &TurnReport) -> Option<&'a sim::game::Origin>
     if r.deferred {
         None
     } else {
-        game.state.history.last()
+        // Your own decision, not the one your deputy took while you were
+        // away (that one is on the memo page).
+        game.state.history.iter().rev().find(|o| !o.deputy)
     }
 }
 
@@ -249,6 +371,42 @@ fn lead_story(ui: &mut egui::Ui, game: &Game, r: &TurnReport, hidden: bool) {
             numbers_box(ui, content, r);
         }
     }
+}
+
+/// The note your deputy left on the desk after deciding while you were
+/// away: in their voice, then what they decided and what it did.
+fn deputy_memo(ui: &mut egui::Ui, game: &Game, m: &sim::DeputyMemo, hidden: bool) {
+    kicker(ui, &m.heading, palette().stamp);
+    ui.label(
+        RichText::new(format!("A note from {}", m.name))
+            .ty(Type::Heading)
+            .strong()
+            .color(palette().ink),
+    );
+    ui.add_space(6.0);
+    ui.label(
+        RichText::new(format!("“{}”", m.memo))
+            .ty(Type::Lead)
+            .italics(),
+    );
+    ui.add_space(10.0);
+    rule(ui, false);
+    ui.add_space(4.0);
+    kicker(ui, &m.dilemma, palette().ink);
+    ui.label(
+        RichText::new(headline(&m.choice))
+            .ty(Type::Body)
+            .strong()
+            .color(palette().ink),
+    );
+    ui.label(RichText::new(&m.outcome).ty(Type::Small));
+    for c in &m.consequences {
+        let why = c.why.trim();
+        if !why.is_empty() {
+            ui.label(RichText::new(sentence(why)).ty(Type::Small));
+        }
+    }
+    tally(ui, &game.content, &m.changes, hidden);
 }
 
 /// "What the papers say": each rival paper's front page on the decision,
@@ -639,6 +797,16 @@ fn election_inset(ui: &mut egui::Ui, game: &Game, el: &sim::game::ElectionResult
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn report_pages_parse_and_keep_their_order() {
+        for (i, p) in ReportPage::ALL.iter().enumerate() {
+            let name = ["front", "memo", "papers", "street", "inside"][i];
+            assert_eq!(ReportPage::parse(name), Some(*p));
+        }
+        assert_eq!(ReportPage::ALL[0], ReportPage::Front);
+        assert_eq!(ReportPage::parse("back"), None);
+    }
 
     #[test]
     fn headlines_and_sentences_read_as_print() {

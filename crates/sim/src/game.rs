@@ -2,8 +2,8 @@
 //! sequence of choices, it always produces the same game. No I/O here.
 
 use crate::content::{
-    Advice, Agenda, Callback, Choice, Content, Delayed, Dilemma, Effects, MeterDef, MeterRef,
-    PollTier, PromiseDef, Requirements, Stance, SuccessorDef, UrgentDef,
+    Advice, AdvisorDef, Agenda, Callback, Choice, Content, Delayed, Dilemma, Effects, MeterDef,
+    MeterRef, PollTier, PromiseDef, Requirements, Stance, SuccessorDef, Temperament, UrgentDef,
 };
 use crate::election::{self, Count, RegionResult};
 use crate::newsroom::PressError;
@@ -23,6 +23,10 @@ pub enum Ending {
     CabinetCollapse { resigned: Vec<String> },
     /// Served every term. The "win".
     Retired { terms: u32 },
+    /// Lost the election of `term` but kept `seats`, and chose to lead the
+    /// opposition (#205). For now the story stops after the first decision
+    /// on the opposition benches.
+    Opposition { term: u32, seats: u32 },
 }
 
 impl Ending {
@@ -37,6 +41,7 @@ impl Ending {
             Ending::LostElection { term, .. } => format!("lost_election:term{term}"),
             Ending::CabinetCollapse { .. } => "cabinet_collapse".into(),
             Ending::Retired { .. } => "retired".into(),
+            Ending::Opposition { .. } => "opposition".into(),
         }
     }
 }
@@ -100,6 +105,9 @@ pub struct Origin {
     pub dilemma: String,
     pub title: String,
     pub choice: String,
+    /// Your deputy took this decision while you were away.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub deputy: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -191,6 +199,36 @@ pub struct TurnReport {
     /// when it was put off or there is no `press.toml`.
     #[serde(default)]
     pub papers: Vec<crate::press::FrontPage>,
+    /// You were away (an `away` option): your deputy decided the next
+    /// dilemma too. Its net effects are already in `changes`, its events,
+    /// cabinet moves and any election in the rest of this report; its
+    /// direct consequences are in the memo.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub deputy: Option<DeputyMemo>,
+}
+
+/// What your deputy decided while you were away, in their own words.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct DeputyMemo {
+    /// The seat (advisor id) of the deputy.
+    pub advisor: String,
+    /// The deputy's name.
+    pub name: String,
+    pub temperament: Temperament,
+    /// The memo's heading (`[deputy] title`).
+    pub heading: String,
+    /// The dilemma they decided and the option they took.
+    pub dilemma: String,
+    pub choice: String,
+    /// Their memo, from `[deputy] memos`.
+    pub memo: String,
+    /// The decision's outcome text.
+    pub outcome: String,
+    /// What their decision changed, incl. callbacks (also counted in the
+    /// report's `changes`).
+    pub changes: Effects,
+    /// Its direct consequences, each with its reason.
+    pub consequences: Vec<Consequence>,
 }
 
 /// One number as a poll measured it: a best guess and the range the true
@@ -268,6 +306,10 @@ pub enum ReshuffleError {
     CannotAfford,
     /// The chosen replacement is not (or no longer) in line for the seat.
     NotACandidate,
+    /// A swap needs two different seats.
+    SameSeat,
+    /// The grudge from being moved would make a minister resign.
+    WouldResign,
 }
 
 impl std::fmt::Display for ReshuffleError {
@@ -282,6 +324,8 @@ impl std::fmt::Display for ReshuffleError {
             ReshuffleError::NoReplacement => write!(f, "nobody is lined up to replace them"),
             ReshuffleError::CannotAfford => write!(f, "can't afford the fallout"),
             ReshuffleError::NotACandidate => write!(f, "they are not in line for that seat"),
+            ReshuffleError::SameSeat => write!(f, "pick two different ministers"),
+            ReshuffleError::WouldResign => write!(f, "being moved would make them resign"),
         }
     }
 }
@@ -322,6 +366,25 @@ pub struct Sacking {
     pub name: String,
 }
 
+/// Two ministers swapped departments on Reshuffle night.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Swap {
+    pub turn: u32,
+    /// The two seats (advisor ids), as asked for.
+    pub seats: [String; 2],
+}
+
+/// Who sits in a seat after Reshuffle night moved them there: the
+/// `holder`th holder of `seat` is the person who was the `nth` holder of
+/// `home` (0 = that seat's original minister). Later entries win.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Seated {
+    pub seat: String,
+    pub holder: u32,
+    pub home: String,
+    pub nth: u32,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum GameError {
     GameOver,
@@ -335,6 +398,9 @@ pub enum GameError {
     NotForming,
     /// That government can't be formed (see [`Game::can_form`]).
     InvalidGovernment,
+    /// Leading the opposition isn't on offer (see
+    /// [`Game::can_lead_opposition`]).
+    NoOpposition,
 }
 
 impl std::fmt::Display for GameError {
@@ -347,6 +413,7 @@ impl std::fmt::Display for GameError {
             GameError::NotUrgent => write!(f, "this decision has no time limit"),
             GameError::NotForming => write!(f, "no government is being formed"),
             GameError::InvalidGovernment => write!(f, "that government can't be formed"),
+            GameError::NoOpposition => write!(f, "leading the opposition is not on offer"),
         }
     }
 }
@@ -406,6 +473,12 @@ pub struct GameState {
     /// Ministers sacked in reshuffles, oldest first.
     #[serde(default)]
     pub sacked: Vec<Sacking>,
+    /// Reshuffle night swaps, oldest first.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub swaps: Vec<Swap>,
+    /// Who sits where after swaps (see [`Seated`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub seated: Vec<Seated>,
     /// Every player action, in order, for replays (see [`crate::replay`]).
     /// Empty in saves made before replays existed.
     #[serde(default)]
@@ -438,6 +511,10 @@ pub struct GameState {
     /// [`Game::appoint_instead`]).
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub appointing: BTreeSet<String>,
+    /// You lost an election and chose to lead the opposition (see
+    /// [`Game::lead_opposition`]).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub opposition: bool,
     scheduled: Vec<Scheduled>,
     /// (due turn, dilemma id)
     queued: Vec<(u32, String)>,
@@ -494,6 +571,8 @@ impl Game {
                 appointed: BTreeMap::new(),
                 picks: BTreeMap::new(),
                 sacked: Vec::new(),
+                swaps: Vec::new(),
+                seated: Vec::new(),
                 actions: Vec::new(),
                 trend: Vec::new(),
                 deferred: BTreeSet::new(),
@@ -502,6 +581,7 @@ impl Game {
                 press_moves: Vec::new(),
                 forming: false,
                 appointing: BTreeSet::new(),
+                opposition: false,
                 scheduled: Vec::new(),
                 queued: Vec::new(),
                 rng: Rng::new(seed),
@@ -615,12 +695,50 @@ impl Game {
         gone as u32 <= self.state.appointed.get(advisor).copied().unwrap_or(0)
     }
 
-    /// The successor holding `advisor`'s seat, if one has been appointed.
+    /// The successor holding `advisor`'s seat, if one has been appointed
+    /// (to this seat or, before a swap, to another).
     pub fn successor(&self, advisor: &str) -> Option<&SuccessorDef> {
-        self.holder_def(
-            advisor,
-            self.state.appointed.get(advisor).copied().unwrap_or(0),
-        )
+        let (home, nth) = self.person(advisor);
+        self.holder_def(home, nth)
+    }
+
+    /// Who holds `advisor`'s seat now, as (home seat, nth holder of it):
+    /// themselves unless Reshuffle night moved someone in.
+    pub fn person<'a>(&'a self, advisor: &'a str) -> (&'a str, u32) {
+        let held = self.state.appointed.get(advisor).copied().unwrap_or(0);
+        self.person_at(advisor, held)
+    }
+
+    /// Who the `nth` holder of `seat` was, as for [`Self::person`].
+    fn person_at<'a>(&'a self, seat: &'a str, nth: u32) -> (&'a str, u32) {
+        self.state
+            .seated
+            .iter()
+            .rev()
+            .find(|s| s.seat == seat && s.holder == nth)
+            .map_or((seat, nth), |s| (s.home.as_str(), s.nth))
+    }
+
+    /// Name of the `nth` holder of `seat`.
+    fn holder_name(&self, seat: &str, nth: u32) -> String {
+        let (home, k) = self.person_at(seat, nth);
+        match (self.holder_def(home, k), self.content.advisor(home)) {
+            (Some(s), _) => s.name.clone(),
+            (None, Some(a)) => a.name.clone(),
+            (None, None) => home.to_string(),
+        }
+    }
+
+    /// The original minister's definition for whoever holds `advisor`'s
+    /// seat, if they are one (for their authored lines); `None` for a
+    /// successor.
+    fn original_def(&self, advisor: &str) -> Option<&AdvisorDef> {
+        let (home, nth) = self.person(advisor);
+        if nth == 0 {
+            self.content.advisor(home)
+        } else {
+            None
+        }
     }
 
     /// The `nth` holder of a seat after the original (0 = the original).
@@ -658,15 +776,17 @@ impl Game {
     /// Art key for the `nth` holder of `advisor`'s seat: the advisor id for
     /// the original minister, `<id>_<k>` for the successor listed (k - 1)th.
     pub fn holder_portrait_id(&self, advisor: &str, nth: u32) -> String {
-        match self.holder_index(advisor, nth) {
-            None => advisor.to_string(),
-            Some(i) => format!("{advisor}_{}", i + 2),
+        let (home, nth) = self.person_at(advisor, nth);
+        match self.holder_index(home, nth) {
+            None => home.to_string(),
+            Some(i) => format!("{home}_{}", i + 2),
         }
     }
 
     /// Name of whoever holds (or last held) `advisor`'s seat.
     pub fn minister_name<'a>(&'a self, advisor: &'a str) -> &'a str {
-        match (self.successor(advisor), self.content.advisor(advisor)) {
+        let (home, _) = self.person(advisor);
+        match (self.successor(advisor), self.content.advisor(home)) {
             (Some(s), _) => &s.name,
             (None, Some(a)) => &a.name,
             (None, None) => advisor,
@@ -696,11 +816,7 @@ impl Game {
                 {
                     *nth += 1;
                 }
-                let name = match (self.holder_def(id, *nth), self.content.advisor(id)) {
-                    (Some(s), _) => s.name.clone(),
-                    (None, Some(a)) => a.name.clone(),
-                    (None, None) => id.clone(),
-                };
+                let name = self.holder_name(id, *nth);
                 *nth += 1;
                 name
             })
@@ -1423,7 +1539,152 @@ impl Game {
         Ok(report)
     }
 
+    /// Take option `option` of the pending dilemma. If it sends you away
+    /// (`away = true`), your deputy then decides the next dilemma too, and
+    /// the report carries their memo (see [`Self::deputy`]). The dilemma's
+    /// own `advisor` goes with you.
     pub fn choose(&mut self, option: usize) -> Result<TurnReport, GameError> {
+        let away = self
+            .current_dilemma()
+            .filter(|d| d.options.get(option).is_some_and(|c| c.away))
+            .map(|d| d.advisor.clone());
+        let mut report = self.decide(option, true)?;
+        if let Some(travelling) = away {
+            self.deputy_turn(travelling.as_deref(), &mut report);
+        }
+        Ok(report)
+    }
+
+    /// Who stands in for you while you are away: the minister in the
+    /// cabinet most confident in you (the first listed, on a tie), other
+    /// than `travelling`, the minister who goes with you (the away
+    /// dilemma's `advisor`).
+    pub fn deputy(&self, travelling: Option<&str>) -> Option<&str> {
+        let mut best: Option<(&str, i32)> = None;
+        for a in &self.content.world.advisors {
+            if !self.in_cabinet(&a.id) || travelling == Some(a.id.as_str()) {
+                continue;
+            }
+            let c = self.confidence(&a.id);
+            if best.is_none_or(|(_, b)| c > b) {
+                best = Some((&a.id, c));
+            }
+        }
+        best.map(|(id, _)| id)
+    }
+
+    /// How the holder of `advisor`'s seat decides as deputy.
+    pub fn temperament(&self, advisor: &str) -> Temperament {
+        self.successor(advisor)
+            .and_then(|s| s.temperament)
+            .or_else(|| self.content.advisor(advisor).map(|a| a.temperament))
+            .unwrap_or_default()
+    }
+
+    /// The option `advisor` would take on the pending dilemma as deputy,
+    /// by their temperament. Ties go to the first option listed.
+    pub fn deputy_pick(&self, advisor: &str) -> Option<usize> {
+        let temperament = self.temperament(advisor);
+        let cares: Vec<&String> = self
+            .content
+            .advisor(advisor)
+            .map(|a| a.cares.iter().chain(&a.briefs).collect())
+            .unwrap_or_default();
+        let n = self.state.history.len() as i32;
+        let total = self.state.lean_total;
+        let mut best: Option<(usize, (i32, i32))> = None;
+        for (i, c) in self.available_options() {
+            let fx = self.option_effects(c);
+            let key = match temperament {
+                Temperament::Cautious => {
+                    (fx.values().filter(|v| **v < 0).sum::<i32>(), -c.lean.abs())
+                }
+                Temperament::Bold => (c.lean.abs(), fx.values().map(|v| v.abs()).sum()),
+                Temperament::Loyal => (-(c.lean * n.max(1) - total).abs(), 0),
+                Temperament::Ambitious => (
+                    cares.iter().filter_map(|m| fx.get(m.as_str())).sum(),
+                    c.advice
+                        .iter()
+                        .filter(|a| a.advisor == advisor && a.stance == Stance::For)
+                        .count() as i32,
+                ),
+            };
+            if best.is_none_or(|(_, b)| key > b) {
+                best = Some((i, key));
+            }
+        }
+        best.map(|(i, _)| i)
+    }
+
+    /// You are away: the deputy decides the pending dilemma, and what
+    /// happened is folded into `report` with their memo. Skipped when
+    /// there is nothing to decide, or it is an election card you must
+    /// play yourself.
+    fn deputy_turn(&mut self, travelling: Option<&str>, report: &mut TurnReport) {
+        if self.is_over() || self.state.forming || self.state.opposition {
+            return;
+        }
+        let Some(d) = self.current_dilemma() else {
+            return;
+        };
+        if d.campaign || d.speech {
+            return;
+        }
+        let Some(advisor) = self.deputy(travelling).map(str::to_string) else {
+            return;
+        };
+        let Some(option) = self.deputy_pick(&advisor) else {
+            return;
+        };
+        let temperament = self.temperament(&advisor);
+        let name = self.minister_name(&advisor).to_string();
+        let title = d.title.clone();
+        let choice = d.options[option].label.clone();
+        let Ok(r) = self.decide(option, false) else {
+            return;
+        };
+        let cfg = &self.content.world.deputy;
+        let memo = cfg
+            .memos
+            .get(temperament.as_str())
+            .map(|m| {
+                m.trim()
+                    .replace("{title}", &title)
+                    .replace("{choice}", &choice)
+            })
+            .unwrap_or_default();
+        for (k, v) in &r.changes {
+            *report.changes.entry(k.clone()).or_default() += v;
+        }
+        report.changes.retain(|_, v| *v != 0);
+        report.callbacks.extend(r.callbacks);
+        report.cabinet.extend(r.cabinet);
+        report.appointments.extend(r.appointments);
+        report.events.extend(r.events);
+        if r.election.is_some() {
+            report.election = r.election;
+        }
+        if r.ending.is_some() {
+            report.ending = r.ending;
+        }
+        report.deputy = Some(DeputyMemo {
+            advisor,
+            name,
+            temperament,
+            heading: cfg.title.clone(),
+            dilemma: title,
+            choice,
+            memo,
+            outcome: r.outcome,
+            changes: r.changes,
+            consequences: r.consequences,
+        });
+    }
+
+    /// Decide the pending dilemma. `by_you` is false when your deputy
+    /// decides it: no action is recorded, because replaying the choice
+    /// that sent you away brings the deputy's decision with it.
+    fn decide(&mut self, option: usize, by_you: bool) -> Result<TurnReport, GameError> {
         if self.is_over() {
             return Err(GameError::GameOver);
         }
@@ -1437,16 +1698,19 @@ impl Game {
         let effects = self.option_effects(choice);
         let escalated = self.state.deferred.remove(&id);
         self.state.appointing.clear();
-        self.state.actions.push(Action::Choose {
-            dilemma: dilemma.id.clone(),
-            option,
-        });
+        if by_you {
+            self.state.actions.push(Action::Choose {
+                dilemma: dilemma.id.clone(),
+                option,
+            });
+        }
         let turn = self.state.turn;
         let origin = Origin {
             turn,
             dilemma: dilemma.id.clone(),
             title: dilemma.title.clone(),
             choice: choice.label.clone(),
+            deputy: !by_you,
         };
         let outcome = if choice.outcome.trim().is_empty() {
             choice.label.clone()
@@ -1547,10 +1811,65 @@ impl Game {
             papers,
             ..Default::default()
         };
-        self.apply_cabinet(cabinet, &mut report);
-        self.advance(&mut report);
+        if self.state.opposition {
+            // Opposition play is a stub for now (#205): the story stops
+            // after the first decision on the opposition benches.
+            let (term, seats) = self.opposition_seats();
+            self.end(Ending::Opposition { term, seats }, &mut report);
+        } else {
+            self.apply_cabinet(cabinet, &mut report);
+            self.advance(&mut report);
+        }
         self.snapshot_turns();
         Ok(report)
+    }
+
+    /// The last election's term and the seats your party kept in it.
+    fn opposition_seats(&self) -> (u32, u32) {
+        self.state.elections.last().map_or((0, 0), |el| {
+            (el.term, el.count.as_ref().map_or(0, |c| c.yours().seats))
+        })
+    }
+
+    /// Whether the game, just lost at an election, may go on with you as
+    /// leader of the opposition: `[election.opposition]` is set and your
+    /// party kept at least its `min_seats`.
+    pub fn can_lead_opposition(&self) -> bool {
+        let Some(cfg) = &self.content.world.election.opposition else {
+            return false;
+        };
+        matches!(self.state.ending, Some(Ending::LostElection { .. }))
+            && !self.state.opposition
+            && cfg.min_seats > 0
+            && self.opposition_seats().1 >= cfg.min_seats
+            && self.content.dilemma(&cfg.dilemma).is_some()
+    }
+
+    /// Take up the offer to lead the opposition after a lost election: the
+    /// game goes on with `[election.opposition]`'s dilemma on the desk.
+    /// Takes no turn.
+    pub fn lead_opposition(&mut self) -> Result<(), GameError> {
+        if !self.can_lead_opposition() {
+            return Err(GameError::NoOpposition);
+        }
+        let content = Arc::clone(&self.content);
+        let Some(cfg) = &content.world.election.opposition else {
+            return Err(GameError::NoOpposition);
+        };
+        self.state.ending = None;
+        self.state.opposition = true;
+        if !cfg.text.trim().is_empty() {
+            self.state.log.push(LogEntry {
+                turn: self.state.turn,
+                text: cfg.text.trim().to_string(),
+                changes: Effects::new(),
+                origin: None,
+            });
+        }
+        self.state.seen.insert(cfg.dilemma.clone(), self.state.turn);
+        self.state.current = Some(cfg.dilemma.clone());
+        self.state.actions.push(Action::LeadOpposition);
+        Ok(())
     }
 
     /// The papers' headlines on `choice`, judged by the Press meter as the
@@ -1602,8 +1921,7 @@ impl Game {
                 let authored = match self.successor(&advisor) {
                     Some(s) => s.resign_text.trim(),
                     None => self
-                        .content
-                        .advisor(&advisor)
+                        .original_def(&advisor)
                         .map_or("", |a| a.resign_text.trim()),
                 };
                 let text = if authored.is_empty() {
@@ -1744,12 +2062,7 @@ impl Game {
         let turned_down = self.minister_name(advisor).to_string();
         // Who resigned: whoever held the seat before the newcomer.
         let n = self.state.appointed.get(advisor).copied().unwrap_or(0);
-        let replaced = match n.saturating_sub(1) {
-            0 => def.name.clone(),
-            k => self
-                .holder_def(advisor, k)
-                .map_or_else(|| def.name.clone(), |s| s.name.clone()),
-        };
+        let replaced = self.holder_name(advisor, n.saturating_sub(1));
         // Take the newcomer back out of the seat: they return to the line.
         self.state
             .appointed
@@ -1795,7 +2108,13 @@ impl Game {
             .sacked
             .iter()
             .filter(|s| s.turn / tpt == term)
-            .count() as u32;
+            .count() as u32
+            + self
+                .state
+                .swaps
+                .iter()
+                .filter(|s| s.turn / tpt == term)
+                .count() as u32;
         per_term.saturating_sub(used)
     }
 
@@ -1809,7 +2128,7 @@ impl Game {
         if cab.reshuffles_per_term == 0 {
             return Err(ReshuffleError::Off);
         }
-        if self.state.forming || self.state.current.is_none() {
+        if self.state.forming || self.state.opposition || self.state.current.is_none() {
             return Err(ReshuffleError::NotNow);
         }
         if self.reshuffles_left() == 0 {
@@ -1900,6 +2219,140 @@ impl Game {
             bio: next.blurb(),
             replaces: name,
         })
+    }
+
+    /// Whether the ministers in seats `a` and `b` can swap departments
+    /// right now (Reshuffle night), and if not, why.
+    pub fn can_swap(&self, a: &str, b: &str) -> Result<(), ReshuffleError> {
+        let cab = &self.content.world.cabinet;
+        if self.is_over() {
+            return Err(ReshuffleError::GameOver);
+        }
+        if cab.reshuffles_per_term == 0 {
+            return Err(ReshuffleError::Off);
+        }
+        if self.state.forming || self.state.opposition || self.state.current.is_none() {
+            return Err(ReshuffleError::NotNow);
+        }
+        if self.reshuffles_left() == 0 {
+            return Err(ReshuffleError::UsedThisTerm);
+        }
+        for id in [a, b] {
+            self.content
+                .advisor(id)
+                .ok_or(ReshuffleError::UnknownMinister)?;
+            if !self.in_cabinet(id) {
+                return Err(ReshuffleError::Vacant);
+            }
+        }
+        if a == b {
+            return Err(ReshuffleError::SameSeat);
+        }
+        for id in [a, b] {
+            if self.confidence(id) + self.move_grudge(id) <= cab.resign_below {
+                return Err(ReshuffleError::WouldResign);
+            }
+        }
+        Ok(())
+    }
+
+    /// Confidence the minister in `advisor`'s seat would lose by being
+    /// moved: `cabinet.move_grudge`, or nothing for a loyal ally.
+    pub fn move_grudge(&self, advisor: &str) -> i32 {
+        if self.state.flags.contains(&format!("loyal_{advisor}")) {
+            0
+        } else {
+            self.content.world.cabinet.move_grudge
+        }
+    }
+
+    /// Reshuffle night: the ministers in seats `a` and `b` swap departments.
+    /// Uses the term's reshuffle, takes no turn and costs no meters. Each
+    /// takes their name, portrait, honesty, slant, leaning, agenda,
+    /// confidence and loyalty streak (and `loyal_`/`disloyal_` flag) with
+    /// them; the brief and the line of successors stay with the seat. Each
+    /// loses [`Self::move_grudge`] confidence.
+    pub fn swap(&mut self, a: &str, b: &str) -> Result<LogEntry, ReshuffleError> {
+        self.can_swap(a, b)?;
+        let content = Arc::clone(&self.content);
+        let (Some(da), Some(db)) = (content.advisor(a), content.advisor(b)) else {
+            return Err(ReshuffleError::UnknownMinister);
+        };
+        let (name_a, name_b) = (
+            self.minister_name(a).to_string(),
+            self.minister_name(b).to_string(),
+        );
+        let grudge = [self.move_grudge(a), self.move_grudge(b)];
+        // Who they are moves with them.
+        let (pa, pb) = (self.person(a), self.person(b));
+        let (pa, pb) = ((pa.0.to_string(), pa.1), (pb.0.to_string(), pb.1));
+        for (seat, (home, nth)) in [(a, pb), (b, pa)] {
+            let holder = self.state.appointed.get(seat).copied().unwrap_or(0);
+            self.state.seated.push(Seated {
+                seat: seat.to_string(),
+                holder,
+                home,
+                nth,
+            });
+        }
+        fn swap_entries<V>(m: &mut BTreeMap<String, V>, a: &str, b: &str) {
+            let va = m.remove(a);
+            let vb = m.remove(b);
+            if let Some(v) = vb {
+                m.insert(a.to_string(), v);
+            }
+            if let Some(v) = va {
+                m.insert(b.to_string(), v);
+            }
+        }
+        swap_entries(&mut self.state.confidence, a, b);
+        swap_entries(&mut self.state.agendas, a, b);
+        swap_entries(&mut self.state.low_quarters, a, b);
+        swap_entries(&mut self.state.high_quarters, a, b);
+        for kind in ["loyal", "disloyal"] {
+            let (fa, fb) = (format!("{kind}_{a}"), format!("{kind}_{b}"));
+            let (ha, hb) = (self.state.flags.remove(&fa), self.state.flags.remove(&fb));
+            if hb {
+                self.state.flags.insert(fa);
+            }
+            if ha {
+                self.state.flags.insert(fb);
+            }
+        }
+        // The grudge each had coming was worked out in their old seat.
+        for (seat, g) in [(b, grudge[0]), (a, grudge[1])] {
+            if let Some(c) = self.state.confidence.get_mut(seat) {
+                *c = (*c + g).clamp(0, 100);
+            }
+        }
+        // A swapped-in newcomer's appointment is settled.
+        self.state.appointing.remove(a);
+        self.state.appointing.remove(b);
+        self.state.swaps.push(Swap {
+            turn: self.state.turn,
+            seats: [a.to_string(), b.to_string()],
+        });
+        let sulk = match (grudge[0] < 0, grudge[1] < 0) {
+            (true, true) => " Neither of them asked to move.".to_string(),
+            (true, false) => format!(" {name_a} did not ask to move."),
+            (false, true) => format!(" {name_b} did not ask to move."),
+            (false, false) => String::new(),
+        };
+        let entry = LogEntry {
+            turn: self.state.turn,
+            text: format!(
+                "Reshuffle night: {name_a} moves from {} to {}, and {name_b} takes {}.{sulk}",
+                da.role, db.role, da.role
+            ),
+            changes: Effects::new(),
+            origin: None,
+        };
+        self.state.log.push(entry.clone());
+        self.state.actions.push(Action::Swap {
+            a: a.to_string(),
+            b: b.to_string(),
+        });
+        Ok(entry)
     }
 
     pub(crate) fn advance(&mut self, report: &mut TurnReport) {
@@ -2301,24 +2754,23 @@ impl Game {
             }
             // Authored lines name the original minister; successors get
             // the generic line with their own name.
-            let original = self.successor(&a.id).is_none();
+            let original = self
+                .original_def(&a.id)
+                .map(|o| o.id.clone())
+                .and_then(|id| content.advisor(&id));
             let name = self.minister_name(&a.id).to_string();
             let (set, clear, text, fallback) = if turned_low {
                 (
                     "disloyal",
                     "loyal",
-                    if original {
-                        a.disloyal_text.as_str()
-                    } else {
-                        ""
-                    },
+                    original.map_or("", |o| o.disloyal_text.as_str()),
                     format!("{name} has stopped defending you in private."),
                 )
             } else if turned_high {
                 (
                     "loyal",
                     "disloyal",
-                    if original { a.loyal_text.as_str() } else { "" },
+                    original.map_or("", |o| o.loyal_text.as_str()),
                     format!("{name} has tied their fortunes to yours."),
                 )
             } else {

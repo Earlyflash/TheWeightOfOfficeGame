@@ -44,10 +44,15 @@ screens=(
   "options|--options"
   "consent|--consent"
   "privacy|--privacy"
-  "first-guide|--seed 3 --guide 0"
+  "first-guide|--seed 3 --autoplay 1 --guide 0"
   "desk|--seed 3 --autoplay 2"
+  "desk-picked|--seed 3 --autoplay 1 --select 0"
   "desk-all-panels|--seed 3 --autoplay 6 --estimates --show-stats --chronicle"
   "report|--seed 3 --autoplay 2 --report"
+  "report-papers|--seed 3 --autoplay 2 --report --report-page papers"
+  "report-street|--seed 3 --autoplay 2 --report --report-page street"
+  "report-inside|--seed 3 --autoplay 2 --report --report-page inside"
+  "report-memo|--seed 146 --autoplay 4 --report --report-page memo"
   "phone|--seed 3 --autoplay 2 --phone"
   "ministries|--seed 3 --autoplay 2 --ministries"
   "pause|--seed 3 --autoplay 2 --pause"
@@ -55,7 +60,7 @@ screens=(
   "election-paper|--seed 3 --autoplay 11 --report"
   "election-night|--seed 3 --autoplay 12 --report --election-night --seats 0.5"
   "election-verdict|--seed 3 --autoplay 12 --report --election-night --seats 1"
-  "game-over|--seed 3 --autoplay 25 --report --form-default"
+  "game-over|--seed 3 --autoplay 30 --report --form-default"
 )
 # label | arguments: a laptop, a full HD monitor, and full HD at 150% zoom
 # (--size is in points, so that is 1280x720 points scaled by 1.5).

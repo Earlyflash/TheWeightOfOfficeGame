@@ -1,0 +1,43 @@
+{% extends "page.html" %}
+{#- Compare two versions (#266): the same screenshots side by side, or with
+    a before/after slider. Needs JavaScript; the data is inlined below. -#}
+{% block content %}
+{{ super() }}
+{% set releases = get_section(path="releases/_index.md") %}
+{% set_global n = 0 %}
+{% set_global newest = "" %}
+{% set_global second = "" %}
+{% for p in releases.pages %}{% if p.extra.shots | length > 0 %}{% set_global n = n + 1 %}{% if n == 1 %}{% set_global newest = p.extra.version %}{% elif n == 2 %}{% set_global second = p.extra.version %}{% endif %}{% endif %}{% endfor %}
+<section class="compare frame" aria-labelledby="compare-title">
+  <h2 id="compare-title" class="nameplate small">Compare</h2>
+  {% if n < 2 %}
+  <p class="compare-empty">Screenshots are attached to every release from now on, so the comparison opens once two versions have them. Until then, each version's changes are in the <a href="{{ get_url(path='/releases/') }}">release history</a>.</p>
+  {% else %}
+  <noscript><p>The comparison needs JavaScript. Each version's screenshots are on its page in the <a href="{{ get_url(path='/releases/') }}">release history</a>.</p></noscript>
+  <form class="compare-form" hidden>
+    <label>Before
+      <select id="cmp-a">{% for p in releases.pages %}{% if p.extra.shots | length > 0 %}<option value="{{ p.extra.version }}"{% if p.extra.version == second %} selected{% endif %}>v{{ p.extra.version }}</option>{% endif %}{% endfor %}</select>
+    </label>
+    <label>After
+      <select id="cmp-b">{% for p in releases.pages %}{% if p.extra.shots | length > 0 %}<option value="{{ p.extra.version }}"{% if p.extra.version == newest %} selected{% endif %}>v{{ p.extra.version }}</option>{% endif %}{% endfor %}</select>
+    </label>
+    <fieldset>
+      <legend>Show</legend>
+      <label><input type="radio" name="cmp-mode" value="side" checked> Side by side</label>
+      <label><input type="radio" name="cmp-mode" value="slider"> Slider</label>
+    </fieldset>
+  </form>
+  <p class="compare-count hint" aria-live="polite"></p>
+  <div class="compare-shots"></div>
+  <script type="application/json" id="cmp-data">{
+    "base": {{ get_url(path='releases/') | json_encode | safe }},
+    "versions": {
+      {%- for p in releases.pages %}{% if p.extra.shots | length > 0 %}
+      {{ p.extra.version | json_encode | safe }}: {{ p.extra.shots | json_encode | safe }},{% endif %}
+      {%- endfor %}
+      "": []
+    }
+  }</script>
+  {% endif %}
+</section>
+{% endblock content %}

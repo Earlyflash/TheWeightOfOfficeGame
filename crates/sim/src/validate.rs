@@ -1,7 +1,7 @@
 //! Static checks over content. This is the first gate for any automated
 //! change: errors block merging, warnings are surfaced in the PR.
 
-use crate::content::{Content, Delayed, Difficulty, Requirements, Stance};
+use crate::content::{Content, Delayed, Difficulty, Requirements, Stance, Temperament};
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
@@ -124,6 +124,29 @@ pub fn validate(c: &Content) -> Vec<Issue> {
         }
         if f.refuse_text.trim().is_empty() {
             err(loc, "refuse_text is required".into());
+        }
+    }
+    if let Some(o) = &el.opposition {
+        let loc = "world.election.opposition".to_string();
+        if o.min_seats == 0 || o.min_seats > el.seats {
+            err(
+                loc.clone(),
+                format!("min_seats must be 1-{} (the seats in parliament)", el.seats),
+            );
+        }
+        if o.offer.trim().is_empty() || o.ending_text.trim().is_empty() {
+            err(loc.clone(), "offer and ending_text are required".into());
+        }
+        match c.dilemma(&o.dilemma) {
+            None => err(loc, format!("unknown dilemma '{}'", o.dilemma)),
+            Some(d) if !d.followup_only || d.deferrable => err(
+                loc,
+                format!(
+                    "dilemma '{}' must be followup_only and not deferrable, so it only comes up in opposition",
+                    o.dilemma
+                ),
+            ),
+            Some(_) => {}
         }
     }
 
@@ -290,6 +313,15 @@ pub fn validate(c: &Content) -> Vec<Issue> {
                 format!("reshuffle effect on '{k}' is positive; a reshuffle only costs"),
             );
         }
+    }
+    if !(-100..=0).contains(&cab.move_grudge) {
+        err(
+            "world.cabinet".into(),
+            format!(
+                "move_grudge is {}; it must be between -100 and 0 (being moved only costs)",
+                cab.move_grudge
+            ),
+        );
     }
     if cab.reshuffles_per_term > 0 && !c.world.advisors.iter().any(|a| !a.successors.is_empty()) {
         err(
@@ -506,6 +538,59 @@ pub fn validate(c: &Content) -> Vec<Issue> {
             err("world.defer".into(), format!("cost on '{k}' has no why"));
         }
     }
+    // Summits (#209): an `away` option hands a turn to the deputy, who
+    // needs a memo for their temperament; election cards can't send you away.
+    let dep = &c.world.deputy;
+    for k in dep.memos.keys() {
+        if !Temperament::ALL.iter().any(|t| t.as_str() == k) {
+            err(
+                "world.deputy".into(),
+                format!("memo for unknown temperament '{k}'"),
+            );
+        }
+    }
+    let mut sends_away = false;
+    for d in &c.dilemmas {
+        for (i, o) in d.options.iter().enumerate() {
+            if !o.away {
+                continue;
+            }
+            sends_away = true;
+            if d.campaign || d.speech {
+                err(
+                    format!("dilemma '{}' option {}", d.id, i + 1),
+                    "campaign and speech cards can't send you away".into(),
+                );
+            }
+        }
+    }
+    if sends_away {
+        if dep.title.trim().is_empty() {
+            err(
+                "world.deputy".into(),
+                "an option has away = true, so [deputy] needs a title".into(),
+            );
+        }
+        let mut used = BTreeSet::new();
+        for a in &c.world.advisors {
+            used.insert(a.temperament);
+            for s in &a.successors {
+                used.insert(s.temperament.unwrap_or(a.temperament));
+            }
+        }
+        for t in used {
+            if dep
+                .memos
+                .get(t.as_str())
+                .is_none_or(|m| m.trim().is_empty())
+            {
+                err(
+                    "world.deputy".into(),
+                    format!("no memo for temperament '{}'", t.as_str()),
+                );
+            }
+        }
+    }
     for d in &c.dilemmas {
         let Some(img) = &d.image else {
             continue;
@@ -705,6 +790,13 @@ pub fn validate(c: &Content) -> Vec<Issue> {
                 .story
                 .iter()
                 .filter_map(|s| s.dilemma.as_deref()),
+        )
+        .chain(
+            c.world
+                .election
+                .opposition
+                .iter()
+                .map(|o| o.dilemma.as_str()),
         )
         .collect();
     check_newsroom(c, &settable, &mut err);

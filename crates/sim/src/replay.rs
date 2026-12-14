@@ -51,6 +51,11 @@ pub enum Action {
     /// Right after a resignation filled `advisor`'s seat, appointed
     /// successor `candidate` (index into the seat's `successors`) instead.
     Appoint { advisor: String, candidate: u32 },
+    /// Reshuffle night: the ministers in seats `a` and `b` swapped
+    /// departments.
+    Swap { a: String, b: String },
+    /// After losing an election, chose to lead the opposition.
+    LeadOpposition,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -104,6 +109,10 @@ pub enum Step {
     Polled(Box<crate::game::Poll>),
     Pressed(Box<crate::game::LogEntry>),
     Reshuffled(Box<crate::game::Appointment>),
+    /// Two ministers swapped departments.
+    Swapped(Box<crate::game::LogEntry>),
+    /// Took up the offer to lead the opposition.
+    Opposition,
 }
 
 impl Replay {
@@ -188,6 +197,14 @@ impl Replay {
                 .appoint_instead(advisor, *candidate as usize)
                 .map(|a| Step::Reshuffled(Box::new(a)))
                 .map_err(|e| diverged(format!("appoint to `{advisor}`: {e}"))),
+            Action::Swap { a, b } => game
+                .swap(a, b)
+                .map(|e| Step::Swapped(Box::new(e)))
+                .map_err(|e| diverged(format!("swap `{a}` and `{b}`: {e}"))),
+            Action::LeadOpposition => game
+                .lead_opposition()
+                .map(|()| Step::Opposition)
+                .map_err(|e: GameError| diverged(format!("lead the opposition: {e}"))),
             Action::Form { government } => game
                 .form_government(government.clone())
                 .map(|r| Step::Chose(Box::new(r)))
@@ -227,7 +244,8 @@ impl Game {
             .iter()
             .filter(|a| matches!(a, Action::Press { .. }))
             .count();
-        if choices != self.state.history.len()
+        let decided = self.state.history.iter().filter(|o| !o.deputy).count();
+        if choices != decided
             || polls != self.state.polls.len()
             || pressed != self.state.press_moves.len()
         {

@@ -420,6 +420,9 @@ tags = ["foreign", "rural"]
 text = """
 Grain from the bloc's mega-farms is undercutting Calder's farmers by a third. Tractors are blocking the ring road around the capital, and a farmer in the Varn valley has taken his own life. His family has asked that you not attend the funeral.
 """
+[[dilemma.callbacks]]
+requires = { flags = ["summit_snubbed"] }
+text = "Because you turned down the Strait Summit, the bloc's farm commissioner is in no hurry to return Wilk's calls."
 
 [[dilemma.options]]
 label = "Subsidise our farmers"
@@ -570,6 +573,9 @@ tags = ["foreign", "economy", "arc:durmark"]
 text = """
 Castell's back channel has borne fruit. Durmark offers a fifteen-year gas contract at a third below market price — enough to cut every household's heating bill. The price: Calder must recognise Durmark's claim to the high pastures of the Kessel valley, where the border shooting happened.
 """
+[[dilemma.callbacks]]
+requires = { flags = ["summit_attended"] }
+text = "Because you went to Vessa, the Durmark premier opens the talks by recalling your dinner at the Strait Summit. Castell reads that as a good sign; Brand reads it as a man who thinks you owe him."
 
 [[dilemma.options]]
 label = "Accept: cheap heat for a few pastures"

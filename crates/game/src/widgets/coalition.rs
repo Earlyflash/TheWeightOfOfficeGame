@@ -100,7 +100,7 @@ pub(crate) fn coalition_card(
                     ui.set_width(ui.available_width());
                     ui.horizontal(|ui| {
                         let mut tick = on;
-                        if ui.checkbox(&mut tick, "").changed() {
+                        if crate::widgets::icons::checkbox(ui, &mut tick, "").changed() {
                             toggle(&mut picked, &o.party);
                         }
                         ui.label(

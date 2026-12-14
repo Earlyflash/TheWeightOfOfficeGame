@@ -12,7 +12,17 @@ Learning whom to trust is the game.
 ![platforms: Windows | Linux](https://img.shields.io/badge/platforms-Windows%20%7C%20Linux-blue)
 [![CI](https://github.com/Earlyflash/TheWeightOfOfficeGame/actions/workflows/ci.yml/badge.svg)](https://github.com/Earlyflash/TheWeightOfOfficeGame/actions/workflows/ci.yml)
 
-![A dilemma in progress: the Justice minister briefs you and the cabinet argues for and against each option](docs/images/screenshot.png)
+![A dilemma on the desk: a minister briefs you while the cabinet argues for and against each option](docs/images/readme/desk.png)
+
+| | |
+|---|---|
+| ![The cabinet room: ministers around the table argue over the dilemma in speech bubbles](docs/images/readme/cabinet-room.png) | ![The morning papers report on your decision and how the country took it](docs/images/readme/newspaper.png) |
+| ![The ministries overview: each department's state as its minister reports it](docs/images/readme/ministries.png) | ![Election night: the seats fill in as the count comes in](docs/images/readme/election-night.png) |
+| ![The game-over card's decision map: every choice you made and where it led](docs/images/readme/decision-map.png) | |
+
+<!-- readme-shots:version -->
+Screenshots from v0.0.5.
+<!-- /readme-shots:version -->
 
 ## Features
 

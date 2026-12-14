@@ -7,15 +7,18 @@
 //! election-day noise plus a point for every turn still to play.
 //! Presentation only: nothing here changes the game.
 
-use super::gauges::{arc, on_arc};
+use super::gauges::{on_arc, paint_cells};
 use crate::style::palette;
-use eframe::egui::{self, Pos2, Rect, Shape, Stroke, Vec2};
+use eframe::egui::{self, Color32, Pos2, Rect, Vec2};
 use sim::Game;
 use sim::election::Count;
+use std::f32::consts::PI;
 
 /// Size of the little swingometer.
 pub(crate) const SWING: Vec2 = Vec2::new(52.0, 30.0);
 const R: f32 = 24.0;
+/// About how many points one art pixel of the face covers.
+const PX: f32 = 2.0;
 /// Seats either side of the winning line at which the needle hits the end.
 const SEAT_RANGE: f32 = 30.0;
 /// Swings sampled for the chance.
@@ -86,6 +89,46 @@ fn chance(spread: f32, wins: impl Fn(f32) -> bool) -> f32 {
     100.0 * won as f32 / SAMPLES as f32
 }
 
+/// The colour of the swingometer face at `off` from its hub (y up is
+/// negative), or `None` outside it. Rings from the outside in: outline,
+/// brass rim, the losing (red) and winning (green) halves split by the
+/// winning line, then paper; the needle and hub sit on top. Drawn on the
+/// same pixel grid as the meter dials (#183).
+fn swing_cell(off: Vec2, needle: f32) -> Option<Color32> {
+    let d = off.length();
+    if d > R + 1.0 || off.y > 0.0 {
+        return None;
+    }
+    if d < 3.0 {
+        return Some(palette().ink);
+    }
+    let dir = on_arc(Pos2::ZERO, 1.0, needle).to_vec2();
+    let along = off.dot(dir);
+    let across = (off - dir * along).length();
+    if along > 0.0 && along < R - 5.0 && across < 1.6 {
+        return Some(palette().ink);
+    }
+    if d > R - 1.0 {
+        return Some(palette().outline);
+    }
+    if d > R - 3.0 {
+        return Some(palette().gold);
+    }
+    let t = 1.0 - (-off.y).atan2(off.x) / PI;
+    // The winning line, straight up.
+    if off.x.abs() < 1.2 && d > R - 10.0 {
+        return Some(palette().ink);
+    }
+    if d > R - 8.0 {
+        return Some(if t < 0.5 {
+            palette().ink_bad.gamma_multiply(0.85)
+        } else {
+            palette().ink_good.gamma_multiply(0.85)
+        });
+    }
+    Some(palette().parchment)
+}
+
 /// Draws the swingometer with its needle at `needle` (0..1).
 pub(crate) fn swingometer(ui: &mut egui::Ui, needle: f32) -> egui::Response {
     let (rect, response) = ui.allocate_exact_size(SWING, egui::Sense::hover());
@@ -93,41 +136,16 @@ pub(crate) fn swingometer(ui: &mut egui::Ui, needle: f32) -> egui::Response {
         return response;
     }
     let painter = ui.painter();
-    let centre = Pos2::new(rect.center().x, rect.max.y - 3.0);
+    let ppp = ui.ctx().pixels_per_point();
+    let centre = crate::assets::snap(Pos2::new(rect.center().x, rect.max.y - 3.0), ppp);
     let plinth = Rect::from_min_max(
         Pos2::new(centre.x - R - 2.0, centre.y - 1.0),
         Pos2::new(centre.x + R + 2.0, centre.y + 3.0),
     );
-    painter.rect_filled(plinth, 1.0, palette().wood_dark);
-    let mut face = arc(centre, R, 0.0, 1.0);
-    face.push(centre);
-    painter.add(Shape::convex_polygon(
-        face,
-        palette().parchment,
-        Stroke::NONE,
-    ));
-    // Losing half red, winning half green, the line between them in ink.
-    painter.add(Shape::line(
-        arc(centre, R - 4.0, 0.0, 0.5),
-        Stroke::new(4.0, palette().ink_bad.gamma_multiply(0.85)),
-    ));
-    painter.add(Shape::line(
-        arc(centre, R - 4.0, 0.5, 1.0),
-        Stroke::new(4.0, palette().ink_good.gamma_multiply(0.85)),
-    ));
-    painter.line_segment(
-        [on_arc(centre, R - 9.0, 0.5), on_arc(centre, R + 1.0, 0.5)],
-        Stroke::new(1.5, palette().ink),
-    );
-    painter.add(Shape::line(
-        arc(centre, R, 0.0, 1.0),
-        Stroke::new(2.0, palette().gold),
-    ));
-    painter.line_segment(
-        [centre, on_arc(centre, R - 5.0, needle)],
-        Stroke::new(1.5, palette().ink),
-    );
-    painter.circle_filled(centre, 2.5, palette().ink);
+    painter.rect_filled(plinth, 0.0, palette().wood_dark);
+    paint_cells(painter, centre, R + 1.0, PX, ppp, |off| {
+        swing_cell(off, needle)
+    });
     response
 }
 
@@ -151,6 +169,27 @@ mod tests {
         assert!(outlook(76).needle() > 0.5);
         assert_eq!(outlook(0).needle(), 0.0);
         assert_eq!(outlook(151).needle(), 1.0);
+    }
+
+    #[test]
+    fn pixel_face_has_halves_line_and_needle() {
+        // Needle far left: straight up is the winning line, left of it the
+        // losing half, right of it the winning half; below the hub is empty.
+        assert_eq!(
+            swing_cell(Vec2::new(0.0, -R + 5.0), 0.0),
+            Some(palette().ink)
+        );
+        let zone = |t: f32| swing_cell(on_arc(Pos2::ZERO, R - 5.0, t).to_vec2(), 0.9);
+        assert_eq!(zone(0.2), Some(palette().ink_bad.gamma_multiply(0.85)));
+        assert_eq!(zone(0.7), Some(palette().ink_good.gamma_multiply(0.85)));
+        assert_eq!(
+            swing_cell(Vec2::new(0.0, -R + 2.0), 0.0),
+            Some(palette().gold)
+        );
+        assert_eq!(swing_cell(Vec2::new(0.0, 2.0), 0.5), None);
+        // The needle at 0.25 covers a cell partway along its line.
+        let on_needle = on_arc(Pos2::ZERO, 10.0, 0.25).to_vec2();
+        assert_eq!(swing_cell(on_needle, 0.25), Some(palette().ink));
     }
 
     #[test]

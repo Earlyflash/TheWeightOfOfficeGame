@@ -1,6 +1,6 @@
 //! The main game screen: top bar, side panels and the central card.
 
-use super::game_over::game_over_card;
+use super::game_over::{OverChoice, game_over_card};
 use super::office_scene;
 use super::outside;
 use super::scenery;
@@ -10,9 +10,10 @@ use crate::keys::Keys;
 use crate::style::{ACCENT, palette};
 use crate::style::{Type, TypeExt};
 use crate::widgets::{
-    CARD_WIDTH, DILEMMA_WIDTH, Decision, Outlook, View, calendar, coalition_card, dilemma_card,
-    election_night, log_panel, meters_panel, motion, notebook_frame, polls_section, press_section,
-    red_box, report_card, reshuffle_section, swingometer, vote_word, your_mark,
+    CARD_WIDTH, DILEMMA_WIDTH, Decision, Outlook, ReportView, ReshuffleAsk, View, calendar,
+    coalition_card, dilemma_card, election_night, log_panel, meters_panel, motion, notebook_frame,
+    polls_section, press_section, red_box, report_card, reshuffle_section, swingometer, vote_word,
+    your_mark,
 };
 use crate::{LeaderApp, Screen};
 use eframe::egui::{self, RichText};
@@ -78,22 +79,30 @@ impl LeaderApp {
             ui.add_space(6.0);
             // When the bar doesn't fit on one line (a long date late in a
             // run) the "Re-election chance" words drop first; if it still
-            // doesn't fit (large text, a narrow window) the settings and the
+            // doesn't fit (large text, a narrow window) the menu button and the
             // vote outlook move to a second row. Their widths are measured
             // on the previous frame (#299).
             let right_id = egui::Id::unique("top-bar-right-width");
             let measured: Option<TopBarWidths> = ui.data(|d| d.get_temp(right_id));
             let full_width = ui.available_width();
             let view = &mut self.view;
+            let mut open_menu = false;
             let mut right = |ui: &mut egui::Ui, compact: bool| -> f32 {
-                ui.checkbox(&mut view.classic, "Classic").on_hover_text(
-                    "Plain panels instead of the office, folder, notebook and gauges",
-                );
-                ui.checkbox(&mut view.chronicle, "Chronicle")
-                    .on_hover_text("Show the log of past events on the right");
-                ui.checkbox(&mut view.hidden_stats, "Hidden stats")
-                    .on_hover_text("Words and rough bars instead of exact numbers");
-                ui.checkbox(&mut view.estimates, "Advisor estimates");
+                // The view settings (classic, chronicle, hidden stats,
+                // estimates) live in Options; this opens the pause menu
+                // for mouse players, as Esc does (#190).
+                // Slim padding keeps the bar as tall as the text beside it.
+                let menu = ui.scope(|ui| {
+                    ui.spacing_mut().button_padding.y = 0.0;
+                    ui.add(crate::style::button("Menu"))
+                });
+                if menu
+                    .inner
+                    .on_hover_text("Pause menu (Esc): save, options and quit")
+                    .clicked()
+                {
+                    open_menu = true;
+                }
                 ui.separator();
                 // Right to left: the words, then the swingometer.
                 let now = game.projected_election(0.0);
@@ -232,10 +241,13 @@ impl LeaderApp {
                 ui.horizontal(|ui| draw_right(ui, false));
             }
             ui.add_space(6.0);
-            slot
+            (slot, open_menu)
         });
+        let ((layer, idx), open_menu) = bar.inner;
+        if open_menu {
+            self.pause.open_at(super::Page::Main);
+        }
         if dressed {
-            let (layer, idx) = bar.inner;
             let strip = scenery::top_bar(bar.response.rect, window_h, ppp);
             ui.ctx()
                 .layer_painter(layer)
@@ -318,7 +330,7 @@ impl LeaderApp {
                 tray = desk.tray;
                 desk_top = desk.top;
             }
-            egui::ScrollArea::vertical().show_fit(ui, "main panel", |ui| {
+            let main = egui::ScrollArea::vertical().show_fit(ui, "main panel", |ui| {
                 ui.add_space(if view.compact { 2.0 } else { 10.0 });
                 match &mut self.screen {
                     Screen::Playing if game.forming_government().is_some() => {
@@ -368,8 +380,11 @@ impl LeaderApp {
                             game,
                             portraits,
                             report,
-                            view.hidden_stats,
-                            view.still || view.reduced_motion,
+                            ReportView {
+                                hidden: view.hidden_stats,
+                                still: view.still || view.reduced_motion,
+                                confirm: keys.confirm,
+                            },
                         );
                         // "Appoint instead" on the appointment card (#67).
                         if let Some((seat, pick)) = crate::widgets::take_appoint_request(ui.ctx())
@@ -383,7 +398,7 @@ impl LeaderApp {
                             appointed = true;
                         }
                         let night = report.election.as_ref().is_some_and(|e| e.count.is_some());
-                        if card || keys.confirm {
+                        if card {
                             next = Some(if night {
                                 Screen::Election
                             } else if game.is_over() {
@@ -393,12 +408,20 @@ impl LeaderApp {
                             });
                         }
                     }
-                    Screen::Over if game_over_card(ui, game, view.briefed) | keys.confirm => {
-                        next = Some(Screen::Title);
-                    }
+                    Screen::Over => match game_over_card(ui, game, view.briefed) {
+                        OverChoice::Opposition if game.lead_opposition().is_ok() => {
+                            next = Some(Screen::Playing);
+                        }
+                        OverChoice::Title => next = Some(Screen::Title),
+                        _ if keys.confirm => next = Some(Screen::Title),
+                        _ => {}
+                    },
                     _ => {}
                 }
             });
+            // The cabinet's portraits grow into whatever height is left (#193).
+            let spare = main.inner_rect.height() - main.content_size.y;
+            crate::widgets::note_spare(ui.ctx(), spare);
             // Registered after the card so it wins where the card's edge
             // overlaps the handset; only the part you can see matters.
             if phone.is_positive() {
@@ -493,8 +516,10 @@ impl LeaderApp {
         // Polls take no turn; save straight away so a reload can't reroll.
         let polled = asked.is_some_and(|tier| game.commission_poll(&tier).is_ok());
         let moved = pressed.is_some_and(|(m, p)| game.press_move(&m, &p).is_ok());
-        let reshuffled =
-            sacked.is_some_and(|(id, pick)| game.reshuffle_to(&id, Some(pick)).is_ok());
+        let reshuffled = sacked.is_some_and(|ask| match ask {
+            ReshuffleAsk::Sack(id, pick) => game.reshuffle_to(&id, Some(pick)).is_ok(),
+            ReshuffleAsk::Swap(a, b) => game.swap(&a, &b).is_ok(),
+        });
         if (polled || moved || reshuffled || appointed) && next.is_none() {
             self.autosave();
         }
@@ -573,7 +598,7 @@ const COMPACT_BELOW: f32 = 900.0;
 /// The least space kept between the date and the party label (#299).
 const TOP_BAR_GAP: f32 = 24.0;
 
-/// The measured widths of the top bar's right-hand group (settings, vote
+/// The measured widths of the top bar's right-hand group (menu button, vote
 /// outlook, party): all of it, and the "Re-election chance" words alone.
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct TopBarWidths {
