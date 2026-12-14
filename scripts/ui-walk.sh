@@ -44,7 +44,7 @@ screens=(
   "options|--options"
   "consent|--consent"
   "privacy|--privacy"
-  "first-guide|--seed 3 --guide 0"
+  "first-guide|--seed 3 --autoplay 1 --guide 0"
   "desk|--seed 3 --autoplay 2"
   "desk-picked|--seed 3 --autoplay 1 --select 0"
   "desk-all-panels|--seed 3 --autoplay 6 --estimates --show-stats --chronicle"
