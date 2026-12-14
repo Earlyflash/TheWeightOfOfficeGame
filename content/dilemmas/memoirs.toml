@@ -1,0 +1,190 @@
+# ARC: Former ministers write the book. A minister who resigns (the sim sets
+# resigned_<seat>) signs a book deal; how you handle it sets the odds and the
+# timing (4, 6 or 8 quarters) of the memoir actually coming out. When it does,
+# they finally tell the public what they told you in private.
+# Flags: memoir_published (read by "The Memoir" and history.toml),
+# memoir_rebutted (read by sacked_minister_talks, history.toml),
+# memoir_sued (read by press_story_breaks, history.toml).
+
+[[dilemma]]
+id = "memoir_book_deal"
+title = "The Book Deal"
+advisor = "chief_of_staff"
+weight = 25
+tags = ["cabinet", "press", "arc:memoirs"]
+requires = { any_flags = ["resigned_finance", "resigned_interior", "resigned_labour", "resigned_foreign", "resigned_health", "resigned_agriculture", "resigned_justice", "resigned_chief_of_staff"] }
+text = """
+Your former minister has left the cabinet but not public life: a publisher has bought their memoir for a sum the Courier calls eye-watering. Officials who sat in their meetings are asking what they may now say. Publication is a year or two off, and nobody in your office knows what is in it.
+"""
+
+[[dilemma.callbacks]]
+requires = { flags = ["resigned_finance"] }
+text = "Ines Moravec kept her own copy of every budget draft. Her agent says so in the press release."
+[[dilemma.callbacks]]
+requires = { flags = ["resigned_justice"] }
+text = "Amara Vos's publisher describes the book as 'a lawyer's account, footnoted'."
+[[dilemma.callbacks]]
+requires = { flags = ["resigned_chief_of_staff"] }
+text = "Aldo Fenn has kept every memo, and every journalist in the capital knows it."
+
+[[dilemma.options]]
+label = "Insist the manuscript goes through clearance"
+lean = 1
+outcome = "The Cabinet Office writes to remind your former minister that anything they saw in government must be cleared before it is printed. They reply that they look forward to the process, and that they are keeping notes on it too."
+effects = { stability = 2, press = -2 }
+[dilemma.options.why]
+stability = "Serving officials see that cabinet discussions stay inside the room."
+press = "Vetting a critic's book looks like delaying it, because it is."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "for"
+text = "Some of what they heard was security business. Clearance exists for exactly this, and they signed the rules."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "against"
+text = "Clearance is for state secrets, not embarrassments. Stretch it and the courts will say so, slowly and in public."
+[[dilemma.options.delayed]]
+in_turns = 8
+chance = 0.35
+text = "Because you sent the memoir to clearance, it comes out two years late with a new chapter: the one about the clearance. The Courier serialises it."
+effects = { press = -2 }
+set_flags = ["memoir_published"]
+
+[[dilemma.options]]
+label = "Wish them well in public"
+lean = -1
+outcome = "You tell a press conference that a former colleague is free to write what they like, and that you will read it with interest. It is the most generous thing you have said all year. Your staff look at their shoes."
+effects = { press = 2, stability = -2 }
+[dilemma.options.why]
+press = "Editors like a leader who does not flinch."
+stability = "Officials named in the book start asking for transfers."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "for"
+text = "People leave cabinets. How you treat them when they go is what the rest of us are watching."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "against"
+text = "Wishing them well is how you end up in chapter one. We have no idea what they wrote down."
+[[dilemma.options.delayed]]
+in_turns = 4
+chance = 0.6
+text = "Because you wished your former minister well, the memoir comes out quickly and unhindered. The Courier serialises it over a long weekend."
+effects = { press = -2 }
+set_flags = ["memoir_published"]
+
+[[dilemma.options]]
+label = "Make peace: lunch and a commission to chair"
+lean = 0
+outcome = "A long lunch, then an announcement: your former minister will chair a review of public appointments. They thank you warmly. The publisher says the book is 'still very much happening'."
+effects = { treasury = -2, press = -1, stability = 1 }
+[dilemma.options.why]
+treasury = "A chair's salary, a secretariat and a budget for hearings."
+press = "Jobs for critics: the papers know the trick."
+stability = "One fewer voice outside the tent throwing stones in."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "for"
+text = "People rarely bite a hand that is still feeding them. It buys us time, and maybe a softer book."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "A salary to buy a kinder chapter, and a review nobody asked for with its own budget line. I'll be asked what it is for."
+[[dilemma.options.delayed]]
+in_turns = 6
+chance = 0.3
+text = "Because you gave your former minister a commission to chair, the memoir comes out late, gentler than feared, with a final chapter on 'what the review found'. The Courier still serialises it."
+effects = { press = -1 }
+set_flags = ["memoir_published"]
+
+[[dilemma]]
+id = "the_memoir"
+title = "The Memoir"
+advisor = "chief_of_staff"
+weight = 40
+tags = ["cabinet", "press", "arc:memoirs"]
+requires = { flags = ["memoir_published"] }
+text = """
+Your former minister's memoir, Nobody Asked Me, is out. It is mostly about the arguments they lost: every time you overruled them, rebuilt from their notes. Some of it is unfair. Some of it is exactly what they told you to your face, and the minutes prove it.
+"""
+
+[[dilemma.callbacks]]
+requires = { flags = ["resigned_finance"] }
+text = "Ines Moravec's chapter on the budget is the one the bond desks have read twice."
+[[dilemma.callbacks]]
+requires = { flags = ["resigned_interior"] }
+text = "The security services asked to read the chapter about them first. They were not asked."
+[[dilemma.callbacks]]
+requires = { flags = ["resigned_health"] }
+text = "Dr. Lind's chapter on the wards is the one being read aloud in hospital staff rooms."
+[[dilemma.callbacks]]
+requires = { flags = ["memoir_injunction"] }
+text = "You have been to court over a memoir before. The publisher's lawyers have the file."
+
+[[dilemma.options]]
+label = "Answer it point by point"
+lean = 0
+outcome = "Your office publishes the minutes, the dates and the decisions, chapter by chapter. The record is on your side more often than not. The row runs another fortnight."
+effects = { press = 3, stability = -2 }
+set_flags = ["memoir_rebutted"]
+[dilemma.options.why]
+press = "Editors respect a government that shows its working."
+stability = "Officials see their own minutes printed in the papers."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "for"
+text = "We have the paperwork. Use it, and the book becomes one side of an argument instead of the only side."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "against"
+text = "Every rebuttal is another week of the book in the news. You dignify it, and you open the minutes to anyone who asks next."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.35
+text = "Because you answered the memoir line by line, its author replies to your replies in a paperback edition with a new foreword."
+effects = { press = -2 }
+
+[[dilemma.options]]
+label = "Sue for breach of cabinet confidence"
+lean = 2
+outcome = "Government lawyers win an injunction that halts the serialisation. The book stays in the shops. The cover gets a new sticker."
+effects = { press = -4, stability = 2, progressives = -2 }
+set_flags = ["memoir_sued"]
+[dilemma.options.why]
+press = "A government suing over a book is a better story than the book."
+stability = "Serving ministers see that what is said in cabinet stays there."
+progressives = "Gagging a critic is what the other lot do."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "for"
+text = "They signed the confidentiality rules like the rest of us. If nobody enforces them, every cabinet meeting becomes a first draft."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "against"
+text = "We will win the injunction and lose the argument. It looks thin-skinned, and the full trial will take years."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.4
+text = "Because you sued over the memoir, the appeal court lifts the injunction and the judgment quotes two chapters in full."
+effects = { press = -3 }
+
+[[dilemma.options]]
+label = "Say nothing"
+lean = 0
+outcome = "Asked about the book, you say you have not read it and will not be reading it. Both statements are reported. Neither is quite believed."
+effects = { press = -2 }
+[dilemma.options.why]
+press = "Silence leaves the memoir as the only account in print."
+[[dilemma.options.advice]]
+advisor = "foreign"
+stance = "for"
+text = "Leaders who answer their critics' books look small abroad. Let it sell, and let it be forgotten."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "against"
+text = "If we don't answer it, it becomes the record. Historians quote what's in print, not what we chose not to say."
+[[dilemma.options.delayed]]
+in_turns = 4
+chance = 0.3
+text = "Because you never answered the memoir, its account of your cabinet turns up on a university reading list. A student newspaper asks for your side. Your office has none to give."
+effects = { standing = -1 }

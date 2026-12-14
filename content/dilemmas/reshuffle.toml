@@ -1,7 +1,8 @@
 # ARC: Reshuffle night. Once a term you may sack a minister between
 # decisions (world.toml [cabinet] reshuffles_per_term); the sim sets
 # sacked_<seat>. A sacked minister does not go quietly.
-# Flags: memoir_injunction (read by press_story_breaks).
+# Flags: memoir_injunction (read by press_story_breaks, the_memoir).
+# Reads memoir_rebutted (memoirs.toml).
 
 [[dilemma]]
 id = "sacked_minister_talks"
@@ -23,6 +24,9 @@ text = "The security services have asked, politely, to read the chapter about th
 [[dilemma.callbacks]]
 requires = { flags = ["sacked_chief_of_staff"] }
 text = "Your former chief of staff kept a diary. The publisher's press release says so twice."
+[[dilemma.callbacks]]
+requires = { flags = ["memoir_rebutted"] }
+text = "The last time a former minister wrote a book, you answered it chapter by chapter. The publisher has priced that in."
 
 [[dilemma.options]]
 label = "Offer them an embassy abroad"
