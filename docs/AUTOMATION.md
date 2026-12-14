@@ -104,6 +104,10 @@ On GitHub, the Weekly release workflow (Tuesdays 07:00 UTC) releases what
 Paul has merged into `main` from `next` since the last tag; see `RELEASING.md`. The next
 06:05 tidy-up then syncs that release commit back into `next`.
 
+The Throughput report workflow (daily 06:50 UTC, or run it by hand) shows how
+all this is going: merges, cycle time, rework, CI minutes and the idea queue,
+week by week. Read it in the run's summary; definitions in `THROUGHPUT.md`.
+
 ## Next steps
 
 - [ ] LLM playtester: an agent plays N games via `polsim play` and writes
