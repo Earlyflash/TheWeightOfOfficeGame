@@ -200,8 +200,7 @@ impl LeaderApp {
                                     ui.add_space(4.0);
                                 }
                                 ui.add_space(6.0);
-                                let hidden = ui
-                                    .checkbox(&mut self.view.hidden_stats, "Hidden stats")
+                                let hidden = crate::widgets::icons::checkbox(ui, &mut self.view.hidden_stats, "Hidden stats")
                                     .on_hover_text(
                                         "Show how things feel (\"Treasury: strained\") instead of exact numbers",
                                     );
