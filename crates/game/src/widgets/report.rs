@@ -600,6 +600,18 @@ fn follow_ups(ui: &mut egui::Ui, game: &Game, r: &TurnReport, hidden: bool) {
             .italics()
             .color(palette().ink_faded),
         );
+        for p in &e.proven_right {
+            let who = p
+                .role
+                .trim_start_matches("Minister of ")
+                .trim_start_matches("the ");
+            ui.label(
+                RichText::new(format!("{who} ({}): “{}”", p.name, p.quote))
+                    .ty(Type::Caption)
+                    .italics()
+                    .color(palette().ink_faded),
+            );
+        }
         tally(ui, content, &e.changes, hidden);
     }
     if !other.is_empty() {

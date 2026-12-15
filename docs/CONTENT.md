@@ -182,6 +182,12 @@ move_grudge = -6      # Reshuffle night swaps instead use the term's reshuffle:
                       #   successors stay). Each loses this much confidence
                       #   (-100..0), unless loyal; a swap that would make one
                       #   resign is refused
+proven_right_confidence = 5  # 0..20; a minister who argued against a
+                      #   decision whose delayed effect later lands and hurts
+                      #   (net negative) gains this, a proven-right count
+                      #   (cabinet card tooltip) and a line in the news from
+                      #   their seat's proven_right pool; whoever argued
+                      #   for that decision loses the same. 0 = off
 
 [politics]            # DESIGN EXPERIMENT: press bias against left governments
 press_bias_left = 0.75   # press lost per point of average left lean; 0 = off
@@ -197,6 +203,9 @@ confidence = 60       # starting confidence (default 60)
 resign_text = "Shown when they resign."
 disloyal_text = "Shown when they turn disloyal (optional)."
 loyal_text = "Shown when they become a loyal ally (optional)."
+proven_right = ["I did put the costs in writing.", "..."]  # said when a
+                      #   warning comes true; at least two per seat while
+                      #   cabinet.proven_right_confidence is on
 agenda = "plotter"    # optional: fix the hidden agenda instead of drawing it
 
 [[advisors.successors]]  # optional, in order: who takes the seat after a resignation

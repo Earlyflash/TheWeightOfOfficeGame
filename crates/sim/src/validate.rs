@@ -323,6 +323,30 @@ pub fn validate(c: &Content) -> Vec<Issue> {
             ),
         );
     }
+    if !(0..=20).contains(&cab.proven_right_confidence) {
+        err(
+            "world.cabinet".into(),
+            format!(
+                "proven_right_confidence is {}; it must be between 0 and 20 (a small, only positive boost)",
+                cab.proven_right_confidence
+            ),
+        );
+    }
+    for a in &c.world.advisors {
+        if cab.proven_right_confidence > 0 && a.proven_right.len() < 2 {
+            err(
+                format!("world.advisors.{}", a.id),
+                "needs at least two proven_right lines while cabinet.proven_right_confidence is on"
+                    .into(),
+            );
+        }
+        if a.proven_right.iter().any(|l| l.trim().is_empty()) {
+            err(
+                format!("world.advisors.{}", a.id),
+                "has an empty proven_right line".into(),
+            );
+        }
+    }
     if cab.reshuffles_per_term > 0 && !c.world.advisors.iter().any(|a| !a.successors.is_empty()) {
         err(
             "world.cabinet".into(),

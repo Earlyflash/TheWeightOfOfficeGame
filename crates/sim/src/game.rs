@@ -115,6 +115,27 @@ struct Scheduled {
     due: u32,
     delayed: Delayed,
     origin: Origin,
+    /// Who argued against the decision, as seat ids paired with the
+    /// person who held the seat then (see [`Game::holder_key`]), for "proven
+    /// right" when the consequence lands and hurts.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    warned: Vec<String>,
+    /// Who argued for it, the same way: they lose face when a warner is
+    /// proven right.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    backed: Vec<String>,
+}
+
+/// A minister who argued against a decision whose delayed consequence has
+/// now landed badly, and says so.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ProvenRight {
+    /// The seat (advisor id) they hold now.
+    pub advisor: String,
+    pub name: String,
+    pub role: String,
+    /// Their line, from the seat's `proven_right` pool.
+    pub quote: String,
 }
 
 /// A consequence announced for a named month (see [`Game::upcoming`]).
@@ -134,6 +155,10 @@ pub struct LogEntry {
     /// Set when this entry is an echo of an earlier decision.
     #[serde(default)]
     pub origin: Option<Origin>,
+    /// Ministers who warned against that decision and were proven right
+    /// (delayed consequences that hurt only; see [`ProvenRight`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub proven_right: Vec<ProvenRight>,
 }
 
 /// One explained consequence: what moved and why.
@@ -438,6 +463,11 @@ pub struct GameState {
     pub confidence: BTreeMap<String, i32>,
     /// advisors who have resigned, in order
     pub resigned: Vec<String>,
+    /// minister (see [`Game::holder_key`]) -> times a warning of theirs
+    /// came true: a delayed consequence of a decision they argued against
+    /// landed and hurt.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub proven_right: BTreeMap<String, u32>,
     /// Sum of the `lean` of every decision taken.
     pub lean_total: i32,
     pub flags: BTreeSet<String>,
@@ -545,6 +575,7 @@ impl Game {
                 text: s.intro.clone(),
                 changes: Effects::new(),
                 origin: None,
+                proven_right: Vec::new(),
             })
             .into_iter()
             .collect();
@@ -556,6 +587,7 @@ impl Game {
                 values,
                 confidence,
                 resigned: Vec::new(),
+                proven_right: BTreeMap::new(),
                 lean_total: 0,
                 flags,
                 seen: BTreeMap::new(),
@@ -1292,6 +1324,7 @@ impl Game {
             text: format!("You commission a {}.", t.name.to_lowercase()),
             changes: poll.cost.clone(),
             origin: None,
+            proven_right: Vec::new(),
         });
         self.state.polls.push(poll.clone());
         self.state.actions.push(Action::Poll { tier: t.id.clone() });
@@ -1473,6 +1506,7 @@ impl Game {
             text: format!("{}: put off", dilemma.title),
             changes: changes.clone(),
             origin: None,
+            proven_right: Vec::new(),
         });
         self.state.current = None;
         let mut report = TurnReport {
@@ -1726,6 +1760,8 @@ impl Game {
             .filter(|c| self.meets(&c.requires))
             .collect();
         let cabinet = self.cabinet_deltas(dilemma, option);
+        let warned = self.spoke(choice, Stance::Against);
+        let backed = self.spoke(choice, Stance::For);
         let broken = self.broken_promises(choice);
 
         let direct = self.apply(&effects);
@@ -1747,7 +1783,7 @@ impl Game {
         if let Some(p) = &choice.promise {
             self.state.flags.insert(p.flag.clone());
         }
-        self.schedule(&choice.delayed, &origin);
+        self.schedule(&choice.delayed, &origin, &warned, &backed);
 
         let mut callbacks = Vec::new();
         for cb in triggered {
@@ -1758,12 +1794,13 @@ impl Game {
             for f in &cb.set_flags {
                 self.state.flags.insert(f.clone());
             }
-            self.schedule(&cb.delayed, &origin);
+            self.schedule(&cb.delayed, &origin, &warned, &backed);
             callbacks.push(LogEntry {
                 turn,
                 text: cb.text.trim().to_string(),
                 changes: c,
                 origin: None,
+                proven_right: Vec::new(),
             });
         }
         for p in broken {
@@ -1779,6 +1816,7 @@ impl Game {
                 text: p.text.trim().to_string(),
                 changes: c,
                 origin: made,
+                proven_right: Vec::new(),
             });
         }
 
@@ -1795,6 +1833,7 @@ impl Game {
             text: format!("{}: {}", dilemma.title, choice.label),
             changes: changes.clone(),
             origin: None,
+            proven_right: Vec::new(),
         });
         self.state.log.extend(callbacks.iter().cloned());
         self.state.history.push(origin);
@@ -1864,6 +1903,7 @@ impl Game {
                 text: cfg.text.trim().to_string(),
                 changes: Effects::new(),
                 origin: None,
+                proven_right: Vec::new(),
             });
         }
         self.state.seen.insert(cfg.dilemma.clone(), self.state.turn);
@@ -1934,6 +1974,7 @@ impl Game {
                     text,
                     changes,
                     origin: None,
+                    proven_right: Vec::new(),
                 };
                 self.state.log.push(entry.clone());
                 report.events.push(entry);
@@ -1968,6 +2009,7 @@ impl Game {
             ),
             changes: Effects::new(),
             origin: None,
+            proven_right: Vec::new(),
         };
         self.state.log.push(entry);
         if !self.candidates(advisor).is_empty() {
@@ -2084,6 +2126,7 @@ impl Game {
             ),
             changes: Effects::new(),
             origin: None,
+            proven_right: Vec::new(),
         });
         self.state.actions.push(Action::Appoint {
             advisor: advisor.to_string(),
@@ -2207,6 +2250,7 @@ impl Game {
             ),
             changes,
             origin: None,
+            proven_right: Vec::new(),
         });
         self.state.actions.push(Action::Reshuffle {
             advisor: advisor.to_string(),
@@ -2346,6 +2390,7 @@ impl Game {
             ),
             changes: Effects::new(),
             origin: None,
+            proven_right: Vec::new(),
         };
         self.state.log.push(entry.clone());
         self.state.actions.push(Action::Swap {
@@ -2395,11 +2440,13 @@ impl Game {
                 for f in &s.delayed.set_flags {
                     self.state.flags.insert(f.clone());
                 }
+                let proven_right = self.prove_right(&s.warned, &s.backed, &changes, turn);
                 let entry = LogEntry {
                     turn,
                     text: s.delayed.text.trim().to_string(),
                     changes,
                     origin: Some(s.origin),
+                    proven_right,
                 };
                 self.state.log.push(entry.clone());
                 report.events.push(entry);
@@ -2515,6 +2562,7 @@ impl Game {
             text,
             changes: Effects::new(),
             origin: None,
+            proven_right: Vec::new(),
         };
         self.state.log.push(entry.clone());
         report.events.push(entry);
@@ -2590,6 +2638,7 @@ impl Game {
             text: mv.text.replace("{paper}", &def.name),
             changes,
             origin: None,
+            proven_right: Vec::new(),
         };
         self.state.log.push(entry.clone());
         self.state.press_moves.push(crate::newsroom::MoveTaken {
@@ -2664,6 +2713,7 @@ impl Game {
             text: format!("{headline} {}", story.text.trim()),
             changes,
             origin: self.origin_of(&story.requires.flags),
+            proven_right: Vec::new(),
         };
         self.state.log.push(entry.clone());
         report.events.push(entry);
@@ -2718,6 +2768,7 @@ impl Game {
                 text,
                 changes,
                 origin: None,
+                proven_right: Vec::new(),
             };
             self.state.log.push(entry.clone());
             report.events.push(entry);
@@ -2790,13 +2841,20 @@ impl Game {
                 text,
                 changes: Effects::new(),
                 origin: None,
+                proven_right: Vec::new(),
             };
             self.state.log.push(entry.clone());
             report.events.push(entry);
         }
     }
 
-    fn schedule(&mut self, delayed: &[Delayed], origin: &Origin) {
+    fn schedule(
+        &mut self,
+        delayed: &[Delayed],
+        origin: &Origin,
+        warned: &[String],
+        backed: &[String],
+    ) {
         for d in delayed {
             let due = if d.in_months > 0 {
                 self.turn_after_months(origin.turn, d.in_months)
@@ -2807,8 +2865,120 @@ impl Game {
                 due,
                 delayed: d.clone(),
                 origin: origin.clone(),
+                warned: warned.to_vec(),
+                backed: backed.to_vec(),
             });
         }
+    }
+
+    /// Who holds `advisor`'s seat now, as a key that stays with the person
+    /// through swaps and is new for each successor: the seat's portrait key
+    /// (`finance`, `finance_2`, ...).
+    pub fn holder_key(&self, advisor: &str) -> String {
+        self.portrait_id(advisor)
+    }
+
+    /// Times the minister now in `advisor`'s seat warned you against a
+    /// decision whose delayed consequence later landed and hurt.
+    pub fn proven_right(&self, advisor: &str) -> u32 {
+        if !self.in_cabinet(advisor) {
+            return 0;
+        }
+        let key = self.holder_key(advisor);
+        self.state.proven_right.get(&key).copied().unwrap_or(0)
+    }
+
+    /// Ministers who spoke for or against `choice` (as the player heard
+    /// it), as holder keys. Judged before the choice changes anything.
+    fn spoke(&self, choice: &Choice, stance: Stance) -> Vec<String> {
+        let mut out: Vec<String> = Vec::new();
+        for a in self.advice(choice) {
+            if a.stance == stance {
+                let key = self.holder_key(&a.advisor);
+                if !out.contains(&key) {
+                    out.push(key);
+                }
+            }
+        }
+        out
+    }
+
+    /// Net effect of `changes` on the meters in `cares` (all of them when
+    /// `cares` is empty), counting a meter with only a `fail_above` line
+    /// the other way. Negative means it hurt.
+    fn harm(&self, changes: &Effects, cares: &[String]) -> i32 {
+        changes
+            .iter()
+            .filter(|(k, _)| cares.is_empty() || cares.contains(k))
+            .map(|(k, v)| {
+                let inverted = self
+                    .content
+                    .meters()
+                    .any(|m| m.id == *k && m.fail_above.is_some() && m.fail_below.is_none());
+                if inverted { -v } else { *v }
+            })
+            .sum()
+    }
+
+    /// A delayed consequence has landed with `changes`. Each minister in
+    /// `warned` still in the cabinet whose own brief (`cares`) it hurt was
+    /// proven right: they gain
+    /// `cabinet.proven_right_confidence` and a proven-right count, and says
+    /// one line from their seat's pool. No RNG: the line is picked by count.
+    fn prove_right(
+        &mut self,
+        warned: &[String],
+        backed: &[String],
+        changes: &Effects,
+        turn: u32,
+    ) -> Vec<ProvenRight> {
+        let boost = self.content.world.cabinet.proven_right_confidence;
+        if warned.is_empty() || boost <= 0 {
+            return Vec::new();
+        }
+        let content = Arc::clone(&self.content);
+        let mut out = Vec::new();
+        for def in &content.world.advisors {
+            let seat = def.id.as_str();
+            if !self.in_cabinet(seat) {
+                continue;
+            }
+            let key = self.holder_key(seat);
+            if !warned.contains(&key) || self.harm(changes, &def.cares) >= 0 {
+                continue;
+            }
+            if let Some(c) = self.state.confidence.get_mut(seat) {
+                *c = (*c + boost).clamp(0, 100);
+            }
+            let n = self.state.proven_right.entry(key).or_default();
+            *n += 1;
+            let count = *n;
+            let quote = if def.proven_right.is_empty() {
+                String::new()
+            } else {
+                let i = (count as usize + turn as usize) % def.proven_right.len();
+                def.proven_right[i].trim().to_string()
+            };
+            out.push(ProvenRight {
+                advisor: seat.to_string(),
+                name: self.minister_name(seat).to_string(),
+                role: def.role.clone(),
+                quote,
+            });
+        }
+        // Whoever talked you into it loses as much face as the warners gain.
+        if !out.is_empty() {
+            for def in &content.world.advisors {
+                let seat = def.id.as_str();
+                if self.in_cabinet(seat)
+                    && backed.contains(&self.holder_key(seat))
+                    && let Some(c) = self.state.confidence.get_mut(seat)
+                {
+                    *c = (*c - boost).clamp(0, 100);
+                }
+            }
+        }
+        out
     }
 
     pub(crate) fn end(&mut self, ending: Ending, report: &mut TurnReport) {
@@ -2956,6 +3126,7 @@ impl Game {
                 ),
                 changes: Effects::new(),
                 origin: None,
+                proven_right: Vec::new(),
             };
             self.state.log.push(entry.clone());
             events.push(entry);
