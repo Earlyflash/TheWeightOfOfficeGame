@@ -156,7 +156,9 @@ jobs:
           run=(); [[ "$RUNNER_OS" == Linux ]] && run=(xvfb-run -a -s "-screen 0 1920x1200x24")
           "${run[@]}" scripts/smoke-test.sh "archive/$PKG.${{ matrix.ext }}"
           mkdir -p "$RUNNER_TEMP/pkg"
-          if [[ "${{ matrix.ext }}" == zip ]]; then unzip -q "archive/$PKG.zip" -d "$RUNNER_TEMP/pkg"
+          # windows-latest's Git Bash has no unzip (#288): use PowerShell there.
+          if [[ "${{ matrix.ext }}" == zip ]]; then
+            powershell.exe -NoProfile -Command "Expand-Archive -LiteralPath '$(cygpath -w "archive/$PKG.zip")' -DestinationPath '$(cygpath -w "$RUNNER_TEMP/pkg")'"
           else tar -xzf "archive/$PKG.tar.gz" -C "$RUNNER_TEMP/pkg"; fi
           exe="$RUNNER_TEMP/pkg/$PKG/leader"; [[ -f "$exe.exe" ]] && exe="$exe.exe"
           "${run[@]}" scripts/ui-walk.sh --quick --exe "$exe" --out "$RUNNER_TEMP/ui-walk"
