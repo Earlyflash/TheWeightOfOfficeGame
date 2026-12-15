@@ -105,6 +105,11 @@ pub(crate) struct View {
     /// tighter (smaller heads, no ministry icons, slimmer margins) so it
     /// fits without scrolling. Set per frame from the window's height.
     pub compact: bool,
+    /// The packed desk is narrow too (the chronicle is open beside it): the
+    /// paper's title and its Decide button move up beside the folder's tab
+    /// and the briefing takes the event picture's width, so it still fits
+    /// without scrolling (#173).
+    pub narrow: bool,
 }
 
 /// A meter reduced to a word: which of `count` bands it is in (0 = worst).

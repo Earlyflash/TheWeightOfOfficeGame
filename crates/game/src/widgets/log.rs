@@ -4,7 +4,7 @@
 
 use super::{changes_row_in, section, when};
 use crate::fit::ShowFit;
-use crate::style::{ECHO, palette};
+use crate::style::{ECHO, button, palette};
 use crate::style::{Type, TypeExt};
 use eframe::egui::{self, Pos2, RichText, Stroke};
 use sim::Game;
@@ -69,31 +69,92 @@ pub(crate) fn log_panel(ui: &mut egui::Ui, game: &Game, hidden: bool, notebook: 
             .color(when_color),
         );
     }
-    egui::ScrollArea::vertical().show_fit(ui, "chronicle", |ui| {
-        for e in game.state.log.iter().rev() {
+    // The entries, newest first, a page at a time: as many as fit above
+    // the page turner, never a scrollbar (#173).
+    let entry = |ui: &mut egui::Ui, e: &sim::game::LogEntry| {
+        ui.label(
+            RichText::new(when(game, e.turn))
+                .ty(Type::Caption)
+                .color(when_color),
+        );
+        ui.label(&e.text);
+        if let Some(o) = &e.origin {
             ui.label(
-                RichText::new(when(game, e.turn))
+                RichText::new(format!(
+                    "↩ because of: {} ({})",
+                    o.title,
+                    when(game, o.turn)
+                ))
+                .ty(Type::Caption)
+                .italics()
+                .color(echo),
+            );
+        }
+        changes_row_in(ui, &game.content, &e.changes, hidden, inks);
+        ui.add_space(6.0);
+    };
+    let entries: Vec<_> = game.state.log.iter().rev().collect();
+    let width = ui.available_width();
+    let heights: Vec<f32> = entries
+        .iter()
+        .enumerate()
+        .map(|(n, e)| {
+            let rect = egui::Rect::from_min_size(ui.cursor().min, egui::vec2(width, 10_000.0));
+            let mut probe = ui.new_child(
+                egui::UiBuilder::new()
+                    .id_salt(("chronicle-measure", n))
+                    .max_rect(rect)
+                    .layout(egui::Layout::top_down(egui::Align::Min))
+                    .sizing_pass()
+                    .invisible(),
+            );
+            probe.set_width(width);
+            entry(&mut probe, e);
+            probe.min_rect().height() + probe.spacing().item_spacing.y
+        })
+        .collect();
+    let room = ui.available_height() - TURNER;
+    let pages = crate::screens::paginate(&heights, room);
+    let last = pages.len().saturating_sub(1);
+    let key = egui::Id::unique("chronicle-page");
+    let mut page = ui.data(|d| d.get_temp::<usize>(key)).unwrap_or(0).min(last);
+    let shown = pages.get(page).cloned().unwrap_or(0..0);
+    let out = egui::ScrollArea::vertical()
+        .max_height(room)
+        .show_fit(ui, "chronicle", |ui| {
+            ui.set_width(width);
+            for e in &entries[shown] {
+                entry(ui, e);
+            }
+        });
+    // Every page must fit, not just the one showing.
+    let worst = pages
+        .iter()
+        .map(|p| heights[p.clone()].iter().sum::<f32>() - room)
+        .fold(out.content_size.y - out.inner_rect.height(), f32::max);
+    crate::fit::note("chronicle", worst);
+    if pages.len() > 1 {
+        ui.horizontal(|ui| {
+            // The buttons keep their own light text, not the notebook's ink.
+            ui.visuals_mut().override_text_color = None;
+            if ui.add_enabled(page > 0, button("Newer")).clicked() {
+                page -= 1;
+            }
+            ui.label(
+                RichText::new(format!("{} of {}", page + 1, pages.len()))
                     .ty(Type::Caption)
                     .color(when_color),
             );
-            ui.label(&e.text);
-            if let Some(o) = &e.origin {
-                ui.label(
-                    RichText::new(format!(
-                        "↩ because of: {} ({})",
-                        o.title,
-                        when(game, o.turn)
-                    ))
-                    .ty(Type::Caption)
-                    .italics()
-                    .color(echo),
-                );
+            if ui.add_enabled(page < last, button("Older")).clicked() {
+                page += 1;
             }
-            changes_row_in(ui, &game.content, &e.changes, hidden, inks);
-            ui.add_space(6.0);
-        }
-    });
+        });
+    }
+    ui.data_mut(|d| d.insert_temp(key, page));
 }
+
+/// Height kept under the entries for the page turner.
+const TURNER: f32 = 34.0;
 
 /// Paints the page behind the entries: ruled lines, the margin and the
 /// spiral binding. Static, so it doesn't scroll with the text.

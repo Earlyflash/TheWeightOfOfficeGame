@@ -54,7 +54,12 @@ pub(crate) fn dilemma_card(
     let order: Vec<usize> = options.iter().map(|&(i, _)| i).collect();
     selected = crate::keys::select(&order, selected, keys);
     let mut picked = None;
-    let tab = format!("CABINET PAPER · No. {}", game.state.turn + 1);
+    // A narrow packed desk files the title on the tab instead (#173).
+    let tab = if view.compact && view.narrow {
+        format!("No. {} · {}", game.state.turn + 1, d.title)
+    } else {
+        format!("CABINET PAPER · No. {}", game.state.turn + 1)
+    };
     let body = |ui: &mut egui::Ui| {
         if super::breaking::breaking_news(ui, game, view) {
             picked = Some(Decision::TimeOut);
@@ -64,7 +69,8 @@ pub(crate) fn dilemma_card(
         // packed layout for short windows (#173) draws it smaller and beside
         // the briefing too, leaves the briefer to the room (they hand you
         // the floor in their own bubble), and drops the heading when
-        // breaking news already printed it as the paper's headline.
+        // breaking news already printed it as the paper's headline or a
+        // narrow desk filed it on the folder's tab.
         let picture = if view.compact {
             PICTURE_COMPACT
         } else {
@@ -81,9 +87,14 @@ pub(crate) fn dilemma_card(
             }
         };
         ui.horizontal_top(|ui| {
-            crate::pictures::show(ui, portraits, d, picture);
+            // A narrow packed desk gives the briefing the picture's width.
+            if !(view.compact && view.narrow) {
+                crate::pictures::show(ui, portraits, d, picture);
+            }
             ui.vertical(|ui| {
-                if !(view.compact && game.urgent().is_some()) {
+                let on_tab =
+                    view.compact && ((view.narrow && !view.classic) || game.urgent().is_some());
+                if !on_tab {
                     ui.label(RichText::new(&d.title).ty(Type::Heading).color(ACCENT));
                     ui.add_space(6.0);
                 }
@@ -127,7 +138,21 @@ pub(crate) fn dilemma_card(
         );
         ui.add_space(gap);
         option_list(ui, game, portraits, &options, view, &mut selected);
-        if let Some(d) = footer(ui, game, &options, selected, view.compact) {
+        // A narrow packed desk puts Decide and Sleep on it up beside the
+        // tab, a row less at the bottom (#173); the keys stay in the tips.
+        let strip = ui.data(|d| d.get_temp::<Rect>(tab_strip_id()));
+        let decided = match strip {
+            Some(strip) if view.compact && view.narrow && !view.classic => {
+                let mut row = ui.new_child(
+                    egui::UiBuilder::new()
+                        .max_rect(strip)
+                        .layout(Layout::right_to_left(Align::Center)),
+                );
+                footer(&mut row, game, &options, selected, view.compact, false)
+            }
+            _ => footer(ui, game, &options, selected, view.compact, true),
+        };
+        if let Some(d) = decided {
             picked = Some(d);
         }
         if keys.defer && game.can_defer() {
@@ -137,7 +162,14 @@ pub(crate) fn dilemma_card(
     if view.classic {
         super::card_sized(ui, super::DILEMMA_WIDTH, 28.0, body);
     } else {
-        folder(ui, super::DILEMMA_WIDTH, &tab, view.compact, body);
+        // The sheet's margin inside the folder: slimmer on short desks,
+        // slimmest when the desk is narrow too (#173).
+        let margin = match (view.compact, view.narrow) {
+            (true, true) => 6.0,
+            (true, false) => 12.0,
+            _ => 20.0,
+        };
+        folder(ui, super::DILEMMA_WIDTH, &tab, margin, body);
     }
     // Enter takes the selected option, as the Decide button does.
     if picked.is_none() && keys.confirm {
@@ -265,18 +297,21 @@ fn figures(game: &Game, advisor: &str, view: View) -> Option<String> {
 /// "Sleep on it" (when the dilemma can be put off) beside the button that
 /// commits the selected option. One row of fixed height whether or not an
 /// option is picked, so picking one never pushes the button off a short
-/// screen (#343). Returns the decision once a button is clicked.
+/// screen (#343). Without `hint` (filed beside the folder's tab on a narrow
+/// desk) the keys are left out and the buttons are slimmer to fit the tab's
+/// height. Returns the decision once a button is clicked.
 fn footer(
     ui: &mut egui::Ui,
     game: &Game,
     options: &[(usize, &Choice)],
     selected: Option<usize>,
     compact: bool,
+    hint: bool,
 ) -> Option<Decision> {
     let chosen = selected.and_then(|s| options.iter().find(|(i, _)| *i == s));
     let mut picked = None;
     if compact {
-        ui.spacing_mut().button_padding.y = 4.0;
+        ui.spacing_mut().button_padding.y = if hint { 4.0 } else { 1.0 };
     } else {
         ui.add_space(4.0);
     }
@@ -303,9 +338,11 @@ fn footer(
             if sleep_on_it(ui, game) {
                 picked = Some(Decision::Defer);
             }
-            ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
-                key_hint(ui, game, options.len(), chosen.is_some());
-            });
+            if hint {
+                ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
+                    key_hint(ui, game, options.len(), chosen.is_some());
+                });
+            }
         });
     });
     picked
@@ -396,7 +433,6 @@ fn option_row(
     } else {
         palette().parchment.gamma_multiply(0.9)
     };
-    let inline = view.compact && view.estimates;
     let estimates = |ui: &mut egui::Ui| {
         let ink = (palette().ink_good, palette().ink_bad);
         changes_row_in(ui, content, &game.option_effects(c), view.hidden_stats, ink);
@@ -451,11 +487,12 @@ fn option_row(
                 }
                 ui.with_layout(Layout::top_down(Align::Min), |ui| {
                     ui.spacing_mut().item_spacing = spacing;
-                    ui.horizontal(|ui| {
-                        // A one-line slip centres its label on the faces.
-                        if inline || !view.estimates {
-                            ui.set_min_height(face_h);
-                        }
+                    // Packed slips keep their lines close (#173).
+                    if view.compact {
+                        ui.spacing_mut().item_spacing.y = 2.0;
+                    }
+                    // The label, its stamp and (packed) the estimates, on one line.
+                    let line = |ui: &mut egui::Ui, inline: bool| {
                         ui.label(
                             RichText::new(&c.label)
                                 .ty(Type::Label)
@@ -465,12 +502,24 @@ fn option_row(
                         if selected {
                             stamp(ui, "CHOSEN");
                         }
-                        // The packed layout for short windows puts the
-                        // estimates beside the label, a line per slip less.
                         if inline {
                             ui.add_space(12.0);
                             estimates(ui);
                         }
+                    };
+                    // The packed layout for short windows puts the estimates
+                    // beside the label, a line per slip less, but only when
+                    // they fit there: squeezed beside a long label they would
+                    // wrap over more lines than they save (#173).
+                    let inline = view.compact
+                        && view.estimates
+                        && one_line_width(ui, |ui| line(ui, true)) <= ui.available_width();
+                    ui.horizontal(|ui| {
+                        // A one-line slip centres its label on the faces.
+                        if inline || !view.estimates {
+                            ui.set_min_height(face_h);
+                        }
+                        line(ui, inline);
                     });
                     super::danger::sink_line(ui, game, c, palette().ink_bad);
                     if view.estimates && !inline {
@@ -492,6 +541,27 @@ fn option_row(
     }
     resp.on_hover_cursor(egui::CursorIcon::PointingHand)
         .clicked()
+}
+
+/// Where [`folder`] keeps the free wall beside its tab, for the frame it
+/// is drawing.
+fn tab_strip_id() -> egui::Id {
+    egui::Id::unique("folder-tab-strip")
+}
+
+/// How wide `add` draws when nothing makes it wrap. Measured in an
+/// invisible pass, so nothing is shown.
+fn one_line_width(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui)) -> f32 {
+    let room = Rect::from_min_size(ui.cursor().min, Vec2::new(10_000.0, 1_000.0));
+    let mut probe = ui.new_child(
+        egui::UiBuilder::new()
+            .max_rect(room)
+            .layout(Layout::left_to_right(Align::Center))
+            .sizing_pass()
+            .invisible(),
+    );
+    add(&mut probe);
+    probe.min_rect().width()
 }
 
 /// Width of the numbered tear-off stub at the left of each option slip.
@@ -556,15 +626,25 @@ fn folder(
     ui: &mut egui::Ui,
     max_width: f32,
     tab: &str,
-    compact: bool,
+    sheet_margin: f32,
     add: impl FnOnce(&mut egui::Ui),
 ) {
     const EDGE: i8 = 12;
     const TAB_H: f32 = 24.0;
-    let sheet_margin: f32 = if compact { 12.0 } else { 20.0 };
     let width = ui.available_width().min(max_width);
+    let galley = ui
+        .painter()
+        .layout_no_wrap(tab.to_string(), Type::Label.font(), palette().ink);
     ui.vertical_centered(|ui| {
         let back = ui.painter().add(Shape::Noop);
+        // The wall beside the tab, for what the paper files up there.
+        let left = ui.max_rect().center().x - width / 2.0;
+        let top = ui.cursor().min.y;
+        let strip = Rect::from_min_max(
+            Pos2::new(left + 18.0 + galley.size().x + 28.0 + 12.0, top),
+            Pos2::new(left + width - f32::from(EDGE), top + TAB_H),
+        );
+        ui.data_mut(|d| d.insert_temp(tab_strip_id(), strip));
         let outer = egui::Frame::new()
             .inner_margin(egui::Margin {
                 left: EDGE,
@@ -586,7 +666,6 @@ fn folder(
             .response
             .rect;
         let painter = ui.painter();
-        let galley = painter.layout_no_wrap(tab.to_string(), Type::Label.font(), palette().ink);
         let tab_rect = Rect::from_min_size(
             outer.min + Vec2::new(18.0, 0.0),
             Vec2::new(galley.size().x + 28.0, TAB_H + 6.0),
