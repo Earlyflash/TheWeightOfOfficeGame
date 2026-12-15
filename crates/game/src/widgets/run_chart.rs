@@ -4,8 +4,8 @@
 //! a line.
 
 use super::icons::{self, Icon};
+use crate::style::Type;
 use crate::style::palette;
-use crate::style::{Type, TypeExt};
 use eframe::egui::{self, Color32, Pos2, Rect, RichText, Sense, Stroke, Vec2};
 use sim::Game;
 use std::collections::BTreeSet;
@@ -92,21 +92,12 @@ pub(crate) fn run_chart(ui: &mut egui::Ui, game: &Game) {
         ui.spacing_mut().item_spacing = Vec2::new(6.0, 4.0);
         for s in &all {
             let on = !off.contains(&s.id);
-            let text = RichText::new(format!("● {}", s.name))
-                .ty(Type::Caption)
-                .color(if on {
-                    s.colour
-                } else {
-                    palette().muted.gamma_multiply(0.6)
-                });
-            let chip = egui::Button::new(text)
-                .fill(if on {
-                    palette().bubble
-                } else {
-                    Color32::TRANSPARENT
-                })
-                .stroke(Stroke::NONE);
-            if ui.add(chip).clicked() {
+            let ink = if on {
+                s.colour
+            } else {
+                palette().muted.gamma_multiply(0.6)
+            };
+            if chip(ui, &s.name, ink, on).clicked() {
                 if on {
                     off.insert(s.id.clone());
                 } else {
@@ -122,6 +113,46 @@ pub(crate) fn run_chart(ui: &mut egui::Ui, game: &Game) {
     ui.add_space(6.0);
     let shown: Vec<&Series> = all.iter().filter(|s| !off.contains(&s.id)).collect();
     plot(ui, game, &shown);
+}
+
+/// A legend chip: the series' pixel dot from the icon sheet and its name,
+/// filled while the line is showing. Click to show or hide the line.
+fn chip(ui: &mut egui::Ui, name: &str, ink: Color32, on: bool) -> egui::Response {
+    let font = Type::Caption.font();
+    let ppp = ui.ctx().pixels_per_point();
+    let side = icons::ICON as f32 * icons::icon_px(font.size, ppp);
+    let gap = (font.size * 0.3).round();
+    let galley = ui
+        .painter()
+        .layout_no_wrap(name.to_owned(), font.clone(), ink);
+    let pad = ui.spacing().button_padding;
+    let size = Vec2::new(side + gap + galley.size().x, galley.size().y.max(side)) + pad * 2.0;
+    let (rect, response) = ui.allocate_exact_size(size, Sense::click());
+    response.widget_info(|| {
+        egui::WidgetInfo::selected(egui::Role::CheckBox, ui.is_enabled(), on, name)
+    });
+    if ui.is_rect_visible(rect) {
+        let visuals = ui.style().interact(&response);
+        let fill = if on {
+            palette().bubble
+        } else if response.hovered() {
+            palette().bubble.gamma_multiply(0.4)
+        } else {
+            Color32::TRANSPARENT
+        };
+        ui.painter().rect_filled(rect, visuals.corner_radius, fill);
+        icons::paint_with_text(
+            ui.painter(),
+            rect.center(),
+            egui::Align2::CENTER_CENTER,
+            (Icon::Dot, ink),
+            true,
+            name.to_owned(),
+            font,
+            ink,
+        );
+    }
+    response
 }
 
 fn plot(ui: &mut egui::Ui, game: &Game, shown: &[&Series]) {

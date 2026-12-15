@@ -6,7 +6,7 @@
 //! Presentation only.
 
 use crate::assets;
-use crate::style::palette;
+use crate::style::{Type, TypeExt, palette};
 use eframe::egui::{self, Color32, Painter, Pos2, Rect, Sense, vec2};
 
 /// Icon size in art pixels (square).
@@ -30,11 +30,15 @@ pub(crate) enum Icon {
     /// An empty tick box, and one ticked (the tick in outline ink).
     Box,
     BoxTicked,
+    /// A series' colour key, e.g. in a chart legend.
+    Dot,
+    /// A hooked arrow back: this happened because of an earlier decision.
+    Echo,
 }
 
 impl Icon {
     #[cfg(test)]
-    pub(crate) const ALL: [Icon; 9] = [
+    pub(crate) const ALL: [Icon; 11] = [
         Icon::Up,
         Icon::Down,
         Icon::Level,
@@ -44,6 +48,8 @@ impl Icon {
         Icon::Pawn,
         Icon::Box,
         Icon::BoxTicked,
+        Icon::Dot,
+        Icon::Echo,
     ];
 
     fn grid(self) -> &'static Grid {
@@ -57,6 +63,8 @@ impl Icon {
             Icon::Pawn => &PAWN,
             Icon::Box => &BOX,
             Icon::BoxTicked => &BOX_TICKED,
+            Icon::Dot => &DOT,
+            Icon::Echo => &ECHO,
         }
     }
 }
@@ -89,6 +97,13 @@ const BOX: Grid = [
 ];
 const BOX_TICKED: Grid = [
     "oooooooo", "o######o", "o#####oo", "o####ooo", "oo##oo#o", "ooooo##o", "o#oo###o", "oooooooo",
+];
+
+const DOT: Grid = [
+    "..oooo..", ".o####o.", "o######o", "o######o", "o######o", "o######o", ".o####o.", "..oooo..",
+];
+const ECHO: Grid = [
+    "......oo", ".....o#o", "..o..o#o", ".o#ooo#o", "o######o", ".o#ooooo", "..o.....", "........",
 ];
 
 /// Physical pixels per art pixel for an icon about `points` tall.
@@ -135,6 +150,33 @@ pub(crate) fn icon(ui: &mut egui::Ui, icon: Icon, color: Color32, points: f32) -
         paint_icon(ui.painter(), icon, color, rect.min, px, ppp);
     }
     response
+}
+
+/// `icon` in `color`, then `text` (set in `ty`) wrapping beside it, the
+/// icon as tall as the text and centred on its first line. For inline
+/// marks such as "because of" lines.
+pub(crate) fn icon_label(
+    ui: &mut egui::Ui,
+    (icon, color): (Icon, Color32),
+    text: egui::RichText,
+    ty: Type,
+) {
+    let font = ty.font();
+    let line = ty
+        .line_height()
+        .unwrap_or_else(|| ui.fonts_mut(|f| f.row_height(&font)));
+    ui.horizontal_top(|ui| {
+        ui.spacing_mut().item_spacing.x = (ty.size() * 0.3).round();
+        let ppp = ui.ctx().pixels_per_point();
+        let px = icon_px(ty.size() * 0.8, ppp);
+        let side = ICON as f32 * px;
+        let (rect, _) = ui.allocate_exact_size(vec2(side, line), Sense::hover());
+        if ui.is_rect_visible(rect) {
+            let at = Pos2::new(rect.left(), rect.center().y - side / 2.0);
+            paint_icon(ui.painter(), icon, color, at, px, ppp);
+        }
+        ui.add(egui::Label::new(text.ty(ty)).wrap());
+    });
 }
 
 /// Paints `text` with `icon` beside it (before it when `icon_first`), the
