@@ -467,10 +467,10 @@ Overnight, Durmark border guards moved four boundary posts two hundred metres in
 label = "Remove the posts by force"
 lean = 3
 outcome = "Calder troops uproot the posts at dawn. Durmark troops watch. Nobody fires. This time."
-effects = { military = 6, rural = 4, standing = -4, stability = -3 }
+effects = { military = 6, rural = 2, standing = -4, stability = -3 }
 [dilemma.options.why]
 military = "The army finally gets to answer."
-rural = "Calder's land, defended."
+rural = "Calder's land, defended, though the valley's farmers now work beside soldiers."
 standing = "Allies urge both sides to calm down."
 stability = "A week of war fever."
 [[dilemma.options.advice]]
