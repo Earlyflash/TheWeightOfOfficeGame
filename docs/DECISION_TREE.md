@@ -80,9 +80,12 @@ flowchart LR
   rail_strike["The Same Deal"]
   selm_memorial["Emil Varga's Mother"]
   nurses_pay["The Nurses' Ballot"]
+  memoir_book_deal["The Book Deal"]
+  the_memoir["The Memoir"]
   press_story_breaks(["The Story Breaks"])
   press_owner_calls["The Proprietor"]
   press_leak_traced["The Source"]
+  opposition_first_budget(["The Other Side of the Chamber"])
   ledger_convictions["The Ledger Convictions"]
   ledger_inquiry(["Who Knew About Ledger"])
   sacked_minister_talks["Out of Cabinet, Into the Studio"]
@@ -104,6 +107,7 @@ flowchart LR
   drought["The Dry Summer"]
   election_speech["The Election-Night Speech"]
   speech_played_back(["Your Words, Played Back"])
+  strait_summit["The Strait Summit"]
   arms_deal -.->|arms_to_regime| refugee_boats
   assisted_dying -.->|assisted_dying_law| assisted_dying_review
   assisted_dying -.->|free_vote_split| assisted_dying_review
@@ -133,6 +137,7 @@ flowchart LR
   castell_shares -.->|castell_sacked| trade_bloc
   central_bank -.->|leaned_on_bank| budget_review
   confidence_vote -.->|coalition| election_speech
+  confidence_vote -.->|coalition| opposition_first_budget
   confidence_vote -.->|coalition| partner_demands
   confidence_vote -.->|coalition| partner_veto
   data_for_safety -.->|fraud_algorithm| ransom_note
@@ -231,6 +236,7 @@ flowchart LR
   manifesto_pledge -.->|promise_no_tax| winter_bill
   manifesto_pledge -.->|promise_pensions| pension_age
   manifesto_pledge -.->|promise_services| budget_review
+  memoir_book_deal -.->|memoir_published| the_memoir
   minister_scandal -->|Order an independent inquiry| inquiry_report
   minister_scandal -.->|backed_wilk| drought
   minister_scandal -.->|wilk_sacked| castell_shares
@@ -275,9 +281,14 @@ flowchart LR
   refugee_boats -.->|refugee_camps| camp_fire
   refugee_boats -.->|welcomed_refugees| refugee_doctors
   sacked_minister_talks -.->|memoir_injunction| press_story_breaks
+  sacked_minister_talks -.->|memoir_injunction| the_memoir
   same_sex_marriage -.->|marriage_bill_killed| trade_bloc
   same_sex_marriage -.->|marriage_whipped| drought
+  strait_summit -.->|summit_attended| durmark_gas
+  strait_summit -.->|summit_snubbed| cheap_grain
   teachers_strike -.->|teachers_paid| winter_bill
+  the_memoir -.->|memoir_rebutted| sacked_minister_talks
+  the_memoir -.->|memoir_sued| press_story_breaks
   the_photograph -.->|photo_bought| donor_register
   third_dry_year -.->|capital_water_ban| climate_plan
   third_dry_year -.->|desal_plant| climate_plan
@@ -291,6 +302,7 @@ flowchart LR
   tractors_in_the_capital -.->|farm_deal| furrow_offer
   tractors_in_the_capital -.->|furrow_rising| furrow_offer
   trade_bloc -.->|in_trade_bloc| cheap_grain
+  trade_bloc -.->|in_trade_bloc| strait_summit
   under_16_ban -->|Ban it, and leave it to the platforms| ban_one_year_on
   under_16_ban -->|Ban it, with ID checks for everyone| ban_one_year_on
   under_16_ban -.->|age_checks| ban_one_year_on
