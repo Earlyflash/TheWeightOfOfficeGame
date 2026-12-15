@@ -79,15 +79,13 @@ pub(crate) fn log_panel(ui: &mut egui::Ui, game: &Game, hidden: bool, notebook: 
         );
         ui.label(&e.text);
         if let Some(o) = &e.origin {
-            ui.label(
-                RichText::new(format!(
-                    "↩ because of: {} ({})",
-                    o.title,
-                    when(game, o.turn)
-                ))
-                .ty(Type::Caption)
-                .italics()
-                .color(echo),
+            super::icons::icon_label(
+                ui,
+                (super::icons::Icon::Echo, echo),
+                RichText::new(format!("because of: {} ({})", o.title, when(game, o.turn)))
+                    .italics()
+                    .color(echo),
+                Type::Caption,
             );
         }
         changes_row_in(ui, &game.content, &e.changes, hidden, inks);
