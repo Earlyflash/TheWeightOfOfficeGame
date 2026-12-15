@@ -145,6 +145,7 @@ impl Game {
                     text: text.clone(),
                     changes: Effects::new(),
                     origin: None,
+                    proven_right: Vec::new(),
                 });
                 report.outcome = text;
                 let term = self.state.elections.last().map_or(0, |e| e.term);
@@ -343,6 +344,7 @@ impl Game {
             },
             changes,
             origin: None,
+            proven_right: Vec::new(),
         });
         deal.text.trim().to_string()
     }

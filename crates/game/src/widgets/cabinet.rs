@@ -209,8 +209,13 @@ pub(crate) fn cabinet_room(
             let confidence = game.confidence(&a.id);
             let resign = game.content.world.cabinet.resign_below;
             let tip = mood_tip(name, confidence, resign, hidden);
+            let right = match game.proven_right(&a.id) {
+                0 => String::new(),
+                1 => "\n\nWarned you, and was right: once".to_string(),
+                n => format!("\n\nWarned you, and was right: {n} times"),
+            };
             ui.interact(face, ui.scope_id().with(("seat", i)), egui::Sense::hover())
-                .on_hover_text(format!("{name} · {}\n\n{tip}", a.role));
+                .on_hover_text(format!("{name} · {}\n\n{tip}{right}", a.role));
             // The mood badge sits on the chair's top corner, clear of the
             // bubble tail that comes down to the middle of the head.
             let badge = MOOD as f32 * mood_px;

@@ -285,15 +285,13 @@ fn quarter_detail(ui: &mut egui::Ui, game: &Game, q: &Quarter, i: usize, n: usiz
     for e in game.state.log.iter().filter(|e| e.turn == q.turn) {
         ui.label(RichText::new(&e.text).ty(Type::Caption));
         if let Some(o) = &e.origin {
-            ui.label(
-                RichText::new(format!(
-                    "↩ because of: {} ({})",
-                    o.title,
-                    when(game, o.turn)
-                ))
-                .ty(Type::Caption)
-                .italics()
-                .color(palette().echo),
+            super::icons::icon_label(
+                ui,
+                (super::icons::Icon::Echo, palette().echo),
+                RichText::new(format!("because of: {} ({})", o.title, when(game, o.turn)))
+                    .italics()
+                    .color(palette().echo),
+                Type::Caption,
             );
         }
     }

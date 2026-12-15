@@ -447,6 +447,7 @@ impl LeaderApp {
             still: app.args.screenshot.is_some(),
             reduced_motion: s.reduced_motion,
             compact: false,
+            narrow: false,
         };
         widgets::set_reduced_motion(&cc.egui_ctx, s.reduced_motion);
         widgets::motion::set_still(&cc.egui_ctx, app.args.screenshot.is_some());

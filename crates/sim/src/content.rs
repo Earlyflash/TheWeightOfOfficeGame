@@ -162,6 +162,11 @@ pub struct AdvisorDef {
     /// Shown when this minister turns disloyal (sets `disloyal_<id>`).
     #[serde(default)]
     pub disloyal_text: String,
+    /// What whoever holds this seat says when a warning of theirs comes
+    /// true (see `cabinet.proven_right_confidence`), in the department's
+    /// voice. At least two when that setting is on.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub proven_right: Vec<String>,
     /// Shown when this minister becomes a loyal ally (sets `loyal_<id>`).
     #[serde(default)]
     pub loyal_text: String,
@@ -398,6 +403,10 @@ pub struct CabinetConfig {
     /// another department (never positive). A loyal ally (`loyal_<id>`)
     /// loses nothing. See [`crate::Game::swap`].
     pub move_grudge: i32,
+    /// Confidence a minister gains when a delayed consequence of a decision
+    /// they argued against lands and hurts: they were proven right. 0
+    /// switches it off. Each seat's lines are its `proven_right` pool.
+    pub proven_right_confidence: i32,
 }
 
 impl Default for CabinetConfig {
@@ -420,6 +429,7 @@ impl Default for CabinetConfig {
             reshuffles_per_term: 0,
             reshuffle_effects: Effects::new(),
             move_grudge: 0,
+            proven_right_confidence: 0,
         }
     }
 }

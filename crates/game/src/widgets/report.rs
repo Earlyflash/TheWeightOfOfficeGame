@@ -10,6 +10,7 @@
 //! `sim::press`): friendly, neutral or harsh by their slant and the Press.
 
 use super::frame::EDGE;
+use super::icons;
 use super::{CARD_WIDTH, advisor_name, big_button, delta_text};
 use crate::portraits::Portraits;
 use crate::style::palette;
@@ -25,15 +26,16 @@ const SIDEBAR_WIDTH: f32 = 190.0;
 
 /// One page of the morning paper. The report shows one page at a time so it
 /// fits the window without scrolling (#173): the front page with the lead
-/// story, then the rival papers, the street and the inside pages, each only
-/// when there is something on it.
+/// story, then the rival papers and the inside pages, and last the street
+/// (#191), so the voices come after you've read the news and carry the real
+/// Continue. Each page shows only when there is something on it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum ReportPage {
     Front,
     Memo,
     Papers,
-    Street,
     Inside,
+    Street,
 }
 
 impl ReportPage {
@@ -41,8 +43,8 @@ impl ReportPage {
         ReportPage::Front,
         ReportPage::Memo,
         ReportPage::Papers,
-        ReportPage::Street,
         ReportPage::Inside,
+        ReportPage::Street,
     ];
 
     fn label(self) -> &'static str {
@@ -55,7 +57,7 @@ impl ReportPage {
         }
     }
 
-    /// `--report-page front|papers|street|inside`, for screenshots.
+    /// `--report-page front|memo|papers|inside|street`, for screenshots.
     pub(crate) fn parse(s: &str) -> Option<ReportPage> {
         Some(match s {
             "front" => ReportPage::Front,
@@ -545,25 +547,16 @@ fn ink_for(delta: i32) -> Color32 {
     }
 }
 
-/// A one-line tally of a story's effects, in ink: "Treasury −3 · Unions +2".
+/// A one-line tally of a story's effects, in ink: "Treasury −3 · Unions +2",
+/// or with hidden stats the pixel arrows from the icon sheet.
 fn tally(ui: &mut egui::Ui, content: &Content, fx: &Effects, hidden: bool) {
-    if fx.is_empty() {
-        return;
-    }
-    ui.horizontal_wrapped(|ui| {
-        ui.spacing_mut().item_spacing.x = 10.0;
-        for (k, v) in fx {
-            ui.label(
-                RichText::new(format!(
-                    "{} {}",
-                    meter_name(content, k),
-                    delta_text(*v, hidden)
-                ))
-                .ty(Type::Caption)
-                .color(ink_for(*v)),
-            );
-        }
-    });
+    super::changes_row_in(
+        ui,
+        content,
+        fx,
+        hidden,
+        (palette().ink_good, palette().ink_bad),
+    );
 }
 
 /// Echoes of earlier decisions and delayed consequences, as follow-ups, and
@@ -607,6 +600,18 @@ fn follow_ups(ui: &mut egui::Ui, game: &Game, r: &TurnReport, hidden: bool) {
             .italics()
             .color(palette().ink_faded),
         );
+        for p in &e.proven_right {
+            let who = p
+                .role
+                .trim_start_matches("Minister of ")
+                .trim_start_matches("the ");
+            ui.label(
+                RichText::new(format!("{who} ({}): “{}”", p.name, p.quote))
+                    .ty(Type::Caption)
+                    .italics()
+                    .color(palette().ink_faded),
+            );
+        }
         tally(ui, content, &e.changes, hidden);
     }
     if !other.is_empty() {
@@ -653,32 +658,42 @@ fn cabinet_column(
             game.holder_portrait_id(&c.advisor, n.saturating_sub(1))
         };
         let (verb, color) = if c.resigned {
-            ("has resigned".to_string(), palette().ink_bad)
+            ("has resigned", palette().ink_bad)
         } else if c.delta >= 0 {
-            (
-                format!("felt heard ({} confidence)", delta_text(c.delta, hidden)),
-                palette().ink_good,
-            )
+            ("felt heard", palette().ink_good)
         } else if c.delta == -content.world.cabinet.sidelined {
-            (
-                format!(
-                    "was passed over ({} confidence)",
-                    delta_text(c.delta, hidden)
-                ),
-                palette().ink_faded,
-            )
+            ("was passed over", palette().ink_faded)
         } else {
-            (
-                format!(
-                    "feels overruled ({} confidence)",
-                    delta_text(c.delta, hidden)
-                ),
-                palette().ink_bad,
-            )
+            ("feels overruled", palette().ink_bad)
         };
         ui.horizontal(|ui| {
             portraits.show(ui, &face, name, 32.0, c.resigned);
-            ui.label(RichText::new(format!("{name} ({role}) {verb}")).color(color));
+            let line = format!("{name} ({role}) {verb}");
+            if c.resigned {
+                ui.label(RichText::new(line).color(color));
+                return;
+            }
+            // "(+3 confidence)", or with hidden stats the sheet's pixel
+            // arrows in place of the number, set tight to the words and
+            // wrapping beside the face when the line is long.
+            ui.horizontal_wrapped(|ui| {
+                ui.spacing_mut().item_spacing.x = 0.0;
+                ui.label(RichText::new(format!("{line} (")).color(color));
+                match super::trend::arrows(c.delta, hidden) {
+                    (Some(icon), n) if hidden => {
+                        ui.spacing_mut().item_spacing.x = 2.0;
+                        for _ in 0..n {
+                            icons::icon(ui, icon, color, Type::Body.size());
+                        }
+                        ui.spacing_mut().item_spacing.x = 0.0;
+                        ui.add_space(2.0);
+                    }
+                    _ => {
+                        ui.label(RichText::new(delta_text(c.delta, hidden)).color(color));
+                    }
+                }
+                ui.label(RichText::new(" confidence)").color(color));
+            });
         });
     }
     for ap in &r.appointments {
@@ -801,10 +816,12 @@ mod tests {
     #[test]
     fn report_pages_parse_and_keep_their_order() {
         for (i, p) in ReportPage::ALL.iter().enumerate() {
-            let name = ["front", "memo", "papers", "street", "inside"][i];
+            let name = ["front", "memo", "papers", "inside", "street"][i];
             assert_eq!(ReportPage::parse(name), Some(*p));
         }
         assert_eq!(ReportPage::ALL[0], ReportPage::Front);
+        // The street is the last page, after the news (#191).
+        assert_eq!(ReportPage::ALL[4], ReportPage::Street);
         assert_eq!(ReportPage::parse("back"), None);
     }
 

@@ -264,18 +264,29 @@ pub(crate) fn meters_panel(
             }
         });
         if !open {
-            // Folded away, a minister near resigning gets one warning line
-            // rather than a full bar, so the panel still fits (#173).
-            for a in &content.world.advisors {
-                if game.in_cabinet(&a.id)
-                    && in_danger(game.confidence(&a.id), Some(cab.resign_below))
-                {
-                    ui.label(
-                        RichText::new(format!("{} may resign", game.minister_name(&a.id)))
+            // Folded away, the ministers near resigning share one warning
+            // line rather than a full bar each, so the panel still fits (#173).
+            let shaky: Vec<&str> = content
+                .world
+                .advisors
+                .iter()
+                .filter(|a| {
+                    game.in_cabinet(&a.id)
+                        && in_danger(game.confidence(&a.id), Some(cab.resign_below))
+                })
+                .map(|a| game.minister_name(&a.id))
+                .collect();
+            if let Some((last, rest)) = shaky.split_last() {
+                let names = if rest.is_empty() {
+                    last.to_string()
+                } else {
+                    format!("{} and {last}", rest.join(", "))
+                };
+                ui.label(
+                    RichText::new(format!("{names} may resign"))
                         .ty(Type::Caption)
                         .color(palette().bad),
-                    );
-                }
+                );
             }
         }
         ui.label(

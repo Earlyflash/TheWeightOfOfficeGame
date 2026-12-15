@@ -201,6 +201,11 @@ reshuffle_effects = { press = -4, stability = -2 }
 # line of successors stay with the department. Each moved minister loses
 # move_grudge confidence, unless they are a loyal ally.
 move_grudge = -6
+# A minister who argued against a decision whose delayed consequence later
+# lands and hurts was proven right: they gain this much confidence, the
+# news says so in one of their seat's proven_right lines, and the cabinet
+# card counts it. Whoever argued for the decision loses the same amount.
+proven_right_confidence = 5
 collapse_text = "A third minister walks out, and this time the others follow. By evening the coalition partners have withdrawn support; by morning Parliament has passed a motion of no confidence. Your government is over."
 
 # ------------------------------------------------------------ briefings ---
@@ -488,6 +493,12 @@ briefs = ["treasury", "economy", "business"]
 slant = "gloomy"   # overstates the deficit to win cuts
 faction = "business"
 resign_text = "Ines Moravec resigns, telling reporters she 'can no longer vouch for the public finances of this government'. The bond markets take note."
+# Said when a warning of theirs comes true (cabinet.proven_right_confidence).
+proven_right = [
+    "I did put the costs in writing, Prime Minister. Page four, under the table nobody read.",
+    "The figures were in my memo. The markets have simply caught up with them.",
+    "I would rather have been wrong. The treasury would rather I had been, too.",
+]
 disloyal_text = "Ines Moravec has stopped defending your economic plans in cabinet. Her officials have stopped returning your office's calls."
 
 [[advisors.successors]]   # takes the seat if they resign
@@ -516,6 +527,12 @@ briefs = ["stability"]
 slant = "gloomy"   # inflates threats to win powers
 faction = "military"
 resign_text = "Tomas Brand resigns 'to protect the integrity of the security services'. Within a day, unattributed briefings about your 'naivety' fill the papers."
+# Said when a warning of theirs comes true (cabinet.proven_right_confidence).
+proven_right = [
+    "My department flagged this risk at the time. I have the minute.",
+    "The police saw this coming, Prime Minister. So did I.",
+    "I said order would pay for it. Order has sent the bill.",
+]
 disloyal_text = "Tomas Brand has gone quiet in cabinet. His department's briefings to you have got shorter, and its briefings to the opposition, you suspect, longer."
 
 [[advisors.successors]]   # takes the seat if they resign
@@ -544,6 +561,12 @@ briefs = ["workers"]
 slant = "gloomy"   # talks up hardship to win concessions
 faction = "workers"
 resign_text = "Petra Halloran resigns in a speech to the union congress. 'I did not come into government to manage decline,' she says, to a standing ovation."
+# Said when a warning of theirs comes true (cabinet.proven_right_confidence).
+proven_right = [
+    "The branches told me this would happen, and I told you.",
+    "Working people warned us. I passed it on word for word.",
+    "I said the shop floor would remember. It has.",
+]
 disloyal_text = "Petra Halloran has started skipping your Monday meetings to speak at union branches. Nobody in your office thinks that is a coincidence."
 
 [[advisors.successors]]   # takes the seat if they resign
@@ -573,6 +596,12 @@ honesty = 75
 briefs = ["standing"]
 slant = "rosy"   # polishes the embassy cables
 resign_text = "Mira Castell resigns, citing 'irreconcilable differences on Calder's place in the world'. Three ambassadors cancel meetings that week."
+# Said when a warning of theirs comes true (cabinet.proven_right_confidence).
+proven_right = [
+    "The embassies cabled this in advance. I forwarded every one.",
+    "I did say our neighbours keep long memories.",
+    "Our ambassadors predicted it almost to the week.",
+]
 
 [[advisors.successors]]   # takes the seat if they resign
 name = "Lucan Ferrer"
@@ -597,6 +626,12 @@ remit = "Hospitals, clinics and public health, and the largest payroll in govern
 cares = ["workers", "treasury", "progressives"]
 honesty = 85
 resign_text = "Dr. Oskar Lind resigns and returns to the wards. 'I will not lend a doctor's name to decisions doctors would not make,' he tells the cameras."
+# Said when a warning of theirs comes true (cabinet.proven_right_confidence).
+proven_right = [
+    "The clinicians warned of exactly this. It is in my briefing.",
+    "I said the wards would bear the cost. They are bearing it.",
+    "Medicine is rarely surprised by the obvious, Prime Minister.",
+]
 disloyal_text = "Dr. Oskar Lind has started answering health questions with 'you would have to ask Number One'. The medical association has started inviting him to dinner."
 
 [[advisors.successors]]   # takes the seat if they resign
@@ -627,6 +662,12 @@ briefs = ["rural"]
 slant = "gloomy"   # pleads the farmers' case
 faction = "rural"
 resign_text = "Jonas Wilk leaves the cabinet and drives home to the provinces. By the weekend he is addressing farmers' rallies — against you."
+# Said when a warning of theirs comes true (cabinet.proven_right_confidence).
+proven_right = [
+    "The farms told me this would come, and it has come.",
+    "I said the regions would feel it first. Ask them.",
+    "You heard it from me before you heard it from the provinces.",
+]
 
 [[advisors.successors]]   # takes the seat if they resign
 name = "Bram Oduya"
@@ -655,6 +696,12 @@ honesty = 80
 briefs = ["progressives"]
 slant = "gloomy"   # warns of the activists' anger
 resign_text = "Amara Vos resigns, publishing her resignation letter in full. It uses the phrase 'the rule of law' eleven times."
+# Said when a warning of theirs comes true (cabinet.proven_right_confidence).
+proven_right = [
+    "I advised that this would not survive the courts. It has not.",
+    "The law was clear on this, Prime Minister. I was clear on it too.",
+    "My opinion is on file, should anyone wish to reread it.",
+]
 loyal_text = "Amara Vos has started defending you in cabinet before anyone else speaks. Whatever comes, she has decided her career rises or falls with yours."
 
 [[advisors.successors]]   # takes the seat if they resign
@@ -684,6 +731,12 @@ honesty = 50
 briefs = ["press", "military"]
 slant = "rosy"   # tells the boss what the boss wants to hear
 resign_text = "Aldo Fenn clears his desk. He has kept every memo, and every journalist in the capital knows it."
+# Said when a warning of theirs comes true (cabinet.proven_right_confidence).
+proven_right = [
+    "I did warn you, and I keep copies of my memos.",
+    "The corridor saw this coming. I told you what the corridor said.",
+    "Next time, Prime Minister, read the second page.",
+]
 disloyal_text = "Aldo Fenn still runs your diary, but your office has noticed whose calls he now takes in the corridor."
 
 [[advisors.successors]]   # takes the seat if they resign
