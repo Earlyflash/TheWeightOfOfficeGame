@@ -21,7 +21,7 @@ pub(crate) use guide::{Guide, GuideState};
 pub(crate) use office_scene::Still;
 pub(crate) use options::{OptionsState, Tab};
 pub(crate) use pause::{Leave, Page, PauseState};
-pub(crate) use privacy::{PrivacyState, take_escape};
+pub(crate) use privacy::{PrivacyState, paginate, take_escape};
 
 /// Title-screen state: when the splash gave way to the menu (seconds of UI
 /// time; `None` while the splash shows), which menu item has focus and the

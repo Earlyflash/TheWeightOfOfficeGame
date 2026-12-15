@@ -2,7 +2,3 @@
 # v0.0.5). One "<screen> <size> <panel>" per line. The walk warns about these and
 # fails on anything new. Fixing them is #173: delete a line once the walk says
 # it fits at every size. Never add a line to get a change through.
-desk-all-panels 1280x800 chronicle
-desk-all-panels 1280x800 main panel
-desk-all-panels 1920x1080-150 chronicle
-desk-all-panels 1920x1080-150 main panel

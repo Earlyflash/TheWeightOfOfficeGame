@@ -302,8 +302,10 @@ impl LeaderApp {
         egui::CentralPanel::default().show(ui, |ui| {
             // Short windows (1280x800, or 150% zoom) get the packed layout,
             // so the whole paper fits without scrolling (#173).
+            let compact = ui.available_height() < COMPACT_BELOW;
             let view = View {
-                compact: ui.available_height() < COMPACT_BELOW,
+                compact,
+                narrow: compact && ui.available_width() < NARROW_BELOW,
                 ..view
             };
             // The dilemma card is wider than the report and game-over cards.
@@ -595,6 +597,9 @@ const TOP_BAR_ONE_ROW: f32 = 1200.0;
 /// Below this desk height, in points, the dilemma paper uses its packed
 /// layout (#173). 1280x800 and 150% zoom are under it; 1920x1080 is not.
 const COMPACT_BELOW: f32 = 900.0;
+/// Below this desk width, in points, a packed paper also moves its title
+/// into the folder's tab (#173): the chronicle open at 1280x800 or 150%.
+const NARROW_BELOW: f32 = 800.0;
 /// The least space kept between the date and the party label (#299).
 const TOP_BAR_GAP: f32 = 24.0;
 
