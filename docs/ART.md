@@ -74,7 +74,7 @@ Art is looked up by a key, its path relative to an art root, in
 
 | Key | Where it lives | Who owns it |
 |---|---|---|
-| `portraits/<advisor id>.png` | `content/portraits/` | Content (moddable) |
+| `portraits/<advisor id>.png`, `portraits/<advisor id>_<k>.png` (successors) | `content/portraits/` | Content (moddable) |
 | `events/<tag or name>.png` | `content/events/` | Content (moddable) |
 | anything else, e.g. `scenes/desk.png` | `crates/game/assets/` | The front-end |
 
