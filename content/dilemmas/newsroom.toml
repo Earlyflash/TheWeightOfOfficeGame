@@ -11,6 +11,9 @@ id = "press_story_breaks"
 title = "The Story Breaks"
 advisor = "chief_of_staff"
 followup_only = true
+# It can break again, but never twice inside a year (game.rs drops a
+# queued repeat while its cooldown runs).
+once = false
 cooldown = 4
 deferrable = false
 tags = ["press", "scandal", "arc:newsroom"]
@@ -316,3 +319,189 @@ in_turns = 2
 chance = 0.5
 text = "The opposition leader's office briefs the apology to the papers, word for word."
 effects = { press = -3 }
+
+# ----------------------------------------------------------------------
+# A low Press meter matters (#75): when coverage is already hostile, the
+# papers hunt for a scalp, and the drumbeat starts to move votes.
+
+[[dilemma]]
+id = "press_smells_blood"
+title = "The Press Smells Blood"
+advisor = "chief_of_staff"
+requires = { max = { press = 35 }, min_turn = 4 }
+once = true
+weight = 12
+tags = ["press", "scandal", "arc:newsroom"]
+text = """
+With your coverage at its lowest, the papers have found a target. A junior transport minister's husband was paid to advise a rail supplier, and all of it was declared. Three front pages in a row call it a scandal. She says nothing was hidden and wants your support; the backbenches want the story gone before the weekend.
+"""
+
+[[dilemma.callbacks]]
+requires = { flags = ["fought_press"] }
+text = "The paper you took on leads the pack, and says so in its editorial."
+
+[[dilemma.callbacks]]
+requires = { flags = ["press_deal"] }
+text = "Vorne's papers, true to the truce, stay out of it. Every other title is in."
+
+[[dilemma.options]]
+label = "Ask for her resignation"
+lean = 0
+outcome = "She goes on a Friday evening, with a dignified letter. By Monday the papers have moved on, and every junior minister has read that letter twice."
+effects = { press = 3, stability = -2, workers = -3 }
+set_flags = ["fed_the_pack"]
+[dilemma.options.why]
+press = "The papers get their resignation and turn the page."
+stability = "Backbenchers learn that three front pages can end a career."
+workers = "She came up through the rail unions, and they watched her thrown to the wolves."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "against"
+text = "She broke no rule. Sack her for a headline and every minister with a family is next."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "for"
+text = "This is a story about her until it's a story about you. Make it end."
+[[dilemma.options.delayed]]
+in_turns = 4
+chance = 0.4
+text = "Emboldened, the same paper goes after a second minister, citing 'the transport precedent'."
+effects = { press = -3 }
+
+[[dilemma.options]]
+label = "Stand by her and publish every declaration"
+lean = -1
+outcome = "You put the declarations online and say she stays. The papers call it arrogance and run the story for another week."
+effects = { press = -2, business = -1, rural = -2 }
+[dilemma.options.why]
+press = "The papers take it as a challenge."
+business = "Firms bidding for the rail tender want the noise to stop."
+rural = "Country voters read about little else that week."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "against"
+text = "Every day you defend her, the story leads the news. They have more pages than we have patience."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "for"
+text = "Everything was declared. If that is a scandal, the declaration rules mean nothing."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.5
+text = "The follow-ups find nothing new, and a rival title runs a long piece on 'the scandal that wasn't'."
+effects = { press = 3 }
+
+[[dilemma.options]]
+label = "Freeze the rail contract pending an inquiry"
+lean = 0
+outcome = "The contract is paused while an inquiry looks at the declarations. The minister keeps her job; the trains wait."
+effects = { press = 2, economy = -1, treasury = -2 }
+[dilemma.options.why]
+press = "The papers report that their story forced an inquiry."
+economy = "A signed rail upgrade stops mid-tender."
+treasury = "The supplier invokes its delay clauses."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "Freezing a contract over a front page delays the trains and pays the supplier's penalty clauses."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "for"
+text = "An inquiry answers the question properly, which a resignation never does."
+[[dilemma.options.delayed]]
+in_turns = 4
+chance = 0.4
+text = "The inquiry clears her in a paragraph. The papers report it on page fourteen."
+effects = { press = -1, stability = 1 }
+
+# ----------------------------------------------------------------------
+
+[[dilemma]]
+id = "press_drumbeat"
+title = "The Drumbeat"
+advisor = "chief_of_staff"
+requires = { max = { press = 30 }, min_turn = 7 }
+once = true
+weight = 12
+tags = ["press", "election", "arc:newsroom"]
+text = """
+Months of hostile coverage are reaching the polls. Voters who have never read a policy paper tell canvassers the government is 'a shambles'. Your party chair wants a fight-back campaign; most of the cabinet wants to govern and let results speak. Unless something changes, the papers will set the terms of the next election.
+"""
+
+[[dilemma.callbacks]]
+requires = { flags = ["fed_the_pack"] }
+text = "The papers remember that pressure worked last time, and they are pressing again."
+
+[[dilemma.callbacks]]
+requires = { flags = ["muzzled_press"] }
+text = "Foreign correspondents add that Calder's own papers 'have learned to be careful', which is somehow worse."
+
+[[dilemma.options]]
+label = "Fund a fight-back campaign"
+lean = 0
+outcome = "Posters, leaflets and a week of ministers on every local radio station. The coverage softens a little; the bill arrives later."
+effects = { treasury = -4, press = 3 }
+[dilemma.options.why]
+treasury = "The 'public information' budget pays for most of it."
+press = "Editors find it harder to call a government invisible when it is on every bus shelter."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "Party campaigns paid from public information budgets are how ministers end up in front of committees."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "for"
+text = "If we don't tell our story, the papers will keep telling theirs."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.35
+text = "An auditor asks which 'public information' adverts mentioned the governing party by name."
+effects = { press = -3, stability = -1 }
+
+[[dilemma.options]]
+label = "Keep your head down and govern"
+lean = 0
+outcome = "No campaign, no interviews, just announcements. The drumbeat goes on, and the polls drift."
+effects = { workers = -2, rural = -2, business = -1, stability = 1 }
+[dilemma.options.why]
+workers = "Union members hear only the papers' version of the government."
+rural = "Small-town voters take the papers at their word."
+business = "Investors read the coverage as a government losing its grip."
+stability = "The cabinet is relieved not to be sent out to defend itself."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "against"
+text = "Voters don't read white papers. Silence is a story too, and they're writing it."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "for"
+text = "My department has work to do. I can't run it from a radio studio."
+[[dilemma.options.delayed]]
+in_turns = 5
+chance = 0.4
+text = "A run of quiet quarters bores the papers into covering somebody else."
+effects = { press = 3 }
+
+[[dilemma.options]]
+label = "Talk only to friendly outlets"
+lean = 1
+outcome = "Ministers give long interviews to the titles that like them and decline everyone else. Your supporters hear you clearly; nobody else does."
+effects = { press = -2, rural = 2, business = 1, progressives = -2 }
+[dilemma.options.why]
+press = "The shut-out titles treat it as a declaration of war."
+rural = "The friendly papers are the ones country readers buy."
+business = "The business pages get the interviews."
+progressives = "A government choosing its questioners looks like one with something to hide."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "against"
+text = "A government that picks which journalists may question it sets a habit the next government will keep."
+[[dilemma.options.advice]]
+advisor = "foreign"
+stance = "against"
+text = "Embassies notice when a government stops talking to half its press. It reads badly in every report."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.5
+text = "The shut-out reporters compare notes and run a joint piece on 'the government that won't answer'."
+effects = { press = -3, standing = -1 }

@@ -736,8 +736,9 @@ pub(crate) fn take_appoint_request(ctx: &egui::Context) -> Option<(String, usize
 }
 
 /// The appointment card's other half: while the seat a resignation just
-/// filled is still open, the others in line, each with a button to bring
-/// them in instead.
+/// filled is still open, the others in line, each with one button to bring
+/// them in instead. The button carries the name, so a single alternative
+/// reads as one choice (keep the newcomer, or swap), not a second newcomer.
 fn appointment_choice(ui: &mut egui::Ui, game: &Game, portraits: &mut Portraits, advisor: &str) {
     if !game.can_appoint(advisor) {
         return;
@@ -746,32 +747,27 @@ fn appointment_choice(ui: &mut egui::Ui, game: &Game, portraits: &mut Portraits,
     if in_line.is_empty() {
         return;
     }
-    ui.add_space(4.0);
+    ui.add_space(6.0);
     ui.label(
-        RichText::new("Also in line. Free to change your mind until your next decision:")
+        RichText::new(in_line_caption(game.minister_name(advisor), in_line.len()))
             .ty(Type::Caption)
             .color(palette().ink_faded),
     );
     for (i, s) in in_line {
+        ui.add_space(4.0);
         ui.horizontal(|ui| {
             let face = game.candidate_portrait_id(advisor, i);
             portraits.show(ui, &face, &s.name, 32.0, false);
             ui.vertical(|ui| {
-                ui.label(
-                    RichText::new(&s.name)
-                        .ty(Type::Label)
-                        .strong()
-                        .color(palette().ink),
-                );
-                ui.label(RichText::new(s.blurb()).ty(Type::Caption).italics());
                 // The button keeps the game's own dark look on the paper.
                 let b = ui
                     .scope(|ui| {
                         ui.visuals_mut().override_text_color = None;
-                        ui.add(crate::style::button(format!("Appoint {}", s.name)))
+                        ui.add(crate::style::button(format!("Appoint {} instead", s.name)))
                     })
                     .inner
                     .on_hover_text(format!("{} takes the seat instead.", s.name));
+                ui.label(RichText::new(s.blurb()).ty(Type::Caption).italics());
                 if b.clicked() {
                     let ask = (advisor.to_string(), i);
                     ui.ctx()
@@ -780,6 +776,19 @@ fn appointment_choice(ui: &mut egui::Ui, game: &Game, portraits: &mut Portraits,
             });
         });
     }
+}
+
+/// The line above the others in line: says plainly that the newcomer is
+/// already in post and how many alternatives there are (#382).
+fn in_line_caption(newcomer: &str, others: usize) -> String {
+    let who = if others == 1 {
+        "one other name is in line".to_string()
+    } else {
+        format!("{others} others are in line")
+    };
+    format!(
+        "{newcomer} takes the seat unless you choose otherwise: {who}. You can switch until your next decision."
+    )
 }
 
 /// The election's headline set into the page, for saves from before seat
@@ -812,6 +821,14 @@ fn election_inset(ui: &mut egui::Ui, game: &Game, el: &sim::game::ElectionResult
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn in_line_caption_counts_the_alternatives() {
+        let one = in_line_caption("Bram Oduya", 1);
+        assert!(one.starts_with("Bram Oduya takes the seat"), "{one}");
+        assert!(one.contains("one other name is in line"), "{one}");
+        assert!(in_line_caption("Bram Oduya", 3).contains("3 others are in line"));
+    }
 
     #[test]
     fn report_pages_parse_and_keep_their_order() {
