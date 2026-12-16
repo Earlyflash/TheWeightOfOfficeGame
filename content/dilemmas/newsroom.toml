@@ -11,6 +11,9 @@ id = "press_story_breaks"
 title = "The Story Breaks"
 advisor = "chief_of_staff"
 followup_only = true
+# It can break again, but never twice inside a year (game.rs drops a
+# queued repeat while its cooldown runs).
+once = false
 cooldown = 4
 deferrable = false
 tags = ["press", "scandal", "arc:newsroom"]
