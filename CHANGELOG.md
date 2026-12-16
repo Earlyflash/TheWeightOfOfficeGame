@@ -12,6 +12,187 @@ version and deletes them; `scripts/changelog.sh` previews what is unreleased.
 
 ## [Unreleased]
 
+## [0.0.6] - 2026-12-15
+
+### Added
+
+- When a minister resigns and more than one successor is waiting, the paper's
+  appointment card now shows the others in line with their portraits. You can
+  appoint one of them instead, free, until your next decision; the one you
+  turn down stays in line for the seat.
+- Reshuffle night: when you sack a minister you now choose which of the two
+  people in line takes the seat. Each briefs you in their own way, and the
+  one you pass over stays in line in case the seat falls vacant again.
+- Every dilemma now has a pixel-art picture beside its headline: a flooded
+  street, a picket line at the docks, police lights, a march, the Assembly
+  at dusk and more, chosen by the dilemma's subject. Modders can give any
+  dilemma its own picture with `image = "events/<name>.png"`.
+- The Options window has an info panel beside the settings: move to or hover
+  over any setting (Hidden stats, Chronicle, Classic layout and the rest) and
+  it says what that setting does and what On and Off mean.
+- Lead the opposition: lose an election but keep at least 30 seats, and the
+  result screen offers to stay on as leader of the opposition. Your first
+  decision on the other side of the chamber is the new government's first
+  budget; after it the story is "to be continued" for now.
+- Former ministers write the book. When a minister resigns, a publisher signs
+  their memoir, and how you handle the deal decides whether (and how soon) it
+  comes out, one to two years later. When it does, you choose to answer it
+  point by point, sue, or say nothing, and the history books remember which.
+- The Ministries overview: click any name card at the cabinet table to see
+  every ministry, who runs it, what it is responsible for and which meters
+  it cares about. Escape or the cross closes it, and breaking-news
+  countdowns wait while it is open.
+- Ministers who warned you are proven right: when a delayed consequence of
+  a decision lands and hurts, every minister who argued against that
+  decision gains a little confidence in you and says so in the follow-up
+  ("Finance (Ines Moravec): “I did put the costs in writing...”"). Hover a
+  minister in the cabinet room to see how often they warned you and were
+  right. Whoever argued for that decision loses the same confidence.
+- Every release page now carries screenshots of that version
+  (`screenshot-<name>.png`), and the README's gallery is refreshed from the
+  released build, so it always shows the game as it is.
+- Reshuffle night: instead of sacking someone, you can use the term's
+  reshuffle to swap two ministers' departments from the phone. Each takes
+  their own way of briefing with them (how straight they report, which way
+  they shade the figures, their leaning and hidden agenda) and their
+  confidence in you, so you can put your most honest minister where you most
+  need the truth. The brief and the line of successors stay with the
+  department. Being moved costs each minister a little goodwill, unless they
+  are already a loyal ally, and a swap that would make one resign isn't
+  allowed.
+- Replacement ministers have a political leaning. A union-friendly Labour
+  minister stops warning you off concessions to the unions, and a
+  sentencing hardliner at Justice stops backing lenient options, so who
+  you appoint changes what you hear in cabinet. Each candidate's reputation
+  ("Seen as …") is shown when you choose between them and when they take
+  the seat.
+- The Strait Summit: the neighbours invite you abroad. Go, and for one turn
+  your deputy (the minister most confident in you) decides in your place,
+  by temperament: cautious, bold, loyal or ambitious. You come back to their
+  memo on a new "Your deputy" page of the morning paper. Send the Foreign
+  Minister instead, or decline, and the neighbours remember.
+- Crash reports: if you said yes to "Send crash reports?", the game sends a
+  report the next time you start it after a crash, once. It holds the crash
+  log (with your home folder and user name taken out) and the game you were
+  playing up to the crash, so the crash can be reproduced and fixed. The
+  privacy page lists exactly what's in it.
+- The Chronicle opens with a timeline of the term: one mark per quarter,
+  with an icon for each decision's ministry, a diamond and a line back to
+  the decision behind each "because of" consequence, a red cross for each
+  minister who resigned or was sacked, and a ballot box for the election at
+  the end. Hover a quarter to read what happened in it.
+- The website has a Release history: every version as a page off the wall
+  calendar, newest first, each with what changed, its downloads and the
+  screenshots taken from that build. A Compare page shows the same screens
+  from two versions side by side, or under a before/after slider you can
+  drag or move with the arrow keys.
+
+### Changed
+
+- The Windows build no longer needs the Visual C++ Redistributable.
+- Every release is now launched on clean machines before it ships: stock
+  Ubuntu, Debian and Fedora with only a desktop runtime, and Windows Server
+  2022 and 2025. The tester README lists exactly which Linux libraries the
+  game needs, with the install command for Debian, Ubuntu and Fedora.
+- The chronicle no longer scrolls: it shows as many entries as fit, newest
+  first, with Newer and Older buttons to page back through the rest.
+- With the chronicle open on a short window (1280x800, or 150% zoom), the
+  cabinet paper packs tighter so it fits without scrolling: its title and the
+  Decide and Sleep on it buttons move up beside the folder's tab, and the
+  briefing takes the event picture's width.
+- The game-over card no longer scrolls: its verdict, what you were told,
+  the history books, your record, legacy, politics and the road you took
+  are now tabs under the headline, one page at a time, with the way back to
+  the title always in view.
+- The morning paper after each decision now comes in pages (front page, the
+  rival papers, voices from the street, and the inside pages with follow-ups
+  and the cabinet), so it fits the window without scrolling. "Turn the page"
+  (or Enter) moves on; the tabs at the top jump straight to a page.
+- The top bar no longer carries the Classic, Chronicle, Hidden stats and
+  Advisor estimates checkboxes. They are set-and-forget settings, so they live
+  in Options (Gameplay) only. A small Menu button in the top bar opens the
+  pause menu, as Esc does.
+- Your party's star, the faction pawn in option effects, the election ticks
+  and crosses on the end-of-run chart and the chosen tick on the privacy
+  buttons are now drawn as pixel icons instead of font glyphs.
+- The last font symbols on the desk are now pixel icons from the game's icon
+  sheet: the hooked arrow on "because of" lines in the Chronicle and the
+  timeline, the coloured dots on the end-of-run chart's legend, and the
+  hidden-stats arrows in the morning report's story tallies and cabinet
+  corridors lines.
+- The nation's dial gauges are now pixel art: a stepped brass rim, chunky
+  danger and health zones, and a needle that moves in whole pixels.
+- Arrows, ticks and crosses come from one pixel icon sheet instead of font
+  glyphs: the trend arrows under the gauges, the hidden-stats arrows on each
+  option, the ministers' "for"/"against" in the cabinet room, the mood of
+  each street voice and the election results on the game-over card.
+- Every part of the game screen now sits in the office: the top bar is a dark
+  wooden strip with a brass rail, "The Nation" column is a leather desk
+  blotter with tooled gold edging and corner pockets, and the cabinet-room
+  prototype meets in front of the office's panelled wall. The classic layout
+  keeps its plain panels.
+- Tick boxes (the top bar's view toggles, Hidden stats on the title
+  screen, and choosing coalition partners) are drawn as pixel art to match
+  the rest of the desk, and the top bar's re-election swingometer is now a
+  pixel dial like the nation's gauges.
+- The Border Posts Move: removing the posts by force now pleases rural
+  voters a little less, since the valley's farmers end up working beside
+  soldiers.
+- The morning report now ends with the voices from the street: you read the
+  news, the follow-ups and the cabinet column first, and the street's
+  reactions come last, with the button that moves the game on.
+- Election night keeps you guessing: seats now fill the chamber from both
+  ends as they are declared, seat by seat in a mixed order, so the blocks no
+  longer give away the result early, and the regions declare in the order
+  that keeps the race closest, with the majority won or lost as late as it
+  can be.
+- The ministers' faces in the cabinet room are bigger: each portrait is now
+  as wide as the name card in front of it, still crisp pixel art. On short
+  windows or with larger text they grow only as far as the desk still fits.
+
+### Fixed
+
+- The cabinet's name cards show each minister's whole department again: at
+  1280x800 the line was cut off at the card's bottom, and with the Chronicle
+  open "Foreign Affairs" and "Chief of Staff" ran past the card's sides. Long
+  names now wrap onto a second line and every card grows to fit.
+- Text now uses one set of styles on every screen. Every button uses the same pixel lettering; before, some buttons were in the body font, depending on how they were coded. Section headings on the side panel and the phone ("The Nation", "Your Voters", "The Press Office", "The Reshuffle") now match. Small print, dropdowns and body text follow the reading font setting, so OpenDyslexic reaches text it used to miss, while the top bar keeps its fixed font so it still fits.
+- The Decide button no longer drops off the bottom of a 1280x800 screen once
+  you pick an option. The key hints, "Sleep on it" and Decide now share one
+  row under the options, and Decide stays in place (greyed out) until you
+  pick one.
+- With the OpenDyslexic font at 1280x800, the cabinet paper's options no
+  longer fall off the bottom of the desk. OpenDyslexic is drawn at about the
+  standard font's size and line height (Relaxed and Wide spacing still open
+  it up), option slips keep the ministers' faces beside the label, and on
+  short windows the advisor estimates sit on the same line as the option.
+- On short windows with advisor estimates on, an option's estimates move
+  under its label when they don't fit beside it. Before, picking an option
+  could squeeze them into a column one letter wide.
+- The Credits, How to Play and privacy pages no longer scroll. Credits and
+  How to Play sit in the same pixel frame as Options, with the credits in two
+  columns; the privacy page ("What we collect") turns like a book, with
+  Previous and Next buttons or the arrow keys.
+- At 150% zoom on a 1080p screen the nation panel on the left fits without
+  scrolling: the dial gauges pack a little closer on short windows.
+- On shorter windows (1280x800, or 150% zoom) the cabinet paper packs
+  tighter so it fits without scrolling: smaller heads and name cards in the
+  cabinet room, slimmer margins and option slips, and breaking news no
+  longer prints its headline twice. The same fix stops the paper behind the
+  pause menu and the pollsters' phone from needing a scrollbar.
+- With the dyslexic font, the "Your voters" legend no longer loses its
+  percentages at the panel edge: the vote ring shrinks to make room. The
+  nation panel fits again at 1280x800, 1920x1080 and 150% scale, helped by a
+  shorter cabinet line ("Government falls at 3 resignations (0 so far)").
+- The menus on the title, pause, options and privacy screens now share one look. The title menu's rows were a darker purple than the others.
+- With the cabinet folded away, a minister close to resigning now shows as
+  one warning line in the nation panel instead of a full bar, so the panel
+  fits late in a game at 150% zoom.
+- Late in a run the top bar's date ("Term 2 of 2 · September, Year 5") no
+  longer runs into the party name at 1280x800: when space is short the
+  "Re-election chance" words step aside (the gauge still explains itself on
+  hover), and if that isn't enough the outlook moves to a second row.
+
 ## [0.0.5] - 2026-12-08
 
 ### Added
