@@ -488,7 +488,10 @@ returning_text = "Back on your desk ..."   # briefing line on return
 
 ## `portraits/<advisor id>.png`
 
-Each minister's face, found by naming convention (no TOML field). The GUI
+Each minister's face, found by naming convention (no TOML field). A
+successor in line for a seat is `portraits/<advisor id>_<k>.png`, where
+`k` is 2 for the first `[[advisors.successors]]` entry, 3 for the second,
+and so on. The GUI
 shows it beside their speech bubbles and in the cabinet report.
 
 - 32×32 pixel art, transparent background, any 8-bit PNG colour type.
@@ -499,8 +502,9 @@ shows it beside their speech bubbles and in the cabinet report.
 - An advisor with no portrait at all gets a coloured tile with their
   initials.
 - Art rules (palette, scaling, naming): `docs/ART.md`.
-- `cargo test -p game` checks that every advisor has a 32×32 portrait and
-  that no PNG is orphaned.
+- `cargo test -p game` checks that every advisor and every successor has
+  a 32×32 portrait embedded in the binary, and that no PNG is orphaned, so
+  nobody who can sit in the cabinet ever falls back to the initials tile.
 - The current set are placeholders from `scripts/gen-placeholder-portraits.py`.
   Record the source and licence of any replacement art in
   `portraits/CREDITS.md`.
