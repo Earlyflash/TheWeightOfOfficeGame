@@ -277,7 +277,7 @@ text = "The valley's insurers say they would cover homes again if the dam were b
 label = "Build the dam"
 lean = 1
 outcome = "Bailiffs cut the chains on the church door. In two years Oskel will be forty metres under water, and the Varn will never flood Harl again."
-effects = { treasury = -5, economy = 5, stability = 3, rural = -3, progressives = -4 }
+effects = { treasury = -5, economy = 5, stability = 3, rural = -3, progressives = -4, workers = 3 }
 set_flags = ["oskel_dam"]
 [dilemma.options.why]
 treasury = "The biggest infrastructure project in a generation."
@@ -285,6 +285,7 @@ economy = "Cheap power and a safe valley."
 stability = "No more floods."
 rural = "A village erased for the convenience of the towns."
 progressives = "A river killed and a community evicted."
+workers = "Three years of construction work for the valley towns."
 [[dilemma.options.advice]]
 advisor = "justice"
 stance = "against"
