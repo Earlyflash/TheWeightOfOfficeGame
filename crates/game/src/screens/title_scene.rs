@@ -260,6 +260,10 @@ fn parliament(c: &Canvas, t: f32) {
     let breath = 0.75 + 0.25 * (t * 1.7).sin();
     c.glow(cx, 120.0, 10.0, veil(art::DOOR_GLOW, (40.0 * breath) as u8));
     c.rect(cx - 4.0, 112.0, 8.0, 16.0, warm);
+    // Attic behind the pediment: the drum stands on it, so no sky shows
+    // between the dome and the sloping roof.
+    c.rect(cx - 26.0, 82.0, 52.0, 13.0, shade);
+    c.rect(cx - 26.0, 82.0, 52.0, 1.0, stone);
     c.rect(cx - 60.0, 95.0, 120.0, 5.0, lit);
     c.rect(cx - 60.0, 99.0, 120.0, 1.0, shade);
     for row in 0..12 {
