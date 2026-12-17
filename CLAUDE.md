@@ -63,6 +63,11 @@ to be done by automated agents; this file is their contract.
    every screen at three sizes and fails if a panel needs scrolling. CI runs
    it on every PR and nightly. Fix new overflows; never add them to
    `scripts/ui-walk-known.txt` (#173 is emptying it).
+   **Golden screenshots** (`scripts/golden.sh`, same `xvfb-run`): 15 key
+   screens compared with `tests/golden/`; CI's "Golden screenshots" job runs
+   it on PRs touching `crates/game`, `crates/sim` or `content`. If you change
+   what a screen shows (UI, or content that moves seed 3's path), run
+   `scripts/golden.sh --update`, look at the changed PNGs, and commit them.
    **Self-review every UI PR against `docs/UI_CHECKLIST.md`** (fonts,
    sizes, alignment, contrast, overlap, scrolling, buttons): open each
    screenshot you took and the walk's PNGs for the screens you touched, go
