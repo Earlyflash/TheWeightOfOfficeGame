@@ -40,14 +40,15 @@ fi
 golden="tests/golden"
 mkdir -p "$out" "$golden"
 
-# name | arguments [| area to ignore, X,Y,W,H]. Each opened directly at
-# 1280x800 (the laptop size). The title's bottom-right caption carries the
-# commit hash, which changes with every commit, so it is left out.
+# name | arguments [| areas to ignore, X,Y,W,H separated by ";"]. Each
+# opened directly at 1280x800 (the laptop size). The title's bottom-right
+# caption and the credits' version line carry the commit hash, which changes
+# with every commit, so they are left out.
 screens=(
   "title||600,770,680,30"
   "choose-start|--choose-start"
   "how-to-play|--how-to-play"
-  "credits|--credits"
+  "credits|--credits|600,770,680,30;540,575,200,24"
   "options|--options"
   "privacy|--privacy"
   "desk|--seed 3 --autoplay 2"
@@ -67,7 +68,8 @@ summary="$out/summary.md"
 for s in "${screens[@]}"; do
   IFS='|' read -r name args ignore <<<"$s"
   ignore_args=()
-  [[ -n "${ignore:-}" ]] && ignore_args=(--ignore "$ignore")
+  IFS=';' read -ra rects <<<"${ignore:-}"
+  for r in "${rects[@]}"; do ignore_args+=(--ignore "$r"); done
   # A fresh save folder per shot: an earlier shot's save would add a
   # "Continue" button to the title screen.
   save="$(mktemp -d)"
