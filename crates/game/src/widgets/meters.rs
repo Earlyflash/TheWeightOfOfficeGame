@@ -282,11 +282,23 @@ pub(crate) fn meters_panel(
                 } else {
                     format!("{} and {last}", rest.join(", "))
                 };
+                // The pixel line is taller than a caption, so on a short
+                // panel the lines below it close up to keep it fitting.
+                if packed {
+                    ui.spacing_mut().item_spacing.y = 2.0;
+                }
+                // A warning, so in the pixel lettering of the panel's
+                // headings rather than the captions' reading font (v0.0.6
+                // tester report). One line: a surname, or a count.
                 ui.label(
-                    RichText::new(format!("{names} may resign"))
-                        .ty(Type::Caption)
+                    RichText::new(resign_warning(&shaky))
+                        .ty(Type::Label)
                         .color(palette().bad),
-                );
+                )
+                .on_hover_text(format!(
+                    "{names} {} close to resigning. Open Cabinet confidence to see how close.",
+                    if rest.is_empty() { "is" } else { "are" }
+                ));
             }
         }
         ui.label(
@@ -316,6 +328,16 @@ pub(crate) fn meters_panel(
     phone
 }
 
+/// The folded cabinet panel's one-line warning, in capitals for the pixel
+/// font: one minister by surname, several by count, so it never wraps.
+fn resign_warning(names: &[&str]) -> String {
+    match names {
+        [one] => format!("{} may resign", one.rsplit(' ').next().unwrap_or(one)),
+        many => format!("{} may resign", many.len()),
+    }
+    .to_uppercase()
+}
+
 /// A section heading that opens and closes (closed at first). Returns
 /// whether it is open.
 fn collapsible(ui: &mut egui::Ui, title: &str, add: impl FnOnce(&mut egui::Ui)) -> bool {
@@ -324,4 +346,16 @@ fn collapsible(ui: &mut egui::Ui, title: &str, add: impl FnOnce(&mut egui::Ui)) 
         .show(ui, add)
         .body_returned
         .is_some()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::resign_warning;
+
+    #[test]
+    fn the_resign_warning_stays_short() {
+        assert_eq!(resign_warning(&["Ines Moravec"]), "MORAVEC MAY RESIGN");
+        assert_eq!(resign_warning(&["Dr. Oskar Lind"]), "LIND MAY RESIGN");
+        assert_eq!(resign_warning(&["Amara Vos", "Aldo Fenn"]), "2 MAY RESIGN");
+    }
 }
