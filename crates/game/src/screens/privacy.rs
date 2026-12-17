@@ -365,7 +365,7 @@ impl LeaderApp {
                         );
                     });
                 ui.add_space(10.0);
-                if button(ui, "Back", vec2(PAGE_W, 40.0), false, false, true).clicked() {
+                if crate::style::back_button(ui, false).clicked() {
                     back = true;
                 }
             });
