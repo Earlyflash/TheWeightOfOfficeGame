@@ -11,7 +11,7 @@
 # --exe     the game binary (default: builds and uses target/debug/leader)
 # --out     where new shots and diff images go (default: target/golden)
 #
-# A shot "differs" when more than 0.05% of its pixels moved by more than a
+# A shot "differs" when more than 0.1% of its pixels moved by more than a
 # little (crates/game/src/bin/golden_diff.rs): enough to ignore rendering
 # noise between machines, not enough to hide a 2px layout shift. Each
 # failing screen leaves <name>.png (new) and <name>-diff.png (changes in red)
@@ -43,14 +43,16 @@ mkdir -p "$out" "$golden"
 # name | arguments [| areas to ignore, X,Y,W,H separated by ";"]. Each
 # opened directly at 1280x800 (the laptop size). The title's bottom-right
 # caption and the credits' version line carry the commit hash, which changes
-# with every commit, so they are left out.
+# with every commit, so they are left out (the caption also shows through
+# behind the cards opened from the title).
+cap="600,770,680,30"
 screens=(
-  "title||600,770,680,30"
-  "choose-start|--choose-start"
-  "how-to-play|--how-to-play"
-  "credits|--credits|600,770,680,30;540,575,200,24"
-  "options|--options"
-  "privacy|--privacy"
+  "title||$cap"
+  "choose-start|--choose-start|$cap"
+  "how-to-play|--how-to-play|$cap"
+  "credits|--credits|$cap;540,575,200,24"
+  "options|--options|$cap"
+  "privacy|--privacy|$cap"
   "desk|--seed 3 --autoplay 2"
   "desk-picked|--seed 3 --autoplay 1 --select 0"
   "report|--seed 3 --autoplay 2 --report"

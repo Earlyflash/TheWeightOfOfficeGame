@@ -22,9 +22,11 @@ use std::process::ExitCode;
 
 /// Largest per-channel difference that still counts as the same pixel.
 const CHANNEL_TOLERANCE: u8 = 24;
-/// Share of changed pixels a shot may have before it fails (0.05%: about
-/// 500 pixels of a 1280x800 shot, a few anti-aliased glyph edges).
-const MAX_CHANGED_FRACTION: f64 = 0.0005;
+/// Share of changed pixels a shot may have before it fails (0.1%: about
+/// 1,000 pixels of a 1280x800 shot). CI's renderer differs from a cloud box
+/// by up to ~550 pixels on text-heavy pages (glyph edges, a 1px divider);
+/// a 2px panel shift changes tens of thousands.
+const MAX_CHANGED_FRACTION: f64 = 0.001;
 
 /// An RGBA image, 8 bits a channel.
 struct Image {
