@@ -459,7 +459,7 @@ impl LeaderApp {
                     );
                 });
                 ui.add_space(10.0);
-                let resp = back_button(ui, self.options.focus == last);
+                let resp = crate::style::back_button(ui, self.options.focus == last);
                 if resp.hovered() {
                     self.options.focus = last;
                 }
@@ -1010,35 +1010,6 @@ fn info_panel(ui: &mut egui::Ui, title: &str, about: &str, size: Vec2) {
         ui.add_space(8.0);
         ui.add(egui::Label::new(egui::RichText::new(about).ty(Type::Body).color(PARCHMENT)).wrap());
     });
-}
-
-fn back_button(ui: &mut egui::Ui, focused: bool) -> egui::Response {
-    let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 40.0), Sense::click());
-    let on = focused || resp.hovered();
-    let p = ui.painter();
-    use crate::style::{Menu, menu_look};
-    let look = menu_look(if on { Menu::Lit } else { Menu::Rest });
-    let (fill, border, ink) = (look.fill, look.border, look.ink);
-    p.rect_filled(
-        rect.translate(vec2(4.0, 4.0)),
-        0.0,
-        crate::style::drop_shadow(),
-    );
-    p.rect_filled(rect, 0.0, fill);
-    p.rect_stroke(
-        rect,
-        0.0,
-        egui::Stroke::new(2.0, border),
-        egui::StrokeKind::Inside,
-    );
-    p.text(
-        rect.center(),
-        Align2::CENTER_CENTER,
-        "Back",
-        Type::Label.font(),
-        ink,
-    );
-    resp
 }
 
 #[cfg(test)]

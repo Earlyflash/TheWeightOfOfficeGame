@@ -695,6 +695,34 @@ pub(crate) fn button(text: impl Into<String>) -> egui::Button<'static> {
     egui::Button::new(RichText::new(text).ty(Type::Label))
 }
 
+/// The one "Back" button that closes a title-screen card (How to Play,
+/// Credits, Options, the privacy pages): a full-width pixel menu row,
+/// 40 px tall, in [`menu_look`] with [`Type::Label`] text, so every card
+/// closes the same way, in the same place (#196).
+pub(crate) fn back_button(ui: &mut egui::Ui, focused: bool) -> egui::Response {
+    let size = egui::vec2(ui.available_width(), 40.0);
+    let (rect, resp) = ui.allocate_exact_size(size, egui::Sense::click());
+    let on = focused || resp.hovered();
+    let look = menu_look(if on { Menu::Lit } else { Menu::Rest });
+    let p = ui.painter();
+    p.rect_filled(rect.translate(egui::vec2(4.0, 4.0)), 0.0, drop_shadow());
+    p.rect_filled(rect, 0.0, look.fill);
+    p.rect_stroke(
+        rect,
+        0.0,
+        egui::Stroke::new(if focused { 3.0 } else { 2.0 }, look.border),
+        egui::StrokeKind::Inside,
+    );
+    p.text(
+        rect.center(),
+        egui::Align2::CENTER_CENTER,
+        "Back",
+        Type::Label.font(),
+        look.ink,
+    );
+    resp
+}
+
 /// Shorthand: `RichText::new(s).ty(Type::Body)`.
 pub(crate) trait TypeExt {
     fn ty(self, t: Type) -> Self;
