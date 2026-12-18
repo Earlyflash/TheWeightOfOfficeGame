@@ -357,8 +357,11 @@ pub(crate) fn card_sized(
 }
 
 pub(crate) fn big_button(ui: &mut egui::Ui, text: &str) -> egui::Response {
-    ui.add_sized(
-        Vec2::new(260.0, 44.0),
-        egui::Button::new(RichText::new(text).ty(Type::Label)),
+    // At least 260 wide, wider when the label needs it: never wrapped onto
+    // two lines (#301).
+    ui.add(
+        egui::Button::new(RichText::new(text).ty(Type::Label))
+            .wrap_mode(egui::TextWrapMode::Extend)
+            .min_size(Vec2::new(260.0, 44.0)),
     )
 }
