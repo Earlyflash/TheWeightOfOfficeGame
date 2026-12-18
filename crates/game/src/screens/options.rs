@@ -24,7 +24,6 @@ use eframe::egui::{self, Align2, Color32, Key, Pos2, Rect, Sense, Vec2, pos2, ve
 const GOLD: Color32 = Palette::STANDARD.gold;
 const PARCHMENT: Color32 = Palette::STANDARD.parchment;
 const NIGHT: Color32 = Palette::STANDARD.night;
-const PLUM: Color32 = Palette::STANDARD.plum;
 /// Width of the rows column.
 const WIDTH: f32 = 640.0;
 /// Width of the info panel to the right of the rows (#195), and the least
@@ -409,7 +408,7 @@ impl LeaderApp {
                     }
                     let current = tab == self.options.tab;
                     let lit = resp.hovered() || (current && self.options.focus == 0);
-                    tab_button(ui.painter(), r, tab.label(), current, lit);
+                    crate::style::tab_button(ui.painter(), r, tab.label(), current, lit);
                 }
                 ui.add_space(14.0);
 
@@ -801,35 +800,6 @@ fn value_rect(row: Rect) -> Rect {
         pos2(row.right() - VALUE_W - 12.0, row.top() + 6.0),
         pos2(row.right() - 12.0, row.bottom() - 6.0),
     )
-}
-
-fn tab_button(p: &egui::Painter, r: Rect, text: &str, current: bool, lit: bool) {
-    let pal = palette();
-    let (fill, border, ink) = match (current, lit) {
-        (true, true) => (pal.menu_lit, GOLD, GOLD),
-        (true, false) => (pal.menu_lit, GOLD, PARCHMENT),
-        (false, true) => (PLUM, GOLD, GOLD),
-        (false, false) => (PLUM, pal.menu_edge, pal.muted),
-    };
-    p.rect_filled(
-        r.translate(vec2(3.0, 3.0)),
-        0.0,
-        crate::style::drop_shadow(),
-    );
-    p.rect_filled(r, 0.0, fill);
-    p.rect_stroke(
-        r,
-        0.0,
-        egui::Stroke::new(2.0, border),
-        egui::StrokeKind::Inside,
-    );
-    p.text(
-        r.center(),
-        Align2::CENTER_CENTER,
-        text,
-        Type::Label.font(),
-        ink,
-    );
 }
 
 fn option_row(

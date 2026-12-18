@@ -695,6 +695,83 @@ pub(crate) fn button(text: impl Into<String>) -> egui::Button<'static> {
     egui::Button::new(RichText::new(text).ty(Type::Label))
 }
 
+/// One pixel tab: the Options card's look, shared by every tab row so tabs
+/// read the same on every screen (#301). Gold when current or lit.
+pub(crate) fn tab_button(p: &egui::Painter, r: egui::Rect, text: &str, current: bool, lit: bool) {
+    let pal = palette();
+    let std = Palette::STANDARD;
+    let (fill, border, ink) = match (current, lit) {
+        (true, true) => (pal.menu_lit, std.gold, std.gold),
+        (true, false) => (pal.menu_lit, std.gold, std.parchment),
+        (false, true) => (std.plum, std.gold, std.gold),
+        (false, false) => (std.plum, pal.menu_edge, pal.muted),
+    };
+    p.rect_filled(r.translate(egui::vec2(3.0, 3.0)), 0.0, drop_shadow());
+    p.rect_filled(r, 0.0, fill);
+    p.rect_stroke(
+        r,
+        0.0,
+        egui::Stroke::new(2.0, border),
+        egui::StrokeKind::Inside,
+    );
+    p.text(
+        r.center(),
+        egui::Align2::CENTER_CENTER,
+        text,
+        Type::Label.font(),
+        ink,
+    );
+}
+
+/// A row of [`tab_button`]s across the available width, returning the tab
+/// clicked this frame. Tabs share one width; if they would not all fit on
+/// one line they wrap into equal rows.
+pub(crate) fn tab_strip(ui: &mut egui::Ui, labels: &[&str], current: usize) -> Option<usize> {
+    const H: f32 = 30.0;
+    const GAP: f32 = 6.0;
+    if labels.is_empty() {
+        return None;
+    }
+    let full = ui.available_width();
+    let widest = labels
+        .iter()
+        .map(|l| {
+            ui.painter()
+                .layout_no_wrap(l.to_string(), Type::Label.font(), egui::Color32::WHITE)
+                .size()
+                .x
+        })
+        .fold(0.0_f32, f32::max);
+    let need = widest + 24.0 + GAP;
+    let per_row = ((full / need).floor() as usize).clamp(1, labels.len());
+    let rows = labels.len().div_ceil(per_row);
+    let per_row = labels.len().div_ceil(rows);
+    let tab_w = full / per_row as f32;
+    let height = rows as f32 * (H + GAP) - GAP;
+    let (strip, _) = ui.allocate_exact_size(egui::vec2(full, height), egui::Sense::hover());
+    let mut clicked = None;
+    for (n, label) in labels.iter().enumerate() {
+        let (row, col) = (n / per_row, n % per_row);
+        let r = egui::Rect::from_min_size(
+            egui::pos2(
+                strip.left() + tab_w * col as f32,
+                strip.top() + (H + GAP) * row as f32,
+            ),
+            egui::vec2(tab_w - GAP, H),
+        );
+        let resp = ui.interact(
+            r,
+            ui.scope_id().with(("tab_strip", labels[0], n)),
+            egui::Sense::click(),
+        );
+        if resp.clicked() {
+            clicked = Some(n);
+        }
+        tab_button(ui.painter(), r, label, n == current, resp.hovered());
+    }
+    clicked
+}
+
 /// The one "Back" button that closes a title-screen card (How to Play,
 /// Credits, Options, the privacy pages): a full-width pixel menu row,
 /// 40 px tall, in [`menu_look`] with [`Type::Label`] text, so every card
