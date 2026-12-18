@@ -242,7 +242,18 @@ pub(crate) fn cabinet_room(
     );
 
     // Name cards: the ministry's icon, then the minister's name and their
-    // ministry, edged in the speaker's colour.
+    // ministry, edged in the speaker's colour. The row uses one naming
+    // form (#310): full names when every one fits, else surnames for all.
+    let widths: Vec<f32> = advisors
+        .iter()
+        .map(|a| {
+            let name = game.minister_name(&a.id);
+            ui.fonts_mut(|f| f.layout_no_wrap(name.into(), font.clone(), palette().ink))
+                .size()
+                .x
+        })
+        .collect();
+    let full_names = all_fit(&widths, card_w - 8.0);
     for (i, a) in advisors.iter().enumerate() {
         let x = seat_x(i);
         let card = Rect::from_center_size(pos2(x, card_top + card_h / 2.0), vec2(card_w, card_h));
@@ -271,17 +282,7 @@ pub(crate) fn cabinet_room(
         } else {
             palette().manila_dark
         };
-        let name = game.minister_name(&a.id);
-        let fits = ui
-            .fonts_mut(|f| f.layout_no_wrap(name.into(), font.clone(), ink))
-            .size()
-            .x
-            <= card_w - 8.0;
-        let shown = if fits {
-            name
-        } else {
-            name.split_whitespace().last().unwrap_or(name)
-        };
+        let shown = card_name(game.minister_name(&a.id), full_names);
         let text_top = card.top() + icon_h + 5.0;
         p.text(
             pos2(x, text_top),
@@ -512,9 +513,35 @@ fn nudge(speakers: &[f32], bw: f32, left: f32, width: f32) -> Vec<f32> {
     xs
 }
 
+/// Whether every name card's full name fits its card (#310).
+fn all_fit(widths: &[f32], room: f32) -> bool {
+    widths.iter().all(|w| *w <= room)
+}
+
+/// The name a card shows: the full name, or the surname when the row
+/// has switched to surnames because some full name would not fit.
+fn card_name(name: &str, full_names: bool) -> &str {
+    if full_names {
+        name
+    } else {
+        name.split_whitespace().last().unwrap_or(name)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn one_long_name_switches_the_whole_row_to_surnames() {
+        assert!(all_fit(&[80.0, 90.0], 92.0));
+        assert!(!all_fit(&[80.0, 95.0], 92.0));
+        let names = ["Mira Castell", "Lena Moravec"];
+        let shown: Vec<&str> = names.iter().map(|n| card_name(n, false)).collect();
+        assert_eq!(shown, ["Castell", "Moravec"]);
+        assert_eq!(card_name("Mira Castell", true), "Mira Castell");
+        assert_eq!(card_name("Fenn", false), "Fenn");
+    }
 
     #[test]
     fn heads_grow_only_into_spare_height() {
