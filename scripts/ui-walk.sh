@@ -3,11 +3,17 @@
 # sizes testers play at, save a screenshot of each, and fail if any panel
 # needs scrolling, any screen shows a content error or the game crashes.
 #
-#   scripts/ui-walk.sh [--exe PATH] [--out DIR] [--quick]
+#   scripts/ui-walk.sh [--exe PATH] [--out DIR] [--quick] [--settings NAME]
 #
-# --exe   the game binary (default: builds and uses target/debug/leader)
-# --out   where the PNGs and summary.md go (default: target/ui-walk)
-# --quick one size (1280x800) instead of three
+# --exe      the game binary (default: builds and uses target/debug/leader)
+# --out      where the PNGs and summary.md go (default: target/ui-walk)
+# --quick    one size (1280x800) instead of three
+# --settings walk with these accessibility settings switched on (#289):
+#            standard (default), dyslexic (OpenDyslexic, relaxed spacing),
+#            wide-spacing (OpenDyslexic, wide spacing), high-contrast,
+#            colourblind, or all (each in turn, into DIR/<settings>/).
+#            They are set by command-line flags for the run only, never in
+#            the tester's settings file.
 #
 # Panels that overflowed before this check existed are listed in
 # scripts/ui-walk-known.txt: they are reported as warnings, not failures, so
@@ -18,15 +24,43 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-exe="" out="target/ui-walk" quick=false
+exe="" out="target/ui-walk" quick=false settings="standard"
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --exe) exe="$2"; shift 2 ;;
     --out) out="$2"; shift 2 ;;
     --quick) quick=true; shift ;;
+    --settings) settings="$2"; shift 2 ;;
     *) echo "unknown argument $1"; exit 2 ;;
   esac
 done
+
+# settings name -> the game's flags for it. Every option on the Options
+# screen's Access tab that changes how text or colour is drawn.
+settings_flags() {
+  case "$1" in
+    standard) echo "" ;;
+    dyslexic) echo "--font dyslexic --line-spacing relaxed" ;;
+    wide-spacing) echo "--font dyslexic --line-spacing wide" ;;
+    high-contrast) echo "--colours high-contrast" ;;
+    colourblind) echo "--colours colourblind" ;;
+    *) return 1 ;;
+  esac
+}
+all_settings=(standard dyslexic wide-spacing high-contrast colourblind)
+if [[ "$settings" == all ]]; then
+  [[ -n "$exe" ]] || { cargo build -q -p game || exit 1; }
+  pass=()
+  [[ -n "$exe" ]] && pass=(--exe "$exe")
+  $quick && pass+=(--quick)
+  status=0
+  for s in "${all_settings[@]}"; do
+    echo "== UI walk with $s settings"
+    "$0" "${pass[@]}" --out "$out/$s" --settings "$s" || status=1
+  done
+  exit $status
+fi
+flags="$(settings_flags "$settings")" || { echo "unknown settings $settings (try: ${all_settings[*]} all)"; exit 2; }
 if [[ -z "$exe" ]]; then
   cargo build -q -p game || exit 1
   exe="target/debug/leader"
@@ -74,16 +108,18 @@ export LEADER_SAVE_DIR="$save"
 
 fail=0 warn=0 runs=0
 summary="$out/summary.md"
-{ echo "# UI walk"; echo; echo "| Screen | Size | Result |"; echo "|---|---|---|"; } > "$summary"
+{ echo "# UI walk ($settings settings)"; echo; echo "| Screen | Size | Result |"; echo "|---|---|---|"; } > "$summary"
 for s in "${screens[@]}"; do
   name="${s%%|*}" args="${s#*|}"
+  key="$name"
+  [[ "$settings" == standard ]] || key="$settings/$name"
   for z in "${sizes[@]}"; do
     size="${z%%|*}" extra="${z#*|}"
     shot="$out/$name-$size.png"
     log="$out/$name-$size.log"
     rm -f "$shot"
     # shellcheck disable=SC2086 # word-splitting the argument lists is the point
-    timeout 180 "$exe" $args $extra --screenshot "$shot" > "$log" 2>&1
+    timeout 180 "$exe" $args $extra $flags --screenshot "$shot" > "$log" 2>&1
     code=$?
     runs=$((runs + 1))
     problems=()
@@ -94,18 +130,18 @@ for s in "${screens[@]}"; do
     while read -r line; do
       [[ -n "$line" ]] || continue
       panel="${line#overflow: }"; panel="${panel% needs *}"
-      if grep -qxF "$name $size $panel" "$known" 2>/dev/null; then
-        echo "::warning::$name at $size: $line (known, #173)"
+      if grep -qxF "$key $size $panel" "$known" 2>/dev/null; then
+        echo "::warning::$key at $size: $line (known, #173)"
         warn=$((warn + 1)); result="known: $line"
       else
         problems+=("$line")
       fi
     done < <(grep '^overflow: ' "$log")
     if [[ ${#problems[@]} -gt 0 ]]; then
-      for p in "${problems[@]}"; do echo "::error::$name at $size: $p"; done
+      for p in "${problems[@]}"; do echo "::error::$key at $size: $p"; done
       fail=$((fail + 1)); result="**FAIL**: ${problems[*]}"
     fi
-    echo "| $name | $size | $result |" >> "$summary"
+    echo "| $key | $size | $result |" >> "$summary"
   done
 done
 
@@ -113,6 +149,12 @@ done
 while read -r entry; do
   [[ -z "$entry" || "$entry" == \#* ]] && continue
   read -r screen size panel <<< "$entry"
+  if [[ "$settings" == standard ]]; then
+    [[ "$screen" == */* ]] && continue
+  else
+    [[ "$screen" == "$settings/"* ]] || continue
+    screen="${screen#"$settings/"}"
+  fi
   log="$out/$screen-$size.log"
   if [[ -f "$log" ]] && ! grep -q "overflow: $panel needs" "$log"; then
     echo "::notice::$entry now fits: delete it from $known."
@@ -120,6 +162,6 @@ while read -r entry; do
 done < "$known"
 
 echo
-echo "$runs screens checked, $fail failed, $warn known overflows (#173). Screenshots: $out/"
+echo "$runs screens checked with $settings settings, $fail failed, $warn known overflows (#173). Screenshots: $out/"
 { echo; echo "$runs checked, $fail failed, $warn known overflows."; } >> "$summary"
 [[ $fail -eq 0 ]]
