@@ -10,7 +10,11 @@ things enforce that:
 - **This checklist** catches the rest by eye. Every UI PR checks its
   screenshots against it before asking for review, and the 06:05 tidy-up
   reviews the nightly screen walk (`scripts/ui-walk.sh`) against it and
-  files an Idea issue for anything it finds.
+  files an Idea issue for anything it finds. The nightly walks next again
+  with each accessibility setting on (`--settings dyslexic`,
+  `wide-spacing`, `high-contrast`, `colourblind`, or `all`), because larger
+  text is where panels overflow first; walk a UI change with `--settings
+  dyslexic --quick` too.
 
 ## The rules the lint can't see
 
