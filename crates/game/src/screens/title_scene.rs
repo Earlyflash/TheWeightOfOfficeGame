@@ -1,7 +1,8 @@
 //! The animated pixel-art backdrop behind the title screen: the Calder
 //! parliament at dusk, with a striped setting sun, twinkling stars, drifting
-//! clouds, two parallax skylines, a waving flag, a reflecting pool and people
-//! crossing the plaza.
+//! clouds, birds and the odd plane, two skylines that stand still (they only
+//! shift a little with the pointer), a waving flag, a reflecting pool, people
+//! crossing the plaza and cars driving past the steps.
 //!
 //! Everything is drawn procedurally on a small virtual canvas and scaled up
 //! by a whole number so the pixels stay square and crisp. It is a pure
@@ -87,10 +88,78 @@ pub(crate) fn draw(painter: &Painter, screen: Rect, t: f32, look: Vec2) {
     stars(&c, t);
     sun(&c, t);
     clouds(&c, t, look);
-    skyline(&c, t * 1.5 + look.x * 4.0, 11, 10.0..30.0, SKY[3], false, t);
-    skyline(&c, t * 4.0 + look.x * 9.0, 23, 18.0..44.0, SKY[1], true, t);
+    plane(&c, t);
+    birds(&c, t);
+    // The city stands still; only the pointer nudges it, for depth.
+    skyline(&c, look.x * 4.0, 11, 10.0..30.0, SKY[3], false, t);
+    skyline(&c, look.x * 9.0, 23, 18.0..44.0, SKY[1], true, t);
     parliament(&c, t);
     plaza(&c, t, look);
+    traffic(&c, t);
+}
+
+/// Small flocks of birds flapping across the dusk sky, in silhouette. Each
+/// flock is on screen for part of its loop, so the sky is sometimes empty.
+fn birds(c: &Canvas, t: f32) {
+    for flock in 0..3u32 {
+        let speed = 9.0 + (h2(flock, 30) % 6) as f32;
+        let span = W + 240.0;
+        let dir = if flock % 2 == 0 { 1.0 } else { -1.0 };
+        let base = (h2(flock, 31) % span as u32) as f32;
+        let lead = (base + dir * t * speed).rem_euclid(span) - 40.0;
+        let y0 = 34.0 + (h2(flock, 32) % 40) as f32;
+        for b in 0..(3 + h2(flock, 33) % 3) {
+            // A loose V: each bird trails the leader, alternately above and below.
+            let back = b as f32 * 5.0 + (h2(flock * 8 + b, 34) % 3) as f32;
+            let side = if b % 2 == 0 { 1.0 } else { -1.0 };
+            let x = lead - dir * back;
+            let y = y0 + side * (b as f32 * 1.5).round() + (h2(flock * 8 + b, 35) % 2) as f32;
+            let up = ((t * 5.0) as u32 + b).is_multiple_of(2);
+            let ink = art::CROWD;
+            c.px(x, y, ink);
+            c.px(x - 1.0, y - if up { 1.0 } else { 0.0 }, ink);
+            c.px(x + 1.0, y - if up { 1.0 } else { 0.0 }, ink);
+        }
+    }
+}
+
+/// Now and then a plane crosses high up, its red light blinking.
+fn plane(c: &Canvas, t: f32) {
+    let span = W * 3.0;
+    let x = (t * 14.0 + 120.0).rem_euclid(span) - 20.0;
+    if x > W + 4.0 {
+        return; // between crossings
+    }
+    let y = 8.0;
+    c.rect(x, y, 4.0, 1.0, art::STAR);
+    c.px(x + 1.0, y - 1.0, art::STAR);
+    if ((t * 2.0) as u32).is_multiple_of(2) {
+        c.px(x + 4.0, y, art::SUN_LOW);
+    }
+}
+
+/// Cars driving both ways along the street past parliament's steps, lights
+/// on for the evening.
+fn traffic(c: &Canvas, t: f32) {
+    for i in 0..4u32 {
+        let dir = if i % 2 == 0 { 1.0 } else { -1.0 };
+        let speed = 20.0 + (h2(i, 40) % 12) as f32;
+        let span = W + 120.0;
+        let base = (h2(i, 41) % span as u32) as f32;
+        let x = (base + dir * t * speed).rem_euclid(span) - 20.0;
+        // Rightward traffic in the far lane, leftward in the near one.
+        let y = if dir > 0.0 { 134.0 } else { 136.0 };
+        let body = art::STONE_DEEP;
+        c.rect(x, y, 8.0, 2.0, body);
+        c.rect(x + 2.0, y - 1.0, 4.0, 1.0, body);
+        let (front, back) = if dir > 0.0 {
+            (x + 7.0, x)
+        } else {
+            (x, x + 7.0)
+        };
+        c.px(front, y + 1.0, art::LAMP_LIGHT);
+        c.px(back, y + 1.0, art::SUN_LOW);
+    }
 }
 
 fn sky(c: &Canvas) {
@@ -171,7 +240,7 @@ fn clouds(c: &Canvas, t: f32, look: Vec2) {
     }
 }
 
-/// A wrapping row of building silhouettes scrolling left at `offset` px.
+/// A wrapping row of building silhouettes, shifted left by `offset` px.
 fn skyline(
     c: &Canvas,
     offset: f32,
@@ -260,6 +329,10 @@ fn parliament(c: &Canvas, t: f32) {
     let breath = 0.75 + 0.25 * (t * 1.7).sin();
     c.glow(cx, 120.0, 10.0, veil(art::DOOR_GLOW, (40.0 * breath) as u8));
     c.rect(cx - 4.0, 112.0, 8.0, 16.0, warm);
+    // Attic behind the pediment: the drum stands on it, so no sky shows
+    // between the dome and the sloping roof.
+    c.rect(cx - 26.0, 82.0, 52.0, 13.0, shade);
+    c.rect(cx - 26.0, 82.0, 52.0, 1.0, stone);
     c.rect(cx - 60.0, 95.0, 120.0, 5.0, lit);
     c.rect(cx - 60.0, 99.0, 120.0, 1.0, shade);
     for row in 0..12 {

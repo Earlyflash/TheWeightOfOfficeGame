@@ -101,13 +101,11 @@ pub(crate) fn game_over_card(ui: &mut egui::Ui, game: &Game, briefed: bool) -> O
         if !pages.contains(&page) {
             page = OverPage::Verdict;
         }
-        ui.horizontal_wrapped(|ui| {
-            for p in &pages {
-                if ui.selectable_label(page == *p, p.label()).clicked() {
-                    page = *p;
-                }
-            }
-        });
+        let labels: Vec<&str> = pages.iter().map(|p| p.label()).collect();
+        let current = pages.iter().position(|p| *p == page).unwrap_or(0);
+        if let Some(n) = crate::style::tab_strip(ui, &labels, current) {
+            page = pages[n];
+        }
         ui.data_mut(|d| d.insert_temp(id, page));
         ui.add_space(6.0);
         match page {
@@ -249,13 +247,10 @@ fn history_books(ui: &mut egui::Ui, game: &Game) {
     }
     let id = ui.scope_id().with("history_tab");
     let mut tab = ui.data(|d| d.get_temp::<usize>(id)).unwrap_or(0);
-    ui.horizontal_wrapped(|ui| {
-        for (i, a) in accounts.iter().enumerate() {
-            if ui.selectable_label(tab == i, &a.title).clicked() {
-                tab = i;
-            }
-        }
-    });
+    let labels: Vec<&str> = accounts.iter().map(|a| a.title.as_str()).collect();
+    if let Some(n) = crate::style::tab_strip(ui, &labels, tab) {
+        tab = n;
+    }
     ui.data_mut(|d| d.insert_temp(id, tab));
     let Some(a) = accounts.get(tab) else {
         return;
