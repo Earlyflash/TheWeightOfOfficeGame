@@ -113,7 +113,10 @@ pub(crate) fn polls_section(ui: &mut egui::Ui, game: &Game) -> Option<String> {
     }
     let mut asked = None;
     ui.horizontal_wrapped(|ui| {
-        for t in &polls.tiers {
+        let labels: Vec<String> = polls.tiers.iter().map(tier_label).collect();
+        let names: Vec<&str> = labels.iter().map(String::as_str).collect();
+        let width = crate::style::button_group_width(ui, &names);
+        for (t, label) in polls.tiers.iter().zip(labels.iter()) {
             let price: Vec<String> = t
                 .cost
                 .iter()
@@ -127,7 +130,6 @@ pub(crate) fn polls_section(ui: &mut egui::Ui, game: &Game) -> Option<String> {
             } else {
                 price.join(", ")
             };
-            let label = format!("{} ±{:.0}", short_name(&t.name), t.margin);
             let ok = game.can_poll(&t.id);
             let mut hover = format!(
                 "{}\nReadings within ±{:.0}. Cost: {price}.",
@@ -137,7 +139,10 @@ pub(crate) fn polls_section(ui: &mut egui::Ui, game: &Game) -> Option<String> {
                 hover.push_str(&format!("\nNot now: {e}."));
             }
             let b = ui
-                .add_enabled(ok.is_ok(), crate::style::button(label))
+                .add_enabled(
+                    ok.is_ok(),
+                    crate::style::button(label.as_str()).min_size(egui::vec2(width, 0.0)),
+                )
                 .on_hover_text(&hover)
                 .on_disabled_hover_text(&hover);
             if b.clicked() {
@@ -146,6 +151,11 @@ pub(crate) fn polls_section(ui: &mut egui::Ui, game: &Game) -> Option<String> {
         }
     });
     asked
+}
+
+/// A poll tier's button label, e.g. "Street ±6".
+fn tier_label(t: &sim::content::PollTier) -> String {
+    format!("{} ±{:.0}", short_name(&t.name), t.margin)
 }
 
 /// "Street poll" -> "Street", for compact buttons.

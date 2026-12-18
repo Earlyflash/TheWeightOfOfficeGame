@@ -695,6 +695,22 @@ pub(crate) fn button(text: impl Into<String>) -> egui::Button<'static> {
     egui::Button::new(RichText::new(text).ty(Type::Label))
 }
 
+/// One width for a group of [`button`]s, so siblings line up instead of
+/// each sizing to its own label (#309): the widest label plus the
+/// button's own padding. Give it to each button as `.min_size(..)`.
+pub(crate) fn button_group_width(ui: &egui::Ui, labels: &[&str]) -> f32 {
+    let widest = labels
+        .iter()
+        .map(|l| {
+            ui.painter()
+                .layout_no_wrap(l.to_string(), Type::Label.font(), egui::Color32::WHITE)
+                .size()
+                .x
+        })
+        .fold(0.0_f32, f32::max);
+    widest + 2.0 * ui.spacing().button_padding.x
+}
+
 /// One pixel tab: the Options card's look, shared by every tab row so tabs
 /// read the same on every screen (#301). Gold when current or lit.
 pub(crate) fn tab_button(p: &egui::Painter, r: egui::Rect, text: &str, current: bool, lit: bool) {
