@@ -3,7 +3,9 @@ name: Nightly UI walk
 # Nightly usability regression check (#173): after the overnight builds have
 # merged into next, walk every screen at three sizes on next and main
 # (scripts/ui-walk.sh) and fail if a panel needs scrolling that didn't
-# before, or a screen crashes. next also gets a packaged Windows build
+# before, or a screen crashes. next is also walked with each accessibility
+# setting switched on (#289: dyslexic font, wide spacing, high contrast,
+# colourblind), where text grows and overflows are most likely. next also gets a packaged Windows build
 # launched as a tester would (scripts/smoke-test.sh), because a release is
 # built from what next brings to main. The 06:05 tidy-up reads the result.
 # Run it by hand from Actions > Nightly UI walk.
@@ -21,11 +23,15 @@ env:
 
 jobs:
   walk:
-    name: UI walk (${{ matrix.branch }})
+    name: UI walk (${{ matrix.branch }}, ${{ matrix.settings }})
     strategy:
       fail-fast: false
       matrix:
-        branch: [next, main]
+        branch: [next]
+        settings: [standard, dyslexic, wide-spacing, high-contrast, colourblind]
+        include:
+          - branch: main
+            settings: standard
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -45,7 +51,12 @@ jobs:
         run: |
           # next gets the walk when main is next synced into it.
           if [[ ! -f scripts/ui-walk.sh ]]; then echo "::notice::No scripts/ui-walk.sh on ${{ matrix.branch }} yet."; exit 0; fi
-          xvfb-run -a -s "-screen 0 1920x1200x24" scripts/ui-walk.sh --out "$RUNNER_TEMP/ui-walk"
+          settings=()
+          if [[ "${{ matrix.settings }}" != standard ]]; then
+            if ! grep -q -- '--settings' scripts/ui-walk.sh; then echo "::notice::scripts/ui-walk.sh on ${{ matrix.branch }} has no --settings yet."; exit 0; fi
+            settings=(--settings "${{ matrix.settings }}")
+          fi
+          xvfb-run -a -s "-screen 0 1920x1200x24" scripts/ui-walk.sh "${settings[@]}" --out "$RUNNER_TEMP/ui-walk"
       - name: Summary
         if: always()
         run: cat "$RUNNER_TEMP/ui-walk/summary.md" >> "$GITHUB_STEP_SUMMARY" || true
@@ -53,7 +64,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ui-walk-${{ matrix.branch }}
+          name: ui-walk-${{ matrix.branch }}-${{ matrix.settings }}
           path: ${{ runner.temp }}/ui-walk/
           retention-days: 7
 
