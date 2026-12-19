@@ -101,9 +101,7 @@ impl LeaderApp {
                         });
                     });
                 ui.add_space(8.0);
-                ui.vertical_centered(|ui| {
-                    close |= ui.add(crate::style::button("Back")).clicked();
-                });
+                close |= crate::style::back_button(ui, false).clicked();
             });
         px.bevel_on(ctx, &modal.response);
         close || modal.should_close()

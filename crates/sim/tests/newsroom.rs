@@ -176,3 +176,41 @@ fn validator_catches_a_paper_not_in_press_toml() {
             .any(|i| i.location.contains("gazette") && i.message.contains("press.toml"))
     );
 }
+
+/// Two stories breaking close together used to queue "The Story Breaks"
+/// twice, and a queued followup skipped its cooldown, so the card came up
+/// in consecutive quarters (#384).
+#[test]
+fn the_story_breaks_respects_its_cooldown() {
+    let c = content();
+    let cooldown = c.dilemma("press_story_breaks").unwrap().cooldown;
+    let mut close_stories = false;
+    for seed in 1..=40 {
+        let mut game = with_secrets(&c, seed);
+        let mut shown: Vec<u32> = Vec::new();
+        while !game.is_over() && game.state.turn < 16 {
+            if game.forming_government().is_some() {
+                game.form_government(game.default_government()).unwrap();
+                continue;
+            }
+            if game.state.current.as_deref() == Some("press_story_breaks") {
+                shown.push(game.state.turn);
+            }
+            let opts = game.available_options();
+            let pick = opts[(game.state.turn as usize * 5 + 1) % opts.len()].0;
+            game.choose(pick).expect("valid choice");
+        }
+        let runs: Vec<u32> = game.state.stories.iter().map(|s| s.turn).collect();
+        close_stories |= runs.windows(2).any(|w| w[1] - w[0] < cooldown);
+        for w in shown.windows(2) {
+            assert!(
+                w[1] - w[0] >= cooldown,
+                "seed {seed}: The Story Breaks at turns {shown:?} (stories at {runs:?})"
+            );
+        }
+    }
+    assert!(
+        close_stories,
+        "some seed should run two stories close together"
+    );
+}

@@ -3090,6 +3090,28 @@ impl Game {
             .iter()
             .any(|d| first(d) && self.eligible(d));
 
+        // A followup that comes due while its own cooldown still runs (two
+        // newspaper stories in a row both queue "The Story Breaks") is
+        // dropped: you have just dealt with it. A deferred dilemma always
+        // comes back.
+        let recent = |g: &Self, id: &str| {
+            !g.state.deferred.contains(id)
+                && g.content.dilemma(id).is_some_and(|d| {
+                    g.state.seen.get(id).is_some_and(|&last| {
+                        d.once || turn.saturating_sub(last) < d.cooldown.max(1)
+                    })
+                })
+        };
+        let stale: Vec<usize> = (0..self.state.queued.len())
+            .filter(|&i| {
+                let (due, id) = &self.state.queued[i];
+                *due <= turn && recent(self, id)
+            })
+            .collect();
+        for i in stale.into_iter().rev() {
+            self.state.queued.remove(i);
+        }
+
         // Followups take priority, oldest first.
         self.state.queued.sort();
         if !campaign

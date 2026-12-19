@@ -24,7 +24,6 @@ use eframe::egui::{self, Align2, Color32, Key, Pos2, Rect, Sense, Vec2, pos2, ve
 const GOLD: Color32 = Palette::STANDARD.gold;
 const PARCHMENT: Color32 = Palette::STANDARD.parchment;
 const NIGHT: Color32 = Palette::STANDARD.night;
-const PLUM: Color32 = Palette::STANDARD.plum;
 /// Width of the rows column.
 const WIDTH: f32 = 640.0;
 /// Width of the info panel to the right of the rows (#195), and the least
@@ -409,7 +408,7 @@ impl LeaderApp {
                     }
                     let current = tab == self.options.tab;
                     let lit = resp.hovered() || (current && self.options.focus == 0);
-                    tab_button(ui.painter(), r, tab.label(), current, lit);
+                    crate::style::tab_button(ui.painter(), r, tab.label(), current, lit);
                 }
                 ui.add_space(14.0);
 
@@ -459,7 +458,7 @@ impl LeaderApp {
                     );
                 });
                 ui.add_space(10.0);
-                let resp = back_button(ui, self.options.focus == last);
+                let resp = crate::style::back_button(ui, self.options.focus == last);
                 if resp.hovered() {
                     self.options.focus = last;
                 }
@@ -803,35 +802,6 @@ fn value_rect(row: Rect) -> Rect {
     )
 }
 
-fn tab_button(p: &egui::Painter, r: Rect, text: &str, current: bool, lit: bool) {
-    let pal = palette();
-    let (fill, border, ink) = match (current, lit) {
-        (true, true) => (pal.menu_lit, GOLD, GOLD),
-        (true, false) => (pal.menu_lit, GOLD, PARCHMENT),
-        (false, true) => (PLUM, GOLD, GOLD),
-        (false, false) => (PLUM, pal.menu_edge, pal.muted),
-    };
-    p.rect_filled(
-        r.translate(vec2(3.0, 3.0)),
-        0.0,
-        crate::style::drop_shadow(),
-    );
-    p.rect_filled(r, 0.0, fill);
-    p.rect_stroke(
-        r,
-        0.0,
-        egui::Stroke::new(2.0, border),
-        egui::StrokeKind::Inside,
-    );
-    p.text(
-        r.center(),
-        Align2::CENTER_CENTER,
-        text,
-        Type::Label.font(),
-        ink,
-    );
-}
-
 fn option_row(
     ui: &mut egui::Ui,
     text: &str,
@@ -1010,35 +980,6 @@ fn info_panel(ui: &mut egui::Ui, title: &str, about: &str, size: Vec2) {
         ui.add_space(8.0);
         ui.add(egui::Label::new(egui::RichText::new(about).ty(Type::Body).color(PARCHMENT)).wrap());
     });
-}
-
-fn back_button(ui: &mut egui::Ui, focused: bool) -> egui::Response {
-    let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 40.0), Sense::click());
-    let on = focused || resp.hovered();
-    let p = ui.painter();
-    use crate::style::{Menu, menu_look};
-    let look = menu_look(if on { Menu::Lit } else { Menu::Rest });
-    let (fill, border, ink) = (look.fill, look.border, look.ink);
-    p.rect_filled(
-        rect.translate(vec2(4.0, 4.0)),
-        0.0,
-        crate::style::drop_shadow(),
-    );
-    p.rect_filled(rect, 0.0, fill);
-    p.rect_stroke(
-        rect,
-        0.0,
-        egui::Stroke::new(2.0, border),
-        egui::StrokeKind::Inside,
-    );
-    p.text(
-        rect.center(),
-        Align2::CENTER_CENTER,
-        "Back",
-        Type::Label.font(),
-        ink,
-    );
-    resp
 }
 
 #[cfg(test)]

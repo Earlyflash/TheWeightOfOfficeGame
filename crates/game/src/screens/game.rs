@@ -463,6 +463,10 @@ impl LeaderApp {
         } else {
             ui.ctx().content_rect().left_bottom() + egui::vec2(260.0, -24.0)
         };
+        // The phone and in-tray open over the desk, never over the top bar:
+        // the date and re-election chance stay readable while you use them.
+        let mut below_bar = ui.ctx().content_rect();
+        below_bar.min.y = bar.response.rect.bottom();
 
         // The pollsters' line: commission a poll and read the latest one.
         let mut open = self.view.phone;
@@ -476,6 +480,7 @@ impl LeaderApp {
             .default_width(260.0)
             .pivot(egui::Align2::LEFT_BOTTOM)
             .default_pos(anchor)
+            .constrain_to(below_bar)
             .show(ui.ctx(), |ui| {
                 asked = polls_section(ui, game);
                 // Between dilemmas only: a move is made before the decision.
@@ -498,6 +503,7 @@ impl LeaderApp {
                 .default_width(260.0)
                 .pivot(egui::Align2::RIGHT_BOTTOM)
                 .default_pos(tray.right_top() + egui::vec2(0.0, -8.0))
+                .constrain_to(below_bar)
                 .show(ui.ctx(), |ui| in_tray_section(ui, game));
             self.view.tray = open;
         } else {
