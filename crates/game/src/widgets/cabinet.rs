@@ -259,8 +259,11 @@ pub(crate) fn cabinet_room(
                 1 => "\n\nWarned you, and was right: once".to_string(),
                 n => format!("\n\nWarned you, and was right: {n} times"),
             };
+            let party = game.minister_party(&a.id).map_or(String::new(), |(_, p)| {
+                format!("\n{}, your coalition partner", p.name)
+            });
             ui.interact(face, ui.scope_id().with(("seat", i)), egui::Sense::hover())
-                .on_hover_text(format!("{name} · {}\n\n{tip}{right}", a.role));
+                .on_hover_text(format!("{name} · {}{party}\n\n{tip}{right}", a.role));
             // The mood badge sits on the chair's top corner, clear of the
             // bubble tail that comes down to the middle of the head.
             let badge = MOOD as f32 * mood_px;
@@ -310,13 +313,25 @@ pub(crate) fn cabinet_room(
         // Clicking a name card opens the Ministries overview (#97).
         let hit = ui
             .interact(card, ui.scope_id().with(("card", i)), egui::Sense::click())
-            .on_hover_text("Who runs what: open the Ministries overview")
+            .on_hover_text(match game.minister_party(&a.id) {
+                Some((_, party)) => format!(
+                    "{}, your coalition partner\n\nWho runs what: open the Ministries overview",
+                    party.name
+                ),
+                None => "Who runs what: open the Ministries overview".to_string(),
+            })
             .on_hover_cursor(egui::CursorIcon::PointingHand);
         if hit.clicked() {
             super::request_ministries(ui.ctx());
         }
         let edge = if hit.hovered() { palette().gold } else { edge };
-        p.rect_filled(card, 2.0, palette().parchment);
+        // A coalition partner's minister: the card in their party's
+        // election-night colour (yours is first in that list).
+        let partner = game
+            .minister_party(&a.id)
+            .filter(|_| game.in_cabinet(&a.id))
+            .map(|(pi, _)| super::hemicycle::party_colour(pi + 1));
+        p.rect_filled(card, 2.0, partner.unwrap_or(palette().parchment));
         p.rect_stroke(card, 2.0, Stroke::new(2.0, edge), egui::StrokeKind::Inside);
         if !compact {
             let icon_w = ICON as f32 * px;
@@ -339,7 +354,11 @@ pub(crate) fn cabinet_room(
         p.galley(
             pos2(x, text_top + name_h + 2.0),
             depts[i].clone(),
-            palette().manila_dark,
+            if partner.is_some() {
+                palette().outline
+            } else {
+                palette().manila_dark
+            },
         );
     }
 

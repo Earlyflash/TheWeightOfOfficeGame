@@ -79,7 +79,15 @@ fn entry(ui: &mut egui::Ui, game: &Game, a: &sim::content::AdvisorDef) {
         );
     });
     let who = if game.in_cabinet(&a.id) {
-        format!("{}, {}", game.minister_name(&a.id), a.role)
+        match game.minister_party(&a.id) {
+            Some((_, p)) => format!(
+                "{} ({}, your coalition partner), {}",
+                game.minister_name(&a.id),
+                p.name,
+                a.role
+            ),
+            None => format!("{}, {}", game.minister_name(&a.id), a.role),
+        }
     } else {
         format!("{}: the seat is empty", a.role)
     };

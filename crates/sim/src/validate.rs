@@ -104,6 +104,22 @@ pub fn validate(c: &Content) -> Vec<Issue> {
         }
         if let Some(d) = &p.deal {
             check_deal(c, &loc, d, &mut err);
+            if !d.seat.is_empty() {
+                match c.world.advisors.iter().find(|a| a.id == d.seat) {
+                    None => err(
+                        loc.clone(),
+                        format!("deal seat '{}' is not a cabinet seat", d.seat),
+                    ),
+                    Some(a) if !a.successors.iter().any(|s| s.party == p.id) => err(
+                        loc.clone(),
+                        format!(
+                            "deal seat '{}' needs a successor with party = \"{}\"",
+                            d.seat, p.id
+                        ),
+                    ),
+                    Some(_) => {}
+                }
+            }
         } else if el.forming.is_some() && p.partner_min.is_some() {
             err(
                 loc,
@@ -494,6 +510,22 @@ pub fn validate(c: &Content) -> Vec<Issue> {
                 err(
                     loc.clone(),
                     "a leaning needs a bias to show the player".into(),
+                );
+            }
+            if !s.party.is_empty()
+                && !c
+                    .world
+                    .election
+                    .parties
+                    .iter()
+                    .any(|p| p.id == s.party && p.deal.as_ref().is_some_and(|d| d.seat == a.id))
+            {
+                err(
+                    loc.clone(),
+                    format!(
+                        "party '{}' has no deal giving it this seat (`seat = \"{}\"`)",
+                        s.party, a.id
+                    ),
                 );
             }
             if s.confidence.unwrap_or(a.confidence) <= cab.resign_below {

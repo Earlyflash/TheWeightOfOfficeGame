@@ -116,7 +116,14 @@ pub(crate) fn coalition_card(
                             );
                         }
                     });
-                    ui.label(RichText::new(&o.ask).ty(Type::Body));
+                    // A seat in the deal names who would sit at your table (#385).
+                    let ask = match &o.minister {
+                        Some((name, role)) => {
+                            format!("{} {name} of {} would become {role}.", o.ask, o.name)
+                        }
+                        None => o.ask.clone(),
+                    };
+                    ui.label(RichText::new(ask).ty(Type::Body));
                     changes_row_in(
                         ui,
                         content,
