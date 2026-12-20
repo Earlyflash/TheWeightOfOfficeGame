@@ -15,11 +15,14 @@ use crate::portraits::Portraits;
 use crate::style::palette;
 use crate::style::{Type, TypeExt};
 use eframe::egui::{self, Color32, RichText, Sense, Stroke, Vec2};
-use sim::content::Effects;
+use sim::content::{Dilemma, Effects, Stance};
 use sim::{Content, Game, TurnReport};
 
 /// The paper's masthead. Fictional, like everything in Calder.
 const MASTHEAD: &str = "THE CALDER COURIER";
+/// Width of the lead story's picture on a full-width page: twice its
+/// native 48 pixels, as the dilemma card draws it.
+const PICTURE_WIDTH: f32 = 96.0;
 /// Widest the lead story's column gets beside "The numbers".
 const SIDEBAR_WIDTH: f32 = 190.0;
 
@@ -125,7 +128,7 @@ pub(crate) fn report_card(
             ui.add_space(6.0);
         }
         match page {
-            ReportPage::Front => lead_story(ui, game, r, hidden),
+            ReportPage::Front => lead_story(ui, game, portraits, r, hidden),
             ReportPage::Memo => {
                 if let Some(m) = &r.deputy {
                     deputy_memo(ui, game, m, hidden);
@@ -345,29 +348,45 @@ fn decision<'a>(game: &'a Game, r: &TurnReport) -> Option<&'a sim::game::Origin>
     }
 }
 
-/// Kicker, headline, standfirst, then a paragraph per consequence, with
-/// "The numbers" beside them when stats are shown.
-fn lead_story(ui: &mut egui::Ui, game: &Game, r: &TurnReport, hidden: bool) {
+/// The event's picture (#72, #378) beside the kicker and headline, then
+/// the standfirst, a minister's quote and a paragraph per consequence,
+/// with "The numbers" beside them when stats are shown.
+fn lead_story(
+    ui: &mut egui::Ui,
+    game: &Game,
+    portraits: &mut Portraits,
+    r: &TurnReport,
+    hidden: bool,
+) {
     let content = &game.content;
-    match decision(game, r) {
-        Some(o) => {
-            kicker(ui, &o.title, palette().stamp);
-            ui.label(
-                RichText::new(headline(&o.choice))
-                    .ty(Type::Heading)
-                    .strong()
-                    .color(palette().ink),
-            );
+    let origin = decision(game, r);
+    let (kick, head) = match origin {
+        Some(o) => (o.title.as_str(), headline(&o.choice)),
+        None => ("Held over", "Cabinet puts off a decision".to_string()),
+    };
+    let heading = |ui: &mut egui::Ui| {
+        kicker(ui, kick, palette().stamp);
+        ui.label(
+            RichText::new(head.as_str())
+                .ty(Type::Heading)
+                .strong()
+                .color(palette().ink),
+        );
+    };
+    match lead_dilemma(game, r) {
+        Some(d) => {
+            let width = if ui.available_width() >= 520.0 {
+                PICTURE_WIDTH
+            } else {
+                PICTURE_WIDTH / 2.0
+            };
+            ui.horizontal_top(|ui| {
+                crate::pictures::show(ui, portraits, d, width);
+                ui.add_space(10.0);
+                ui.vertical(|ui| heading(ui));
+            });
         }
-        None => {
-            kicker(ui, "Held over", palette().stamp);
-            ui.label(
-                RichText::new("Cabinet puts off a decision")
-                    .ty(Type::Heading)
-                    .strong()
-                    .color(palette().ink),
-            );
-        }
+        None => heading(ui),
     }
     if r.escalated {
         ui.label(
@@ -383,9 +402,14 @@ fn lead_story(ui: &mut egui::Ui, game: &Game, r: &TurnReport, hidden: bool) {
         .map(|c| c.why.trim())
         .filter(|w| !w.is_empty())
         .collect();
+    let quote = origin.and_then(|o| lead_quote(game, o));
     let numbers = !hidden && !r.consequences.is_empty();
     let body = |ui: &mut egui::Ui| {
         ui.label(RichText::new(&r.outcome).ty(Type::Lead));
+        if let Some(q) = &quote {
+            ui.add_space(4.0);
+            ui.label(RichText::new(q).ty(Type::Small).italics());
+        }
         for p in &paragraphs {
             ui.add_space(4.0);
             ui.label(RichText::new(sentence(p)).ty(Type::Small));
@@ -416,6 +440,60 @@ fn lead_story(ui: &mut egui::Ui, game: &Game, r: &TurnReport, hidden: bool) {
             ui.add_space(8.0);
             numbers_box(ui, content, r);
         }
+    }
+}
+
+/// The dilemma the front page leads on: the one decided, or the one put
+/// off. Reports from older saves carry no id, so fall back to the history.
+fn lead_dilemma<'a>(game: &'a Game, r: &TurnReport) -> Option<&'a Dilemma> {
+    let id = if r.dilemma.is_empty() {
+        decision(game, r)?.dilemma.as_str()
+    } else {
+        r.dilemma.as_str()
+    };
+    game.content.dilemma(id)
+}
+
+/// A minister's words on the decision, as the paper quotes them (#378):
+/// whoever backed it, or failing that whoever warned against it. Only
+/// ministers still in the cabinet are quoted, so a seat's new holder is
+/// never handed their predecessor's line.
+fn lead_quote(game: &Game, o: &sim::game::Origin) -> Option<String> {
+    let d = game.content.dilemma(&o.dilemma)?;
+    let c = d.options.iter().find(|c| c.label == o.choice)?;
+    let said = |stance: Stance| {
+        c.advice
+            .iter()
+            .find(|a| a.stance == stance && game.in_cabinet(&a.advisor))
+    };
+    let a = said(Stance::For).or_else(|| said(Stance::Against))?;
+    let role = game
+        .content
+        .advisor(&a.advisor)
+        .map_or("", |x| x.role.as_str());
+    Some(quote_line(
+        &a.text,
+        a.stance,
+        game.minister_name(&a.advisor),
+        role,
+    ))
+}
+
+/// “Ring-fence the shares and sign,” said Ana Brel, the Minister of
+/// Finance. A quote's closing full stop becomes the comma before "said".
+fn quote_line(text: &str, stance: Stance, name: &str, role: &str) -> String {
+    let t = text.trim();
+    let t = t
+        .strip_suffix('.')
+        .map_or(t.to_string(), |s| format!("{s},"));
+    let verb = match stance {
+        Stance::For => "said",
+        Stance::Against => "warned",
+    };
+    if role.is_empty() {
+        format!("“{t}” {verb} {name}.")
+    } else {
+        format!("“{t}” {verb} {name}, the {role}.")
     }
 }
 
@@ -941,6 +1019,73 @@ mod tests {
         assert!(one.starts_with("Bram Oduya takes the seat"), "{one}");
         assert!(one.contains("one other name is in line"), "{one}");
         assert!(in_line_caption("Bram Oduya", 3).contains("3 others are in line"));
+    }
+
+    fn game(seed: u64) -> Game {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content");
+        let content = sim::Content::load_dir(&dir).expect("content loads");
+        Game::new(std::sync::Arc::new(content), seed)
+    }
+
+    #[test]
+    fn quotes_read_like_a_news_story() {
+        assert_eq!(
+            quote_line(
+                "Ring-fence the shares and sign.",
+                Stance::For,
+                "Ana Brel",
+                "Minister of Finance"
+            ),
+            "“Ring-fence the shares and sign,” said Ana Brel, the Minister of Finance."
+        );
+        assert_eq!(
+            quote_line(
+                "Nobody else can close it?",
+                Stance::Against,
+                "Mira Castell",
+                ""
+            ),
+            "“Nobody else can close it?” warned Mira Castell."
+        );
+    }
+
+    /// Every outcome makes at least two sentences of article prose on the
+    /// front page (#378): its standfirst and a minister's quote.
+    #[test]
+    fn every_option_has_a_standfirst_and_someone_to_quote() {
+        let g = game(1);
+        for d in &g.content.dilemmas {
+            for c in &d.options {
+                let who = format!("{} / {}", d.id, c.label);
+                assert!(!c.outcome.trim().is_empty(), "{who}: no outcome");
+                assert!(!c.advice.is_empty(), "{who}: no minister to quote");
+            }
+        }
+    }
+
+    /// Every front page has a picture and a quote, whether the dilemma was
+    /// decided or put off (#378).
+    #[test]
+    fn every_front_page_has_a_picture() {
+        for seed in 1..4 {
+            let mut g = game(seed);
+            for turn in 0..12 {
+                if g.is_over() {
+                    break;
+                }
+                let r = if turn == 1 && g.can_defer() {
+                    g.defer().expect("defers")
+                } else {
+                    let opt = g.available_options()[0].0;
+                    g.choose(opt).expect("chooses")
+                };
+                let d = lead_dilemma(&g, &r).expect("front page has a dilemma for its picture");
+                assert_eq!(d.id, r.dilemma);
+                if let Some(o) = decision(&g, &r) {
+                    assert_eq!(o.dilemma, r.dilemma);
+                }
+            }
+        }
     }
 
     #[test]

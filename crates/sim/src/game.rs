@@ -192,6 +192,10 @@ pub struct Appointment {
 /// Everything that happened as a result of one choice, for the UI to show.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct TurnReport {
+    /// The dilemma this turn dealt with (decided or put off), for the
+    /// front page's picture. Empty in reports from older saves.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub dilemma: String,
     pub outcome: String,
     /// Net change per meter caused directly by the choice (incl. callbacks).
     pub changes: Effects,
@@ -1510,6 +1514,7 @@ impl Game {
         });
         self.state.current = None;
         let mut report = TurnReport {
+            dilemma: dilemma.id.clone(),
             outcome,
             changes,
             consequences,
@@ -1842,6 +1847,7 @@ impl Game {
 
         let papers = self.front_pages(dilemma, choice, turn);
         let mut report = TurnReport {
+            dilemma: dilemma.id.clone(),
             outcome,
             changes,
             consequences,
