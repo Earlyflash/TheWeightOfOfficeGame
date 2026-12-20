@@ -118,14 +118,11 @@ pub(crate) fn report_card(
         if page == ReportPage::Front {
             masthead(ui, game, r);
         }
+        // No tab row (#376): the pages come one at a time, in order, and a
+        // folio line says where you are in the paper.
+        let at = pages.iter().position(|p| *p == page).unwrap_or(0);
         if pages.len() > 1 {
-            ui.horizontal_wrapped(|ui| {
-                for p in &pages {
-                    if ui.selectable_label(page == *p, p.label()).clicked() {
-                        page = *p;
-                    }
-                }
-            });
+            folio(ui, at, pages.len(), page.label());
             ui.add_space(6.0);
         }
         match page {
@@ -153,7 +150,8 @@ pub(crate) fn report_card(
             }
         }
         ui.add_space(18.0);
-        let next = pages.iter().skip_while(|p| **p != page).nth(1).copied();
+        let next = pages.get(at + 1).copied();
+        let prev = at.checked_sub(1).and_then(|i| pages.get(i)).copied();
         let label = if next.is_some() {
             "Turn the page"
         } else if r.election.as_ref().is_some_and(|e| e.count.is_some()) {
@@ -165,19 +163,58 @@ pub(crate) fn report_card(
         };
         let enter = crate::pad::prompt(ui.ctx(), crate::pad::Prompt::Confirm);
         let label = &format!("{label} ({enter})");
-        ui.vertical_centered(|ui| {
-            // The button keeps the game's own dark look on the paper.
-            ui.visuals_mut().override_text_color = None;
-            if big_button(ui, label).clicked() || confirm {
-                match next {
-                    Some(n) => page = n,
-                    None => cont = true,
-                }
+        // The buttons keep the game's own dark look on the paper.
+        let (back, forward) = page_buttons(ui, prev.is_some(), label);
+        if forward || confirm {
+            match next {
+                Some(n) => page = n,
+                None => cont = true,
             }
-        });
+        } else if back && let Some(p) = prev {
+            page = p;
+        }
     });
     ui.data_mut(|d| d.insert_temp(id, page));
     cont
+}
+
+/// "Page 2 of 4 · The papers", small and faded at the top of the page, as a
+/// paper prints its folio.
+fn folio(ui: &mut egui::Ui, at: usize, of: usize, name: &str) {
+    ui.label(
+        RichText::new(format!("Page {} of {of} · {name}", at + 1))
+            .ty(Type::Caption)
+            .color(palette().ink_faded),
+    );
+}
+
+/// The row under the page: the big forward button centred, with "Back"
+/// beside it from the second page on. Returns (back, forward) clicks.
+fn page_buttons(ui: &mut egui::Ui, has_back: bool, label: &str) -> (bool, bool) {
+    const GAP: f32 = 12.0;
+    let mut back = false;
+    let mut forward = false;
+    ui.visuals_mut().override_text_color = None;
+    if !has_back {
+        ui.vertical_centered(|ui| forward = big_button(ui, label).clicked());
+        return (back, forward);
+    }
+    // Back sits to the left, with the same width kept free on the right, so
+    // the forward button stays centred on every page.
+    let back_w = crate::style::button_group_width(ui, &["Back"]);
+    // big_button is at least 260 wide.
+    let fwd_w = crate::style::button_group_width(ui, &[label]).max(260.0);
+    let row = fwd_w + 2.0 * (back_w + GAP);
+    let lead = ((ui.available_width() - row) / 2.0).max(0.0);
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = GAP;
+        ui.add_space(lead);
+        back = ui
+            .add(crate::style::button("Back").min_size(Vec2::new(back_w, 44.0)))
+            .clicked();
+        forward = big_button(ui, label).clicked();
+    });
+    (back, forward)
 }
 
 /// How the report is drawn this frame.
