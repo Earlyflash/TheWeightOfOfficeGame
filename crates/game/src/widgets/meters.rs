@@ -301,19 +301,24 @@ pub(crate) fn meters_panel(
                 ));
             }
         }
+        let (most, so_far) = (cab.max_resignations, game.state.resigned.len());
+        let fits = |s: &str| {
+            let font = Type::Caption.font();
+            ui.painter().layout_no_wrap(s.to_owned(), font, palette().muted).size().x
+                <= ui.available_width()
+        };
         ui.label(
-            RichText::new(format!(
-                "Government falls at {} resignations ({} so far)",
-                cab.max_resignations,
-                game.state.resigned.len()
-            ))
-            .ty(Type::Caption)
-            .color(if game.state.resigned.is_empty() {
-                palette().muted
-            } else {
-                palette().bad
-            }),
-        );
+            RichText::new(resign_limit(most, so_far, fits))
+                .ty(Type::Caption)
+                .color(if game.state.resigned.is_empty() {
+                    palette().muted
+                } else {
+                    palette().bad
+                }),
+        )
+        .on_hover_text(format!(
+            "The government falls at {most} resignations. {so_far} so far."
+        ));
         if !game.state.history.is_empty() {
             ui.label(
                 RichText::new(format!("Seen as: {}", game.lean_label()))
@@ -326,6 +331,19 @@ pub(crate) fn meters_panel(
         }
     });
     phone
+}
+
+/// How many resignations bring the government down, in the longest wording
+/// that `fits` on one line: a large reading font (#289) would otherwise wrap
+/// it onto a second line the panel has no room for.
+fn resign_limit(most: u32, so_far: usize, fits: impl Fn(&str) -> bool) -> String {
+    [
+        format!("Government falls at {most} resignations ({so_far} so far)"),
+        format!("Falls at {most} resignations ({so_far} so far)"),
+    ]
+    .into_iter()
+    .find(|s| fits(s))
+    .unwrap_or_else(|| format!("Resignations: {so_far} of {most}"))
 }
 
 /// The folded cabinet panel's one-line warning, in capitals for the pixel
@@ -350,7 +368,22 @@ fn collapsible(ui: &mut egui::Ui, title: &str, add: impl FnOnce(&mut egui::Ui)) 
 
 #[cfg(test)]
 mod tests {
-    use super::resign_warning;
+    use super::{resign_limit, resign_warning};
+
+    #[test]
+    fn the_resign_limit_takes_the_longest_wording_that_fits() {
+        let all = |_: &str| true;
+        assert_eq!(
+            resign_limit(3, 1, all),
+            "Government falls at 3 resignations (1 so far)"
+        );
+        let short = |s: &str| s.len() < 40;
+        assert_eq!(
+            resign_limit(3, 1, short),
+            "Falls at 3 resignations (1 so far)"
+        );
+        assert_eq!(resign_limit(3, 2, |_| false), "Resignations: 2 of 3");
+    }
 
     #[test]
     fn the_resign_warning_stays_short() {
