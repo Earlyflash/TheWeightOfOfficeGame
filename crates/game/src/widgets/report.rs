@@ -33,6 +33,8 @@ const SIDEBAR_WIDTH: f32 = 190.0;
 /// Continue. Each page shows only when there is something on it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum ReportPage {
+    /// A minister's resignation letter (#381), before any of the news.
+    Resignation,
     Front,
     Memo,
     Papers,
@@ -41,7 +43,8 @@ pub(crate) enum ReportPage {
 }
 
 impl ReportPage {
-    pub(crate) const ALL: [ReportPage; 5] = [
+    pub(crate) const ALL: [ReportPage; 6] = [
+        ReportPage::Resignation,
         ReportPage::Front,
         ReportPage::Memo,
         ReportPage::Papers,
@@ -51,6 +54,7 @@ impl ReportPage {
 
     fn label(self) -> &'static str {
         match self {
+            ReportPage::Resignation => "Resignation",
             ReportPage::Front => "Front page",
             ReportPage::Memo => "Your deputy",
             ReportPage::Papers => "The papers",
@@ -59,9 +63,11 @@ impl ReportPage {
         }
     }
 
-    /// `--report-page front|memo|papers|inside|street`, for screenshots.
+    /// `--report-page resignation|front|memo|papers|inside|street`, for
+    /// screenshots.
     pub(crate) fn parse(s: &str) -> Option<ReportPage> {
         Some(match s {
+            "resignation" => ReportPage::Resignation,
             "front" => ReportPage::Front,
             "memo" => ReportPage::Memo,
             "papers" => ReportPage::Papers,
@@ -83,6 +89,7 @@ impl ReportPage {
         Self::ALL
             .into_iter()
             .filter(|p| match p {
+                ReportPage::Resignation => r.cabinet.iter().any(|c| c.resigned),
                 ReportPage::Front => true,
                 ReportPage::Memo => r.deputy.is_some(),
                 ReportPage::Papers => papers,
@@ -114,11 +121,12 @@ pub(crate) fn report_card(
         .data(|d| d.get_temp::<ReportPage>(id))
         .unwrap_or_else(crate::screenshot::report_page);
     if !pages.contains(&page) {
-        page = ReportPage::Front;
+        page = pages[0];
     }
     newspaper(ui, |ui| {
         if page == ReportPage::Front {
             masthead(ui, game, r);
+            super::resignation::front_strap(ui, game, r);
         }
         // No tab row (#376): the pages come one at a time, in order, and a
         // folio line says where you are in the paper.
@@ -128,6 +136,9 @@ pub(crate) fn report_card(
             ui.add_space(6.0);
         }
         match page {
+            ReportPage::Resignation => {
+                super::resignation::letter_page(ui, game, portraits, r);
+            }
             ReportPage::Front => lead_story(ui, game, portraits, r, hidden),
             ReportPage::Memo => {
                 if let Some(m) = &r.deputy {
@@ -338,7 +349,7 @@ fn dated(game: &Game, turn: u32) -> String {
 }
 
 /// The decision this report is about, unless the dilemma was put off.
-fn decision<'a>(game: &'a Game, r: &TurnReport) -> Option<&'a sim::game::Origin> {
+pub(super) fn decision<'a>(game: &'a Game, r: &TurnReport) -> Option<&'a sim::game::Origin> {
     if r.deferred {
         None
     } else {
@@ -771,22 +782,17 @@ fn cabinet_column(
     ui.add_space(4.0);
     kicker(ui, "Cabinet corridors", palette().ink);
     for (i, c) in r.cabinet.iter().enumerate() {
-        let (mut name, role) = advisor_name(game, &c.advisor);
+        let (_, role) = advisor_name(game, &c.advisor);
         // A resigning minister may already have been replaced.
-        if let Some(ap) = c
-            .resigned
-            .then(|| r.appointments.iter().find(|ap| ap.advisor == c.advisor))
-            .flatten()
-        {
-            name = &ap.replaces;
-        }
-        let face = if name == game.minister_name(&c.advisor) {
-            game.portrait_id(&c.advisor)
+        let (name, face) = if c.resigned {
+            super::resignation::who_left(game, r, &c.advisor)
         } else {
-            // The face of whoever held the seat before the newcomer.
-            let n = game.state.appointed.get(&c.advisor).copied().unwrap_or(0);
-            game.holder_portrait_id(&c.advisor, n.saturating_sub(1))
+            (
+                game.minister_name(&c.advisor).to_string(),
+                game.portrait_id(&c.advisor),
+            )
         };
+        let name = name.as_str();
         if c.resigned {
             ui.horizontal(|ui| {
                 portraits.show(ui, &face, name, 32.0, true);
@@ -1099,12 +1105,14 @@ mod tests {
     #[test]
     fn report_pages_parse_and_keep_their_order() {
         for (i, p) in ReportPage::ALL.iter().enumerate() {
-            let name = ["front", "memo", "papers", "inside", "street"][i];
+            let name = ["resignation", "front", "memo", "papers", "inside", "street"][i];
             assert_eq!(ReportPage::parse(name), Some(*p));
         }
-        assert_eq!(ReportPage::ALL[0], ReportPage::Front);
+        // A resignation comes before any of the news (#381).
+        assert_eq!(ReportPage::ALL[0], ReportPage::Resignation);
+        assert_eq!(ReportPage::ALL[1], ReportPage::Front);
         // The street is the last page, after the news (#191).
-        assert_eq!(ReportPage::ALL[4], ReportPage::Street);
+        assert_eq!(ReportPage::ALL[5], ReportPage::Street);
         assert_eq!(ReportPage::parse("back"), None);
     }
 

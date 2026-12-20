@@ -23,6 +23,7 @@ mod press_office;
 mod red_box;
 mod report;
 mod reshuffle;
+mod resignation;
 mod results_map;
 mod run_chart;
 mod street;
