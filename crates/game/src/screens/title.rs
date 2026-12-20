@@ -321,7 +321,8 @@ impl LeaderApp {
                 ui.scope_builder(egui::UiBuilder::new().max_rect(panel), |ui| {
                     panel_frame().show(ui, |ui| {
                         ui.set_width(width - 40.0);
-                        plaque(ui, "CHOOSE YOUR START");
+                        // Full-width and centred, like every other menu card (#414).
+                        ui.vertical_centered(|ui| plaque(ui, "CHOOSE YOUR START"));
                         ui.label(
                             RichText::new(
                                 "How hard should your first term be? This sets the Calder you inherit: \
