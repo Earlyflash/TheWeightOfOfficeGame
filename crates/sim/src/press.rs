@@ -8,7 +8,9 @@
 //! dilemma and paper, not by the game's RNG, so adding papers never changes
 //! how a seed plays. An option may override a side's headline with
 //! `headline_left` / `headline_right`, used while the Press meter leaves
-//! that paper's tone where a neutral press would put it.
+//! that paper's tone where a neutral press would put it. Under the
+//! headline each paper prints the opening of its article, picked from
+//! `[[opening]]` the same way.
 
 use crate::content::Choice;
 use serde::{Deserialize, Serialize};
@@ -83,6 +85,11 @@ pub struct Press {
     pub paper: Vec<Paper>,
     #[serde(default)]
     pub template: Vec<Template>,
+    /// Article openings: two or three sentences printed under a paper's
+    /// headline, in its own voice. Same shape and placeholders as
+    /// [`Template`]; picked by tone and side the same way.
+    #[serde(default)]
+    pub opening: Vec<Template>,
 }
 
 fn default_step() -> i32 {
@@ -115,6 +122,10 @@ pub struct FrontPage {
     pub motto: String,
     pub tone: Tone,
     pub headline: String,
+    /// The first lines of the paper's article under the headline. Empty
+    /// when press.toml has no opening for this paper's tone and side.
+    #[serde(default)]
+    pub opening: String,
 }
 
 /// How a paper of `slant` takes an option of `lean` with the Press meter
@@ -210,15 +221,30 @@ pub fn front_pages(
                         .clone()
                 }
             };
-            let mut text = text.replace("{choice}", &label).replace("{title}", title);
-            for (k, v) in vars {
-                text = text.replace(&format!("{{{k}}}"), v);
-            }
+            let fill = |t: &str| {
+                let mut t = t.replace("{choice}", &label).replace("{title}", title);
+                for (k, v) in vars {
+                    t = t.replace(&format!("{{{k}}}"), v);
+                }
+                t
+            };
+            let openings: Vec<&Template> = press_def
+                .opening
+                .iter()
+                .filter(|t| t.tone == tone && (t.side == Side::Any || t.side == p.side()))
+                .collect();
+            let opening = if openings.is_empty() {
+                String::new()
+            } else {
+                let k = (pick(&[&turn_s, dilemma, "opening"], openings.len()) + i) % openings.len();
+                fill(&openings[k].text)
+            };
             Some(FrontPage {
                 paper: p.name.clone(),
                 motto: p.motto.clone(),
                 tone,
-                headline: text,
+                headline: fill(&text),
+                opening,
             })
         })
         .collect()

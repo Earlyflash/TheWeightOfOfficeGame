@@ -698,6 +698,11 @@ motto = "For the people who do the work"
 tone = "harsh"                # friendly | neutral | harsh
 side = "left"                 # optional: left | right (default any)
 text = "{choice}: the powerful win again"
+
+[[opening]]                   # the article's first lines, under the headline
+tone = "harsh"
+side = "left"
+text = "Once again the bill lands on the people least able to pay it. ..."
 ```
 
 Placeholders: `{choice}` (the option label as a headline), `{title}`,
@@ -706,7 +711,9 @@ end in "?". An option's `headline_left` / `headline_right` replaces that
 side's template while the Press meter leaves the paper's tone where a
 neutral press would put it. The validator wants every paper to have a
 template for each tone, only known placeholders, and overrides of
-1..110 characters.
+1..110 characters. Once there are any `[[opening]]`s, every paper needs one
+for each tone written for its own side (so rivals never print the same
+article), each of two or more sentences and at most 320 characters.
 
 ## Validator checks (`polsim validate`)
 

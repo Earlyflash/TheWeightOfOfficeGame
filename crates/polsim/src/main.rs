@@ -860,6 +860,9 @@ fn play_loop(content: &Arc<Content>, game: &mut Game, reveal: bool) -> ExitCode 
         }
         for p in &report.papers {
             println!("   📰 {}: “{}”", p.paper, p.headline);
+            if !p.opening.is_empty() {
+                println!("      {}", p.opening);
+            }
         }
         for r in &report.cabinet {
             let verb = if r.delta >= 0 {
