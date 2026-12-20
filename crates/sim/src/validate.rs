@@ -346,6 +346,16 @@ pub fn validate(c: &Content) -> Vec<Issue> {
                 "has an empty proven_right line".into(),
             );
         }
+        if !a.reactions.is_empty() {
+            for (pool, lines) in a.reactions.pools() {
+                if lines.len() < 2 || lines.iter().any(|l| l.trim().is_empty()) {
+                    err(
+                        format!("world.advisors.{}.reactions.{pool}", a.id),
+                        "needs at least two non-empty lines once a seat has reactions".into(),
+                    );
+                }
+            }
+        }
     }
     if cab.reshuffles_per_term > 0 && !c.world.advisors.iter().any(|a| !a.successors.is_empty()) {
         err(

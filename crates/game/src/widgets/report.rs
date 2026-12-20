@@ -10,7 +10,6 @@
 //! `sim::press`): friendly, neutral or harsh by their slant and the Press.
 
 use super::frame::EDGE;
-use super::icons;
 use super::{CARD_WIDTH, advisor_name, big_button, delta_text};
 use crate::portraits::Portraits;
 use crate::style::palette;
@@ -677,7 +676,7 @@ fn cabinet_column(
     rule(ui, true);
     ui.add_space(4.0);
     kicker(ui, "Cabinet corridors", palette().ink);
-    for c in &r.cabinet {
+    for (i, c) in r.cabinet.iter().enumerate() {
         let (mut name, role) = advisor_name(game, &c.advisor);
         // A resigning minister may already have been replaced.
         if let Some(ap) = c
@@ -694,42 +693,55 @@ fn cabinet_column(
             let n = game.state.appointed.get(&c.advisor).copied().unwrap_or(0);
             game.holder_portrait_id(&c.advisor, n.saturating_sub(1))
         };
-        let (verb, color) = if c.resigned {
-            ("has resigned", palette().ink_bad)
-        } else if c.delta >= 0 {
-            ("felt heard", palette().ink_good)
-        } else if c.delta == -content.world.cabinet.sidelined {
-            ("was passed over", palette().ink_faded)
-        } else {
-            ("feels overruled", palette().ink_bad)
+        if c.resigned {
+            ui.horizontal(|ui| {
+                portraits.show(ui, &face, name, 32.0, true);
+                ui.label(
+                    RichText::new(format!("{name} ({role}) has resigned")).color(palette().ink_bad),
+                );
+            });
+            continue;
+        }
+        let kind = reaction(c.delta, content.world.cabinet.sidelined);
+        let color = match kind {
+            Reaction::Heard => palette().ink_good,
+            Reaction::PassedOver => palette().ink_faded,
+            Reaction::Overruled => palette().ink_bad,
         };
+        let pick = game.state.turn as usize + i;
+        let said = content
+            .advisor(&c.advisor)
+            .and_then(|a| reaction_line(&a.reactions, kind, pick))
+            .map_or_else(
+                || kind.fallback().to_string(),
+                |l| format!("\u{201c}{l}\u{201d}"),
+            );
+        let resign = content.world.cabinet.resign_below;
+        let band = super::mood::mood(game.confidence(&c.advisor), resign);
         ui.horizontal(|ui| {
-            portraits.show(ui, &face, name, 32.0, c.resigned);
-            let line = format!("{name} ({role}) {verb}");
-            if c.resigned {
-                ui.label(RichText::new(line).color(color));
-                return;
-            }
-            // "(+3 confidence)", or with hidden stats the sheet's pixel
-            // arrows in place of the number, set tight to the words and
-            // wrapping beside the face when the line is long.
+            portraits.show(ui, &face, name, 32.0, false);
+            // Their mood now, as the cabinet room's badge (#44).
+            let ppp = ui.ctx().pixels_per_point();
+            let px = (2.0 * ppp).round().max(1.0) / ppp;
+            let side = super::mood::MOOD as f32 * px;
+            let (rect, _) = ui.allocate_exact_size(Vec2::splat(side), Sense::hover());
+            super::mood::paint_mood(ui.painter(), band, rect.min, px, ppp);
+            // What they say to you, wrapping beside the face; the exact
+            // change in confidence only when the numbers are shown.
             ui.horizontal_wrapped(|ui| {
-                ui.spacing_mut().item_spacing.x = 0.0;
-                ui.label(RichText::new(format!("{line} (")).color(color));
-                match super::trend::arrows(c.delta, hidden) {
-                    (Some(icon), n) if hidden => {
-                        ui.spacing_mut().item_spacing.x = 2.0;
-                        for _ in 0..n {
-                            icons::icon(ui, icon, color, Type::Body.size());
-                        }
-                        ui.spacing_mut().item_spacing.x = 0.0;
-                        ui.add_space(2.0);
-                    }
-                    _ => {
-                        ui.label(RichText::new(delta_text(c.delta, hidden)).color(color));
-                    }
+                ui.label(
+                    RichText::new(format!("{name}, {role}:"))
+                        .strong()
+                        .color(color),
+                );
+                ui.label(RichText::new(said).italics().color(palette().ink));
+                if !hidden {
+                    ui.label(
+                        RichText::new(format!("({} confidence)", delta_text(c.delta, false)))
+                            .ty(Type::Caption)
+                            .color(palette().ink_faded),
+                    );
                 }
-                ui.label(RichText::new(" confidence)").color(color));
             });
         });
     }
@@ -758,6 +770,47 @@ fn cabinet_column(
         });
         appointment_choice(ui, game, portraits, &ap.advisor);
     }
+}
+
+/// How a minister took the decision, by their change in confidence.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Reaction {
+    Heard,
+    Overruled,
+    PassedOver,
+}
+
+impl Reaction {
+    /// Said for a seat with no lines of its own (e.g. a coalition
+    /// partner's minister).
+    fn fallback(self) -> &'static str {
+        match self {
+            Reaction::Heard => "Felt heard.",
+            Reaction::Overruled => "Feels overruled.",
+            Reaction::PassedOver => "Was passed over.",
+        }
+    }
+}
+
+fn reaction(delta: i32, sidelined: i32) -> Reaction {
+    if delta >= 0 {
+        Reaction::Heard
+    } else if delta == -sidelined {
+        Reaction::PassedOver
+    } else {
+        Reaction::Overruled
+    }
+}
+
+/// One of the seat's lines for `kind`, chosen by `pick` so it changes from
+/// turn to turn and seat to seat without any randomness.
+fn reaction_line(r: &sim::content::Reactions, kind: Reaction, pick: usize) -> Option<&str> {
+    let pool = match kind {
+        Reaction::Heard => &r.heard,
+        Reaction::Overruled => &r.overruled,
+        Reaction::PassedOver => &r.passed_over,
+    };
+    (!pool.is_empty()).then(|| pool[pick % pool.len()].as_str())
 }
 
 /// Where the report keeps a request to appoint someone else, until the
@@ -858,6 +911,21 @@ fn election_inset(ui: &mut egui::Ui, game: &Game, el: &sim::game::ElectionResult
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reactions_follow_the_confidence_change() {
+        assert_eq!(reaction(3, 2), Reaction::Heard);
+        assert_eq!(reaction(-2, 2), Reaction::PassedOver);
+        assert_eq!(reaction(-5, 2), Reaction::Overruled);
+        let r = sim::content::Reactions {
+            heard: vec!["a".into(), "b".into()],
+            overruled: vec![],
+            passed_over: vec!["c".into()],
+        };
+        assert_eq!(reaction_line(&r, Reaction::Heard, 3), Some("b"));
+        assert_eq!(reaction_line(&r, Reaction::PassedOver, 7), Some("c"));
+        assert_eq!(reaction_line(&r, Reaction::Overruled, 0), None);
+    }
 
     #[test]
     fn in_line_caption_counts_the_alternatives() {
