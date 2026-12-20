@@ -6,8 +6,8 @@
 
 use super::delta_text;
 use super::icons::{self, ICON, Icon};
-use crate::style::{Type, palette};
-use eframe::egui::{self, Align2, Color32, Pos2, Rect, Sense, Shape, Stroke, Vec2};
+use crate::style::{Type, TypeExt, palette};
+use eframe::egui::{self, Align2, Color32, Pos2, Rect, RichText, Sense, Shape, Stroke, Vec2};
 use sim::{Game, MeterDef};
 
 /// Quarters the sparkline covers (two years of play).
@@ -27,23 +27,15 @@ fn good_news(m: &MeterDef, delta: i32) -> bool {
     }
 }
 
-/// The arrow and change since last quarter, and its colour.
-pub(crate) fn mark(m: &MeterDef, delta: i32, hidden: bool) -> (String, Color32) {
+/// The colour of a change: good or bad news for this meter, muted for none.
+pub(crate) fn mark_color(m: &MeterDef, delta: i32) -> Color32 {
     if delta == 0 {
-        return ("–".into(), palette().muted);
-    }
-    let arrow = if delta > 0 { "▲" } else { "▼" };
-    let text = if hidden {
-        delta_text(delta, true)
-    } else {
-        format!("{arrow}{}", delta.abs())
-    };
-    let color = if good_news(m, delta) {
+        palette().muted
+    } else if good_news(m, delta) {
         palette().good
     } else {
         palette().bad
-    };
-    (text, color)
+    }
 }
 
 /// One trend row `width` wide: the sparkline (unless hidden) and the mark.
@@ -69,10 +61,9 @@ pub(crate) fn trend_row(
             let values = game.recent_values(&m.id, QUARTERS);
             sparkline(painter, line, &values, m);
         }
-        let (_, color) = mark(m, q.delta, hidden);
-        paint_mark(ui, rect, q.delta, hidden, color);
+        paint_mark(ui, rect, q.delta, hidden, mark_color(m, q.delta));
     }
-    response.on_hover_text(tip(game, m, hidden))
+    response.on_hover_ui(|ui| tip(ui, game, m, hidden))
 }
 
 /// A polyline of `values` scaled to the meter's range, with its fail line
@@ -116,7 +107,7 @@ fn sparkline(painter: &egui::Painter, rect: Rect, values: &[i32], m: &MeterDef) 
 
 /// How many pixel arrows a change shows, and which way: one with the
 /// number beside it, or with hidden stats one to three for its rough size
-/// (the same steps as `delta_text`).
+/// (1-3, 4-8, 9 and more).
 pub(crate) fn arrows(delta: i32, hidden: bool) -> (Option<Icon>, usize) {
     let icon = match delta.signum() {
         1 => Icon::Up,
@@ -180,27 +171,35 @@ fn paint_mark(ui: &egui::Ui, rect: Rect, delta: i32, hidden: bool, color: Color3
     }
 }
 
-/// What moved the meter last quarter, one line per logged event.
-pub(crate) fn tip(game: &Game, m: &MeterDef, hidden: bool) -> String {
+/// What moved the meter last quarter, one line per logged event, each
+/// led by its change: a signed number, or with hidden stats pixel arrows.
+fn tip(ui: &mut egui::Ui, game: &Game, m: &MeterDef, hidden: bool) {
+    let text = |s: String| RichText::new(s).ty(Type::Body);
     let Some(q) = game.last_quarter(&m.id) else {
-        return format!("{}: no change yet.", m.name);
+        ui.label(text(format!("{}: no change yet.", m.name)));
+        return;
     };
-    let mut lines = vec![if hidden {
-        format!(
-            "{} since your last decision: {}",
-            m.name,
-            mark(m, q.delta, true).0
-        )
+    if hidden {
+        ui.horizontal(|ui| {
+            ui.label(text(format!("{} since your last decision:", m.name)));
+            change(ui, m, q.delta, true);
+        });
     } else {
-        format!(
+        ui.label(text(format!(
             "{} since your last decision: {:+} (now {})",
             m.name,
             q.delta,
             game.value(&m.id)
-        )
-    }];
+        )));
+    }
+    let line = |ui: &mut egui::Ui, d: i32, what: &str| {
+        ui.horizontal(|ui| {
+            change(ui, m, d, hidden);
+            ui.label(text(what.to_owned()));
+        });
+    };
     for (what, d) in &q.moves {
-        lines.push(format!("{}  {what}", delta_text(*d, hidden)));
+        line(ui, *d, what);
     }
     if q.unexplained != 0 {
         let why = if m.per_turn != 0 {
@@ -208,12 +207,35 @@ pub(crate) fn tip(game: &Game, m: &MeterDef, hidden: bool) -> String {
         } else {
             "held at the edge of the scale"
         };
-        lines.push(format!("{}  {why}", delta_text(q.unexplained, hidden)));
+        line(ui, q.unexplained, why);
     }
     if q.moves.is_empty() && q.unexplained == 0 {
-        lines.push("Nothing moved it.".into());
+        ui.label(text("Nothing moved it.".into()));
     }
-    lines.join("\n")
+}
+
+/// One change laid out inline in its good/bad colour: `+5`, or with hidden
+/// stats one to three pixel arrows set close together.
+fn change(ui: &mut egui::Ui, m: &MeterDef, delta: i32, hidden: bool) {
+    let color = mark_color(m, delta);
+    match arrows(delta, hidden) {
+        (Some(icon), n) if hidden => {
+            let gap = ui.spacing().item_spacing.x;
+            ui.spacing_mut().item_spacing.x = 0.0;
+            for k in 0..n {
+                if k + 1 == n {
+                    ui.spacing_mut().item_spacing.x = gap;
+                }
+                icons::icon(ui, icon, color, Type::Body.size() * 0.8);
+            }
+        }
+        (None, _) => {
+            ui.label(RichText::new("–").ty(Type::Body).color(color));
+        }
+        _ => {
+            ui.label(RichText::new(delta_text(delta)).ty(Type::Body).color(color));
+        }
+    }
 }
 
 #[cfg(test)]
@@ -236,13 +258,13 @@ mod tests {
     }
 
     #[test]
-    fn hidden_mark_shows_no_number() {
+    fn change_colour_follows_good_news() {
         let m = meter(Some(5), None);
-        assert_eq!(mark(&m, 4, false).0, "▲4");
-        assert_eq!(mark(&m, -2, false).0, "▼2");
-        let (hidden, _) = mark(&m, 4, true);
-        assert!(!hidden.chars().any(|c| c.is_ascii_digit()));
-        assert_eq!(mark(&m, 0, true).0, "–");
+        assert_eq!(mark_color(&m, 4), palette().good);
+        assert_eq!(mark_color(&m, -2), palette().bad);
+        assert_eq!(mark_color(&m, 0), palette().muted);
+        let ceiling = meter(None, Some(90));
+        assert_eq!(mark_color(&ceiling, 4), palette().bad);
     }
 
     #[test]
@@ -252,9 +274,9 @@ mod tests {
         assert_eq!(arrows(-2, true), (Some(Icon::Down), 1));
         assert_eq!(arrows(6, true), (Some(Icon::Up), 2));
         assert_eq!(arrows(-12, true), (Some(Icon::Down), 3));
-        // The same steps as the text form.
-        for v in [-12, -6, -2, 2, 6, 12] {
-            assert_eq!(arrows(v, true).1, delta_text(v, true).chars().count());
-        }
+        assert_eq!(arrows(3, true).1, 1);
+        assert_eq!(arrows(4, true).1, 2);
+        assert_eq!(arrows(-8, true).1, 2);
+        assert_eq!(arrows(9, true).1, 3);
     }
 }
