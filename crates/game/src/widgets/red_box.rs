@@ -276,7 +276,7 @@ fn draw(c: &Art, now: &Moment) {
 }
 
 /// A small shield: Calder's crest, a crowned shield quartered in gold.
-fn crest(c: &Art, x: f32, y: f32) {
+pub(super) fn crest(c: &Art, x: f32, y: f32) {
     let pal = palette();
     c.rect(x, y, 12.0, 10.0, pal.gold);
     c.rect(x + 2.0, y + 10.0, 8.0, 2.0, pal.gold);
