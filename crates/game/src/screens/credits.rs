@@ -84,20 +84,28 @@ impl LeaderApp {
                         }
                         let half = sections.len().div_ceil(2);
                         ui.columns(2, |cols| {
-                            for (col, part) in cols.iter_mut().zip(sections.chunks(half.max(1))) {
+                            for (i, (col, part)) in cols
+                                .iter_mut()
+                                .zip(sections.chunks(half.max(1)))
+                                .enumerate()
+                            {
                                 col.vertical_centered(|ui| {
                                     for s in part {
                                         section(ui, s);
                                     }
+                                    // The version closes the first column,
+                                    // which has room to spare, rather than
+                                    // a row under both (#289).
+                                    if i == 0 {
+                                        ui.add_space(6.0);
+                                        ui.label(
+                                            RichText::new(crate::crash::VERSION)
+                                                .ty(Type::Caption)
+                                                .color(palette().muted),
+                                        );
+                                    }
                                 });
                             }
-                        });
-                        ui.vertical_centered(|ui| {
-                            ui.label(
-                                RichText::new(crate::crash::VERSION)
-                                    .ty(Type::Caption)
-                                    .color(palette().muted),
-                            );
                         });
                     });
                 ui.add_space(8.0);

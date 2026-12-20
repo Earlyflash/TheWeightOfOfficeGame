@@ -534,13 +534,17 @@ fn deputy_memo(ui: &mut egui::Ui, game: &Game, m: &sim::DeputyMemo, hidden: bool
             .strong()
             .color(palette().ink),
     );
-    ui.label(RichText::new(&m.outcome).ty(Type::Small));
+    // What it did, as one paragraph rather than a line per effect, so the
+    // note fits with large fonts and wide spacing (#289).
+    let mut story = m.outcome.trim().to_string();
     for c in &m.consequences {
         let why = c.why.trim();
         if !why.is_empty() {
-            ui.label(RichText::new(sentence(why)).ty(Type::Small));
+            story.push(' ');
+            story.push_str(&sentence(why));
         }
     }
+    ui.label(RichText::new(story.trim_start()).ty(Type::Small));
     tally(ui, &game.content, &m.changes, hidden);
 }
 

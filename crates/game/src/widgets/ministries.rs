@@ -13,11 +13,11 @@ use sim::Game;
 /// Width of one ministry's entry.
 const COLUMN: f32 = 270.0;
 /// Entries side by side, so eight seats fit in three rows, or in two rows
-/// on a short window that is wide enough (150% zoom, #289).
+/// on a short window that is wide enough (1280x800 or 150% zoom, #289).
 const COLUMNS: usize = 3;
 const COLUMNS_SHORT: usize = 4;
 /// Windows shorter than this many points use `COLUMNS_SHORT` if they fit.
-const SHORT_BELOW: f32 = 800.0;
+const SHORT_BELOW: f32 = 900.0;
 
 /// Where a click on a name card asks for the window, picked up by the desk.
 fn request_id() -> egui::Id {
