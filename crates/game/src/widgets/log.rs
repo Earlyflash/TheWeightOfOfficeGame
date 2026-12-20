@@ -135,15 +135,41 @@ pub(crate) fn log_panel(ui: &mut egui::Ui, game: &Game, hidden: bool, notebook: 
         ui.horizontal(|ui| {
             // The buttons keep their own light text, not the notebook's ink.
             ui.visuals_mut().override_text_color = None;
-            if ui.add_enabled(page > 0, button("Newer")).clicked() {
+            let count = format!("{} of {}", page + 1, pages.len());
+            // The count goes between the buttons when there is room for it
+            // (a narrow Chronicle with a large font has none), and always
+            // in the buttons' tooltips.
+            let label_w = |t: &str, ty: Type| {
+                ui.painter()
+                    .layout_no_wrap(t.to_string(), ty.font(), when_color)
+                    .size()
+                    .x
+            };
+            let pad = 2.0 * ui.spacing().button_padding.x;
+            let gaps = 2.0 * ui.spacing().item_spacing.x;
+            let row = label_w("Newer", Type::Label)
+                + label_w("Older", Type::Label)
+                + 2.0 * pad
+                + gaps
+                + label_w(&count, Type::Caption);
+            let room = row <= ui.available_width();
+            let newer = ui.add_enabled(page > 0, button("Newer"));
+            if newer
+                .on_hover_text(&count)
+                .on_disabled_hover_text(&count)
+                .clicked()
+            {
                 page -= 1;
             }
-            ui.label(
-                RichText::new(format!("{} of {}", page + 1, pages.len()))
-                    .ty(Type::Caption)
-                    .color(when_color),
-            );
-            if ui.add_enabled(page < last, button("Older")).clicked() {
+            if room {
+                ui.label(RichText::new(&count).ty(Type::Caption).color(when_color));
+            }
+            let older = ui.add_enabled(page < last, button("Older"));
+            if older
+                .on_hover_text(&count)
+                .on_disabled_hover_text(&count)
+                .clicked()
+            {
                 page += 1;
             }
         });
