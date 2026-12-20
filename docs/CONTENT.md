@@ -206,6 +206,10 @@ loyal_text = "Shown when they become a loyal ally (optional)."
 proven_right = ["I did put the costs in writing.", "..."]  # said when a
                       #   warning comes true; at least two per seat while
                       #   cabinet.proven_right_confidence is on
+reactions.heard = ["The numbers add up.", "..."]       # optional: said in the
+reactions.overruled = ["I'll send you the bill.", "..."] #   Courier's "Cabinet
+reactions.passed_over = ["We hold the chequebook.", "..."] # corridors" after a
+                      #   decision (#380); once given, at least two per pool
 agenda = "plotter"    # optional: fix the hidden agenda instead of drawing it
 
 [[advisors.successors]]  # optional, in order: who takes the seat after a resignation
