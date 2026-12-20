@@ -351,20 +351,23 @@ fn politics(ui: &mut egui::Ui, game: &Game) {
 
     if game.state.history.len() > r.defining.len() {
         ui.add_space(6.0);
-        egui::CollapsingHeader::new(format!("Every decision ({})", game.state.history.len()))
-            .id_salt("every_decision")
-            .show(ui, |ui| {
-                for o in &game.state.history {
-                    ui.label(
-                        RichText::new(format!(
-                            "{}  {} — {}",
-                            when(game, o.turn),
-                            o.title,
-                            o.choice
-                        ))
-                        .ty(Type::Caption),
-                    );
-                }
-            });
+        egui::CollapsingHeader::new(crate::style::section_text(&format!(
+            "Every decision ({})",
+            game.state.history.len()
+        )))
+        .id_salt("every_decision")
+        .show(ui, |ui| {
+            for o in &game.state.history {
+                ui.label(
+                    RichText::new(format!(
+                        "{}  {} — {}",
+                        when(game, o.turn),
+                        o.title,
+                        o.choice
+                    ))
+                    .ty(Type::Caption),
+                );
+            }
+        });
     }
 }

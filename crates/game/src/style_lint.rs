@@ -14,6 +14,10 @@
 //!   `ui.heading(…)`, `.small_button(…)`, and `ui.button(…)` or
 //!   `Button::new("…")`, whose plain text egui 0.37 lays out in the body
 //!   font instead of the button font (use `style::button(…)`);
+//! - a header or combo-box label given plain text (`CollapsingHeader::new`,
+//!   `ui.collapsing`, `.selected_text` with a string or `format!`), which
+//!   egui lays out in the body font beside pixel headings (#374): pass
+//!   `style::section_text(…)` or a `RichText` with a `Type`;
 //! - a raw colour: `Color32::from_rgb(1, 2, 3)` and the other literal
 //!   constructors, or a named constant such as `Color32::WHITE`.
 //!
@@ -89,6 +93,30 @@ const EGUI_TEXT: &[(&str, &str)] = &[
     (
         "FontId::",
         "raw FontId: use Type::X.font() or style::pixel_font",
+    ),
+    (
+        "CollapsingHeader::new(\"",
+        "plain-text collapsing header lays out in the body font: use style::section_text(…)",
+    ),
+    (
+        "CollapsingHeader::new(format!(",
+        "plain-text collapsing header lays out in the body font: use style::section_text(…)",
+    ),
+    (
+        ".collapsing(\"",
+        "plain-text ui.collapsing() lays out in the body font: use style::section_text(…)",
+    ),
+    (
+        ".collapsing(format!(",
+        "plain-text ui.collapsing() lays out in the body font: use style::section_text(…)",
+    ),
+    (
+        ".selected_text(\"",
+        "plain-text combo box label: use RichText::new(…).ty(Type::Label)",
+    ),
+    (
+        ".selected_text(format!(",
+        "plain-text combo box label: use RichText::new(…).ty(Type::Label)",
     ),
     ("FontFamily::", "raw FontFamily: use Type::X.font()"),
     ("TextStyle::", "egui TextStyle: use Type::…"),
@@ -272,9 +300,12 @@ fn the_lint_catches_what_it_should_and_nothing_else() {
         let t = RichText::new("x").size(18.0);
         let c = Color32::from_rgb(1, 2, 3);
         let d = egui::Color32::WHITE;
+        egui::CollapsingHeader::new(format!("Every decision ({n})"))
+        ui.collapsing("More", |ui| {});
+        egui::ComboBox::from_id_salt("x").selected_text("Pick one")
     "#;
     let rules: Vec<_> = scan(bad).into_iter().map(|f| f.line).collect();
-    assert_eq!(rules, vec![2, 3, 4, 5, 6, 7]);
+    assert_eq!(rules, vec![2, 3, 4, 5, 6, 7, 8, 9, 10]);
 
     let good = r#"
         ui.label(RichText::new("say .small() and Color32::WHITE").ty(Type::Body));
@@ -282,6 +313,8 @@ fn the_lint_catches_what_it_should_and_nothing_else() {
         let t = Color32::TRANSPARENT;
         let w = rect.size().x;
         let i = Color32::WHITE; // style-ok: image tint, means no tint
+        egui::CollapsingHeader::new(crate::style::section_text("More"))
+        egui::ComboBox::from_id_salt("x").selected_text(RichText::new(s).ty(Type::Label))
         // Color32::from_rgb(1, 2, 3) in a comment
         let x = 1; // FontId:: in a trailing comment
         #[cfg(test)]
