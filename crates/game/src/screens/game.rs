@@ -319,7 +319,11 @@ impl LeaderApp {
             let compact = ui.available_height() < COMPACT_BELOW;
             let view = View {
                 compact,
-                narrow: compact && ui.available_width() < NARROW_BELOW,
+                // Wide line spacing makes the briefing and speeches so tall
+                // that a short desk needs the tighter packing too (#289).
+                narrow: compact
+                    && (ui.available_width() < NARROW_BELOW
+                        || crate::style::line_spacing() == crate::style::LineSpacing::Wide),
                 ..view
             };
             // The dilemma card is wider than the report and game-over cards.
@@ -623,7 +627,8 @@ const CHRONICLE: f32 = 280.0;
 const CHRONICLE_NARROW: f32 = 225.0;
 const NARROW_WINDOW: f32 = 1400.0;
 /// Below this desk width, in points, a packed paper also moves its title
-/// into the folder's tab (#173): the chronicle open at 1280x800 or 150%.
+/// into the folder's tab (#173): the chronicle open at 1280x800 or 150%,
+/// or any short desk with wide line spacing (#289).
 const NARROW_BELOW: f32 = 800.0;
 /// The least space kept between the date and the party label (#299).
 const TOP_BAR_GAP: f32 = 24.0;

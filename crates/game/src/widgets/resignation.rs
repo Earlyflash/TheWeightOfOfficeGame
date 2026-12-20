@@ -211,17 +211,46 @@ pub(super) fn letter_page(
             });
         });
         ui.add_space(8.0);
-        for p in &d.letter {
+        let signature = RichText::new(format!("\u{2014} {}", d.name))
+            .ty(Type::Lead)
+            .color(palette().ink);
+        let sign = |ui: &mut egui::Ui| {
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                ui.label(signature.clone());
+            });
+        };
+        let Some((closing, body)) = d.letter.split_last() else {
+            sign(ui);
+            continue;
+        };
+        for p in body {
             ui.label(RichText::new(p).ty(Type::Body).italics());
             ui.add_space(4.0);
         }
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
-            ui.label(
-                RichText::new(format!("\u{2014} {}", d.name))
-                    .ty(Type::Lead)
-                    .color(palette().ink),
-            );
-        });
+        // The signature goes beside the closing line when both fit on one
+        // row, a line less for large fonts and wide spacing (#289).
+        let width = |ui: &egui::Ui, text: &str, ty: Type| {
+            let color = palette().ink;
+            ui.painter()
+                .layout_no_wrap(text.to_owned(), ty.font(), color)
+                .size()
+                .x
+        };
+        let fits = width(ui, closing, Type::Body)
+            + 24.0
+            + width(ui, &format!("\u{2014} {}", d.name), Type::Lead)
+            <= ui.available_width();
+        let closing = RichText::new(closing).ty(Type::Body).italics();
+        if fits {
+            ui.horizontal(|ui| {
+                ui.label(closing);
+                sign(ui);
+            });
+        } else {
+            ui.label(closing);
+            ui.add_space(4.0);
+            sign(ui);
+        }
     }
 }
 

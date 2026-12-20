@@ -213,7 +213,9 @@ pub(crate) fn meters_panel(
         // The polls live on the phone on your desk; this is the same line
         // for players who don't spot it, and the only line in the classic
         // layout, which has no desk.
-        if (hidden || classic) && !content.world.polls.tiers.is_empty() {
+        // Not once the game is over: there is no next decision to poll for,
+        // and the panel needs the line for its last rows (#289).
+        if (hidden || classic) && !content.world.polls.tiers.is_empty() && !game.is_over() {
             ui.add_space(4.0);
             phone = ui
                 .add(crate::style::button("Ring the pollsters"))
