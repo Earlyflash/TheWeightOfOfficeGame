@@ -298,33 +298,122 @@ pub(super) fn kicker(ui: &mut egui::Ui, text: &str, color: Color32) {
     );
 }
 
+/// The front page's masthead (#192): a heavy double rule, the paper's name
+/// in the pixel display face with a printed shadow between two Calder
+/// crests, a second double rule, and an inked band carrying the edition,
+/// the issue number and the paper's ear ("Independent since the founding ·
+/// Two crowns"). The band drops the issue number, then the ear, when the
+/// column is too narrow for them.
 fn masthead(ui: &mut egui::Ui, game: &Game, r: &TurnReport) {
-    ui.vertical_centered(|ui| {
-        ui.label(
-            RichText::new(MASTHEAD)
-                .ty(Type::Title)
-                .strong()
-                .color(palette().ink),
-        );
-    });
+    let pal = palette();
     rule(ui, true);
-    let dateline = edition(game, r.deferred);
-    ui.horizontal(|ui| {
-        ui.label(
-            RichText::new(dateline)
-                .ty(Type::Caption)
-                .color(palette().ink_faded),
-        );
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            ui.label(
-                RichText::new("Independent since the founding · Two crowns")
-                    .ty(Type::Caption)
-                    .color(palette().ink_faded),
-            );
-        });
-    });
-    rule(ui, false);
+    ui.add_space(2.0);
+    // The name, with a crest either side.
+    let title = ui
+        .painter()
+        .layout_no_wrap(MASTHEAD.to_string(), Type::Title.font(), pal.ink);
+    let (row, _) = ui.allocate_exact_size(
+        Vec2::new(ui.available_width(), CREST_H * CREST_SCALE + 4.0),
+        Sense::hover(),
+    );
+    let p = ui.painter_at(row);
+    let at = row.center() - title.size() / 2.0;
+    p.galley_with_override_text_color(at + Vec2::splat(2.0), title.clone(), pal.ink_faded);
+    p.galley(at, title.clone(), pal.ink);
+    let crest_w = CREST_W * CREST_SCALE;
+    let gap = 18.0;
+    if title.size().x + 2.0 * (crest_w + gap) <= row.width() {
+        let y = row.top() + 2.0 + 4.0 * CREST_SCALE;
+        for x in [
+            row.center().x - title.size().x / 2.0 - gap - crest_w,
+            row.center().x + title.size().x / 2.0 + gap,
+        ] {
+            let art = super::calendar::Art {
+                p: &p,
+                o: egui::pos2(x, y),
+                s: CREST_SCALE,
+            };
+            super::red_box::crest(&art, 0.0, 0.0);
+        }
+    }
+    ui.add_space(2.0);
+    rule(ui, true);
+    ui.add_space(2.0);
+    band(
+        ui,
+        &edition(game, r.deferred),
+        &format!("No. {}", game.state.turn.max(1)),
+        EAR,
+    );
     ui.add_space(8.0);
+}
+
+/// The paper's ear: its boast and its price.
+const EAR: &str = "Independent since the founding · Two crowns";
+/// The crest's size in art pixels (crown included), and how many points
+/// each art pixel takes on the masthead.
+const CREST_W: f32 = 12.0;
+const CREST_H: f32 = 18.0;
+const CREST_SCALE: f32 = 2.0;
+
+/// The inked strip under the masthead: newsprint-coloured caption text on
+/// ink, the edition at the left, the ear at the right and the issue number
+/// in the middle; the number is left out first, then the ear, when they
+/// would not fit.
+fn band(ui: &mut egui::Ui, edition: &str, issue: &str, ear: &str) {
+    let pal = palette();
+    let font = Type::Caption.font();
+    let pad = 8.0;
+    let lay = |s: &str| {
+        ui.painter()
+            .layout_no_wrap(s.to_string(), font.clone(), pal.newsprint)
+    };
+    let (left, mid, right) = (lay(edition), lay(issue), lay(ear));
+    let h = left.size().y + 6.0;
+    let (rect, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), h), Sense::hover());
+    let p = ui.painter_at(rect);
+    p.rect_filled(rect, 0.0, pal.ink);
+    let y = rect.center().y;
+    let w = rect.width() - 2.0 * pad;
+    let (show_mid, show_right) = band_fits(w, left.size().x, mid.size().x, right.size().x);
+    p.galley(
+        egui::pos2(rect.left() + pad, y - left.size().y / 2.0),
+        left,
+        pal.newsprint,
+    );
+    if show_mid {
+        p.galley(
+            egui::pos2(rect.center().x - mid.size().x / 2.0, y - mid.size().y / 2.0),
+            mid,
+            pal.newsprint,
+        );
+    }
+    if show_right {
+        p.galley(
+            egui::pos2(
+                rect.right() - pad - right.size().x,
+                y - right.size().y / 2.0,
+            ),
+            right,
+            pal.newsprint,
+        );
+    }
+}
+
+/// Which of the band's middle and right items fit beside the left one in
+/// `width`: the middle one is centred, so each side needs half the room.
+fn band_fits(width: f32, left: f32, mid: f32, right: f32) -> (bool, bool) {
+    const GAP: f32 = 16.0;
+    let half = width / 2.0;
+    let mid_ok = left + GAP + mid / 2.0 <= half;
+    let both = mid_ok && right + GAP + mid / 2.0 <= half;
+    if both {
+        (true, true)
+    } else if left + GAP + right <= width {
+        (false, true)
+    } else {
+        (mid_ok, false)
+    }
 }
 
 /// "April, Year 1 edition": the paper is dated to the month it is now, the
@@ -1118,6 +1207,16 @@ mod tests {
         // The street is the last page, after the news (#191).
         assert_eq!(ReportPage::ALL[5], ReportPage::Street);
         assert_eq!(ReportPage::parse("back"), None);
+    }
+
+    #[test]
+    fn the_masthead_band_drops_what_will_not_fit() {
+        assert_eq!(band_fits(600.0, 120.0, 40.0, 240.0), (true, true));
+        // Too narrow for all three: the ear keeps its place, the number goes.
+        assert_eq!(band_fits(420.0, 120.0, 40.0, 240.0), (false, true));
+        // Too narrow even for the ear.
+        assert_eq!(band_fits(340.0, 120.0, 40.0, 240.0), (true, false));
+        assert_eq!(band_fits(150.0, 120.0, 40.0, 240.0), (false, false));
     }
 
     #[test]
