@@ -104,8 +104,20 @@ ask = "A public-sector pay rise in the first budget."
 text = "Outcome when you sign."
 effects = { treasury = -2, workers = 3 }
 why = { treasury = "...", workers = "..." }
+seat = "agriculture"      # optional: the party's own minister takes this seat
 ```
 `minority.set_flags` and `court_flags` are cleared at the next election.
+
+**Partner ministers** (#385). A deal with a `seat` puts the party's own
+minister in your cabinet when you sign: the first successor of that seat
+whose `party` is the partner's id takes it, and the minister there stands
+aside. The report announces them with their party, their name card takes the
+party's election-night colour, and the Ministries overview names the party.
+They leave with their party: when you next take office without it, the next
+of your own successors in line takes the seat. Party successors are never
+ordinary replacements after a resignation. The validator requires a deal's
+`seat` to have a successor of that party, and every successor with a `party`
+to be named by that party's deal.
 
 **Leading the opposition** (#205). With `[election.opposition]` set, an
 election loss (or refusing every deal) that leaves your party at least
@@ -222,6 +234,7 @@ honesty = 90          # optional; their own honesty when briefing, else the seat
 slant = "rosy"        # optional; which way they shade figures, else the seat's
 leaning = 1           # optional, -3 (left) .. +3 (right); 0 = none
 bias = "a free-trader" # needed with a leaning; shown when you choose them
+party = "new_dawn"    # optional: a coalition partner's minister (see `seat` on deals)
 ```
 
 **Successors.** When a minister resigns, the next `successors` entry takes the

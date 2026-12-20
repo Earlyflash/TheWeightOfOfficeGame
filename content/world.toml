@@ -125,6 +125,7 @@ appeal = { progressives = 3.0, workers = 0.5 }
 partner_min = 51.0
 [election.parties.deal]
 ask = "A date for closing the last coal plant, and a seat for their leader at the cabinet table."
+seat = "agriculture"   # Linnea Sarre takes the seat (see its successors)
 text = "New Dawn signs at a solar farm, live on every phone in Calder. The coal towns watch the closure date scroll across the bottom of the screen."
 effects = { stability = -2, progressives = 3, rural = -2 }
 why = { stability = "A fourth voice at the cabinet table makes every decision slower.", progressives = "The young and the green finally get a date.", rural = "Coal towns hear their jobs given an end date." }
@@ -762,6 +763,17 @@ leaning = 1
 bias = "close to the lenders"
 honesty = 50
 slant = "gloomy"   # pleads the farmers' case harder than Wilk did
+
+[[advisors.successors]]   # only through New Dawn's coalition deal (`seat`)
+name = "Linnea Sarre"
+party = "new_dawn"
+bio = "New Dawn's leader, who ran a wind co-operative in the coal valleys before she ran for parliament."
+leaning = -2
+bias = "a green who wants the coal towns retrained, not abandoned"
+honesty = 75
+slant = "rosy"   # wants the transition to look like it is working
+agenda = "careerist"   # her party, not you, put her there
+resign_text = "Linnea Sarre resigns the regions brief and takes New Dawn's case to the cameras: the coalition, she says, was a promise you never meant to keep."
 
 [[advisors]]
 id = "justice"
