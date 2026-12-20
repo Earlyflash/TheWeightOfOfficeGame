@@ -50,6 +50,9 @@ pub struct Offer {
     /// What agreeing costs you now (losses already raised when courted).
     pub effects: Effects,
     pub why: Reasons,
+    /// The minister the party puts in your cabinet if you sign, as
+    /// (their name, the post they take), when its deal includes a seat.
+    pub minister: Option<(String, String)>,
 }
 
 impl Game {
@@ -187,6 +190,9 @@ impl Game {
             };
             courted |= !o.willing;
             outcome.push(self.pay(&deal, &o.effects, &o.name, &mut report));
+            if !deal.seat.is_empty() {
+                self.seat_partner_minister(&deal.seat, id, &mut report);
+            }
         }
         if courted {
             for f in &cfg.court_flags {
@@ -268,6 +274,7 @@ impl Game {
                 ask: deal.ask.trim().to_string(),
                 effects,
                 why: deal.why.clone(),
+                minister: self.partner_minister(&deal.seat, &p.id),
             });
         }
         // Stable: equal seats keep content order.
