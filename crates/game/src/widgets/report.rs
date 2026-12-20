@@ -27,6 +27,9 @@ const PICTURE_WIDTH: f32 = 96.0;
 const SIDEBAR_WIDTH: f32 = 190.0;
 /// Narrowest a newspaper column gets before the text runs in one column.
 const COLUMN_MIN: f32 = 210.0;
+/// What the paper needs under a page's story: the gap, the button row and
+/// the sheet's bottom margin, with a little slack.
+const BELOW_PAGE: f32 = 18.0 + 44.0 + 2.0 * 8.0 + 26.0 + 8.0;
 /// The byline under the lead story's headline.
 const BYLINE: &str = "By our political correspondent";
 
@@ -43,16 +46,20 @@ pub(crate) enum ReportPage {
     Memo,
     Papers,
     Inside,
+    /// Cabinet corridors and any new appointment (#420: split from Inside
+    /// so neither needs a scrollbar).
+    Cabinet,
     Street,
 }
 
 impl ReportPage {
-    pub(crate) const ALL: [ReportPage; 6] = [
+    pub(crate) const ALL: [ReportPage; 7] = [
         ReportPage::Resignation,
         ReportPage::Front,
         ReportPage::Memo,
         ReportPage::Papers,
         ReportPage::Inside,
+        ReportPage::Cabinet,
         ReportPage::Street,
     ];
 
@@ -64,10 +71,11 @@ impl ReportPage {
             ReportPage::Papers => "The papers",
             ReportPage::Street => "The street",
             ReportPage::Inside => "Inside",
+            ReportPage::Cabinet => "Cabinet corridors",
         }
     }
 
-    /// `--report-page resignation|front|memo|papers|inside|street`, for
+    /// `--report-page resignation|front|memo|papers|inside|cabinet|street`, for
     /// screenshots.
     pub(crate) fn parse(s: &str) -> Option<ReportPage> {
         Some(match s {
@@ -77,6 +85,7 @@ impl ReportPage {
             "papers" => ReportPage::Papers,
             "street" => ReportPage::Street,
             "inside" => ReportPage::Inside,
+            "cabinet" => ReportPage::Cabinet,
             _ => return None,
         })
     }
@@ -86,10 +95,8 @@ impl ReportPage {
         let inset = r.election.as_ref().is_some_and(|e| e.count.is_none());
         let papers = !r.papers.is_empty() || inset;
         let street = !game.street_voices(r).is_empty();
-        let inside = !r.callbacks.is_empty()
-            || !r.events.is_empty()
-            || !r.cabinet.is_empty()
-            || !r.appointments.is_empty();
+        let inside = !r.callbacks.is_empty() || !r.events.is_empty();
+        let cabinet = !r.cabinet.is_empty() || !r.appointments.is_empty();
         Self::ALL
             .into_iter()
             .filter(|p| match p {
@@ -99,6 +106,7 @@ impl ReportPage {
                 ReportPage::Papers => papers,
                 ReportPage::Street => street,
                 ReportPage::Inside => inside,
+                ReportPage::Cabinet => cabinet,
             })
             .collect()
     }
@@ -113,11 +121,7 @@ pub(crate) fn report_card(
     r: &TurnReport,
     view: ReportView,
 ) -> bool {
-    let ReportView {
-        hidden,
-        still,
-        confirm,
-    } = view;
+    let confirm = view.confirm;
     let mut cont = false;
     let pages = ReportPage::shown(game, r);
     let id = egui::Id::unique(("report_page", game.state.turn, game.state.history.len()));
@@ -127,45 +131,18 @@ pub(crate) fn report_card(
     if !pages.contains(&page) {
         page = pages[0];
     }
+    let at = pages.iter().position(|p| *p == page).unwrap_or(0);
     newspaper(ui, page == ReportPage::Front, |ui| {
-        if page == ReportPage::Front {
-            masthead(ui, game, r);
-            super::resignation::front_strap(ui, game, r);
-        }
-        // No tab row (#376): the pages come one at a time, in order, and a
-        // folio line says where you are in the paper.
-        let at = pages.iter().position(|p| *p == page).unwrap_or(0);
-        if pages.len() > 1 {
-            folio(ui, at, pages.len(), page.label());
-            ui.add_space(6.0);
-        }
-        match page {
-            ReportPage::Resignation => {
-                super::resignation::letter_page(ui, game, portraits, r);
-            }
-            ReportPage::Front => lead_story(ui, game, portraits, r, hidden),
-            ReportPage::Memo => {
-                if let Some(m) = &r.deputy {
-                    deputy_memo(ui, game, m, hidden);
-                }
-            }
-            ReportPage::Papers => {
-                morning_papers(ui, r);
-                if let Some(el) = &r.election
-                    && el.count.is_none()
-                {
-                    // Old saves only: everything else gets election night
-                    // after the paper, full screen.
-                    ui.add_space(12.0);
-                    election_inset(ui, game, el);
-                }
-            }
-            ReportPage::Street => super::street::voices_column(ui, game, r, still),
-            ReportPage::Inside => {
-                follow_ups(ui, game, r, hidden);
-                cabinet_column(ui, game, portraits, r, hidden);
-            }
-        }
+        // Every page of one paper is as tall as its tallest page, so the
+        // buttons under it stay put as you turn the pages (#420).
+        // Never padded past the window, though: a page that fits on its
+        // own must not be pushed into a scrollbar by a taller one.
+        let top = ui.cursor().top();
+        let room = ui.clip_rect().bottom() - top - BELOW_PAGE;
+        let tallest = tallest_page(ui, game, portraits, r, view, &pages, id).min(room);
+        page_body(ui, game, portraits, r, view, &pages, page);
+        let used = ui.cursor().top() - top;
+        ui.add_space((tallest - used).max(0.0));
         ui.add_space(18.0);
         let next = pages.get(at + 1).copied();
         let prev = at.checked_sub(1).and_then(|i| pages.get(i)).copied();
@@ -193,6 +170,107 @@ pub(crate) fn report_card(
     });
     ui.data_mut(|d| d.insert_temp(id, page));
     cont
+}
+
+/// The masthead, folio and story of one page: everything above its buttons.
+fn page_body(
+    ui: &mut egui::Ui,
+    game: &Game,
+    portraits: &mut Portraits,
+    r: &TurnReport,
+    view: ReportView,
+    pages: &[ReportPage],
+    page: ReportPage,
+) {
+    let ReportView { hidden, still, .. } = view;
+    if page == ReportPage::Front {
+        masthead(ui, game, r);
+        super::resignation::front_strap(ui, game, r);
+    } else {
+        running_head(ui, game, r);
+    }
+    // No tab row (#376): the pages come one at a time, in order, and a
+    // folio line says where you are in the paper.
+    let at = pages.iter().position(|p| *p == page).unwrap_or(0);
+    if pages.len() > 1 {
+        folio(ui, at, pages.len(), page.label());
+        ui.add_space(6.0);
+    }
+    match page {
+        ReportPage::Resignation => {
+            super::resignation::letter_page(ui, game, portraits, r);
+        }
+        ReportPage::Front => lead_story(ui, game, portraits, r, hidden),
+        ReportPage::Memo => {
+            if let Some(m) = &r.deputy {
+                deputy_memo(ui, game, m, hidden);
+            }
+        }
+        ReportPage::Papers => {
+            morning_papers(ui, r);
+            if let Some(el) = &r.election
+                && el.count.is_none()
+            {
+                // Old saves only: everything else gets election night
+                // after the paper, full screen.
+                ui.add_space(12.0);
+                election_inset(ui, game, el);
+            }
+        }
+        ReportPage::Street => super::street::voices_column(ui, game, r, still),
+        ReportPage::Inside => follow_ups(ui, game, r, hidden),
+        ReportPage::Cabinet => cabinet_column(ui, game, portraits, r, hidden),
+    }
+}
+
+/// The height of the tallest page in this paper at this width, measured
+/// once by laying every page out unseen and then remembered.
+fn tallest_page(
+    ui: &mut egui::Ui,
+    game: &Game,
+    portraits: &mut Portraits,
+    r: &TurnReport,
+    view: ReportView,
+    pages: &[ReportPage],
+    id: egui::Id,
+) -> f32 {
+    let width = ui.available_width();
+    let key = id.with(("tallest", width.round() as i32));
+    if let Some(h) = ui.data(|d| d.get_temp::<f32>(key)) {
+        return h;
+    }
+    let mut tallest: f32 = 0.0;
+    let top = ui.cursor().top();
+    for &p in pages {
+        let mut probe = ui.new_child(
+            egui::UiBuilder::new()
+                .id_salt(("measure", p.label()))
+                .max_rect(ui.available_rect_before_wrap())
+                .layout(egui::Layout::top_down(egui::Align::Min))
+                .invisible(),
+        );
+        probe.set_width(width);
+        page_body(&mut probe, game, portraits, r, view, pages, p);
+        // Measured to the cursor, as the shown page is, so the spacing
+        // after the last line counts the same in both.
+        tallest = tallest.max(probe.cursor().top() - top);
+    }
+    ui.data_mut(|d| d.insert_temp(key, tallest));
+    tallest
+}
+
+/// The short masthead over every page after the front (#420): the paper's
+/// name and edition on an inked strip under a double rule.
+fn running_head(ui: &mut egui::Ui, game: &Game, r: &TurnReport) {
+    rule(ui, true);
+    ui.add_space(2.0);
+    band(
+        ui,
+        MASTHEAD,
+        &format!("No. {}", game.state.turn.max(1)),
+        &edition(game, r.deferred),
+    );
+    ui.add_space(8.0);
 }
 
 /// "Page 2 of 4 · The papers", small and faded at the top of the page, as a
@@ -1314,14 +1392,22 @@ mod tests {
     #[test]
     fn report_pages_parse_and_keep_their_order() {
         for (i, p) in ReportPage::ALL.iter().enumerate() {
-            let name = ["resignation", "front", "memo", "papers", "inside", "street"][i];
+            let name = [
+                "resignation",
+                "front",
+                "memo",
+                "papers",
+                "inside",
+                "cabinet",
+                "street",
+            ][i];
             assert_eq!(ReportPage::parse(name), Some(*p));
         }
         // A resignation comes before any of the news (#381).
         assert_eq!(ReportPage::ALL[0], ReportPage::Resignation);
         assert_eq!(ReportPage::ALL[1], ReportPage::Front);
         // The street is the last page, after the news (#191).
-        assert_eq!(ReportPage::ALL[5], ReportPage::Street);
+        assert_eq!(ReportPage::ALL[6], ReportPage::Street);
         assert_eq!(ReportPage::parse("back"), None);
     }
 
