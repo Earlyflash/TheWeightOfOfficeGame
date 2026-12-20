@@ -15,6 +15,11 @@ use std::path::Path;
 /// scaled up by whole numbers.
 pub const NATIVE: u32 = 32;
 
+/// Width of the figure inside a portrait, in art pixels: every portrait
+/// leaves its outer columns clear, so a row of seated ministers can size
+/// their heads by what is drawn rather than by the whole square (#391).
+pub const FIGURE: u32 = 28;
+
 /// The art key for an advisor's portrait.
 pub fn key(id: &str) -> String {
     format!("portraits/{id}.png")
@@ -149,6 +154,29 @@ mod tests {
                 "{} should be {NATIVE}x{NATIVE}",
                 path.display()
             );
+        }
+    }
+
+    /// The seats size heads by `FIGURE`, so no portrait may draw in the
+    /// columns outside it: they could spill past the minister's seat.
+    #[test]
+    fn every_portrait_figure_fits_its_width() {
+        let dir = content_dir();
+        let margin = ((NATIVE - FIGURE) / 2) as usize;
+        for id in appointable() {
+            let path = dir.join(key(&id));
+            let img = assets::decode_png(&std::fs::read(&path).unwrap()).unwrap();
+            let [w, h] = img.size;
+            for y in 0..h {
+                for x in (0..margin).chain(w - margin..w) {
+                    assert_eq!(
+                        img.pixels[y * w + x].a(),
+                        0,
+                        "{} draws at ({x}, {y}), outside its {FIGURE}-pixel figure",
+                        path.display()
+                    );
+                }
+            }
         }
     }
 

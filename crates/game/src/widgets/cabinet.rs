@@ -11,7 +11,7 @@ use super::ministry::{self, ICON};
 use super::mood::{MOOD, mood, mood_tip, paint_mood};
 use crate::assets;
 use crate::daylight::{self, Light};
-use crate::portraits::{NATIVE, Portraits};
+use crate::portraits::{FIGURE, NATIVE, Portraits};
 use crate::style::palette;
 use crate::style::{Type, TypeExt};
 use eframe::egui::{self, Color32, Rect, RichText, Shape, Stroke, pos2, vec2};
@@ -48,6 +48,9 @@ const FOOT_SHORT: f32 = 3.0;
 const PAD: i8 = 10;
 /// Widest a minister's name card gets on the table.
 const CARD_MAX: f32 = 124.0;
+/// How much wider than its name card a seated figure may be: enough for
+/// the next whole scale up, where the card is only just narrower (#391).
+const FIGURE_OVER: f32 = 8.0;
 /// Smallest a seated portrait is drawn: the size before #193, which every
 /// window already fits.
 const HEAD_MIN: f32 = 64.0;
@@ -198,13 +201,17 @@ pub(crate) fn cabinet_room(
     // Seats: chair back, minister, then the table in front of their chest.
     // Each portrait grows to be as wide as the name card under it (#193),
     // at a whole number of physical pixels per art pixel so the pixel art
-    // stays crisp, as far as the desk has height to spare.
+    // stays crisp, as far as the desk has height to spare. The width that
+    // counts is the figure's, not the clear columns either side of it
+    // (#391): it may be a few points wider than the card, never than the
+    // seat.
     let card_w = (seat_w - 10.0).min(CARD_MAX);
+    let figure_room = (card_w + FIGURE_OVER).min(seat_w - 4.0);
     let mut least = assets::whole_scale(NATIVE as f32, HEAD_MIN.min(card_w), ppp);
     if compact {
         least = least.min(SCALE_COMPACT);
     }
-    let most = assets::whole_scale(NATIVE as f32, card_w, ppp).max(least);
+    let most = assets::whole_scale(FIGURE as f32, figure_room, ppp).max(least);
     // The heads grow into what the bubbles leave.
     let step = NATIVE as f32 / ppp * HEAD_SHOWN;
     let scale = head_scale(least, most, step, slack - reserve - tail - foot);
@@ -251,12 +258,14 @@ pub(crate) fn cabinet_room(
             assets::snap(pos2(x - head / 2.0, heads_top), ppp),
             vec2(head, head),
         );
-        // The chair back shows round the head but stays inside the seat,
-        // now that the head is nearly as wide as the seat itself.
-        let side = (head * 0.12).min((seat_w - head) / 2.0 - 2.0).max(2.0);
+        // The chair back shows round the figure but stays inside the seat,
+        // now that the figure is nearly as wide as the seat itself.
+        let figure = head * FIGURE as f32 / NATIVE as f32;
+        let side = (figure * 0.12).min((seat_w - figure) / 2.0 - 2.0).max(2.0);
+        let half = figure / 2.0 + side;
         let chair = Rect::from_min_max(
-            pos2(face.left() - side, face.top() - head * 0.14),
-            pos2(face.right() + side, table_top),
+            pos2(face.center().x - half, face.top() - head * 0.14),
+            pos2(face.center().x + half, table_top),
         );
         p.rect_filled(chair, 3.0, palette().leather);
         p.rect_stroke(
