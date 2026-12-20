@@ -841,7 +841,7 @@ fn cabinet_column(
                 ui.label(RichText::new(said).italics().color(palette().ink));
                 if !hidden {
                     ui.label(
-                        RichText::new(format!("({} confidence)", delta_text(c.delta, false)))
+                        RichText::new(format!("({} confidence)", delta_text(c.delta)))
                             .ty(Type::Caption)
                             .color(palette().ink_faded),
                     );
