@@ -294,10 +294,7 @@ fn masthead(ui: &mut egui::Ui, game: &Game, r: &TurnReport) {
         );
     });
     rule(ui, true);
-    let dateline = match decision(game, r) {
-        Some(o) => edition(game, o.turn),
-        None => "Late edition".to_string(),
-    };
+    let dateline = edition(game, r.deferred);
     ui.horizontal(|ui| {
         ui.label(
             RichText::new(dateline)
@@ -316,9 +313,20 @@ fn masthead(ui: &mut egui::Ui, game: &Game, r: &TurnReport) {
     ui.add_space(8.0);
 }
 
-/// "March, Year 2 edition" for the month a decision was taken in.
-fn edition(game: &Game, turn: u32) -> String {
-    format!("{} edition", dated(game, turn))
+/// "April, Year 1 edition": the paper is dated to the month it is now, the
+/// same month as the top bar, not the month the decision was taken in
+/// (which can be several months earlier). A put-off dilemma still gets a
+/// dated paper, as a late edition.
+fn edition(game: &Game, deferred: bool) -> String {
+    edition_label(&game.date_label(), deferred)
+}
+
+fn edition_label(date: &str, deferred: bool) -> String {
+    if deferred {
+        format!("{date} · late edition")
+    } else {
+        format!("{date} edition")
+    }
 }
 
 /// "March, Year 2".
@@ -945,6 +953,22 @@ mod tests {
         // The street is the last page, after the news (#191).
         assert_eq!(ReportPage::ALL[4], ReportPage::Street);
         assert_eq!(ReportPage::parse("back"), None);
+    }
+
+    #[test]
+    fn edition_is_dated_to_the_month_it_is_now() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content");
+        let content = sim::Content::load_dir(&dir).expect("content loads");
+        let mut g = Game::new(std::sync::Arc::new(content), 3);
+        // After a decision the turn moves on, so the month now is later than
+        // the month the decision was taken in. The paper follows the top bar.
+        g.state.turn = 3;
+        assert_ne!(g.month_at(2), g.month());
+        assert_eq!(edition(&g, false), format!("{} edition", g.date_label()));
+        assert_eq!(
+            edition_label("April, Year 1", true),
+            "April, Year 1 · late edition"
+        );
     }
 
     #[test]
