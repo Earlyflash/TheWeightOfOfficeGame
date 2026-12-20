@@ -235,7 +235,8 @@ fn room_lines<'a>(
                 let (name, role) = advisor_name(game, id);
                 Line {
                     advisor: id,
-                    header: format!("{name} · {role}"),
+                    header: name.to_string(),
+                    role: role.to_string(),
                     stance: None,
                     text: match figures(game, id, view).filter(|_| view.briefed) {
                         Some(f) => format!(
@@ -259,7 +260,8 @@ fn room_lines<'a>(
             };
             Line {
                 advisor: &a.advisor,
-                header: format!("{name} · {role}"),
+                header: name.to_string(),
+                role: role.to_string(),
                 stance: Some(mark),
                 text: format!("“{}”", a.text),
                 color,
