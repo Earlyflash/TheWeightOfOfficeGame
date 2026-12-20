@@ -25,6 +25,10 @@ const MASTHEAD: &str = "THE CALDER COURIER";
 const PICTURE_WIDTH: f32 = 96.0;
 /// Widest the lead story's column gets beside "The numbers".
 const SIDEBAR_WIDTH: f32 = 190.0;
+/// Narrowest a newspaper column gets before the text runs in one column.
+const COLUMN_MIN: f32 = 210.0;
+/// The byline under the lead story's headline.
+const BYLINE: &str = "By our political correspondent";
 
 /// One page of the morning paper. The report shows one page at a time so it
 /// fits the window without scrolling (#173): the front page with the lead
@@ -123,7 +127,7 @@ pub(crate) fn report_card(
     if !pages.contains(&page) {
         page = pages[0];
     }
-    newspaper(ui, |ui| {
+    newspaper(ui, page == ReportPage::Front, |ui| {
         if page == ReportPage::Front {
             masthead(ui, game, r);
             super::resignation::front_strap(ui, game, r);
@@ -241,20 +245,108 @@ pub(crate) struct ReportView {
     pub confirm: bool,
 }
 
-/// A sheet of newsprint, centred, with everything on it in ink.
-fn newspaper(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui)) {
+/// A sheet of newsprint, centred, with everything on it in ink. The front
+/// page shows the fold it came through the door with; the shorter inside
+/// pages don't, as a crease across a few lines would read as a stray rule.
+fn newspaper(ui: &mut egui::Ui, folded: bool, add: impl FnOnce(&mut egui::Ui)) {
     const MARGIN: f32 = 26.0;
     let width = ui.available_width().min(CARD_WIDTH);
     ui.vertical_centered(|ui| {
-        super::Pixel::new(super::Kind::Paper)
+        let sheet = super::Pixel::new(super::Kind::Paper)
             .fill(palette().newsprint)
             .margin(MARGIN as i8 - EDGE as i8)
             .show(ui, |ui| {
+                // Held for the fold, so it is drawn under the ink.
+                let fold = ui.painter().add(egui::Shape::Noop);
                 ui.set_width((width - 2.0 * MARGIN - 2.0 * EDGE).max(0.0));
                 ui.visuals_mut().override_text_color = Some(palette().ink);
                 ui.with_layout(egui::Layout::top_down(egui::Align::Min), add);
+                fold
             });
+        if folded {
+            let shapes = fold_shapes(sheet.response.rect.shrink(EDGE));
+            ui.painter().set(sheet.inner, egui::Shape::Vec(shapes));
+        }
     });
+}
+
+/// The crease where the paper was folded for the doormat (#377): a shaded
+/// line across the middle of the sheet with a lit line under it, and a
+/// darker nick where it meets each edge. Drawn under the text.
+fn fold_shapes(sheet: egui::Rect) -> Vec<egui::Shape> {
+    let y = sheet.center().y.round();
+    let shade = super::frame::darken(palette().newsprint).gamma_multiply(0.35);
+    let light = super::frame::lighten(palette().newsprint);
+    let nick = 6.0;
+    vec![
+        egui::Shape::hline(sheet.x_range(), y, Stroke::new(1.0, shade)),
+        egui::Shape::hline(sheet.x_range(), y + 1.0, Stroke::new(1.0, light)),
+        egui::Shape::hline(
+            sheet.left()..=sheet.left() + nick,
+            y,
+            Stroke::new(1.0, palette().ink_faded),
+        ),
+        egui::Shape::hline(
+            sheet.right() - nick..=sheet.right(),
+            y,
+            Stroke::new(1.0, palette().ink_faded),
+        ),
+    ]
+}
+
+/// Set `items` in two newspaper columns with a thin rule between them,
+/// splitting them where half the text has run (#377). On a narrow page
+/// they run in one column.
+fn columns<T>(
+    ui: &mut egui::Ui,
+    items: &[T],
+    len: impl Fn(&T) -> usize,
+    add: impl Fn(&mut egui::Ui, &T),
+) {
+    const GAP: f32 = 24.0;
+    let col = (ui.available_width() - GAP) / 2.0;
+    if items.len() < 2 || col < COLUMN_MIN {
+        for it in items {
+            add(ui, it);
+        }
+        return;
+    }
+    let split = column_split(&items.iter().map(&len).collect::<Vec<_>>());
+    let (left, right) = items.split_at(split);
+    let row = ui.horizontal_top(|ui| {
+        ui.spacing_mut().item_spacing.x = GAP;
+        for half in [left, right] {
+            ui.allocate_ui_with_layout(
+                Vec2::new(col, 0.0),
+                egui::Layout::top_down(egui::Align::Min),
+                |ui| {
+                    ui.set_width(col);
+                    for it in half {
+                        add(ui, it);
+                    }
+                },
+            );
+        }
+    });
+    let r = row.response.rect;
+    let x = (r.left() + col + GAP / 2.0).round();
+    ui.painter()
+        .vline(x, r.y_range(), Stroke::new(1.0, palette().ink_faded));
+}
+
+/// Where to break a run of paragraphs of these lengths into two columns:
+/// the first index whose paragraph starts past half the text, keeping at
+/// least one paragraph in each column.
+fn column_split(lens: &[usize]) -> usize {
+    let total: usize = lens.iter().sum();
+    let mut run = 0;
+    for (i, l) in lens.iter().enumerate() {
+        if i > 0 && 2 * run >= total {
+            return i;
+        }
+        run += l;
+    }
+    lens.len().saturating_sub(1).max(1)
 }
 
 /// A printed rule across the column: `thick` for the masthead's double rule.
@@ -495,7 +587,14 @@ fn lead_story(
                 .color(palette().ink_faded),
         );
     }
-    ui.add_space(6.0);
+    ui.label(
+        RichText::new(BYLINE)
+            .ty(Type::Caption)
+            .italics()
+            .color(palette().ink_faded),
+    );
+    rule(ui, false);
+    ui.add_space(4.0);
     let paragraphs: Vec<&str> = r
         .consequences
         .iter()
@@ -504,16 +603,25 @@ fn lead_story(
         .collect();
     let quote = origin.and_then(|o| lead_quote(game, o));
     let numbers = !hidden && !r.consequences.is_empty();
+    // The standfirst runs across the page; the quote and the paragraphs
+    // under it are set in columns.
+    let mut story: Vec<(String, bool)> = Vec::new();
+    if let Some(q) = &quote {
+        story.push((q.clone(), true));
+    }
+    story.extend(paragraphs.iter().map(|p| (sentence(p), false)));
     let body = |ui: &mut egui::Ui| {
         ui.label(RichText::new(&r.outcome).ty(Type::Lead));
-        if let Some(q) = &quote {
-            ui.add_space(4.0);
-            ui.label(RichText::new(q).ty(Type::Small).italics());
-        }
-        for p in &paragraphs {
-            ui.add_space(4.0);
-            ui.label(RichText::new(sentence(p)).ty(Type::Small));
-        }
+        columns(
+            ui,
+            &story,
+            |(t, _)| t.len(),
+            |ui, (t, quoted)| {
+                ui.add_space(4.0);
+                let text = RichText::new(t).ty(Type::Small);
+                ui.label(if *quoted { text.italics() } else { text });
+            },
+        );
     };
     if numbers && ui.available_width() > 3.0 * SIDEBAR_WIDTH {
         let gap = 18.0;
@@ -1118,6 +1226,14 @@ mod tests {
         assert_eq!(reaction_line(&r, Reaction::Heard, 3), Some("b"));
         assert_eq!(reaction_line(&r, Reaction::PassedOver, 7), Some("c"));
         assert_eq!(reaction_line(&r, Reaction::Overruled, 0), None);
+    }
+
+    #[test]
+    fn columns_split_at_half_the_text() {
+        assert_eq!(super::column_split(&[10, 10, 10, 10]), 2);
+        assert_eq!(super::column_split(&[50, 10, 10]), 1);
+        assert_eq!(super::column_split(&[5, 5, 50]), 2);
+        assert_eq!(super::column_split(&[1, 1]), 1);
     }
 
     #[test]
