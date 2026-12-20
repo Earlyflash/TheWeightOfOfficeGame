@@ -230,11 +230,7 @@ pub(super) fn draw_swingometer(
     painter.circle_filled(centre, 6.0, palette().gold);
     painter.circle_stroke(centre, 6.0, Stroke::new(1.5, palette().outline));
 
-    ui.label(
-        RichText::new("Swing since the last vote")
-            .color(palette().muted)
-            .ty(Type::Caption),
-    );
+    ui.label(crate::style::section_text("Swing since the last vote"));
     let party = &game.content.world.election.party;
     let text = if shown < 1.0 {
         format!("{party}: counting…")
