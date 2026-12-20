@@ -10,19 +10,28 @@
 //! `sim::press`): friendly, neutral or harsh by their slant and the Press.
 
 use super::frame::EDGE;
-use super::icons;
 use super::{CARD_WIDTH, advisor_name, big_button, delta_text};
 use crate::portraits::Portraits;
 use crate::style::palette;
 use crate::style::{Type, TypeExt};
 use eframe::egui::{self, Color32, RichText, Sense, Stroke, Vec2};
-use sim::content::Effects;
+use sim::content::{Dilemma, Effects, Stance};
 use sim::{Content, Game, TurnReport};
 
 /// The paper's masthead. Fictional, like everything in Calder.
 const MASTHEAD: &str = "THE CALDER COURIER";
+/// Width of the lead story's picture on a full-width page: twice its
+/// native 48 pixels, as the dilemma card draws it.
+const PICTURE_WIDTH: f32 = 96.0;
 /// Widest the lead story's column gets beside "The numbers".
 const SIDEBAR_WIDTH: f32 = 190.0;
+/// Narrowest a newspaper column gets before the text runs in one column.
+const COLUMN_MIN: f32 = 210.0;
+/// What the paper needs under a page's story: the gap, the button row and
+/// the sheet's bottom margin, with a little slack.
+const BELOW_PAGE: f32 = 18.0 + 44.0 + 2.0 * 8.0 + 26.0 + 8.0;
+/// The byline under the lead story's headline.
+const BYLINE: &str = "By our political correspondent";
 
 /// One page of the morning paper. The report shows one page at a time so it
 /// fits the window without scrolling (#173): the front page with the lead
@@ -31,40 +40,52 @@ const SIDEBAR_WIDTH: f32 = 190.0;
 /// Continue. Each page shows only when there is something on it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum ReportPage {
+    /// A minister's resignation letter (#381), before any of the news.
+    Resignation,
     Front,
     Memo,
     Papers,
     Inside,
+    /// Cabinet corridors and any new appointment (#420: split from Inside
+    /// so neither needs a scrollbar).
+    Cabinet,
     Street,
 }
 
 impl ReportPage {
-    pub(crate) const ALL: [ReportPage; 5] = [
+    pub(crate) const ALL: [ReportPage; 7] = [
+        ReportPage::Resignation,
         ReportPage::Front,
         ReportPage::Memo,
         ReportPage::Papers,
         ReportPage::Inside,
+        ReportPage::Cabinet,
         ReportPage::Street,
     ];
 
     fn label(self) -> &'static str {
         match self {
+            ReportPage::Resignation => "Resignation",
             ReportPage::Front => "Front page",
             ReportPage::Memo => "Your deputy",
             ReportPage::Papers => "The papers",
             ReportPage::Street => "The street",
             ReportPage::Inside => "Inside",
+            ReportPage::Cabinet => "Cabinet corridors",
         }
     }
 
-    /// `--report-page front|memo|papers|inside|street`, for screenshots.
+    /// `--report-page resignation|front|memo|papers|inside|cabinet|street`, for
+    /// screenshots.
     pub(crate) fn parse(s: &str) -> Option<ReportPage> {
         Some(match s {
+            "resignation" => ReportPage::Resignation,
             "front" => ReportPage::Front,
             "memo" => ReportPage::Memo,
             "papers" => ReportPage::Papers,
             "street" => ReportPage::Street,
             "inside" => ReportPage::Inside,
+            "cabinet" => ReportPage::Cabinet,
             _ => return None,
         })
     }
@@ -74,18 +95,18 @@ impl ReportPage {
         let inset = r.election.as_ref().is_some_and(|e| e.count.is_none());
         let papers = !r.papers.is_empty() || inset;
         let street = !game.street_voices(r).is_empty();
-        let inside = !r.callbacks.is_empty()
-            || !r.events.is_empty()
-            || !r.cabinet.is_empty()
-            || !r.appointments.is_empty();
+        let inside = !r.callbacks.is_empty() || !r.events.is_empty();
+        let cabinet = !r.cabinet.is_empty() || !r.appointments.is_empty();
         Self::ALL
             .into_iter()
             .filter(|p| match p {
+                ReportPage::Resignation => r.cabinet.iter().any(|c| c.resigned),
                 ReportPage::Front => true,
                 ReportPage::Memo => r.deputy.is_some(),
                 ReportPage::Papers => papers,
                 ReportPage::Street => street,
                 ReportPage::Inside => inside,
+                ReportPage::Cabinet => cabinet,
             })
             .collect()
     }
@@ -100,11 +121,7 @@ pub(crate) fn report_card(
     r: &TurnReport,
     view: ReportView,
 ) -> bool {
-    let ReportView {
-        hidden,
-        still,
-        confirm,
-    } = view;
+    let confirm = view.confirm;
     let mut cont = false;
     let pages = ReportPage::shown(game, r);
     let id = egui::Id::unique(("report_page", game.state.turn, game.state.history.len()));
@@ -112,48 +129,23 @@ pub(crate) fn report_card(
         .data(|d| d.get_temp::<ReportPage>(id))
         .unwrap_or_else(crate::screenshot::report_page);
     if !pages.contains(&page) {
-        page = ReportPage::Front;
+        page = pages[0];
     }
-    newspaper(ui, |ui| {
-        if page == ReportPage::Front {
-            masthead(ui, game, r);
-        }
-        if pages.len() > 1 {
-            ui.horizontal_wrapped(|ui| {
-                for p in &pages {
-                    if ui.selectable_label(page == *p, p.label()).clicked() {
-                        page = *p;
-                    }
-                }
-            });
-            ui.add_space(6.0);
-        }
-        match page {
-            ReportPage::Front => lead_story(ui, game, r, hidden),
-            ReportPage::Memo => {
-                if let Some(m) = &r.deputy {
-                    deputy_memo(ui, game, m, hidden);
-                }
-            }
-            ReportPage::Papers => {
-                morning_papers(ui, r);
-                if let Some(el) = &r.election
-                    && el.count.is_none()
-                {
-                    // Old saves only: everything else gets election night
-                    // after the paper, full screen.
-                    ui.add_space(12.0);
-                    election_inset(ui, game, el);
-                }
-            }
-            ReportPage::Street => super::street::voices_column(ui, game, r, still),
-            ReportPage::Inside => {
-                follow_ups(ui, game, r, hidden);
-                cabinet_column(ui, game, portraits, r, hidden);
-            }
-        }
+    let at = pages.iter().position(|p| *p == page).unwrap_or(0);
+    newspaper(ui, page == ReportPage::Front, |ui| {
+        // Every page of one paper is as tall as its tallest page, so the
+        // buttons under it stay put as you turn the pages (#420).
+        // Never padded past the window, though: a page that fits on its
+        // own must not be pushed into a scrollbar by a taller one.
+        let top = ui.cursor().top();
+        let room = ui.clip_rect().bottom() - top - BELOW_PAGE;
+        let tallest = tallest_page(ui, game, portraits, r, view, &pages, id).min(room);
+        page_body(ui, game, portraits, r, view, &pages, page);
+        let used = ui.cursor().top() - top;
+        ui.add_space((tallest - used).max(0.0));
         ui.add_space(18.0);
-        let next = pages.iter().skip_while(|p| **p != page).nth(1).copied();
+        let next = pages.get(at + 1).copied();
+        let prev = at.checked_sub(1).and_then(|i| pages.get(i)).copied();
         let label = if next.is_some() {
             "Turn the page"
         } else if r.election.as_ref().is_some_and(|e| e.count.is_some()) {
@@ -165,19 +157,159 @@ pub(crate) fn report_card(
         };
         let enter = crate::pad::prompt(ui.ctx(), crate::pad::Prompt::Confirm);
         let label = &format!("{label} ({enter})");
-        ui.vertical_centered(|ui| {
-            // The button keeps the game's own dark look on the paper.
-            ui.visuals_mut().override_text_color = None;
-            if big_button(ui, label).clicked() || confirm {
-                match next {
-                    Some(n) => page = n,
-                    None => cont = true,
-                }
+        // The buttons keep the game's own dark look on the paper.
+        let (back, forward) = page_buttons(ui, prev.is_some(), label);
+        if forward || confirm {
+            match next {
+                Some(n) => page = n,
+                None => cont = true,
             }
-        });
+        } else if back && let Some(p) = prev {
+            page = p;
+        }
     });
     ui.data_mut(|d| d.insert_temp(id, page));
     cont
+}
+
+/// The masthead, folio and story of one page: everything above its buttons.
+fn page_body(
+    ui: &mut egui::Ui,
+    game: &Game,
+    portraits: &mut Portraits,
+    r: &TurnReport,
+    view: ReportView,
+    pages: &[ReportPage],
+    page: ReportPage,
+) {
+    let ReportView { hidden, still, .. } = view;
+    if page == ReportPage::Front {
+        masthead(ui, game, r);
+        super::resignation::front_strap(ui, game, r);
+    } else {
+        running_head(ui, game, r);
+    }
+    // No tab row (#376): the pages come one at a time, in order, and a
+    // folio line says where you are in the paper.
+    let at = pages.iter().position(|p| *p == page).unwrap_or(0);
+    if pages.len() > 1 {
+        folio(ui, at, pages.len(), page.label());
+        ui.add_space(6.0);
+    }
+    match page {
+        ReportPage::Resignation => {
+            super::resignation::letter_page(ui, game, portraits, r);
+        }
+        ReportPage::Front => lead_story(ui, game, portraits, r, hidden),
+        ReportPage::Memo => {
+            if let Some(m) = &r.deputy {
+                deputy_memo(ui, game, m, hidden);
+            }
+        }
+        ReportPage::Papers => {
+            morning_papers(ui, r);
+            if let Some(el) = &r.election
+                && el.count.is_none()
+            {
+                // Old saves only: everything else gets election night
+                // after the paper, full screen.
+                ui.add_space(12.0);
+                election_inset(ui, game, el);
+            }
+        }
+        ReportPage::Street => super::street::voices_column(ui, game, r, still),
+        ReportPage::Inside => follow_ups(ui, game, r, hidden),
+        ReportPage::Cabinet => cabinet_column(ui, game, portraits, r, hidden),
+    }
+}
+
+/// The height of the tallest page in this paper at this width, measured
+/// once by laying every page out unseen and then remembered.
+fn tallest_page(
+    ui: &mut egui::Ui,
+    game: &Game,
+    portraits: &mut Portraits,
+    r: &TurnReport,
+    view: ReportView,
+    pages: &[ReportPage],
+    id: egui::Id,
+) -> f32 {
+    let width = ui.available_width();
+    let key = id.with(("tallest", width.round() as i32));
+    if let Some(h) = ui.data(|d| d.get_temp::<f32>(key)) {
+        return h;
+    }
+    let mut tallest: f32 = 0.0;
+    let top = ui.cursor().top();
+    for &p in pages {
+        let mut probe = ui.new_child(
+            egui::UiBuilder::new()
+                .id_salt(("measure", p.label()))
+                .max_rect(ui.available_rect_before_wrap())
+                .layout(egui::Layout::top_down(egui::Align::Min))
+                .invisible(),
+        );
+        probe.set_width(width);
+        page_body(&mut probe, game, portraits, r, view, pages, p);
+        // Measured to the cursor, as the shown page is, so the spacing
+        // after the last line counts the same in both.
+        tallest = tallest.max(probe.cursor().top() - top);
+    }
+    ui.data_mut(|d| d.insert_temp(key, tallest));
+    tallest
+}
+
+/// The short masthead over every page after the front (#420): the paper's
+/// name and edition on an inked strip under a double rule.
+fn running_head(ui: &mut egui::Ui, game: &Game, r: &TurnReport) {
+    rule(ui, true);
+    ui.add_space(2.0);
+    band(
+        ui,
+        MASTHEAD,
+        &format!("No. {}", game.state.turn.max(1)),
+        &edition(game, r.deferred),
+    );
+    ui.add_space(8.0);
+}
+
+/// "Page 2 of 4 · The papers", small and faded at the top of the page, as a
+/// paper prints its folio.
+fn folio(ui: &mut egui::Ui, at: usize, of: usize, name: &str) {
+    ui.label(
+        RichText::new(format!("Page {} of {of} · {name}", at + 1))
+            .ty(Type::Caption)
+            .color(palette().ink_faded),
+    );
+}
+
+/// The row under the page: the big forward button centred, with "Back"
+/// beside it from the second page on. Returns (back, forward) clicks.
+fn page_buttons(ui: &mut egui::Ui, has_back: bool, label: &str) -> (bool, bool) {
+    const GAP: f32 = 12.0;
+    let mut back = false;
+    let mut forward = false;
+    ui.visuals_mut().override_text_color = None;
+    if !has_back {
+        ui.vertical_centered(|ui| forward = big_button(ui, label).clicked());
+        return (back, forward);
+    }
+    // Back sits to the left, with the same width kept free on the right, so
+    // the forward button stays centred on every page.
+    let back_w = crate::style::button_group_width(ui, &["Back"]);
+    // big_button is at least 260 wide.
+    let fwd_w = crate::style::button_group_width(ui, &[label]).max(260.0);
+    let row = fwd_w + 2.0 * (back_w + GAP);
+    let lead = ((ui.available_width() - row) / 2.0).max(0.0);
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = GAP;
+        ui.add_space(lead);
+        back = ui
+            .add(crate::style::button("Back").min_size(Vec2::new(back_w, 44.0)))
+            .clicked();
+        forward = big_button(ui, label).clicked();
+    });
+    (back, forward)
 }
 
 /// How the report is drawn this frame.
@@ -191,20 +323,108 @@ pub(crate) struct ReportView {
     pub confirm: bool,
 }
 
-/// A sheet of newsprint, centred, with everything on it in ink.
-fn newspaper(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui)) {
+/// A sheet of newsprint, centred, with everything on it in ink. The front
+/// page shows the fold it came through the door with; the shorter inside
+/// pages don't, as a crease across a few lines would read as a stray rule.
+fn newspaper(ui: &mut egui::Ui, folded: bool, add: impl FnOnce(&mut egui::Ui)) {
     const MARGIN: f32 = 26.0;
     let width = ui.available_width().min(CARD_WIDTH);
     ui.vertical_centered(|ui| {
-        super::Pixel::new(super::Kind::Paper)
+        let sheet = super::Pixel::new(super::Kind::Paper)
             .fill(palette().newsprint)
             .margin(MARGIN as i8 - EDGE as i8)
             .show(ui, |ui| {
+                // Held for the fold, so it is drawn under the ink.
+                let fold = ui.painter().add(egui::Shape::Noop);
                 ui.set_width((width - 2.0 * MARGIN - 2.0 * EDGE).max(0.0));
                 ui.visuals_mut().override_text_color = Some(palette().ink);
                 ui.with_layout(egui::Layout::top_down(egui::Align::Min), add);
+                fold
             });
+        if folded {
+            let shapes = fold_shapes(sheet.response.rect.shrink(EDGE));
+            ui.painter().set(sheet.inner, egui::Shape::Vec(shapes));
+        }
     });
+}
+
+/// The crease where the paper was folded for the doormat (#377): a shaded
+/// line across the middle of the sheet with a lit line under it, and a
+/// darker nick where it meets each edge. Drawn under the text.
+fn fold_shapes(sheet: egui::Rect) -> Vec<egui::Shape> {
+    let y = sheet.center().y.round();
+    let shade = super::frame::darken(palette().newsprint).gamma_multiply(0.35);
+    let light = super::frame::lighten(palette().newsprint);
+    let nick = 6.0;
+    vec![
+        egui::Shape::hline(sheet.x_range(), y, Stroke::new(1.0, shade)),
+        egui::Shape::hline(sheet.x_range(), y + 1.0, Stroke::new(1.0, light)),
+        egui::Shape::hline(
+            sheet.left()..=sheet.left() + nick,
+            y,
+            Stroke::new(1.0, palette().ink_faded),
+        ),
+        egui::Shape::hline(
+            sheet.right() - nick..=sheet.right(),
+            y,
+            Stroke::new(1.0, palette().ink_faded),
+        ),
+    ]
+}
+
+/// Set `items` in two newspaper columns with a thin rule between them,
+/// splitting them where half the text has run (#377). On a narrow page
+/// they run in one column.
+fn columns<T>(
+    ui: &mut egui::Ui,
+    items: &[T],
+    len: impl Fn(&T) -> usize,
+    add: impl Fn(&mut egui::Ui, &T),
+) {
+    const GAP: f32 = 24.0;
+    let col = (ui.available_width() - GAP) / 2.0;
+    if items.len() < 2 || col < COLUMN_MIN {
+        for it in items {
+            add(ui, it);
+        }
+        return;
+    }
+    let split = column_split(&items.iter().map(&len).collect::<Vec<_>>());
+    let (left, right) = items.split_at(split);
+    let row = ui.horizontal_top(|ui| {
+        ui.spacing_mut().item_spacing.x = GAP;
+        for half in [left, right] {
+            ui.allocate_ui_with_layout(
+                Vec2::new(col, 0.0),
+                egui::Layout::top_down(egui::Align::Min),
+                |ui| {
+                    ui.set_width(col);
+                    for it in half {
+                        add(ui, it);
+                    }
+                },
+            );
+        }
+    });
+    let r = row.response.rect;
+    let x = (r.left() + col + GAP / 2.0).round();
+    ui.painter()
+        .vline(x, r.y_range(), Stroke::new(1.0, palette().ink_faded));
+}
+
+/// Where to break a run of paragraphs of these lengths into two columns:
+/// the first index whose paragraph starts past half the text, keeping at
+/// least one paragraph in each column.
+fn column_split(lens: &[usize]) -> usize {
+    let total: usize = lens.iter().sum();
+    let mut run = 0;
+    for (i, l) in lens.iter().enumerate() {
+        if i > 0 && 2 * run >= total {
+            return i;
+        }
+        run += l;
+    }
+    lens.len().saturating_sub(1).max(1)
 }
 
 /// A printed rule across the column: `thick` for the masthead's double rule.
@@ -248,41 +468,138 @@ pub(super) fn kicker(ui: &mut egui::Ui, text: &str, color: Color32) {
     );
 }
 
+/// The front page's masthead (#192): a heavy double rule, the paper's name
+/// in the pixel display face with a printed shadow between two Calder
+/// crests, a second double rule, and an inked band carrying the edition,
+/// the issue number and the paper's ear ("Independent since the founding ·
+/// Two crowns"). The band drops the issue number, then the ear, when the
+/// column is too narrow for them.
 fn masthead(ui: &mut egui::Ui, game: &Game, r: &TurnReport) {
-    ui.vertical_centered(|ui| {
-        ui.label(
-            RichText::new(MASTHEAD)
-                .ty(Type::Title)
-                .strong()
-                .color(palette().ink),
-        );
-    });
+    let pal = palette();
     rule(ui, true);
-    let dateline = match decision(game, r) {
-        Some(o) => edition(game, o.turn),
-        None => "Late edition".to_string(),
-    };
-    ui.horizontal(|ui| {
-        ui.label(
-            RichText::new(dateline)
-                .ty(Type::Caption)
-                .color(palette().ink_faded),
-        );
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            ui.label(
-                RichText::new("Independent since the founding · Two crowns")
-                    .ty(Type::Caption)
-                    .color(palette().ink_faded),
-            );
-        });
-    });
-    rule(ui, false);
+    ui.add_space(2.0);
+    // The name, with a crest either side.
+    let title = ui
+        .painter()
+        .layout_no_wrap(MASTHEAD.to_string(), Type::Title.font(), pal.ink);
+    let (row, _) = ui.allocate_exact_size(
+        Vec2::new(ui.available_width(), CREST_H * CREST_SCALE + 4.0),
+        Sense::hover(),
+    );
+    let p = ui.painter_at(row);
+    let at = row.center() - title.size() / 2.0;
+    p.galley_with_override_text_color(at + Vec2::splat(2.0), title.clone(), pal.ink_faded);
+    p.galley(at, title.clone(), pal.ink);
+    let crest_w = CREST_W * CREST_SCALE;
+    let gap = 18.0;
+    if title.size().x + 2.0 * (crest_w + gap) <= row.width() {
+        let y = row.top() + 2.0 + 4.0 * CREST_SCALE;
+        for x in [
+            row.center().x - title.size().x / 2.0 - gap - crest_w,
+            row.center().x + title.size().x / 2.0 + gap,
+        ] {
+            let art = super::calendar::Art {
+                p: &p,
+                o: egui::pos2(x, y),
+                s: CREST_SCALE,
+            };
+            super::red_box::crest(&art, 0.0, 0.0);
+        }
+    }
+    ui.add_space(2.0);
+    rule(ui, true);
+    ui.add_space(2.0);
+    band(
+        ui,
+        &edition(game, r.deferred),
+        &format!("No. {}", game.state.turn.max(1)),
+        EAR,
+    );
     ui.add_space(8.0);
 }
 
-/// "March, Year 2 edition" for the month a decision was taken in.
-fn edition(game: &Game, turn: u32) -> String {
-    format!("{} edition", dated(game, turn))
+/// The paper's ear: its boast and its price.
+const EAR: &str = "Independent since the founding · Two crowns";
+/// The crest's size in art pixels (crown included), and how many points
+/// each art pixel takes on the masthead.
+const CREST_W: f32 = 12.0;
+const CREST_H: f32 = 18.0;
+const CREST_SCALE: f32 = 2.0;
+
+/// The inked strip under the masthead: newsprint-coloured caption text on
+/// ink, the edition at the left, the ear at the right and the issue number
+/// in the middle; the number is left out first, then the ear, when they
+/// would not fit.
+fn band(ui: &mut egui::Ui, edition: &str, issue: &str, ear: &str) {
+    let pal = palette();
+    let font = Type::Caption.font();
+    let pad = 8.0;
+    let lay = |s: &str| {
+        ui.painter()
+            .layout_no_wrap(s.to_string(), font.clone(), pal.newsprint)
+    };
+    let (left, mid, right) = (lay(edition), lay(issue), lay(ear));
+    let h = left.size().y + 6.0;
+    let (rect, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), h), Sense::hover());
+    let p = ui.painter_at(rect);
+    p.rect_filled(rect, 0.0, pal.ink);
+    let y = rect.center().y;
+    let w = rect.width() - 2.0 * pad;
+    let (show_mid, show_right) = band_fits(w, left.size().x, mid.size().x, right.size().x);
+    p.galley(
+        egui::pos2(rect.left() + pad, y - left.size().y / 2.0),
+        left,
+        pal.newsprint,
+    );
+    if show_mid {
+        p.galley(
+            egui::pos2(rect.center().x - mid.size().x / 2.0, y - mid.size().y / 2.0),
+            mid,
+            pal.newsprint,
+        );
+    }
+    if show_right {
+        p.galley(
+            egui::pos2(
+                rect.right() - pad - right.size().x,
+                y - right.size().y / 2.0,
+            ),
+            right,
+            pal.newsprint,
+        );
+    }
+}
+
+/// Which of the band's middle and right items fit beside the left one in
+/// `width`: the middle one is centred, so each side needs half the room.
+fn band_fits(width: f32, left: f32, mid: f32, right: f32) -> (bool, bool) {
+    const GAP: f32 = 16.0;
+    let half = width / 2.0;
+    let mid_ok = left + GAP + mid / 2.0 <= half;
+    let both = mid_ok && right + GAP + mid / 2.0 <= half;
+    if both {
+        (true, true)
+    } else if left + GAP + right <= width {
+        (false, true)
+    } else {
+        (mid_ok, false)
+    }
+}
+
+/// "April, Year 1 edition": the paper is dated to the month it is now, the
+/// same month as the top bar, not the month the decision was taken in
+/// (which can be several months earlier). A put-off dilemma still gets a
+/// dated paper, as a late edition.
+fn edition(game: &Game, deferred: bool) -> String {
+    edition_label(&game.date_label(), deferred)
+}
+
+fn edition_label(date: &str, deferred: bool) -> String {
+    if deferred {
+        format!("{date} · late edition")
+    } else {
+        format!("{date} edition")
+    }
 }
 
 /// "March, Year 2".
@@ -291,7 +608,7 @@ fn dated(game: &Game, turn: u32) -> String {
 }
 
 /// The decision this report is about, unless the dilemma was put off.
-fn decision<'a>(game: &'a Game, r: &TurnReport) -> Option<&'a sim::game::Origin> {
+pub(super) fn decision<'a>(game: &'a Game, r: &TurnReport) -> Option<&'a sim::game::Origin> {
     if r.deferred {
         None
     } else {
@@ -301,29 +618,45 @@ fn decision<'a>(game: &'a Game, r: &TurnReport) -> Option<&'a sim::game::Origin>
     }
 }
 
-/// Kicker, headline, standfirst, then a paragraph per consequence, with
-/// "The numbers" beside them when stats are shown.
-fn lead_story(ui: &mut egui::Ui, game: &Game, r: &TurnReport, hidden: bool) {
+/// The event's picture (#72, #378) beside the kicker and headline, then
+/// the standfirst, a minister's quote and a paragraph per consequence,
+/// with "The numbers" beside them when stats are shown.
+fn lead_story(
+    ui: &mut egui::Ui,
+    game: &Game,
+    portraits: &mut Portraits,
+    r: &TurnReport,
+    hidden: bool,
+) {
     let content = &game.content;
-    match decision(game, r) {
-        Some(o) => {
-            kicker(ui, &o.title, palette().stamp);
-            ui.label(
-                RichText::new(headline(&o.choice))
-                    .ty(Type::Heading)
-                    .strong()
-                    .color(palette().ink),
-            );
+    let origin = decision(game, r);
+    let (kick, head) = match origin {
+        Some(o) => (o.title.as_str(), headline(&o.choice)),
+        None => ("Held over", "Cabinet puts off a decision".to_string()),
+    };
+    let heading = |ui: &mut egui::Ui| {
+        kicker(ui, kick, palette().stamp);
+        ui.label(
+            RichText::new(head.as_str())
+                .ty(Type::Heading)
+                .strong()
+                .color(palette().ink),
+        );
+    };
+    match lead_dilemma(game, r) {
+        Some(d) => {
+            let width = if ui.available_width() >= 520.0 {
+                PICTURE_WIDTH
+            } else {
+                PICTURE_WIDTH / 2.0
+            };
+            ui.horizontal_top(|ui| {
+                crate::pictures::show(ui, portraits, d, width);
+                ui.add_space(10.0);
+                ui.vertical(|ui| heading(ui));
+            });
         }
-        None => {
-            kicker(ui, "Held over", palette().stamp);
-            ui.label(
-                RichText::new("Cabinet puts off a decision")
-                    .ty(Type::Heading)
-                    .strong()
-                    .color(palette().ink),
-            );
-        }
+        None => heading(ui),
     }
     if r.escalated {
         ui.label(
@@ -332,20 +665,41 @@ fn lead_story(ui: &mut egui::Ui, game: &Game, r: &TurnReport, hidden: bool) {
                 .color(palette().ink_faded),
         );
     }
-    ui.add_space(6.0);
+    ui.label(
+        RichText::new(BYLINE)
+            .ty(Type::Caption)
+            .italics()
+            .color(palette().ink_faded),
+    );
+    rule(ui, false);
+    ui.add_space(4.0);
     let paragraphs: Vec<&str> = r
         .consequences
         .iter()
         .map(|c| c.why.trim())
         .filter(|w| !w.is_empty())
         .collect();
+    let quote = origin.and_then(|o| lead_quote(game, o));
     let numbers = !hidden && !r.consequences.is_empty();
+    // The standfirst runs across the page; the quote and the paragraphs
+    // under it are set in columns.
+    let mut story: Vec<(String, bool)> = Vec::new();
+    if let Some(q) = &quote {
+        story.push((q.clone(), true));
+    }
+    story.extend(paragraphs.iter().map(|p| (sentence(p), false)));
     let body = |ui: &mut egui::Ui| {
         ui.label(RichText::new(&r.outcome).ty(Type::Lead));
-        for p in &paragraphs {
-            ui.add_space(4.0);
-            ui.label(RichText::new(sentence(p)).ty(Type::Small));
-        }
+        columns(
+            ui,
+            &story,
+            |(t, _)| t.len(),
+            |ui, (t, quoted)| {
+                ui.add_space(4.0);
+                let text = RichText::new(t).ty(Type::Small);
+                ui.label(if *quoted { text.italics() } else { text });
+            },
+        );
     };
     if numbers && ui.available_width() > 3.0 * SIDEBAR_WIDTH {
         let gap = 18.0;
@@ -375,6 +729,60 @@ fn lead_story(ui: &mut egui::Ui, game: &Game, r: &TurnReport, hidden: bool) {
     }
 }
 
+/// The dilemma the front page leads on: the one decided, or the one put
+/// off. Reports from older saves carry no id, so fall back to the history.
+fn lead_dilemma<'a>(game: &'a Game, r: &TurnReport) -> Option<&'a Dilemma> {
+    let id = if r.dilemma.is_empty() {
+        decision(game, r)?.dilemma.as_str()
+    } else {
+        r.dilemma.as_str()
+    };
+    game.content.dilemma(id)
+}
+
+/// A minister's words on the decision, as the paper quotes them (#378):
+/// whoever backed it, or failing that whoever warned against it. Only
+/// ministers still in the cabinet are quoted, so a seat's new holder is
+/// never handed their predecessor's line.
+fn lead_quote(game: &Game, o: &sim::game::Origin) -> Option<String> {
+    let d = game.content.dilemma(&o.dilemma)?;
+    let c = d.options.iter().find(|c| c.label == o.choice)?;
+    let said = |stance: Stance| {
+        c.advice
+            .iter()
+            .find(|a| a.stance == stance && game.in_cabinet(&a.advisor))
+    };
+    let a = said(Stance::For).or_else(|| said(Stance::Against))?;
+    let role = game
+        .content
+        .advisor(&a.advisor)
+        .map_or("", |x| x.role.as_str());
+    Some(quote_line(
+        &a.text,
+        a.stance,
+        game.minister_name(&a.advisor),
+        role,
+    ))
+}
+
+/// “Ring-fence the shares and sign,” said Ana Brel, the Minister of
+/// Finance. A quote's closing full stop becomes the comma before "said".
+fn quote_line(text: &str, stance: Stance, name: &str, role: &str) -> String {
+    let t = text.trim();
+    let t = t
+        .strip_suffix('.')
+        .map_or(t.to_string(), |s| format!("{s},"));
+    let verb = match stance {
+        Stance::For => "said",
+        Stance::Against => "warned",
+    };
+    if role.is_empty() {
+        format!("“{t}” {verb} {name}.")
+    } else {
+        format!("“{t}” {verb} {name}, the {role}.")
+    }
+}
+
 /// The note your deputy left on the desk after deciding while you were
 /// away: in their voice, then what they decided and what it did.
 fn deputy_memo(ui: &mut egui::Ui, game: &Game, m: &sim::DeputyMemo, hidden: bool) {
@@ -401,13 +809,17 @@ fn deputy_memo(ui: &mut egui::Ui, game: &Game, m: &sim::DeputyMemo, hidden: bool
             .strong()
             .color(palette().ink),
     );
-    ui.label(RichText::new(&m.outcome).ty(Type::Small));
+    // What it did, as one paragraph rather than a line per effect, so the
+    // note fits with large fonts and wide spacing (#289).
+    let mut story = m.outcome.trim().to_string();
     for c in &m.consequences {
         let why = c.why.trim();
         if !why.is_empty() {
-            ui.label(RichText::new(sentence(why)).ty(Type::Small));
+            story.push(' ');
+            story.push_str(&sentence(why));
         }
     }
+    ui.label(RichText::new(story.trim_start()).ty(Type::Small));
     tally(ui, &game.content, &m.changes, hidden);
 }
 
@@ -447,7 +859,8 @@ fn morning_papers(ui: &mut egui::Ui, r: &TurnReport) {
     });
 }
 
-/// One paper's front page in miniature: masthead, motto, its take, headline.
+/// One paper's front page in miniature: masthead, motto, its take, headline
+/// and the opening of its article.
 fn front_page(ui: &mut egui::Ui, p: &sim::press::FrontPage, width: f32) {
     use sim::press::Tone;
     const PAD: f32 = 10.0;
@@ -486,6 +899,13 @@ fn front_page(ui: &mut egui::Ui, p: &sim::press::FrontPage, width: f32) {
                     .strong()
                     .color(palette().ink),
             );
+            if !p.opening.is_empty() {
+                ui.label(
+                    RichText::new(&p.opening)
+                        .ty(Type::Small)
+                        .color(palette().ink),
+                );
+            }
         });
 }
 
@@ -640,59 +1060,67 @@ fn cabinet_column(
     rule(ui, true);
     ui.add_space(4.0);
     kicker(ui, "Cabinet corridors", palette().ink);
-    for c in &r.cabinet {
-        let (mut name, role) = advisor_name(game, &c.advisor);
+    for (i, c) in r.cabinet.iter().enumerate() {
+        let (_, role) = advisor_name(game, &c.advisor);
         // A resigning minister may already have been replaced.
-        if let Some(ap) = c
-            .resigned
-            .then(|| r.appointments.iter().find(|ap| ap.advisor == c.advisor))
-            .flatten()
-        {
-            name = &ap.replaces;
+        let (name, face) = if c.resigned {
+            super::resignation::who_left(game, r, &c.advisor)
+        } else {
+            (
+                game.minister_name(&c.advisor).to_string(),
+                game.portrait_id(&c.advisor),
+            )
+        };
+        let name = name.as_str();
+        if c.resigned {
+            ui.horizontal(|ui| {
+                portraits.show(ui, &face, name, 32.0, true);
+                ui.label(
+                    RichText::new(format!("{name} ({role}) has resigned")).color(palette().ink_bad),
+                );
+            });
+            continue;
         }
-        let face = if name == game.minister_name(&c.advisor) {
-            game.portrait_id(&c.advisor)
-        } else {
-            // The face of whoever held the seat before the newcomer.
-            let n = game.state.appointed.get(&c.advisor).copied().unwrap_or(0);
-            game.holder_portrait_id(&c.advisor, n.saturating_sub(1))
+        let kind = reaction(c.delta, content.world.cabinet.sidelined);
+        let color = match kind {
+            Reaction::Heard => palette().ink_good,
+            Reaction::PassedOver => palette().ink_faded,
+            Reaction::Overruled => palette().ink_bad,
         };
-        let (verb, color) = if c.resigned {
-            ("has resigned", palette().ink_bad)
-        } else if c.delta >= 0 {
-            ("felt heard", palette().ink_good)
-        } else if c.delta == -content.world.cabinet.sidelined {
-            ("was passed over", palette().ink_faded)
-        } else {
-            ("feels overruled", palette().ink_bad)
-        };
+        let pick = game.state.turn as usize + i;
+        let said = content
+            .advisor(&c.advisor)
+            .and_then(|a| reaction_line(&a.reactions, kind, pick))
+            .map_or_else(
+                || kind.fallback().to_string(),
+                |l| format!("\u{201c}{l}\u{201d}"),
+            );
+        let resign = content.world.cabinet.resign_below;
+        let band = super::mood::mood(game.confidence(&c.advisor), resign);
         ui.horizontal(|ui| {
-            portraits.show(ui, &face, name, 32.0, c.resigned);
-            let line = format!("{name} ({role}) {verb}");
-            if c.resigned {
-                ui.label(RichText::new(line).color(color));
-                return;
-            }
-            // "(+3 confidence)", or with hidden stats the sheet's pixel
-            // arrows in place of the number, set tight to the words and
-            // wrapping beside the face when the line is long.
+            portraits.show(ui, &face, name, 32.0, false);
+            // Their mood now, as the cabinet room's badge (#44).
+            let ppp = ui.ctx().pixels_per_point();
+            let px = (2.0 * ppp).round().max(1.0) / ppp;
+            let side = super::mood::MOOD as f32 * px;
+            let (rect, _) = ui.allocate_exact_size(Vec2::splat(side), Sense::hover());
+            super::mood::paint_mood(ui.painter(), band, rect.min, px, ppp);
+            // What they say to you, wrapping beside the face; the exact
+            // change in confidence only when the numbers are shown.
             ui.horizontal_wrapped(|ui| {
-                ui.spacing_mut().item_spacing.x = 0.0;
-                ui.label(RichText::new(format!("{line} (")).color(color));
-                match super::trend::arrows(c.delta, hidden) {
-                    (Some(icon), n) if hidden => {
-                        ui.spacing_mut().item_spacing.x = 2.0;
-                        for _ in 0..n {
-                            icons::icon(ui, icon, color, Type::Body.size());
-                        }
-                        ui.spacing_mut().item_spacing.x = 0.0;
-                        ui.add_space(2.0);
-                    }
-                    _ => {
-                        ui.label(RichText::new(delta_text(c.delta, hidden)).color(color));
-                    }
+                ui.label(
+                    RichText::new(format!("{name}, {role}:"))
+                        .strong()
+                        .color(color),
+                );
+                ui.label(RichText::new(said).italics().color(palette().ink));
+                if !hidden {
+                    ui.label(
+                        RichText::new(format!("({} confidence)", delta_text(c.delta)))
+                            .ty(Type::Caption)
+                            .color(palette().ink_faded),
+                    );
                 }
-                ui.label(RichText::new(" confidence)").color(color));
             });
         });
     }
@@ -723,6 +1151,47 @@ fn cabinet_column(
     }
 }
 
+/// How a minister took the decision, by their change in confidence.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Reaction {
+    Heard,
+    Overruled,
+    PassedOver,
+}
+
+impl Reaction {
+    /// Said for a seat with no lines of its own (e.g. a coalition
+    /// partner's minister).
+    fn fallback(self) -> &'static str {
+        match self {
+            Reaction::Heard => "Felt heard.",
+            Reaction::Overruled => "Feels overruled.",
+            Reaction::PassedOver => "Was passed over.",
+        }
+    }
+}
+
+fn reaction(delta: i32, sidelined: i32) -> Reaction {
+    if delta >= 0 {
+        Reaction::Heard
+    } else if delta == -sidelined {
+        Reaction::PassedOver
+    } else {
+        Reaction::Overruled
+    }
+}
+
+/// One of the seat's lines for `kind`, chosen by `pick` so it changes from
+/// turn to turn and seat to seat without any randomness.
+fn reaction_line(r: &sim::content::Reactions, kind: Reaction, pick: usize) -> Option<&str> {
+    let pool = match kind {
+        Reaction::Heard => &r.heard,
+        Reaction::Overruled => &r.overruled,
+        Reaction::PassedOver => &r.passed_over,
+    };
+    (!pool.is_empty()).then(|| pool[pick % pool.len()].as_str())
+}
+
 /// Where the report keeps a request to appoint someone else, until the
 /// screen acts on it.
 fn appoint_request_id() -> egui::Id {
@@ -736,8 +1205,9 @@ pub(crate) fn take_appoint_request(ctx: &egui::Context) -> Option<(String, usize
 }
 
 /// The appointment card's other half: while the seat a resignation just
-/// filled is still open, the others in line, each with a button to bring
-/// them in instead.
+/// filled is still open, the others in line, each with one button to bring
+/// them in instead. The button carries the name, so a single alternative
+/// reads as one choice (keep the newcomer, or swap), not a second newcomer.
 fn appointment_choice(ui: &mut egui::Ui, game: &Game, portraits: &mut Portraits, advisor: &str) {
     if !game.can_appoint(advisor) {
         return;
@@ -746,32 +1216,27 @@ fn appointment_choice(ui: &mut egui::Ui, game: &Game, portraits: &mut Portraits,
     if in_line.is_empty() {
         return;
     }
-    ui.add_space(4.0);
+    ui.add_space(6.0);
     ui.label(
-        RichText::new("Also in line. Free to change your mind until your next decision:")
+        RichText::new(in_line_caption(game.minister_name(advisor), in_line.len()))
             .ty(Type::Caption)
             .color(palette().ink_faded),
     );
     for (i, s) in in_line {
+        ui.add_space(4.0);
         ui.horizontal(|ui| {
             let face = game.candidate_portrait_id(advisor, i);
             portraits.show(ui, &face, &s.name, 32.0, false);
             ui.vertical(|ui| {
-                ui.label(
-                    RichText::new(&s.name)
-                        .ty(Type::Label)
-                        .strong()
-                        .color(palette().ink),
-                );
-                ui.label(RichText::new(s.blurb()).ty(Type::Caption).italics());
                 // The button keeps the game's own dark look on the paper.
                 let b = ui
                     .scope(|ui| {
                         ui.visuals_mut().override_text_color = None;
-                        ui.add(crate::style::button(format!("Appoint {}", s.name)))
+                        ui.add(crate::style::button(format!("Appoint {} instead", s.name)))
                     })
                     .inner
                     .on_hover_text(format!("{} takes the seat instead.", s.name));
+                ui.label(RichText::new(s.blurb()).ty(Type::Caption).italics());
                 if b.clicked() {
                     let ask = (advisor.to_string(), i);
                     ui.ctx()
@@ -780,6 +1245,19 @@ fn appointment_choice(ui: &mut egui::Ui, game: &Game, portraits: &mut Portraits,
             });
         });
     }
+}
+
+/// The line above the others in line: says plainly that the newcomer is
+/// already in post and how many alternatives there are (#382).
+fn in_line_caption(newcomer: &str, others: usize) -> String {
+    let who = if others == 1 {
+        "one other name is in line".to_string()
+    } else {
+        format!("{others} others are in line")
+    };
+    format!(
+        "{newcomer} takes the seat unless you choose otherwise: {who}. You can switch until your next decision."
+    )
 }
 
 /// The election's headline set into the page, for saves from before seat
@@ -814,15 +1292,149 @@ mod tests {
     use super::*;
 
     #[test]
+    fn reactions_follow_the_confidence_change() {
+        assert_eq!(reaction(3, 2), Reaction::Heard);
+        assert_eq!(reaction(-2, 2), Reaction::PassedOver);
+        assert_eq!(reaction(-5, 2), Reaction::Overruled);
+        let r = sim::content::Reactions {
+            heard: vec!["a".into(), "b".into()],
+            overruled: vec![],
+            passed_over: vec!["c".into()],
+        };
+        assert_eq!(reaction_line(&r, Reaction::Heard, 3), Some("b"));
+        assert_eq!(reaction_line(&r, Reaction::PassedOver, 7), Some("c"));
+        assert_eq!(reaction_line(&r, Reaction::Overruled, 0), None);
+    }
+
+    #[test]
+    fn columns_split_at_half_the_text() {
+        assert_eq!(super::column_split(&[10, 10, 10, 10]), 2);
+        assert_eq!(super::column_split(&[50, 10, 10]), 1);
+        assert_eq!(super::column_split(&[5, 5, 50]), 2);
+        assert_eq!(super::column_split(&[1, 1]), 1);
+    }
+
+    #[test]
+    fn in_line_caption_counts_the_alternatives() {
+        let one = in_line_caption("Bram Oduya", 1);
+        assert!(one.starts_with("Bram Oduya takes the seat"), "{one}");
+        assert!(one.contains("one other name is in line"), "{one}");
+        assert!(in_line_caption("Bram Oduya", 3).contains("3 others are in line"));
+    }
+
+    fn game(seed: u64) -> Game {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content");
+        let content = sim::Content::load_dir(&dir).expect("content loads");
+        Game::new(std::sync::Arc::new(content), seed)
+    }
+
+    #[test]
+    fn quotes_read_like_a_news_story() {
+        assert_eq!(
+            quote_line(
+                "Ring-fence the shares and sign.",
+                Stance::For,
+                "Ana Brel",
+                "Minister of Finance"
+            ),
+            "“Ring-fence the shares and sign,” said Ana Brel, the Minister of Finance."
+        );
+        assert_eq!(
+            quote_line(
+                "Nobody else can close it?",
+                Stance::Against,
+                "Mira Castell",
+                ""
+            ),
+            "“Nobody else can close it?” warned Mira Castell."
+        );
+    }
+
+    /// Every outcome makes at least two sentences of article prose on the
+    /// front page (#378): its standfirst and a minister's quote.
+    #[test]
+    fn every_option_has_a_standfirst_and_someone_to_quote() {
+        let g = game(1);
+        for d in &g.content.dilemmas {
+            for c in &d.options {
+                let who = format!("{} / {}", d.id, c.label);
+                assert!(!c.outcome.trim().is_empty(), "{who}: no outcome");
+                assert!(!c.advice.is_empty(), "{who}: no minister to quote");
+            }
+        }
+    }
+
+    /// Every front page has a picture and a quote, whether the dilemma was
+    /// decided or put off (#378).
+    #[test]
+    fn every_front_page_has_a_picture() {
+        for seed in 1..4 {
+            let mut g = game(seed);
+            for turn in 0..12 {
+                if g.is_over() {
+                    break;
+                }
+                let r = if turn == 1 && g.can_defer() {
+                    g.defer().expect("defers")
+                } else {
+                    let opt = g.available_options()[0].0;
+                    g.choose(opt).expect("chooses")
+                };
+                let d = lead_dilemma(&g, &r).expect("front page has a dilemma for its picture");
+                assert_eq!(d.id, r.dilemma);
+                if let Some(o) = decision(&g, &r) {
+                    assert_eq!(o.dilemma, r.dilemma);
+                }
+            }
+        }
+    }
+
+    #[test]
     fn report_pages_parse_and_keep_their_order() {
         for (i, p) in ReportPage::ALL.iter().enumerate() {
-            let name = ["front", "memo", "papers", "inside", "street"][i];
+            let name = [
+                "resignation",
+                "front",
+                "memo",
+                "papers",
+                "inside",
+                "cabinet",
+                "street",
+            ][i];
             assert_eq!(ReportPage::parse(name), Some(*p));
         }
-        assert_eq!(ReportPage::ALL[0], ReportPage::Front);
+        // A resignation comes before any of the news (#381).
+        assert_eq!(ReportPage::ALL[0], ReportPage::Resignation);
+        assert_eq!(ReportPage::ALL[1], ReportPage::Front);
         // The street is the last page, after the news (#191).
-        assert_eq!(ReportPage::ALL[4], ReportPage::Street);
+        assert_eq!(ReportPage::ALL[6], ReportPage::Street);
         assert_eq!(ReportPage::parse("back"), None);
+    }
+
+    #[test]
+    fn the_masthead_band_drops_what_will_not_fit() {
+        assert_eq!(band_fits(600.0, 120.0, 40.0, 240.0), (true, true));
+        // Too narrow for all three: the ear keeps its place, the number goes.
+        assert_eq!(band_fits(420.0, 120.0, 40.0, 240.0), (false, true));
+        // Too narrow even for the ear.
+        assert_eq!(band_fits(340.0, 120.0, 40.0, 240.0), (true, false));
+        assert_eq!(band_fits(150.0, 120.0, 40.0, 240.0), (false, false));
+    }
+
+    #[test]
+    fn edition_is_dated_to_the_month_it_is_now() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content");
+        let content = sim::Content::load_dir(&dir).expect("content loads");
+        let mut g = Game::new(std::sync::Arc::new(content), 3);
+        // After a decision the turn moves on, so the month now is later than
+        // the month the decision was taken in. The paper follows the top bar.
+        g.state.turn = 3;
+        assert_ne!(g.month_at(2), g.month());
+        assert_eq!(edition(&g, false), format!("{} edition", g.date_label()));
+        assert_eq!(
+            edition_label("April, Year 1", true),
+            "April, Year 1 · late edition"
+        );
     }
 
     #[test]

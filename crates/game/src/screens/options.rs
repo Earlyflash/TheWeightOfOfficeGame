@@ -24,7 +24,6 @@ use eframe::egui::{self, Align2, Color32, Key, Pos2, Rect, Sense, Vec2, pos2, ve
 const GOLD: Color32 = Palette::STANDARD.gold;
 const PARCHMENT: Color32 = Palette::STANDARD.parchment;
 const NIGHT: Color32 = Palette::STANDARD.night;
-const PLUM: Color32 = Palette::STANDARD.plum;
 /// Width of the rows column.
 const WIDTH: f32 = 640.0;
 /// Width of the info panel to the right of the rows (#195), and the least
@@ -39,6 +38,17 @@ const ROW: f32 = 36.0;
 /// Width of the value area on the right of a row.
 const VALUE_W: f32 = 170.0;
 const VOLUME_STEP: u8 = 10;
+/// Space between two tabs on the strip (and after the last, for its shadow).
+const TAB_GAP: f32 = 6.0;
+
+/// Widths for tabs whose labels are `text` wide, filling `full` with a
+/// `gap` after each: every tab gets its label plus the same padding, so a
+/// long label has as much room around it as a short one.
+fn tab_widths(text: &[f32], full: f32, gap: f32) -> Vec<f32> {
+    let n = text.len() as f32;
+    let pad = ((full - text.iter().sum::<f32>() - gap * n) / n).max(0.0);
+    text.iter().map(|w| w + pad).collect()
+}
 
 #[derive(Clone, Copy, Default, PartialEq, Debug)]
 pub(crate) enum Tab {
@@ -397,19 +407,29 @@ impl LeaderApp {
 
                 // The tab strip.
                 let (strip, _) = ui.allocate_exact_size(vec2(full, 34.0), Sense::hover());
-                let tab_w = full / Tab::ALL.len() as f32;
-                for (n, tab) in Tab::ALL.into_iter().enumerate() {
-                    let r = Rect::from_min_size(
-                        pos2(strip.left() + tab_w * n as f32, strip.top()),
-                        vec2(tab_w - 6.0, strip.height()),
-                    );
+                // Each tab is as wide as its label plus the same padding
+                // as the others, so "Gameplay" isn't squeezed (#314).
+                let text_w = Tab::ALL.map(|t| {
+                    ui.painter()
+                        .layout_no_wrap(t.label().to_string(), Type::Label.font(), PARCHMENT)
+                        .size()
+                        .x
+                });
+                let mut x = strip.left();
+                for (n, (tab, w)) in Tab::ALL
+                    .into_iter()
+                    .zip(tab_widths(&text_w, full, TAB_GAP))
+                    .enumerate()
+                {
+                    let r = Rect::from_min_size(pos2(x, strip.top()), vec2(w, strip.height()));
+                    x += w + TAB_GAP;
                     let resp = ui.interact(r, ui.scope_id().with(("tab", n)), Sense::click());
                     if resp.clicked() {
                         tab_to = Some(tab);
                     }
                     let current = tab == self.options.tab;
                     let lit = resp.hovered() || (current && self.options.focus == 0);
-                    tab_button(ui.painter(), r, tab.label(), current, lit);
+                    crate::style::tab_button(ui.painter(), r, tab.label(), current, lit);
                 }
                 ui.add_space(14.0);
 
@@ -459,7 +479,7 @@ impl LeaderApp {
                     );
                 });
                 ui.add_space(10.0);
-                let resp = back_button(ui, self.options.focus == last);
+                let resp = crate::style::back_button(ui, self.options.focus == last);
                 if resp.hovered() {
                     self.options.focus = last;
                 }
@@ -803,35 +823,6 @@ fn value_rect(row: Rect) -> Rect {
     )
 }
 
-fn tab_button(p: &egui::Painter, r: Rect, text: &str, current: bool, lit: bool) {
-    let pal = palette();
-    let (fill, border, ink) = match (current, lit) {
-        (true, true) => (pal.menu_lit, GOLD, GOLD),
-        (true, false) => (pal.menu_lit, GOLD, PARCHMENT),
-        (false, true) => (PLUM, GOLD, GOLD),
-        (false, false) => (PLUM, pal.menu_edge, pal.muted),
-    };
-    p.rect_filled(
-        r.translate(vec2(3.0, 3.0)),
-        0.0,
-        crate::style::drop_shadow(),
-    );
-    p.rect_filled(r, 0.0, fill);
-    p.rect_stroke(
-        r,
-        0.0,
-        egui::Stroke::new(2.0, border),
-        egui::StrokeKind::Inside,
-    );
-    p.text(
-        r.center(),
-        Align2::CENTER_CENTER,
-        text,
-        Type::Label.font(),
-        ink,
-    );
-}
-
 fn option_row(
     ui: &mut egui::Ui,
     text: &str,
@@ -1012,38 +1003,23 @@ fn info_panel(ui: &mut egui::Ui, title: &str, about: &str, size: Vec2) {
     });
 }
 
-fn back_button(ui: &mut egui::Ui, focused: bool) -> egui::Response {
-    let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 40.0), Sense::click());
-    let on = focused || resp.hovered();
-    let p = ui.painter();
-    use crate::style::{Menu, menu_look};
-    let look = menu_look(if on { Menu::Lit } else { Menu::Rest });
-    let (fill, border, ink) = (look.fill, look.border, look.ink);
-    p.rect_filled(
-        rect.translate(vec2(4.0, 4.0)),
-        0.0,
-        crate::style::drop_shadow(),
-    );
-    p.rect_filled(rect, 0.0, fill);
-    p.rect_stroke(
-        rect,
-        0.0,
-        egui::Stroke::new(2.0, border),
-        egui::StrokeKind::Inside,
-    );
-    p.text(
-        rect.center(),
-        Align2::CENTER_CENTER,
-        "Back",
-        Type::Label.font(),
-        ink,
-    );
-    resp
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Tabs fill the strip and every label gets the same padding (#314).
+    #[test]
+    fn tabs_pad_every_label_equally() {
+        let text = [60.0, 140.0, 80.0];
+        let w = tab_widths(&text, 480.0, 6.0);
+        let total: f32 = w.iter().map(|w| w + 6.0).sum();
+        assert!((total - 480.0).abs() < 0.01, "strip not filled: {total}");
+        let pads: Vec<f32> = w.iter().zip(text).map(|(w, t)| w - t).collect();
+        assert!(pads.iter().all(|p| (p - pads[0]).abs() < 0.01), "{pads:?}");
+        assert!(pads[0] > 0.0);
+        // Too little room squeezes padding to nothing, never below the label.
+        assert_eq!(tab_widths(&text, 100.0, 6.0), text.to_vec());
+    }
 
     /// Every row on every tab explains itself in the info panel (#195),
     /// briefly enough to fit it.

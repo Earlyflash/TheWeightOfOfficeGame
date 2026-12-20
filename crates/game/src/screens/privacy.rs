@@ -21,7 +21,7 @@ const PAGE_W: f32 = 720.0;
 /// The tallest a page of the privacy text gets.
 const PAGE_H: f32 = 520.0;
 /// The most rows of a table shown together before it may break.
-const TABLE_ROWS: usize = 5;
+const TABLE_ROWS: usize = 4;
 
 /// What the consent card, the privacy page and "What's sent" are doing.
 #[derive(Default)]
@@ -247,7 +247,7 @@ impl LeaderApp {
                 ui.set_width(PAGE_W);
                 ui.vertical_centered(|ui| plaque(ui, "WHAT WE COLLECT"));
                 ui.add_space(4.0);
-                let reserve = if on_card { 210.0 } else { 90.0 };
+                let reserve = if on_card { 210.0 } else { 80.0 };
                 // A page is never taller than PAGE_H, so the page breaks
                 // don't move as the modal settles on its size.
                 let room = (max_h - reserve).clamp(160.0, PAGE_H);
@@ -365,7 +365,7 @@ impl LeaderApp {
                         );
                     });
                 ui.add_space(10.0);
-                if button(ui, "Back", vec2(PAGE_W, 40.0), false, false, true).clicked() {
+                if crate::style::back_button(ui, false).clicked() {
                     back = true;
                 }
             });

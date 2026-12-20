@@ -11,7 +11,7 @@ use super::ministry::{self, ICON};
 use super::mood::{MOOD, mood, mood_tip, paint_mood};
 use crate::assets;
 use crate::daylight::{self, Light};
-use crate::portraits::{NATIVE, Portraits};
+use crate::portraits::{FIGURE, NATIVE, Portraits};
 use crate::style::palette;
 use crate::style::{Type, TypeExt};
 use eframe::egui::{self, Color32, Rect, RichText, Shape, Stroke, pos2, vec2};
@@ -21,7 +21,11 @@ use sim::Game;
 /// say, framed in `color`.
 pub(crate) struct Line<'a> {
     pub advisor: &'a str,
+    /// Who is speaking: their name.
     pub header: String,
+    /// Their department, after the name in the header unless the desk is
+    /// short of height (their name card under the bubble names it too).
+    pub role: String,
     /// Their stance on the picked option, shown after the header as a
     /// pixel tick or cross and a word.
     pub stance: Option<(Icon, &'static str)>,
@@ -35,10 +39,18 @@ const BUBBLE_MAX: f32 = 440.0;
 const GAP: f32 = 10.0;
 /// Room for the bubbles' tails between the bubbles and the heads.
 const TAIL: f32 = 20.0;
+/// The tails' room when the desk is short of height.
+const TAIL_SHORT: f32 = 9.0;
+/// Margin below the name cards, and when the desk is short of height.
+const FOOT: f32 = 10.0;
+const FOOT_SHORT: f32 = 3.0;
 /// Inner padding of a bubble.
 const PAD: i8 = 10;
 /// Widest a minister's name card gets on the table.
 const CARD_MAX: f32 = 124.0;
+/// How much wider than its name card a seated figure may be: enough for
+/// the next whole scale up, where the card is only just narrower (#391).
+const FIGURE_OVER: f32 = 8.0;
 /// Smallest a seated portrait is drawn: the size before #193, which every
 /// window already fits.
 const HEAD_MIN: f32 = 64.0;
@@ -59,12 +71,17 @@ fn head_scale(least: f32, most: f32, step: f32, slack: f32) -> f32 {
     scale
 }
 
-/// Room for the heads, remembered from the last frame: the main panel's
-/// spare height, and how much taller than the smallest the heads made it.
+/// Room for the heads and bubbles, remembered from the last frame: the main
+/// panel's spare height, how much taller than the smallest the heads made
+/// it, and how tall the bubbles were.
 #[derive(Clone, Copy, Default)]
 struct HeadRoom {
     spare: f32,
     extra: f32,
+    /// Height the bubbles, their tails and the margin under the cards took,
+    /// and whether that has been noted yet.
+    bubbles: f32,
+    seen: bool,
 }
 
 fn head_room_id() -> egui::Id {
@@ -103,48 +120,123 @@ pub(crate) fn cabinet_room(
     let backdrop = ui.painter().add(Shape::Noop);
 
     // Speakers in seat order, so bubbles never cross each other's tails.
-    let speakers = |lines| arrange(lines, advisors, &seat_x, origin.x + 8.0, full - 16.0);
+    let speakers =
+        |lines, wide| arrange(lines, advisors, &seat_x, origin.x + 8.0, full - 16.0, wide);
 
     // Measure every set of bubbles off-screen and reserve the tallest, so
     // short and long speeches leave the heads at the same height.
     let y0 = origin.y + if compact { 6.0 } else { 10.0 };
-    let mut reserve = 0.0_f32;
-    for set in alternatives.iter().map(Vec::as_slice).chain([lines]) {
-        let (spoken, bw, xs) = speakers(set);
-        for ((_, l), &x) in spoken.iter().zip(&xs) {
-            reserve = reserve.max(bubble(ui, pos2(x, y0), bw, l, false).height());
+    let reserve_for = |ui: &mut egui::Ui, wide: f32, header: Header| {
+        let mut reserve = 0.0_f32;
+        for set in alternatives.iter().map(Vec::as_slice).chain([lines]) {
+            let (spoken, bw, xs) = speakers(set, wide);
+            for ((_, l), &x) in spoken.iter().zip(&xs) {
+                let r = bubble(ui, pos2(x, y0), bw, l, header, false);
+                reserve = reserve.max(r.height());
+            }
         }
-    }
-    let bubbles_bottom = y0 + reserve;
-
-    // The bubbles themselves, hanging down to just above the heads.
-    let (spoken, bw, xs) = speakers(lines);
-    let mut bubbles = Vec::new();
-    for ((_, line), &x) in spoken.iter().zip(&xs) {
-        let h = bubble(ui, pos2(x, y0), bw, line, false).height();
-        bubbles.push(bubble(ui, pos2(x, bubbles_bottom - h), bw, line, true));
-    }
-    let heads_top = bubbles_bottom + TAIL;
-
-    // Seats: chair back, minister, then the table in front of their chest.
-    // Each portrait grows to be as wide as the name card under it (#193),
-    // at a whole number of physical pixels per art pixel so the pixel art
-    // stays crisp, as far as the desk has height to spare.
-    let card_w = (seat_w - 10.0).min(CARD_MAX);
-    let mut least = assets::whole_scale(NATIVE as f32, HEAD_MIN.min(card_w), ppp);
-    if compact {
-        least = least.min(SCALE_COMPACT);
-    }
-    let most = assets::whole_scale(NATIVE as f32, card_w, ppp).max(least);
+        reserve
+    };
     let room: HeadRoom = ui
         .ctx()
         .data(|d| d.get_temp(head_room_id()))
         .unwrap_or_default();
-    // What the panel would have spare with the smallest heads.
+    // What the panel would have spare with the smallest heads and no
+    // bubbles, tails or bottom margin.
+    let slack = room.spare + room.extra + room.bubbles;
+    let short = |reserve: f32| room.seen && slack < reserve + TAIL + FOOT;
+    // Neighbours' bubbles are narrow, to keep each speaker under their own.
+    // Where that would make the desk scroll (large fonts, #289), they widen
+    // just enough to fit, and their tails slant to the speaker instead.
+    let mut wide = 0.0;
+    let mut reserve = reserve_for(ui, wide, Header::Role);
+    if short(reserve) {
+        let mut w = BUBBLE_MIN;
+        while w < BUBBLE_WIDE {
+            w = (w + WIDEN_STEP).min(BUBBLE_WIDE);
+            let r = reserve_for(ui, w, Header::Role);
+            if r < reserve {
+                (wide, reserve) = (w, r);
+            }
+            if !short(reserve) {
+                break;
+            }
+        }
+    }
+    // Still short: the headers give just the speaker's name, so the stance
+    // fits beside it (#289); the name card under each speaker names the
+    // department.
+    let mut header = Header::Role;
+    if short(reserve) {
+        let r = reserve_for(ui, wide, Header::Name);
+        if r < reserve {
+            (header, reserve) = (Header::Name, r);
+        }
+    }
+    // Still short: shorter tails and a slimmer margin under the cards.
+    let (tail, foot) = if short(reserve) {
+        (TAIL_SHORT, FOOT_SHORT)
+    } else {
+        (TAIL, FOOT)
+    };
+    // Still short (wide line spacing at 150% with every panel open, #289):
+    // the bubbles lose their header line, since the tail points at the
+    // speaker and their name card names them, and the stance opens the
+    // speech in words. If that is not enough, the speech drops a size.
+    for tighter in [Header::Bare, Header::Tight] {
+        if !(room.seen && slack < reserve + tail + foot) {
+            break;
+        }
+        let r = reserve_for(ui, wide, tighter);
+        if r < reserve {
+            (header, reserve) = (tighter, r);
+        }
+    }
+    let bubbles_bottom = y0 + reserve;
+    eprintln!(
+        "DBG slack={slack} reserve={reserve} wide={wide} y0={} spare={}",
+        y0 - origin.y,
+        room.spare
+    );
+
+    // The bubbles themselves, hanging down to just above the heads.
+    let (spoken, bw, xs) = speakers(lines, wide);
+    let mut bubbles = Vec::new();
+    for ((_, line), &x) in spoken.iter().zip(&xs) {
+        let h = bubble(ui, pos2(x, y0), bw, line, header, false).height();
+        bubbles.push(bubble(
+            ui,
+            pos2(x, bubbles_bottom - h),
+            bw,
+            line,
+            header,
+            true,
+        ));
+    }
+    let heads_top = bubbles_bottom + tail;
+
+    // Seats: chair back, minister, then the table in front of their chest.
+    // Each portrait grows to be as wide as the name card under it (#193),
+    // at a whole number of physical pixels per art pixel so the pixel art
+    // stays crisp, as far as the desk has height to spare. The width that
+    // counts is the figure's, not the clear columns either side of it
+    // (#391): it may be a few points wider than the card, never than the
+    // seat.
+    let card_w = (seat_w - 10.0).min(CARD_MAX);
+    let figure_room = (card_w + FIGURE_OVER).min(seat_w - 4.0);
+    let mut least = assets::whole_scale(NATIVE as f32, HEAD_MIN.min(card_w), ppp);
+    if compact {
+        least = least.min(SCALE_COMPACT);
+    }
+    let most = assets::whole_scale(FIGURE as f32, figure_room, ppp).max(least);
+    // The heads grow into what the bubbles leave.
     let step = NATIVE as f32 / ppp * HEAD_SHOWN;
-    let scale = head_scale(least, most, step, room.spare + room.extra);
+    let scale = head_scale(least, most, step, slack - reserve - tail - foot);
     ui.ctx().data_mut(|d| {
-        d.get_temp_mut_or_default::<HeadRoom>(head_room_id()).extra = (scale - least) * step;
+        let room = d.get_temp_mut_or_default::<HeadRoom>(head_room_id());
+        room.extra = (scale - least) * step;
+        room.bubbles = reserve + tail + foot;
+        room.seen = true;
     });
     let head = NATIVE as f32 * scale / ppp;
     let table_top = heads_top + head * HEAD_SHOWN;
@@ -172,7 +264,7 @@ pub(crate) fn cabinet_room(
     let dept_h = depts.iter().map(|g| g.size().y).fold(0.0, f32::max);
     let icon_h = if compact { 0.0 } else { ICON as f32 * px + 4.0 };
     let card_h = icon_h + 5.0 + name_h + 2.0 + dept_h + 6.0;
-    let bottom = card_top + card_h + 10.0;
+    let bottom = card_top + card_h + foot;
     let p = ui.painter().clone();
     // Smaller mood badges on the packed layout's smaller heads.
     let mood_art = if compact { 2.0 } else { 3.0 };
@@ -183,12 +275,14 @@ pub(crate) fn cabinet_room(
             assets::snap(pos2(x - head / 2.0, heads_top), ppp),
             vec2(head, head),
         );
-        // The chair back shows round the head but stays inside the seat,
-        // now that the head is nearly as wide as the seat itself.
-        let side = (head * 0.12).min((seat_w - head) / 2.0 - 2.0).max(2.0);
+        // The chair back shows round the figure but stays inside the seat,
+        // now that the figure is nearly as wide as the seat itself.
+        let figure = head * FIGURE as f32 / NATIVE as f32;
+        let side = (figure * 0.12).min((seat_w - figure) / 2.0 - 2.0).max(2.0);
+        let half = figure / 2.0 + side;
         let chair = Rect::from_min_max(
-            pos2(face.left() - side, face.top() - head * 0.14),
-            pos2(face.right() + side, table_top),
+            pos2(face.center().x - half, face.top() - head * 0.14),
+            pos2(face.center().x + half, table_top),
         );
         p.rect_filled(chair, 3.0, palette().leather);
         p.rect_stroke(
@@ -214,8 +308,11 @@ pub(crate) fn cabinet_room(
                 1 => "\n\nWarned you, and was right: once".to_string(),
                 n => format!("\n\nWarned you, and was right: {n} times"),
             };
+            let party = game.minister_party(&a.id).map_or(String::new(), |(_, p)| {
+                format!("\n{}, your coalition partner", p.name)
+            });
             ui.interact(face, ui.scope_id().with(("seat", i)), egui::Sense::hover())
-                .on_hover_text(format!("{name} · {}\n\n{tip}{right}", a.role));
+                .on_hover_text(format!("{name} · {}{party}\n\n{tip}{right}", a.role));
             // The mood badge sits on the chair's top corner, clear of the
             // bubble tail that comes down to the middle of the head.
             let badge = MOOD as f32 * mood_px;
@@ -242,7 +339,18 @@ pub(crate) fn cabinet_room(
     );
 
     // Name cards: the ministry's icon, then the minister's name and their
-    // ministry, edged in the speaker's colour.
+    // ministry, edged in the speaker's colour. The row uses one naming
+    // form (#310): full names when every one fits, else surnames for all.
+    let widths: Vec<f32> = advisors
+        .iter()
+        .map(|a| {
+            let name = game.minister_name(&a.id);
+            ui.fonts_mut(|f| f.layout_no_wrap(name.into(), font.clone(), palette().ink))
+                .size()
+                .x
+        })
+        .collect();
+    let full_names = all_fit(&widths, card_w - 8.0);
     for (i, a) in advisors.iter().enumerate() {
         let x = seat_x(i);
         let card = Rect::from_center_size(pos2(x, card_top + card_h / 2.0), vec2(card_w, card_h));
@@ -254,13 +362,25 @@ pub(crate) fn cabinet_room(
         // Clicking a name card opens the Ministries overview (#97).
         let hit = ui
             .interact(card, ui.scope_id().with(("card", i)), egui::Sense::click())
-            .on_hover_text("Who runs what: open the Ministries overview")
+            .on_hover_text(match game.minister_party(&a.id) {
+                Some((_, party)) => format!(
+                    "{}, your coalition partner\n\nWho runs what: open the Ministries overview",
+                    party.name
+                ),
+                None => "Who runs what: open the Ministries overview".to_string(),
+            })
             .on_hover_cursor(egui::CursorIcon::PointingHand);
         if hit.clicked() {
             super::request_ministries(ui.ctx());
         }
         let edge = if hit.hovered() { palette().gold } else { edge };
-        p.rect_filled(card, 2.0, palette().parchment);
+        // A coalition partner's minister: the card in their party's
+        // election-night colour (yours is first in that list).
+        let partner = game
+            .minister_party(&a.id)
+            .filter(|_| game.in_cabinet(&a.id))
+            .map(|(pi, _)| super::hemicycle::party_colour(pi + 1));
+        p.rect_filled(card, 2.0, partner.unwrap_or(palette().parchment));
         p.rect_stroke(card, 2.0, Stroke::new(2.0, edge), egui::StrokeKind::Inside);
         if !compact {
             let icon_w = ICON as f32 * px;
@@ -271,17 +391,7 @@ pub(crate) fn cabinet_room(
         } else {
             palette().manila_dark
         };
-        let name = game.minister_name(&a.id);
-        let fits = ui
-            .fonts_mut(|f| f.layout_no_wrap(name.into(), font.clone(), ink))
-            .size()
-            .x
-            <= card_w - 8.0;
-        let shown = if fits {
-            name
-        } else {
-            name.split_whitespace().last().unwrap_or(name)
-        };
+        let shown = card_name(game.minister_name(&a.id), full_names);
         let text_top = card.top() + icon_h + 5.0;
         p.text(
             pos2(x, text_top),
@@ -293,7 +403,11 @@ pub(crate) fn cabinet_room(
         p.galley(
             pos2(x, text_top + name_h + 2.0),
             depts[i].clone(),
-            palette().manila_dark,
+            if partner.is_some() {
+                palette().outline
+            } else {
+                palette().manila_dark
+            },
         );
     }
 
@@ -350,13 +464,15 @@ pub(crate) fn cabinet_room(
 }
 
 /// The speakers among `lines`, sorted by seat x, with their bubbles' width
-/// and left edges.
+/// and left edges. Bubbles are at least `wide` wide where the room allows,
+/// even if a speaker then sits beyond their bubble's edge.
 fn arrange<'l, 'a>(
     lines: &'l [Line<'a>],
     advisors: &[sim::content::AdvisorDef],
     seat_x: &dyn Fn(usize) -> f32,
     left: f32,
     width: f32,
+    wide: f32,
 ) -> (Vec<(f32, &'l Line<'a>)>, f32, Vec<f32>) {
     let mut spoken: Vec<(f32, &Line)> = lines
         .iter()
@@ -367,14 +483,25 @@ fn arrange<'l, 'a>(
         .collect();
     spoken.sort_by(|a, b| a.0.total_cmp(&b.0));
     let (bw, xs) = bubble_lefts(&spoken, left, width);
+    let w = wide.min(share(spoken.len(), width));
+    if w > bw {
+        let at: Vec<f32> = spoken.iter().map(|(x, _)| *x).collect();
+        return (spoken, w, nudge(&at, w, left, width));
+    }
     (spoken, bw, xs)
 }
 
 /// The bubble's header: name and role, then the stance as a pixel tick or
 /// cross and a word. The stance moves to its own line, icon and word
 /// together, when the header leaves no room for it.
-fn stance_header(ui: &mut egui::Ui, line: &Line) {
-    let header = RichText::new(&line.header).color(line.color).strong();
+/// With `role` false the header gives just the speaker's name.
+fn stance_header(ui: &mut egui::Ui, line: &Line, role: bool) {
+    let text = if role && !line.role.is_empty() {
+        format!("{} · {}", line.header, line.role)
+    } else {
+        line.header.clone()
+    };
+    let header = RichText::new(&text).color(line.color).strong();
     let Some((icon, word)) = line.stance else {
         ui.label(header);
         return;
@@ -389,7 +516,7 @@ fn stance_header(ui: &mut egui::Ui, line: &Line) {
     let ppp = ui.ctx().pixels_per_point();
     let icon_w = icons::ICON as f32 * icons::icon_px(16.0, ppp);
     let stance_w = 6.0 + icon_w + 3.0 + measure(word);
-    let fits = measure(&line.header) + stance_w <= ui.available_width();
+    let fits = measure(&text) + stance_w <= ui.available_width();
     let stance = |ui: &mut egui::Ui| {
         ui.spacing_mut().item_spacing.x = 3.0;
         icons::icon(ui, icon, line.color, 16.0);
@@ -411,9 +538,30 @@ fn stance_header(ui: &mut egui::Ui, line: &Line) {
     }
 }
 
+/// How much a speech bubble's header line says, from most to least.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Header {
+    /// Name, department and stance.
+    Role,
+    /// Name and stance.
+    Name,
+    /// No header line: the stance opens the speech.
+    Bare,
+    /// As `Bare`, with the speech a size smaller.
+    Tight,
+}
+
 /// Lays out one speech bubble `bw` wide with its top-left at `at`, drawn
-/// only if `visible` (otherwise just measured). Returns its rect.
-fn bubble(ui: &mut egui::Ui, at: egui::Pos2, bw: f32, line: &Line, visible: bool) -> Rect {
+/// only if `visible` (otherwise just measured), with as much header as
+/// `header` says. Returns its rect.
+fn bubble(
+    ui: &mut egui::Ui,
+    at: egui::Pos2,
+    bw: f32,
+    line: &Line,
+    header: Header,
+    visible: bool,
+) -> Rect {
     let mut builder = egui::UiBuilder::new()
         .max_rect(Rect::from_min_size(at, vec2(bw, f32::INFINITY)))
         .layout(egui::Layout::top_down(egui::Align::Min));
@@ -426,23 +574,48 @@ fn bubble(ui: &mut egui::Ui, at: egui::Pos2, bw: f32, line: &Line, visible: bool
         .margin(egui::Margin::symmetric(PAD - frame::EDGE as i8, 6))
         .show(&mut child, |ui| {
             ui.set_width(bw - 2.0 * f32::from(PAD) - 4.0);
-            stance_header(ui, line);
-            ui.label(RichText::new(&line.text).ty(Type::Small).italics());
+            if let Header::Bare | Header::Tight = header {
+                let size = if header == Header::Tight {
+                    Type::Caption
+                } else {
+                    Type::Small
+                };
+                ui.horizontal_wrapped(|ui| {
+                    ui.spacing_mut().item_spacing.x = 6.0;
+                    if let Some((icon, word)) = line.stance {
+                        icons::icon(ui, icon, line.color, 16.0);
+                        ui.label(RichText::new(word).ty(size).color(line.color).strong());
+                    }
+                    ui.label(RichText::new(&line.text).ty(size).italics());
+                });
+            } else {
+                stance_header(ui, line, header == Header::Role);
+                ui.label(RichText::new(&line.text).ty(Type::Small).italics());
+            }
         })
         .response
         .rect
 }
 
 fn bubble_width(count: usize, width: f32) -> f32 {
+    share(count, width).min(BUBBLE_MAX)
+}
+
+/// Each of `count` bubbles' share of the room's `width`.
+fn share(count: usize, width: f32) -> f32 {
     if count == 0 {
         return 0.0;
     }
-    ((width - GAP * (count as f32 - 1.0)) / count as f32).min(BUBBLE_MAX)
+    (width - GAP * (count as f32 - 1.0)) / count as f32
 }
 
 /// Narrowest a bubble is squeezed to before giving up on keeping every
 /// bubble over its speaker.
 const BUBBLE_MIN: f32 = 200.0;
+/// How much wider bubbles get at a time when the desk is short of height.
+const WIDEN_STEP: f32 = 40.0;
+/// Widest a bubble gets when the desk is short of height.
+const BUBBLE_WIDE: f32 = 640.0;
 /// How far in from a bubble's edge its speaker must sit, so the tail drops
 /// straight from the bubble to the head instead of slanting across the room.
 const OVER: f32 = 24.0;
@@ -512,9 +685,35 @@ fn nudge(speakers: &[f32], bw: f32, left: f32, width: f32) -> Vec<f32> {
     xs
 }
 
+/// Whether every name card's full name fits its card (#310).
+fn all_fit(widths: &[f32], room: f32) -> bool {
+    widths.iter().all(|w| *w <= room)
+}
+
+/// The name a card shows: the full name, or the surname when the row
+/// has switched to surnames because some full name would not fit.
+fn card_name(name: &str, full_names: bool) -> &str {
+    if full_names {
+        name
+    } else {
+        name.split_whitespace().last().unwrap_or(name)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn one_long_name_switches_the_whole_row_to_surnames() {
+        assert!(all_fit(&[80.0, 90.0], 92.0));
+        assert!(!all_fit(&[80.0, 95.0], 92.0));
+        let names = ["Mira Castell", "Lena Moravec"];
+        let shown: Vec<&str> = names.iter().map(|n| card_name(n, false)).collect();
+        assert_eq!(shown, ["Castell", "Moravec"]);
+        assert_eq!(card_name("Mira Castell", true), "Mira Castell");
+        assert_eq!(card_name("Fenn", false), "Fenn");
+    }
 
     #[test]
     fn heads_grow_only_into_spare_height() {
@@ -533,6 +732,7 @@ mod tests {
         Line {
             advisor: id,
             header: String::new(),
+            role: String::new(),
             stance: None,
             text: String::new(),
             color: Color32::WHITE,

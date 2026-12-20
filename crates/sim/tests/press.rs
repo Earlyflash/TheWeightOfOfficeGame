@@ -112,3 +112,29 @@ fn a_hostile_press_shows_on_both_papers() {
     assert!(warm.iter().all(|p| p.tone == Tone::Friendly));
     assert!(cold.iter().all(|p| p.tone == Tone::Harsh));
 }
+
+#[test]
+fn every_front_page_opens_an_article_in_its_own_voice() {
+    let c = content();
+    for seed in [1, 3, 7] {
+        for papers in headlines(&c, seed) {
+            for p in &papers {
+                assert!(!p.opening.contains('{'), "unfilled: {}", p.opening);
+                let sentences = p.opening.matches(['.', '!', '?']).count();
+                assert!(sentences >= 2, "too short: {}", p.opening);
+            }
+            assert_ne!(papers[0].opening, papers[1].opening);
+        }
+    }
+}
+
+#[test]
+fn an_opening_must_be_two_sentences() {
+    let mut c = (*content()).clone();
+    c.press.opening[0].text = "Just one sentence.".into();
+    let errors: Vec<_> = validate(&c)
+        .into_iter()
+        .filter(|i| i.severity == Severity::Error && i.location == "press opening 1")
+        .collect();
+    assert_eq!(errors.len(), 1, "{errors:#?}");
+}

@@ -203,6 +203,43 @@ pub struct AdvisorDef {
     /// away (see [`crate::Game::deputy`]).
     #[serde(default, skip_serializing_if = "Temperament::is_default")]
     pub temperament: Temperament,
+    /// What whoever holds this seat says to you in the morning paper after
+    /// a decision (#380), in the department's voice. Presentation only.
+    #[serde(default, skip_serializing_if = "Reactions::is_empty")]
+    pub reactions: Reactions,
+}
+
+/// A seat's spoken reactions to a decision, one pool per way it can take
+/// it (see [`AdvisorDef::reactions`]). Either all empty, or each pool has
+/// at least two lines (checked by the validator).
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Reactions {
+    /// Their advice was taken (confidence rose).
+    #[serde(default)]
+    pub heard: Vec<String>,
+    /// They argued against what you chose (confidence fell).
+    #[serde(default)]
+    pub overruled: Vec<String>,
+    /// The decision touched their brief but they weren't asked
+    /// (`cabinet.sidelined`).
+    #[serde(default)]
+    pub passed_over: Vec<String>,
+}
+
+impl Reactions {
+    pub fn is_empty(&self) -> bool {
+        self.heard.is_empty() && self.overruled.is_empty() && self.passed_over.is_empty()
+    }
+
+    /// The three pools with their names, for checks.
+    pub fn pools(&self) -> [(&'static str, &[String]); 3] {
+        [
+            ("heard", &self.heard),
+            ("overruled", &self.overruled),
+            ("passed_over", &self.passed_over),
+        ]
+    }
 }
 
 /// How a minister decides as your deputy while you are away at a summit
@@ -294,6 +331,12 @@ pub struct SuccessorDef {
     /// How they decide as your deputy; defaults to the seat's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub temperament: Option<Temperament>,
+    /// Party id of a coalition partner whose minister this is. They take
+    /// the seat only through that party's deal (`seat`), never as an
+    /// ordinary replacement, and leave when you govern without them.
+    /// Empty = one of your own party.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub party: String,
 }
 
 impl SuccessorDef {
@@ -645,6 +688,10 @@ pub struct Deal {
     /// meter id -> why it moved, one per effect.
     pub why: Reasons,
     pub set_flags: Vec<String>,
+    /// Cabinet seat (advisor id) the partner's own minister takes when you
+    /// sign: the seat's successor whose `party` is this party steps in.
+    /// Empty = no cabinet seat. Partner deals only.
+    pub seat: String,
 }
 
 impl Default for ElectionConfig {

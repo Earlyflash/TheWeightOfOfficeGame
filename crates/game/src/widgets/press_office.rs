@@ -46,6 +46,8 @@ pub(crate) fn press_section(ui: &mut egui::Ui, game: &Game) -> Option<(String, S
                 .color(palette().muted),
         );
     }
+    let labels: Vec<&str> = n.moves.iter().map(|m| m.label.as_str()).collect();
+    let width = crate::style::button_group_width(ui, &labels);
     for desk in &n.paper {
         let Some(paper) = game.content.press.paper.iter().find(|p| p.id == desk.id) else {
             continue;
@@ -59,7 +61,10 @@ pub(crate) fn press_section(ui: &mut egui::Ui, game: &Game) -> Option<(String, S
             for m in &n.moves {
                 let ok = game.can_press_move(&m.id, &desk.id).is_ok();
                 let b = ui
-                    .add_enabled(ok, crate::style::button(m.label.as_str()))
+                    .add_enabled(
+                        ok,
+                        crate::style::button(m.label.as_str()).min_size(egui::vec2(width, 0.0)),
+                    )
                     .on_hover_text(&m.description);
                 if b.clicked() {
                     asked = Some((m.id.clone(), desk.id.clone()));

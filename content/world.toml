@@ -125,6 +125,7 @@ appeal = { progressives = 3.0, workers = 0.5 }
 partner_min = 51.0
 [election.parties.deal]
 ask = "A date for closing the last coal plant, and a seat for their leader at the cabinet table."
+seat = "agriculture"   # Linnea Sarre takes the seat (see its successors)
 text = "New Dawn signs at a solar farm, live on every phone in Calder. The coal towns watch the closure date scroll across the bottom of the screen."
 effects = { stability = -2, progressives = 3, rural = -2 }
 why = { stability = "A fourth voice at the cabinet table makes every decision slower.", progressives = "The young and the green finally get a date.", rural = "Coal towns hear their jobs given an end date." }
@@ -499,6 +500,19 @@ proven_right = [
     "The figures were in my memo. The markets have simply caught up with them.",
     "I would rather have been wrong. The treasury would rather I had been, too.",
 ]
+# Said to you in the morning paper after a decision (#380).
+reactions.heard = [
+    "The numbers add up, Prime Minister. I'll tell the markets so before lunch.",
+    "A sensible call. The bond desks will sleep tonight, and so will I.",
+]
+reactions.overruled = [
+    "Someone has to pay for this, and the Treasury will be asked who. I'll send you the bill.",
+    "I said what it would cost. I hope the markets are in a forgiving mood.",
+]
+reactions.passed_over = [
+    "The Treasury might have been asked. We do, after all, hold the chequebook.",
+    "I read about it in the papers, like the bond traders did. Not ideal.",
+]
 disloyal_text = "Ines Moravec has stopped defending your economic plans in cabinet. Her officials have stopped returning your office's calls."
 
 [[advisors.successors]]   # takes the seat if they resign
@@ -533,6 +547,19 @@ proven_right = [
     "The police saw this coming, Prime Minister. So did I.",
     "I said order would pay for it. Order has sent the bill.",
 ]
+# Said to you in the morning paper after a decision (#380).
+reactions.heard = [
+    "Good. The police chiefs wanted a clear line, and now they have one.",
+    "That will hold on the streets. My officers will thank you, quietly.",
+]
+reactions.overruled = [
+    "My officers will be the ones standing in front of the crowds over this.",
+    "Order is not a slogan, Prime Minister. I'll do what I can with what you've left me.",
+]
+reactions.passed_over = [
+    "The Interior keeps the streets calm. It would help to be told what we're calming.",
+    "Nobody asked the border service. They'll find out like everyone else.",
+]
 disloyal_text = "Tomas Brand has gone quiet in cabinet. His department's briefings to you have got shorter, and its briefings to the opposition, you suspect, longer."
 
 [[advisors.successors]]   # takes the seat if they resign
@@ -566,6 +593,19 @@ proven_right = [
     "The branches told me this would happen, and I told you.",
     "Working people warned us. I passed it on word for word.",
     "I said the shop floor would remember. It has.",
+]
+# Said to you in the morning paper after a decision (#380).
+reactions.heard = [
+    "The unions will take that. I can sell it on the shop floor.",
+    "Workers will feel that in their pay packets, the right way round.",
+]
+reactions.overruled = [
+    "I'll be the one explaining this to the unions, and they won't be polite.",
+    "There'll be a walkout somewhere over this. Mark my words.",
+]
+reactions.passed_over = [
+    "The union reps asked me what Labour thought. I had no answer to give them.",
+    "Wages and jobs were on the line, and Labour wasn't in the room.",
 ]
 disloyal_text = "Petra Halloran has started skipping your Monday meetings to speak at union branches. Nobody in your office thinks that is a coincidence."
 
@@ -602,6 +642,19 @@ proven_right = [
     "I did say our neighbours keep long memories.",
     "Our ambassadors predicted it almost to the week.",
 ]
+# Said to you in the morning paper after a decision (#380).
+reactions.heard = [
+    "Our neighbours will read that well. It makes my next summit easier.",
+    "The embassies can say that with a straight face. Thank you.",
+]
+reactions.overruled = [
+    "I'll spend the week on the phone to ambassadors smoothing this over.",
+    "Calder's word abroad is worth a little less tonight, Prime Minister.",
+]
+reactions.passed_over = [
+    "The ambassadors heard it before I did. That's not how this ministry works.",
+    "A word with the Foreign Office first would have cost you nothing.",
+]
 
 [[advisors.successors]]   # takes the seat if they resign
 name = "Lucan Ferrer"
@@ -631,6 +684,19 @@ proven_right = [
     "The clinicians warned of exactly this. It is in my briefing.",
     "I said the wards would bear the cost. They are bearing it.",
     "Medicine is rarely surprised by the obvious, Prime Minister.",
+]
+# Said to you in the morning paper after a decision (#380).
+reactions.heard = [
+    "The clinics can work with that. Staff will notice.",
+    "Good for the wards. My nurses won't say so, but they'll feel it.",
+]
+reactions.overruled = [
+    "The waiting lists will pay for this, and I'll be the one at the inquiry.",
+    "Patients don't vote on a day like this. They just wait longer.",
+]
+reactions.passed_over = [
+    "The hospitals run on planning. A word in advance would have helped.",
+    "Health is the biggest payroll in government. It might have had a say.",
 ]
 disloyal_text = "Dr. Oskar Lind has started answering health questions with 'you would have to ask Number One'. The medical association has started inviting him to dinner."
 
@@ -668,6 +734,19 @@ proven_right = [
     "I said the regions would feel it first. Ask them.",
     "You heard it from me before you heard it from the provinces.",
 ]
+# Said to you in the morning paper after a decision (#380).
+reactions.heard = [
+    "The regions will hear that, and they'll remember it at harvest.",
+    "Out past the capital, that will land well. Farmers like a straight answer.",
+]
+reactions.overruled = [
+    "The farms and the coast towns will take that personally. So do I.",
+    "The capital wins again. The regions keep a long memory, Prime Minister.",
+]
+reactions.passed_over = [
+    "Nobody rang the regions. They're used to it, but they notice.",
+    "Agriculture might have known something useful. We'll never know.",
+]
 
 [[advisors.successors]]   # takes the seat if they resign
 name = "Bram Oduya"
@@ -685,6 +764,17 @@ bias = "close to the lenders"
 honesty = 50
 slant = "gloomy"   # pleads the farmers' case harder than Wilk did
 
+[[advisors.successors]]   # only through New Dawn's coalition deal (`seat`)
+name = "Linnea Sarre"
+party = "new_dawn"
+bio = "New Dawn's leader, who ran a wind co-operative in the coal valleys before she ran for parliament."
+leaning = -2
+bias = "a green who wants the coal towns retrained, not abandoned"
+honesty = 75
+slant = "rosy"   # wants the transition to look like it is working
+agenda = "careerist"   # her party, not you, put her there
+resign_text = "Linnea Sarre resigns the regions brief and takes New Dawn's case to the cameras: the coalition, she says, was a promise you never meant to keep."
+
 [[advisors]]
 id = "justice"
 name = "Amara Vos"
@@ -701,6 +791,19 @@ proven_right = [
     "I advised that this would not survive the courts. It has not.",
     "The law was clear on this, Prime Minister. I was clear on it too.",
     "My opinion is on file, should anyone wish to reread it.",
+]
+# Said to you in the morning paper after a decision (#380).
+reactions.heard = [
+    "The courts can stand behind that. It will hold up.",
+    "That respects the law and the people under it. Thank you.",
+]
+reactions.overruled = [
+    "That will end up in front of a judge, and I won't enjoy defending it.",
+    "Rights don't come back easily once you've traded them, Prime Minister.",
+]
+reactions.passed_over = [
+    "Justice reads the small print for a reason. Next time, send it over.",
+    "The law officers were not consulted. They'll be consulted by the courts instead.",
 ]
 loyal_text = "Amara Vos has started defending you in cabinet before anyone else speaks. Whatever comes, she has decided her career rises or falls with yours."
 
@@ -736,6 +839,19 @@ proven_right = [
     "I did warn you, and I keep copies of my memos.",
     "The corridor saw this coming. I told you what the corridor said.",
     "Next time, Prime Minister, read the second page.",
+]
+# Said to you in the morning paper after a decision (#380).
+reactions.heard = [
+    "I can brief that by nine. The backbenches will fall in line.",
+    "Clean story, Prime Minister. The morning round will be easy.",
+]
+reactions.overruled = [
+    "I'll hold the line in the briefing room, but the party won't like it.",
+    "That's three days of bad headlines. I'll start drafting the apology now.",
+]
+reactions.passed_over = [
+    "Your own office might have been told. I'll find out from the lobby, then.",
+    "I run your diary, Prime Minister. It would help to run the decisions past me too.",
 ]
 disloyal_text = "Aldo Fenn still runs your diary, but your office has noticed whose calls he now takes in the corridor."
 

@@ -235,7 +235,8 @@ fn room_lines<'a>(
                 let (name, role) = advisor_name(game, id);
                 Line {
                     advisor: id,
-                    header: format!("{name} · {role}"),
+                    header: name.to_string(),
+                    role: role.to_string(),
                     stance: None,
                     text: match figures(game, id, view).filter(|_| view.briefed) {
                         Some(f) => format!(
@@ -259,7 +260,8 @@ fn room_lines<'a>(
             };
             Line {
                 advisor: &a.advisor,
-                header: format!("{name} · {role}"),
+                header: name.to_string(),
+                role: role.to_string(),
                 stance: Some(mark),
                 text: format!("“{}”", a.text),
                 color,
@@ -375,20 +377,23 @@ fn key_hint(ui: &mut egui::Ui, game: &Game, options: usize, selected: bool) {
     );
 }
 
-/// The quiet "Sleep on it" button beside Decide, when the dilemma can be
+/// The secondary "Sleep on it" pixel button beside Decide, when the dilemma can be
 /// put off. Returns true when clicked.
 fn sleep_on_it(ui: &mut egui::Ui, game: &Game) -> bool {
     if !game.can_defer() {
         return false;
     }
     let cfg = &game.content.world.defer;
+    // The same pixel font, weight and stroke as Decide, so the two read as
+    // one pair of buttons (#369); a muted fill keeps it the secondary one.
     let button = egui::Button::new(
         RichText::new("Sleep on it")
-            .ty(Type::Small)
+            .ty(Type::Label)
+            .strong()
             .color(palette().muted),
     )
-    .fill(egui::Color32::TRANSPARENT)
-    .stroke(Stroke::new(1.0, palette().muted.gamma_multiply(0.6)));
+    .fill(palette().muted.gamma_multiply(0.12))
+    .stroke(Stroke::new(1.5, palette().muted.gamma_multiply(0.7)));
     let cost: Vec<String> = cfg
         .cost
         .iter()

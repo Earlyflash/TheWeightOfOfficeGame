@@ -104,6 +104,22 @@ pub fn validate(c: &Content) -> Vec<Issue> {
         }
         if let Some(d) = &p.deal {
             check_deal(c, &loc, d, &mut err);
+            if !d.seat.is_empty() {
+                match c.world.advisors.iter().find(|a| a.id == d.seat) {
+                    None => err(
+                        loc.clone(),
+                        format!("deal seat '{}' is not a cabinet seat", d.seat),
+                    ),
+                    Some(a) if !a.successors.iter().any(|s| s.party == p.id) => err(
+                        loc.clone(),
+                        format!(
+                            "deal seat '{}' needs a successor with party = \"{}\"",
+                            d.seat, p.id
+                        ),
+                    ),
+                    Some(_) => {}
+                }
+            }
         } else if el.forming.is_some() && p.partner_min.is_some() {
             err(
                 loc,
@@ -346,6 +362,16 @@ pub fn validate(c: &Content) -> Vec<Issue> {
                 "has an empty proven_right line".into(),
             );
         }
+        if !a.reactions.is_empty() {
+            for (pool, lines) in a.reactions.pools() {
+                if lines.len() < 2 || lines.iter().any(|l| l.trim().is_empty()) {
+                    err(
+                        format!("world.advisors.{}.reactions.{pool}", a.id),
+                        "needs at least two non-empty lines once a seat has reactions".into(),
+                    );
+                }
+            }
+        }
     }
     if cab.reshuffles_per_term > 0 && !c.world.advisors.iter().any(|a| !a.successors.is_empty()) {
         err(
@@ -484,6 +510,22 @@ pub fn validate(c: &Content) -> Vec<Issue> {
                 err(
                     loc.clone(),
                     "a leaning needs a bias to show the player".into(),
+                );
+            }
+            if !s.party.is_empty()
+                && !c
+                    .world
+                    .election
+                    .parties
+                    .iter()
+                    .any(|p| p.id == s.party && p.deal.as_ref().is_some_and(|d| d.seat == a.id))
+            {
+                err(
+                    loc.clone(),
+                    format!(
+                        "party '{}' has no deal giving it this seat (`seat = \"{}\"`)",
+                        s.party, a.id
+                    ),
                 );
             }
             if s.confidence.unwrap_or(a.confidence) <= cab.resign_below {
@@ -1432,12 +1474,15 @@ fn check_newsroom(c: &Content, settable: &BTreeSet<&str>, err: &mut impl FnMut(S
 }
 
 /// `press.toml`: papers with unique ids and a side, a template for every
-/// tone each paper can take, only known placeholders, and option headline
-/// overrides that aren't blank or too long for a front page.
+/// tone each paper can take, an article opening of two or more sentences
+/// for every tone written for each paper's side, only known placeholders,
+/// and option headline overrides that aren't blank or too long for a front
+/// page.
 fn check_press(c: &Content, err: &mut impl FnMut(String, String)) {
     use crate::press::{Side, Tone};
     const PLACEHOLDERS: [&str; 4] = ["{choice}", "{title}", "{leader}", "{country}"];
     const MAX_HEADLINE: usize = 110;
+    const MAX_OPENING: usize = 320;
     let p = &c.press;
     let mut ids = BTreeSet::new();
     for paper in &p.paper {
@@ -1459,15 +1504,46 @@ fn check_press(c: &Content, err: &mut impl FnMut(String, String)) {
             if !ok {
                 err(loc.clone(), format!("no {tone:?} template for its side"));
             }
+            let has_opening =
+                |side: Side| p.opening.iter().any(|t| t.tone == tone && t.side == side);
+            if !p.opening.is_empty() && !has_opening(paper.side()) {
+                // Openings are written for one side, so rival papers never
+                // print the same article on the same story.
+                err(
+                    loc.clone(),
+                    format!("no {tone:?} opening written for its side"),
+                );
+            }
         }
     }
     if !p.paper.is_empty() && p.press_step < 1 {
         err("press".into(), "press_step must be at least 1".into());
     }
-    for (i, t) in p.template.iter().enumerate() {
-        let loc = format!("press template {}", i + 1);
+    let templates = p.template.iter().map(|t| ("template", t));
+    let openings = p.opening.iter().map(|t| ("opening", t));
+    for (i, (kind, t)) in templates.chain(openings).enumerate() {
+        let n = if kind == "template" {
+            i + 1
+        } else {
+            i + 1 - p.template.len()
+        };
+        let loc = format!("press {kind} {n}");
         if t.text.trim().is_empty() {
             err(loc.clone(), "empty text".into());
+        }
+        if kind == "opening" {
+            // An article's start: at least two sentences, short enough to
+            // sit under a headline on the papers page.
+            let sentences = t.text.matches(['.', '!', '?']).count();
+            let chars = t.text.chars().count();
+            if sentences < 2 || chars > MAX_OPENING {
+                err(
+                    loc.clone(),
+                    format!(
+                        "an opening needs two or more sentences in at most {MAX_OPENING} chars"
+                    ),
+                );
+            }
         }
         let mut rest = t.text.as_str();
         while let Some(start) = rest.find('{') {

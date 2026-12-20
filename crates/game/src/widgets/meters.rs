@@ -213,7 +213,9 @@ pub(crate) fn meters_panel(
         // The polls live on the phone on your desk; this is the same line
         // for players who don't spot it, and the only line in the classic
         // layout, which has no desk.
-        if (hidden || classic) && !content.world.polls.tiers.is_empty() {
+        // Not once the game is over: there is no next decision to poll for,
+        // and the panel needs the line for its last rows (#289).
+        if (hidden || classic) && !content.world.polls.tiers.is_empty() && !game.is_over() {
             ui.add_space(4.0);
             phone = ui
                 .add(crate::style::button("Ring the pollsters"))
@@ -282,26 +284,43 @@ pub(crate) fn meters_panel(
                 } else {
                     format!("{} and {last}", rest.join(", "))
                 };
+                // The pixel line is taller than a caption, so on a short
+                // panel the lines below it close up to keep it fitting.
+                if packed {
+                    ui.spacing_mut().item_spacing.y = 2.0;
+                }
+                // A warning, so in the pixel lettering of the panel's
+                // headings rather than the captions' reading font (v0.0.6
+                // tester report). One line: a surname, or a count.
                 ui.label(
-                    RichText::new(format!("{names} may resign"))
-                        .ty(Type::Caption)
+                    RichText::new(resign_warning(&shaky))
+                        .ty(Type::Label)
                         .color(palette().bad),
-                );
+                )
+                .on_hover_text(format!(
+                    "{names} {} close to resigning. Open Cabinet confidence to see how close.",
+                    if rest.is_empty() { "is" } else { "are" }
+                ));
             }
         }
+        let (most, so_far) = (cab.max_resignations, game.state.resigned.len());
+        let fits = |s: &str| {
+            let font = Type::Caption.font();
+            ui.painter().layout_no_wrap(s.to_owned(), font, palette().muted).size().x
+                <= ui.available_width()
+        };
         ui.label(
-            RichText::new(format!(
-                "Government falls at {} resignations ({} so far)",
-                cab.max_resignations,
-                game.state.resigned.len()
-            ))
-            .ty(Type::Caption)
-            .color(if game.state.resigned.is_empty() {
-                palette().muted
-            } else {
-                palette().bad
-            }),
-        );
+            RichText::new(resign_limit(most, so_far, fits))
+                .ty(Type::Caption)
+                .color(if game.state.resigned.is_empty() {
+                    palette().muted
+                } else {
+                    palette().bad
+                }),
+        )
+        .on_hover_text(format!(
+            "The government falls at {most} resignations. {so_far} so far."
+        ));
         if !game.state.history.is_empty() {
             ui.label(
                 RichText::new(format!("Seen as: {}", game.lean_label()))
@@ -316,6 +335,29 @@ pub(crate) fn meters_panel(
     phone
 }
 
+/// How many resignations bring the government down, in the longest wording
+/// that `fits` on one line: a large reading font (#289) would otherwise wrap
+/// it onto a second line the panel has no room for.
+fn resign_limit(most: u32, so_far: usize, fits: impl Fn(&str) -> bool) -> String {
+    [
+        format!("Government falls at {most} resignations ({so_far} so far)"),
+        format!("Falls at {most} resignations ({so_far} so far)"),
+    ]
+    .into_iter()
+    .find(|s| fits(s))
+    .unwrap_or_else(|| format!("Resignations: {so_far} of {most}"))
+}
+
+/// The folded cabinet panel's one-line warning, in capitals for the pixel
+/// font: one minister by surname, several by count, so it never wraps.
+fn resign_warning(names: &[&str]) -> String {
+    match names {
+        [one] => format!("{} may resign", one.rsplit(' ').next().unwrap_or(one)),
+        many => format!("{} may resign", many.len()),
+    }
+    .to_uppercase()
+}
+
 /// A section heading that opens and closes (closed at first). Returns
 /// whether it is open.
 fn collapsible(ui: &mut egui::Ui, title: &str, add: impl FnOnce(&mut egui::Ui)) -> bool {
@@ -324,4 +366,31 @@ fn collapsible(ui: &mut egui::Ui, title: &str, add: impl FnOnce(&mut egui::Ui)) 
         .show(ui, add)
         .body_returned
         .is_some()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{resign_limit, resign_warning};
+
+    #[test]
+    fn the_resign_limit_takes_the_longest_wording_that_fits() {
+        let all = |_: &str| true;
+        assert_eq!(
+            resign_limit(3, 1, all),
+            "Government falls at 3 resignations (1 so far)"
+        );
+        let short = |s: &str| s.len() < 40;
+        assert_eq!(
+            resign_limit(3, 1, short),
+            "Falls at 3 resignations (1 so far)"
+        );
+        assert_eq!(resign_limit(3, 2, |_| false), "Resignations: 2 of 3");
+    }
+
+    #[test]
+    fn the_resign_warning_stays_short() {
+        assert_eq!(resign_warning(&["Ines Moravec"]), "MORAVEC MAY RESIGN");
+        assert_eq!(resign_warning(&["Dr. Oskar Lind"]), "LIND MAY RESIGN");
+        assert_eq!(resign_warning(&["Amara Vos", "Aldo Fenn"]), "2 MAY RESIGN");
+    }
 }

@@ -15,6 +15,11 @@ use std::path::Path;
 /// scaled up by whole numbers.
 pub const NATIVE: u32 = 32;
 
+/// Width of the figure inside a portrait, in art pixels: every portrait
+/// leaves its outer columns clear, so a row of seated ministers can size
+/// their heads by what is drawn rather than by the whole square (#391).
+pub const FIGURE: u32 = 28;
+
 /// The art key for an advisor's portrait.
 pub fn key(id: &str) -> String {
     format!("portraits/{id}.png")
@@ -118,12 +123,28 @@ mod tests {
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content")
     }
 
-    #[test]
-    fn every_minister_has_a_portrait_at_native_size() {
-        let dir = content_dir();
-        let content = sim::Content::load_dir(&dir).expect("content loads");
+    /// The portrait id of everyone who can ever hold a cabinet seat: each
+    /// seat's original minister and every successor in line for it, keyed
+    /// the way the game looks them up.
+    fn appointable() -> Vec<String> {
+        let content =
+            std::sync::Arc::new(sim::Content::load_dir(content_dir()).expect("content loads"));
+        let game = sim::Game::new(content.clone(), 1);
+        let mut ids = Vec::new();
         for a in &content.world.advisors {
-            let path = dir.join(key(&a.id));
+            ids.push(a.id.clone());
+            for i in 0..a.successors.len() {
+                ids.push(game.candidate_portrait_id(&a.id, i));
+            }
+        }
+        ids
+    }
+
+    #[test]
+    fn every_appointable_minister_has_a_portrait_at_native_size() {
+        let dir = content_dir();
+        for id in appointable() {
+            let path = dir.join(key(&id));
             let bytes = std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
             let img =
                 assets::decode_png(&bytes).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
@@ -136,31 +157,56 @@ mod tests {
         }
     }
 
+    /// The seats size heads by `FIGURE`, so no portrait may draw in the
+    /// columns outside it: they could spill past the minister's seat.
+    #[test]
+    fn every_portrait_figure_fits_its_width() {
+        let dir = content_dir();
+        let margin = ((NATIVE - FIGURE) / 2) as usize;
+        for id in appointable() {
+            let path = dir.join(key(&id));
+            let img = assets::decode_png(&std::fs::read(&path).unwrap()).unwrap();
+            let [w, h] = img.size;
+            for y in 0..h {
+                for x in (0..margin).chain(w - margin..w) {
+                    assert_eq!(
+                        img.pixels[y * w + x].a(),
+                        0,
+                        "{} draws at ({x}, {y}), outside its {FIGURE}-pixel figure",
+                        path.display()
+                    );
+                }
+            }
+        }
+    }
+
     #[test]
     fn portraits_folder_has_no_orphans() {
         let dir = content_dir();
-        let content = sim::Content::load_dir(&dir).expect("content loads");
+        let ids = appointable();
         for entry in std::fs::read_dir(dir.join("portraits")).unwrap() {
             let path = entry.unwrap().path();
             if path.extension().is_some_and(|e| e == "png") {
                 let stem = path.file_stem().unwrap().to_string_lossy();
                 assert!(
-                    content.advisor(&stem).is_some(),
-                    "{} matches no advisor id",
+                    ids.iter().any(|id| *id == stem),
+                    "{} matches no minister who can hold a seat",
                     path.display()
                 );
             }
         }
     }
 
+    /// No one in the cabinet, original or replacement, ever falls back to
+    /// the initials tile: their art is in the binary even without the
+    /// content folder.
     #[test]
-    fn every_minister_portrait_is_embedded() {
-        let content = sim::Content::load_dir(content_dir()).expect("content loads");
-        for a in &content.world.advisors {
+    fn every_appointable_minister_portrait_is_embedded() {
+        for id in appointable() {
             assert!(
-                assets::embedded(&key(&a.id)).is_some(),
+                assets::embedded(&key(&id)).is_some(),
                 "{} is not embedded in the binary",
-                key(&a.id)
+                key(&id)
             );
         }
     }

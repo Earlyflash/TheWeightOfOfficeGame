@@ -249,6 +249,102 @@ fn the_validator_checks_deals() {
     );
 }
 
+/// A partner whose deal includes a seat puts its own minister in your
+/// cabinet, and the game names their party from then on (#385).
+#[test]
+fn a_partner_minister_joins_the_cabinet_under_their_party() {
+    let c = content();
+    let (party, seat) = c
+        .world
+        .election
+        .parties
+        .iter()
+        .find_map(|p| {
+            let d = p.deal.as_ref()?;
+            (!d.seat.is_empty()).then(|| (p.id.clone(), d.seat.clone()))
+        })
+        .expect("a deal with a cabinet seat");
+    // Never an ordinary replacement for the seat.
+    let fresh = Game::new(Arc::clone(&c), 1);
+    assert!(
+        fresh
+            .candidates(&seat)
+            .iter()
+            .all(|(_, s)| s.party.is_empty())
+    );
+    assert!(fresh.minister_party(&seat).is_none());
+
+    let mut checked = 0;
+    for (seed, mut g) in hung_games(&c, 200) {
+        let offers = g.coalition_offers();
+        let Some(o) = offers.iter().find(|o| o.party == party) else {
+            continue;
+        };
+        let (name, role) = o.minister.clone().expect("offer names the minister");
+        let count = g.forming_government().unwrap().clone();
+        let mut seats = count.yours().seats + o.seats;
+        let mut partners = vec![party.clone()];
+        for other in offers.iter().filter(|x| x.party != party) {
+            if seats >= count.majority {
+                break;
+            }
+            seats += other.seats;
+            partners.push(other.party.clone());
+        }
+        if seats < count.majority {
+            continue;
+        }
+        let before = g.minister_name(&seat).to_string();
+        let r = g
+            .form_government(Government::Coalition { partners })
+            .unwrap();
+        assert_eq!(g.minister_name(&seat), name, "seed {seed}");
+        assert!(g.in_cabinet(&seat));
+        let (_, p) = g.minister_party(&seat).expect("their party");
+        assert_eq!(p.id, party);
+        let ap = r
+            .appointments
+            .iter()
+            .find(|a| a.advisor == seat)
+            .expect("the report announces them");
+        assert_eq!(
+            (ap.name.as_str(), ap.role.as_str()),
+            (name.as_str(), role.as_str())
+        );
+        assert_eq!(ap.replaces, before);
+        assert!(ap.bio.contains(&p.name), "seed {seed}: {}", ap.bio);
+        checked += 1;
+    }
+    assert!(checked > 0, "no hung parliament offered the seat");
+}
+
+#[test]
+fn the_validator_checks_partner_seats() {
+    let base = content();
+    let mut c = (*base).clone();
+    let p = c
+        .world
+        .election
+        .parties
+        .iter_mut()
+        .find(|p| p.deal.as_ref().is_some_and(|d| !d.seat.is_empty()))
+        .unwrap();
+    p.deal.as_mut().unwrap().seat = "finance".into();
+    let issues = validate(&c);
+    assert!(
+        issues
+            .iter()
+            .any(|i| i.severity == Severity::Error && i.message.contains("needs a successor")),
+        "{issues:?}"
+    );
+    assert!(
+        issues
+            .iter()
+            .any(|i| i.severity == Severity::Error && i.message.contains("has no deal")),
+        "{issues:?}"
+    );
+}
+
 trait CloneGame {
     fn clone_game(&self) -> Game;
 }

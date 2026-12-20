@@ -91,6 +91,10 @@ impl LeaderApp {
                 // The view settings (classic, chronicle, hidden stats,
                 // estimates) live in Options; this opens the pause menu
                 // for mouse players, as Esc does (#190).
+                // Every item centres on the swingometer's height, so the
+                // reading placed before it sits on the same line as the
+                // words placed after it (#374).
+                ui.set_min_height(crate::widgets::SWING.y);
                 // Slim padding keeps the bar as tall as the text beside it.
                 let menu = ui.scope(|ui| {
                     ui.spacing_mut().button_padding.y = 0.0;
@@ -158,16 +162,15 @@ impl LeaderApp {
                 }
                 let why = why.join("\n");
                 ui.label(
-                    RichText::new(reading)
-                        .chrome(Type::Body)
-                        .strong()
+                    RichText::new(reading.to_uppercase())
+                        .chrome(Type::Label)
                         .color(color),
                 )
                 .on_hover_text(&why);
                 swingometer(ui, needle).on_hover_text(&why);
                 let before = ui.min_rect().width();
                 if !compact {
-                    ui.label(RichText::new("Re-election chance").chrome(Type::Body))
+                    ui.label(RichText::new("RE-ELECTION CHANCE").chrome(Type::Label))
                         .on_hover_text(&why);
                 }
                 let words = ui.min_rect().width() - before;
@@ -181,9 +184,13 @@ impl LeaderApp {
                 };
                 let hover = format!("You lead the {party}.");
                 // Right to left: the label first puts the star before it.
-                ui.label(RichText::new(text).chrome(Type::Body).color(ACCENT))
-                    .on_hover_text(&hover);
-                your_mark(ui, ACCENT, Type::Body).on_hover_text(hover);
+                ui.label(
+                    RichText::new(text.to_uppercase())
+                        .chrome(Type::Label)
+                        .color(ACCENT),
+                )
+                .on_hover_text(&hover);
+                your_mark(ui, ACCENT, Type::Label).on_hover_text(hover);
                 words
             };
             let rtl = egui::Layout::right_to_left(egui::Align::Center);
@@ -213,13 +220,16 @@ impl LeaderApp {
                     ui.label(RichText::new(&cfg.title).ty(Type::Label).color(ACCENT));
                     ui.separator();
                     ui.label(
-                        RichText::new(format!(
-                            "Term {} of {} · {}",
-                            game.term().min(cfg.terms),
-                            cfg.terms,
-                            game.date_label()
-                        ))
-                        .chrome(Type::Body),
+                        RichText::new(
+                            format!(
+                                "Term {} of {} · {}",
+                                game.term().min(cfg.terms),
+                                cfg.terms,
+                                game.date_label()
+                            )
+                            .to_uppercase(),
+                        )
+                        .chrome(Type::Label),
                     )
                     .on_hover_text(format!(
                         "{} {} of {} in this term",
@@ -283,7 +293,11 @@ impl LeaderApp {
         }
 
         if view.chronicle {
-            let mut panel = egui::Panel::right("log").exact_size(280.0);
+            // Narrower on a narrow window (1280 points wide, or 150% zoom),
+            // so the paper keeps room for the cabinet with large fonts (#289).
+            let narrow = ui.ctx().content_rect().width() < NARROW_WINDOW;
+            let width = if narrow { CHRONICLE_NARROW } else { CHRONICLE };
+            let mut panel = egui::Panel::right("log").exact_size(width);
             if !view.classic {
                 panel = panel.frame(notebook_frame());
             }
@@ -305,7 +319,11 @@ impl LeaderApp {
             let compact = ui.available_height() < COMPACT_BELOW;
             let view = View {
                 compact,
-                narrow: compact && ui.available_width() < NARROW_BELOW,
+                // Wide line spacing makes the briefing and speeches so tall
+                // that a short desk needs the tighter packing too (#289).
+                narrow: compact
+                    && (ui.available_width() < NARROW_BELOW
+                        || crate::style::line_spacing() == crate::style::LineSpacing::Wide),
                 ..view
             };
             // The dilemma card is wider than the report and game-over cards.
@@ -463,6 +481,10 @@ impl LeaderApp {
         } else {
             ui.ctx().content_rect().left_bottom() + egui::vec2(260.0, -24.0)
         };
+        // The phone and in-tray open over the desk, never over the top bar:
+        // the date and re-election chance stay readable while you use them.
+        let mut below_bar = ui.ctx().content_rect();
+        below_bar.min.y = bar.response.rect.bottom();
 
         // The pollsters' line: commission a poll and read the latest one.
         let mut open = self.view.phone;
@@ -476,6 +498,7 @@ impl LeaderApp {
             .default_width(260.0)
             .pivot(egui::Align2::LEFT_BOTTOM)
             .default_pos(anchor)
+            .constrain_to(below_bar)
             .show(ui.ctx(), |ui| {
                 asked = polls_section(ui, game);
                 // Between dilemmas only: a move is made before the decision.
@@ -498,6 +521,7 @@ impl LeaderApp {
                 .default_width(260.0)
                 .pivot(egui::Align2::RIGHT_BOTTOM)
                 .default_pos(tray.right_top() + egui::vec2(0.0, -8.0))
+                .constrain_to(below_bar)
                 .show(ui.ctx(), |ui| in_tray_section(ui, game));
             self.view.tray = open;
         } else {
@@ -597,8 +621,14 @@ const TOP_BAR_ONE_ROW: f32 = 1200.0;
 /// Below this desk height, in points, the dilemma paper uses its packed
 /// layout (#173). 1280x800 and 150% zoom are under it; 1920x1080 is not.
 const COMPACT_BELOW: f32 = 900.0;
+/// The Chronicle's width, and its width on windows narrower than
+/// `NARROW_WINDOW` points.
+const CHRONICLE: f32 = 280.0;
+const CHRONICLE_NARROW: f32 = 225.0;
+const NARROW_WINDOW: f32 = 1400.0;
 /// Below this desk width, in points, a packed paper also moves its title
-/// into the folder's tab (#173): the chronicle open at 1280x800 or 150%.
+/// into the folder's tab (#173): the chronicle open at 1280x800 or 150%,
+/// or any short desk with wide line spacing (#289).
 const NARROW_BELOW: f32 = 800.0;
 /// The least space kept between the date and the party label (#299).
 const TOP_BAR_GAP: f32 = 24.0;

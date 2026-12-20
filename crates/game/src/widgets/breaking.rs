@@ -17,6 +17,9 @@ use sim::Game;
 const SPIN: f32 = 0.8;
 /// Height of the landed newspaper.
 const PAPER_H: f32 = 74.0;
+/// Its height on the packed layout for short windows (#289): the rules
+/// under the headline close up, the type stays the same size.
+const PAPER_H_COMPACT: f32 = 64.0;
 
 /// Draws the newspaper and the countdown for an urgent dilemma. Returns true
 /// once time has run out. Does nothing for an ordinary dilemma.
@@ -42,7 +45,12 @@ pub(crate) fn breaking_news(ui: &mut egui::Ui, game: &Game, view: View) -> bool 
     }
 
     let width = ui.available_width();
-    let (rect, _) = ui.allocate_exact_size(vec2(width, PAPER_H), egui::Sense::hover());
+    let paper_h = if view.compact {
+        PAPER_H_COMPACT
+    } else {
+        PAPER_H
+    };
+    let (rect, _) = ui.allocate_exact_size(vec2(width, paper_h), egui::Sense::hover());
     let t = (elapsed / SPIN).clamp(0.0, 1.0);
     if t < 1.0 {
         // Fly in from the middle of the screen, spinning, growing as it comes.
@@ -75,14 +83,14 @@ pub(crate) fn breaking_news(ui: &mut egui::Ui, game: &Game, view: View) -> bool 
             1.0,
         );
     }
-    ui.add_space(8.0);
+    ui.add_space(if view.compact { 4.0 } else { 8.0 });
 
     if view.no_timers {
         return false;
     }
     let total = u.seconds as f32;
     let left = (total - (elapsed - SPIN).max(0.0)).max(0.0);
-    countdown(ui, game, left / total, left, view.compact);
+    countdown(ui, game, left / total, left, view);
     left <= 0.0
 }
 
@@ -172,8 +180,37 @@ fn text(
     painter.add(TextShape::new(corner, galley, color).with_angle(angle));
 }
 
-/// The countdown bar: full at the start, empty when events decide.
-fn countdown(ui: &mut egui::Ui, game: &Game, frac: f32, left: f32, compact: bool) {
+/// The countdown bar: full at the start, empty when events decide. The
+/// packed layout (#289) sets the words beside the bar instead of under it,
+/// a line less, unless the desk is narrow too.
+fn countdown(ui: &mut egui::Ui, game: &Game, frac: f32, left: f32, view: View) {
+    let fallback = game
+        .urgent()
+        .and_then(|u| u.default_option.checked_sub(1))
+        .and_then(|i| game.current_dilemma()?.options.get(i))
+        .map_or("", |c| c.label.as_str());
+    let words = egui::RichText::new(format!(
+        "{:.0}s to decide. If you don't, events will: {fallback}.",
+        left.ceil()
+    ))
+    .ty(Type::Small)
+    .color(palette().muted);
+    if view.compact && !view.narrow {
+        ui.horizontal(|ui| {
+            ui.label(words);
+            bar(ui, frac);
+        });
+        ui.add_space(2.0);
+        return;
+    }
+    bar(ui, frac);
+    ui.add_space(3.0);
+    ui.label(words);
+    ui.add_space(if view.compact { 2.0 } else { 6.0 });
+}
+
+/// The bar itself, as wide as the room left, emptying from the right.
+fn bar(ui: &mut egui::Ui, frac: f32) {
     let width = ui.available_width();
     let (rect, _) = ui.allocate_exact_size(vec2(width, 14.0), egui::Sense::hover());
     let p = ui.painter();
@@ -193,19 +230,4 @@ fn countdown(ui: &mut egui::Ui, game: &Game, frac: f32, left: f32, compact: bool
         Stroke::new(1.5, palette().ink),
         egui::StrokeKind::Inside,
     );
-    let fallback = game
-        .urgent()
-        .and_then(|u| u.default_option.checked_sub(1))
-        .and_then(|i| game.current_dilemma()?.options.get(i))
-        .map_or("", |c| c.label.as_str());
-    ui.add_space(3.0);
-    ui.label(
-        egui::RichText::new(format!(
-            "{:.0}s to decide. If you don't, events will: {fallback}.",
-            left.ceil()
-        ))
-        .ty(Type::Small)
-        .color(palette().muted),
-    );
-    ui.add_space(if compact { 2.0 } else { 6.0 });
 }

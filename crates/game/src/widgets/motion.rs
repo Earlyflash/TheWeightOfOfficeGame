@@ -4,7 +4,7 @@
 //! off, so a screenshot shows the settled state.
 //! Presentation only: nothing here touches the simulation.
 
-use super::delta_text;
+use super::{delta_text, icons, trend};
 use crate::style::{Type, palette};
 use eframe::egui::{self, Align2, Pos2, Rect, Vec2};
 
@@ -85,7 +85,8 @@ fn life(now: f64, at: f64, span: f64) -> Option<f32> {
 }
 
 /// Flash `rect` green or red and float the change up from its right edge,
-/// fading as it rises. With hidden stats the change is shown as arrows.
+/// fading as it rises. With hidden stats the change is shown as pixel
+/// arrows from the icon sheet.
 pub(crate) fn paint_change(ui: &egui::Ui, rect: Rect, change: i32, age: f32, hidden: bool) {
     let colour = if change > 0 {
         palette().good
@@ -101,8 +102,22 @@ pub(crate) fn paint_change(ui: &egui::Ui, rect: Rect, change: i32, age: f32, hid
     if flash > 0.0 {
         painter.rect_filled(rect.expand(2.0), 3.0, colour.gamma_multiply(0.35 * flash));
     }
-    let text = delta_text(change, hidden).replace('-', "−");
     let pos = Pos2::new(rect.right() - 2.0, rect.top()) - Vec2::new(0.0, 14.0 * age);
+    if hidden {
+        // Pixel arrows from the icon sheet, right-aligned like the number.
+        let (Some(icon), n) = trend::arrows(change, true) else {
+            return;
+        };
+        let ppp = ui.ctx().pixels_per_point();
+        let px = icons::icon_px(Type::Body.size() * 0.8, ppp);
+        let side = icons::ICON as f32 * px;
+        for k in 0..n {
+            let at = Pos2::new(pos.x - side * (n - k) as f32, pos.y - side);
+            icons::paint_icon_faded(&painter, icon, colour, at, (px, ppp), fade);
+        }
+        return;
+    }
+    let text = delta_text(change).replace('-', "−");
     painter.text(
         pos + Vec2::splat(1.0),
         Align2::RIGHT_BOTTOM,

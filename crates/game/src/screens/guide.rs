@@ -249,44 +249,85 @@ impl LeaderApp {
     }
 
     /// The "How to play" page from the title screen, in the title scene's
-    /// pixel frame, wide enough to fit without scrolling (#173). Returns true
-    /// when the player closes it.
+    /// pixel frame. The sections sit in two columns on a card as wide as the
+    /// window allows, so the page fits without scrolling even with the
+    /// dyslexic font and wide line spacing (#173, #289). Returns true when
+    /// the player closes it.
     pub(crate) fn how_to_play_window(&mut self, ctx: &egui::Context) -> bool {
-        const WIDTH: f32 = 720.0;
+        let width = (ctx.content_rect().width() - 120.0).clamp(720.0, 1160.0);
         let mut close = ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::Escape));
         let px = Pixel::new(Kind::Panel).fill(NIGHT).margin(20);
+        let sections = &self.guide.how_to_play;
+        let split = column_split(sections);
         let modal = egui::Modal::new(egui::Id::unique("how-to-play-card"))
             .backdrop_color(crate::style::scrim())
             .frame(px.frame())
             .show(ctx, |ui| {
-                ui.set_width(WIDTH);
+                ui.set_width(width);
                 ui.vertical_centered(|ui| plaque(ui, "HOW TO PLAY"));
                 ui.add_space(10.0);
                 egui::ScrollArea::vertical()
                     .max_height(ctx.content_rect().height() - 170.0)
                     .show_fit(ui, "how to play", |ui| {
-                        ui.set_width(WIDTH - 16.0);
-                        for (n, s) in self.guide.how_to_play.iter().enumerate() {
-                            if n > 0 {
-                                ui.add_space(10.0);
+                        ui.set_width(width - 16.0);
+                        // Two columns with a gutter between them, so the
+                        // left column's lines don't run into the right's.
+                        const GUTTER: f32 = 32.0;
+                        let col_w = (width - 16.0 - GUTTER) / 2.0;
+                        let (left, right) = sections.split_at(split);
+                        ui.horizontal_top(|ui| {
+                            ui.spacing_mut().item_spacing.x = 0.0;
+                            for (n, part) in [left, right].into_iter().enumerate() {
+                                if n > 0 {
+                                    ui.add_space(GUTTER);
+                                }
+                                ui.vertical(|col| {
+                                    col.set_width(col_w);
+                                    for (i, s) in part.iter().enumerate() {
+                                        if i > 0 {
+                                            col.add_space(10.0);
+                                        }
+                                        col.label(
+                                            RichText::new(&s.heading)
+                                                .ty(Type::Label)
+                                                .strong()
+                                                .color(GOLD),
+                                        );
+                                        col.label(RichText::new(s.text.trim()).color(PARCHMENT));
+                                    }
+                                });
                             }
-                            ui.label(
-                                RichText::new(&s.heading)
-                                    .ty(Type::Label)
-                                    .strong()
-                                    .color(GOLD),
-                            );
-                            ui.label(RichText::new(s.text.trim()).color(PARCHMENT));
-                        }
+                        });
                     });
                 ui.add_space(10.0);
-                ui.vertical_centered(|ui| {
-                    close |= ui.add(crate::style::button("Back")).clicked();
-                });
+                close |= crate::style::back_button(ui, false).clicked();
             });
         px.bevel_on(ctx, &modal.response);
         close || modal.should_close()
     }
+}
+
+/// Where to split the How to play sections into two columns: the first
+/// index whose left side holds at least half the text, so both columns end
+/// at about the same height.
+fn column_split(sections: &[Section]) -> usize {
+    let len = |s: &Section| s.heading.len() + s.text.trim().len();
+    let total: usize = sections.iter().map(len).sum();
+    let mut sum = 0;
+    for (n, s) in sections.iter().enumerate() {
+        let before = sum;
+        sum += len(s);
+        if sum * 2 >= total {
+            // Take this section on the left only if that leaves the columns
+            // closer to even.
+            return if sum * 2 - total <= total - before * 2 {
+                n + 1
+            } else {
+                n
+            };
+        }
+    }
+    sections.len()
 }
 
 #[cfg(test)]
@@ -308,6 +349,19 @@ mod tests {
         ] {
             assert!(g.step.iter().any(|s| s.point == p), "no note on {p:?}");
         }
+    }
+
+    #[test]
+    fn how_to_play_splits_into_two_even_columns() {
+        let sec = |n: usize| Section {
+            heading: String::new(),
+            text: "x".repeat(n),
+        };
+        assert_eq!(column_split(&[sec(10), sec(10)]), 1);
+        assert_eq!(column_split(&[sec(10), sec(10), sec(10), sec(10)]), 2);
+        assert_eq!(column_split(&[sec(30), sec(10), sec(10)]), 1);
+        assert_eq!(column_split(&[sec(10), sec(10), sec(30)]), 2);
+        assert_eq!(column_split(&[]), 0);
     }
 
     #[test]

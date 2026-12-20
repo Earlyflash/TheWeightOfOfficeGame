@@ -130,8 +130,8 @@ struct Args {
     /// Open the game-over card on this page (`verdict`, `history`,
     /// `record`, `legacy` or `road`), for screenshots.
     over_page: Option<screens::OverPage>,
-    /// Open the turn report on this page (`front`, `papers`, `street` or
-    /// `inside`), for screenshots.
+    /// Open the turn report on this page (`resignation`, `front`, `memo`,
+    /// `papers`, `inside`, `cabinet` or `street`), for screenshots.
     report_page: Option<widgets::ReportPage>,
     /// After autoplay, show the calendar between the last two turns held
     /// at this many seconds (`--calendar [S]`), for screenshots.

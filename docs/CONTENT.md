@@ -104,8 +104,20 @@ ask = "A public-sector pay rise in the first budget."
 text = "Outcome when you sign."
 effects = { treasury = -2, workers = 3 }
 why = { treasury = "...", workers = "..." }
+seat = "agriculture"      # optional: the party's own minister takes this seat
 ```
 `minority.set_flags` and `court_flags` are cleared at the next election.
+
+**Partner ministers** (#385). A deal with a `seat` puts the party's own
+minister in your cabinet when you sign: the first successor of that seat
+whose `party` is the partner's id takes it, and the minister there stands
+aside. The report announces them with their party, their name card takes the
+party's election-night colour, and the Ministries overview names the party.
+They leave with their party: when you next take office without it, the next
+of your own successors in line takes the seat. Party successors are never
+ordinary replacements after a resignation. The validator requires a deal's
+`seat` to have a successor of that party, and every successor with a `party`
+to be named by that party's deal.
 
 **Leading the opposition** (#205). With `[election.opposition]` set, an
 election loss (or refusing every deal) that leaves your party at least
@@ -206,6 +218,10 @@ loyal_text = "Shown when they become a loyal ally (optional)."
 proven_right = ["I did put the costs in writing.", "..."]  # said when a
                       #   warning comes true; at least two per seat while
                       #   cabinet.proven_right_confidence is on
+reactions.heard = ["The numbers add up.", "..."]       # optional: said in the
+reactions.overruled = ["I'll send you the bill.", "..."] #   Courier's "Cabinet
+reactions.passed_over = ["We hold the chequebook.", "..."] # corridors" after a
+                      #   decision (#380); once given, at least two per pool
 agenda = "plotter"    # optional: fix the hidden agenda instead of drawing it
 
 [[advisors.successors]]  # optional, in order: who takes the seat after a resignation
@@ -218,6 +234,7 @@ honesty = 90          # optional; their own honesty when briefing, else the seat
 slant = "rosy"        # optional; which way they shade figures, else the seat's
 leaning = 1           # optional, -3 (left) .. +3 (right); 0 = none
 bias = "a free-trader" # needed with a leaning; shown when you choose them
+party = "new_dawn"    # optional: a coalition partner's minister (see `seat` on deals)
 ```
 
 **Successors.** When a minister resigns, the next `successors` entry takes the
@@ -488,7 +505,10 @@ returning_text = "Back on your desk ..."   # briefing line on return
 
 ## `portraits/<advisor id>.png`
 
-Each minister's face, found by naming convention (no TOML field). The GUI
+Each minister's face, found by naming convention (no TOML field). A
+successor in line for a seat is `portraits/<advisor id>_<k>.png`, where
+`k` is 2 for the first `[[advisors.successors]]` entry, 3 for the second,
+and so on. The GUI
 shows it beside their speech bubbles and in the cabinet report.
 
 - 32×32 pixel art, transparent background, any 8-bit PNG colour type.
@@ -499,8 +519,9 @@ shows it beside their speech bubbles and in the cabinet report.
 - An advisor with no portrait at all gets a coloured tile with their
   initials.
 - Art rules (palette, scaling, naming): `docs/ART.md`.
-- `cargo test -p game` checks that every advisor has a 32×32 portrait and
-  that no PNG is orphaned.
+- `cargo test -p game` checks that every advisor and every successor has
+  a 32×32 portrait embedded in the binary, and that no PNG is orphaned, so
+  nobody who can sit in the cabinet ever falls back to the initials tile.
 - The current set are placeholders from `scripts/gen-placeholder-portraits.py`.
   Record the source and licence of any replacement art in
   `portraits/CREDITS.md`.
@@ -690,6 +711,11 @@ motto = "For the people who do the work"
 tone = "harsh"                # friendly | neutral | harsh
 side = "left"                 # optional: left | right (default any)
 text = "{choice}: the powerful win again"
+
+[[opening]]                   # the article's first lines, under the headline
+tone = "harsh"
+side = "left"
+text = "Once again the bill lands on the people least able to pay it. ..."
 ```
 
 Placeholders: `{choice}` (the option label as a headline), `{title}`,
@@ -698,7 +724,9 @@ end in "?". An option's `headline_left` / `headline_right` replaces that
 side's template while the Press meter leaves the paper's tone where a
 neutral press would put it. The validator wants every paper to have a
 template for each tone, only known placeholders, and overrides of
-1..110 characters.
+1..110 characters. Once there are any `[[opening]]`s, every paper needs one
+for each tone written for its own side (so rivals never print the same
+article), each of two or more sentences and at most 320 characters.
 
 ## Validator checks (`polsim validate`)
 

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Generate the placeholder pixel-art minister portraits.
 
-Writes 32x32 RGBA PNGs to content/portraits/<advisor id>.png. Standard
+Writes 32x32 RGBA PNGs to content/portraits/<advisor id>.png, and
+<advisor id>_<k>.png for each successor in line for that seat. Standard
 library only. These are stand-ins until commissioned art replaces them:
 a hand-drawn PNG with the same name simply overwrites the generated one
 (and then delete its entry below so a re-run doesn't clobber it).
@@ -351,6 +352,190 @@ def chief_of_staff():  # Aldo Fenn: slicked hair, tired eyes, stubble, loose tie
     return cv
 
 
+# --- successors ------------------------------------------------------------
+# Everyone who can be appointed to a seat gets a face too, keyed
+# `<seat>_<k>` for the (k - 1)th successor listed under that seat in
+# content/world.toml (sim::Game::candidate_portrait_id). They are built from
+# the same parts as the cabinet above so the whole cast reads as one set.
+
+
+def hair_back(cv, style, c):
+    """Hair that falls behind the face: draw before the torso and head."""
+    if style == "bob":
+        cv.ellipse(CX, 12, 8.5, 8, c, y_max=20)
+    elif style == "long":
+        cv.ellipse(CX, 13, 8.8, 9, c, y_max=26)
+    elif style == "curly":
+        cv.ellipse(CX, 12.5, 9, 8.5, c, y_max=18)
+        for x, y in ((8, 9), (23, 10), (9, 16), (22, 16)):
+            cv.set(x, y, shade(c, 1.25))
+    elif style == "bun":
+        cv.ellipse(CX, 3.5, 3, 2.6, c)
+
+
+def hair_top(cv, style, c, skin):
+    """Hair over the head: draw after the head, before the face."""
+    if style in ("bob", "long", "curly"):
+        cv.ellipse(CX, 8.5, 7.5, 4.2, c, y_max=10)
+        cv.rect(9, 9, 11, 10, c)
+    elif style == "bun":
+        cv.ellipse(CX, 9, 7, 3.8, c, y_max=10)
+        cv.rect(9, 10, 9, 12, c)
+        cv.rect(22, 10, 22, 12, c)
+    elif style == "crew":
+        cv.ellipse(CX, 8.5, 6.8, 3.6, c, y_max=9)
+        cv.rect(10, 9, 21, 9, c)
+    elif style == "slick":
+        cv.ellipse(CX + 1, 8, 7.4, 3.6, c, y_max=9)
+        cv.rect(9, 9, 10, 11, c)
+        cv.set(13, 7, shade(c, 1.25))
+        cv.set(14, 7, shade(c, 1.25))
+    elif style == "bald":
+        cv.rect(9, 9, 10, 15, c)
+        cv.rect(21, 9, 22, 15, c)
+        cv.set(14, 7, shade(skin, 1.08))
+        cv.set(15, 7, shade(skin, 1.08))
+    elif style == "close":
+        cv.ellipse(CX, 7.5, 7.2, 3, c, y_max=9)
+    elif style == "cap":
+        cv.ellipse(CX, 8, 7.6, 3.6, c, y_max=9)
+        cv.rect(8, 9, 23, 10, c)
+        cv.rect(10, 10, 21, 10, shade(c, 0.75))
+
+
+def suit(cv, jacket, shirt=P["white"], tie=None):
+    torso(cv, jacket)
+    v_neck(cv, shirt, 6)
+    if tie:
+        cv.rect(16, 24, 16, 29, tie)
+
+
+def person(skin, hair, style, dress, brow=None, mouth="neutral", extras=()):
+    cv = Canvas()
+    hair_back(cv, style, P[hair])
+    dress(cv)
+    base, sh = P[skin]
+    head(cv, base, sh)
+    hair_top(cv, style, P[hair], base)
+    face(cv, brow or shade(P[hair], 0.75), mouth)
+    for extra in extras:
+        extra(cv, base, sh)
+    cv.outline(P["outline"])
+    return cv
+
+
+def specs(cv, _skin, _sh):
+    glasses(cv)
+
+
+def beard(colour):
+    def draw(cv, _skin, _sh):
+        cv.ellipse(CX, 17.5, 6, 3.6, P[colour])
+        cv.rect(14, 18, 17, 18, P["mouth"])
+
+    return draw
+
+
+def moustache(colour):
+    def draw(cv, _skin, _sh):
+        cv.rect(13, 17, 18, 17, P[colour])
+
+    return draw
+
+
+def earrings(colour):
+    def draw(cv, _skin, _sh):
+        cv.set(9, 15, P[colour])
+        cv.set(22, 15, P[colour])
+
+    return draw
+
+
+def pearls(cv, _skin, _sh):
+    for x in (13, 15, 17, 19):
+        cv.set(x, 23, P["pearl"])
+
+
+def badge(colour, x=21, y=28):
+    def draw(cv, _skin, _sh):
+        cv.set(x, y, P[colour])
+        cv.set(x + 1, y, P[colour])
+
+    return draw
+
+
+def uniform(colour, trim):
+    def draw(cv):
+        torso(cv, P[colour])
+        cv.rect(13, 23, 18, 24, shade(P[colour], 0.8))
+        cv.rect(4, 26, 8, 27, P[trim])
+        cv.rect(23, 26, 27, 27, P[trim])
+
+    return draw
+
+
+def jacket(colour, shirt="white", tie=None):
+    return lambda cv: suit(cv, P[colour], P[shirt], P[tie] if tie else None)
+
+
+def coat(cv):  # a doctor's white coat
+    torso(cv, P["white"])
+    v_neck(cv, P["shirt_blue"], 7)
+
+
+def robe(cv):
+    torso(cv, P["robe"])
+    cv.rect(14, 23, 15, 27, P["white"])
+    cv.rect(17, 23, 18, 27, P["white"])
+
+
+def tweed(cv):
+    torso(cv, P["tweed"])
+    for y in range(25, SIZE, 2):
+        for x in range(4, 28, 3):
+            if cv.get(x, y) == P["tweed"]:
+                cv.set(x, y, P["tweed_dark"])
+    v_neck(cv, P["white"], 3)
+
+
+SUCCESSORS = {
+    # Hal Rennick, ex-central banker
+    "finance_2": lambda: person("skin1", "grey", "slick", jacket("charcoal", tie="navy"), extras=(specs,)),
+    # Odile Varga, provincial treasurer
+    "finance_3": lambda: person("skin3", "brown", "bob", jacket("maroon"), mouth="stern", extras=(pearls,)),
+    # Sabine Kroll, police commissioner
+    "interior_2": lambda: person("skin5", "sandy", "bun", uniform("navy", "silver"), mouth="stern"),
+    # Kasimir Dahl, retired logistics colonel
+    "interior_3": lambda: person("skin4", "dark_grey", "crew", uniform("olive", "gold"), extras=(moustache("grey"),)),
+    # Dario Mendes, shipyard union negotiator
+    "labour_2": lambda: person("skin2", "black", "curly", jacket("denim", "shirt_blue"), mouth="smile", extras=(moustache("black"), badge("red"))),
+    # Yana Brecht, employers' negotiator
+    "labour_3": lambda: person("skin1", "sandy", "long", jacket("teal"), mouth="smirk", extras=(specs,)),
+    # Lucan Ferrer, recalled ambassador
+    "foreign_2": lambda: person("skin2", "black", "slick", jacket("navy", tie="gold"), mouth="smile"),
+    # Celia Marr, trade envoy
+    "foreign_3": lambda: person("skin5", "auburn", "bob", jacket("charcoal"), mouth="smirk", extras=(badge("gold", 10, 27), earrings("gold"))),
+    # Greta Sorell, hospital trust manager
+    "health_2": lambda: person("skin1", "grey", "bun", jacket("navy", "shirt_blue"), mouth="stern", extras=(earrings("silver"),)),
+    # Dr. Faris Holm, public-health professor
+    "health_3": lambda: person("skin3", "black", "close", coat, extras=(beard("black"), specs)),
+    # Bram Oduya, dairy farmer
+    "agriculture_2": lambda: person("skin4", "olive", "cap", jacket("olive", "denim"), brow=P["black"], mouth="smile"),
+    # Ilse Moor, co-operative bank
+    "agriculture_3": lambda: person("skin5", "grey", "bob", tweed, extras=(pearls, specs)),
+    # Linnea Sarre, New Dawn's leader (their coalition seat)
+    "agriculture_4": lambda: person("skin3", "black", "long", jacket("teal", "white"), mouth="smile", extras=(badge("gold", 10, 27),)),
+    # Teodor Lisk, defence barrister
+    "justice_2": lambda: person("skin1", "brown", "slick", jacket("charcoal", tie="maroon"), mouth="smirk"),
+    # Rosalind Achter, former chief prosecutor
+    "justice_3": lambda: person("skin2", "grey", "bun", robe, mouth="stern", extras=(earrings("pearl"),)),
+    # Nell Arvane, your old campaign manager
+    "chief_of_staff_2": lambda: person("skin5", "auburn", "crew", jacket("red", "white"), mouth="smile", extras=(badge("gold", 10, 27),)),
+    # Piet Sandor, career civil servant
+    "chief_of_staff_3": lambda: person("skin2", "grey", "bald", jacket("charcoal", tie="navy"), extras=(specs,)),
+}
+
+
 CAST = {
     "finance": finance,
     "interior": interior,
@@ -360,6 +545,7 @@ CAST = {
     "agriculture": agriculture,
     "justice": justice,
     "chief_of_staff": chief_of_staff,
+    **SUCCESSORS,
 }
 
 if __name__ == "__main__":

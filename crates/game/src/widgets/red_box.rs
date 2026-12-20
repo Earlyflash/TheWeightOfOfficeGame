@@ -102,6 +102,12 @@ pub(crate) fn red_box(
         return true;
     };
     let now = moment(t);
+    if now.done {
+        // Over (or skipped): draw nothing, so the folder has the panel to
+        // itself. Drawing the box on above it pushed the folder off the
+        // bottom of the window behind a scroll bar.
+        return true;
+    }
     let w = width.min(ui.available_width());
     // Down to the desk, or as much as the panel has.
     let room = (desk - ui.cursor().top()).min(ui.available_height());
@@ -270,7 +276,7 @@ fn draw(c: &Art, now: &Moment) {
 }
 
 /// A small shield: Calder's crest, a crowned shield quartered in gold.
-fn crest(c: &Art, x: f32, y: f32) {
+pub(super) fn crest(c: &Art, x: f32, y: f32) {
     let pal = palette();
     c.rect(x, y, 12.0, 10.0, pal.gold);
     c.rect(x + 2.0, y + 10.0, 8.0, 2.0, pal.gold);
@@ -310,6 +316,23 @@ mod tests {
         let out = moment(PAPERS.1);
         assert!(out.papers >= 1.0 && !out.done);
         assert!(moment(DONE).done);
+    }
+
+    /// Once the show is over the box takes no room, or the folder drawn
+    /// after it would be pushed below the window (v0.0.6 tester report).
+    #[test]
+    fn a_finished_box_takes_no_room() {
+        let ctx = egui::Context::default();
+        let paper = egui::Id::unique("paper");
+        let mut used = None;
+        let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+            fix_red_box_time(ui.ctx(), DONE as f32 + 0.5);
+            let top = ui.cursor().top();
+            assert!(red_box(ui, paper, 400.0, 600.0, false, false, false));
+            used = Some(ui.cursor().top() - top);
+        });
+        out.textures_delta.clear();
+        assert_eq!(used, Some(0.0));
     }
 
     #[test]

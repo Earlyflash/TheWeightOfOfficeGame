@@ -23,6 +23,7 @@ mod press_office;
 mod red_box;
 mod report;
 mod reshuffle;
+mod resignation;
 mod results_map;
 mod run_chart;
 mod street;
@@ -48,7 +49,7 @@ pub(crate) use red_box::{fix_red_box_time, red_box};
 pub(crate) use report::{ReportPage, ReportView, report_card, take_appoint_request};
 pub(crate) use reshuffle::{ReshuffleAsk, preselect_sacking, reshuffle_section};
 pub(crate) use run_chart::run_chart;
-pub(crate) use swingometer::{Outlook, swingometer};
+pub(crate) use swingometer::{Outlook, SWING, swingometer};
 pub(crate) use timeline::timeline;
 
 use crate::style::{ACCENT, palette};
@@ -238,19 +239,10 @@ pub(crate) fn advisor_name<'a>(game: &'a Game, id: &'a str) -> (&'a str, &'a str
     (game.minister_name(id), role)
 }
 
-/// A change to a meter: `+5`, or with hidden stats just its direction and
-/// rough size (`▲`, `▲▲`, `▲▲▲`).
-pub(crate) fn delta_text(v: i32, hidden: bool) -> String {
-    if !hidden {
-        return format!("{v:+}");
-    }
-    let n = match v.unsigned_abs() {
-        0 => return "–".into(),
-        1..=3 => 1,
-        4..=8 => 2,
-        _ => 3,
-    };
-    (if v > 0 { "▲" } else { "▼" }).repeat(n)
+/// A change to a meter as a signed number: `+5`. With hidden stats show
+/// pixel arrows instead (`trend::arrows`).
+pub(crate) fn delta_text(v: i32) -> String {
+    format!("{v:+}")
 }
 
 /// The re-election outlook without the exact projection.
@@ -296,7 +288,7 @@ pub(crate) fn changes_row_in(
                     ui.spacing_mut().item_spacing.x = gap;
                 }
                 ui.label(
-                    RichText::new(format!("{name} {}", delta_text(*v, false)))
+                    RichText::new(format!("{name} {}", delta_text(*v)))
                         .ty(Type::Caption)
                         .color(color),
                 );
@@ -357,8 +349,11 @@ pub(crate) fn card_sized(
 }
 
 pub(crate) fn big_button(ui: &mut egui::Ui, text: &str) -> egui::Response {
-    ui.add_sized(
-        Vec2::new(260.0, 44.0),
-        egui::Button::new(RichText::new(text).ty(Type::Label)),
+    // At least 260 wide, wider when the label needs it: never wrapped onto
+    // two lines (#301).
+    ui.add(
+        egui::Button::new(RichText::new(text).ty(Type::Label))
+            .wrap_mode(egui::TextWrapMode::Extend)
+            .min_size(Vec2::new(260.0, 44.0)),
     )
 }

@@ -3,7 +3,8 @@
 
 use crate::content::{
     Advice, AdvisorDef, Agenda, Callback, Choice, Content, Delayed, Dilemma, Effects, MeterDef,
-    MeterRef, PollTier, PromiseDef, Requirements, Stance, SuccessorDef, Temperament, UrgentDef,
+    MeterRef, PartyDef, PollTier, PromiseDef, Requirements, Stance, SuccessorDef, Temperament,
+    UrgentDef,
 };
 use crate::election::{self, Count, RegionResult};
 use crate::newsroom::PressError;
@@ -192,6 +193,10 @@ pub struct Appointment {
 /// Everything that happened as a result of one choice, for the UI to show.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct TurnReport {
+    /// The dilemma this turn dealt with (decided or put off), for the
+    /// front page's picture. Empty in reports from older saves.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub dilemma: String,
     pub outcome: String,
     /// Net change per meter caused directly by the choice (incl. callbacks).
     pub changes: Effects,
@@ -791,6 +796,12 @@ impl Game {
     /// seat's `successors`, definition), in the order the content lists
     /// them. The first is who a resignation brings in.
     pub fn candidates(&self, advisor: &str) -> Vec<(usize, &SuccessorDef)> {
+        self.in_line(advisor, "")
+    }
+
+    /// Successors still in line for `advisor`'s seat who belong to `party`
+    /// (empty = your own party), as for [`Self::candidates`].
+    fn in_line(&self, advisor: &str, party: &str) -> Vec<(usize, &SuccessorDef)> {
         let Some(def) = self.content.advisor(advisor) else {
             return Vec::new();
         };
@@ -801,8 +812,41 @@ impl Game {
         def.successors
             .iter()
             .enumerate()
-            .filter(|(i, _)| !used.contains(i))
+            .filter(|(i, s)| !used.contains(i) && s.party == party)
             .collect()
+    }
+
+    /// Who `party` would put in `seat` under its deal, as (name, post).
+    pub(crate) fn partner_minister(&self, seat: &str, party: &str) -> Option<(String, String)> {
+        if seat.is_empty() || !self.in_cabinet(seat) {
+            return None;
+        }
+        let role = self.content.advisor(seat)?.role.clone();
+        if self
+            .minister_party(seat)
+            .is_some_and(|(_, p)| p.id == party)
+        {
+            return Some((self.minister_name(seat).to_string(), role));
+        }
+        let (_, s) = self.in_line(seat, party).first().copied()?;
+        Some((s.name.clone(), role))
+    }
+
+    /// The coalition partner whose minister holds `advisor`'s seat, as
+    /// (index into `[election] parties`, party), or `None` for one of your
+    /// own party.
+    pub fn minister_party(&self, advisor: &str) -> Option<(usize, &PartyDef)> {
+        let party = &self.successor(advisor)?.party;
+        if party.is_empty() {
+            return None;
+        }
+        self.content
+            .world
+            .election
+            .parties
+            .iter()
+            .enumerate()
+            .find(|(_, p)| &p.id == party)
     }
 
     /// Art key for the `nth` holder of `advisor`'s seat: the advisor id for
@@ -1510,6 +1554,7 @@ impl Game {
         });
         self.state.current = None;
         let mut report = TurnReport {
+            dilemma: dilemma.id.clone(),
             outcome,
             changes,
             consequences,
@@ -1842,6 +1887,7 @@ impl Game {
 
         let papers = self.front_pages(dilemma, choice, turn);
         let mut report = TurnReport {
+            dilemma: dilemma.id.clone(),
             outcome,
             changes,
             consequences,
@@ -1983,6 +2029,102 @@ impl Game {
         }
     }
 
+    /// A partner's ministers leave with their party: when you take office
+    /// without `party` among `partners`, the next of your own in line takes
+    /// each seat its minister held (they stay if nobody is left).
+    fn dismiss_partner_ministers(&mut self, partners: &[String], report: &mut TurnReport) {
+        let content = Arc::clone(&self.content);
+        for a in &content.world.advisors {
+            if !self.in_cabinet(&a.id) {
+                continue;
+            }
+            let Some((_, party)) = self.minister_party(&a.id) else {
+                continue;
+            };
+            if partners.contains(&party.id) {
+                continue;
+            }
+            let party = party.name.clone();
+            let gone = self.minister_name(&a.id).to_string();
+            let Some(next) = self.install_successor(&a.id, None) else {
+                continue;
+            };
+            self.state.log.push(LogEntry {
+                turn: self.state.turn,
+                text: format!(
+                    "{gone} leaves the cabinet with {party}. New {}: {}. {}",
+                    a.role,
+                    next.name,
+                    next.blurb()
+                ),
+                changes: Effects::new(),
+                origin: None,
+                proven_right: Vec::new(),
+            });
+            report.appointments.push(Appointment {
+                advisor: a.id.clone(),
+                name: next.name.clone(),
+                role: a.role.clone(),
+                bio: next.blurb(),
+                replaces: gone,
+            });
+        }
+    }
+
+    /// Seat `party`'s own minister in `seat` as part of its coalition deal.
+    /// Logs it and announces it on the report; the minister they replace
+    /// stands aside. Nothing happens if the party has nobody in line.
+    pub(crate) fn seat_partner_minister(
+        &mut self,
+        seat: &str,
+        party: &str,
+        report: &mut TurnReport,
+    ) {
+        let content = Arc::clone(&self.content);
+        let (Some(def), Some(p)) = (
+            content.advisor(seat),
+            content
+                .world
+                .election
+                .parties
+                .iter()
+                .find(|p| p.id == party),
+        ) else {
+            return;
+        };
+        if !self.in_cabinet(seat)
+            || self
+                .minister_party(seat)
+                .is_some_and(|(_, q)| q.id == party)
+        {
+            return;
+        }
+        let gone = self.minister_name(seat).to_string();
+        let Some(next) = self.install_partner(seat, party) else {
+            return;
+        };
+        self.state.log.push(LogEntry {
+            turn: self.state.turn,
+            text: format!(
+                "Coalition: {} of {}, your coalition partner, becomes {}. {gone} stands aside. {}",
+                next.name,
+                p.name,
+                def.role,
+                next.blurb()
+            ),
+            changes: Effects::new(),
+            origin: None,
+            proven_right: Vec::new(),
+        });
+        report.appointments.push(Appointment {
+            advisor: seat.to_string(),
+            name: next.name.clone(),
+            role: def.role.clone(),
+            bio: format!("From {}, your coalition partner. {}", p.name, next.blurb()),
+            replaces: gone,
+        });
+    }
+
     /// Fill a vacated seat from its `successors`, unless the cabinet is
     /// about to collapse anyway. The newcomer starts a fresh relationship:
     /// their own starting confidence, no loyalty or disloyalty streak and
@@ -2030,9 +2172,6 @@ impl Game {
     /// `successors` and must still be in line; `None` takes the first in
     /// line. `None` back if nobody suitable is left.
     fn install_successor(&mut self, advisor: &str, pick: Option<usize>) -> Option<SuccessorDef> {
-        let content = Arc::clone(&self.content);
-        let def = content.advisor(advisor)?;
-        let n = self.state.appointed.get(advisor).copied().unwrap_or(0);
         let (index, next) = {
             let in_line = self.candidates(advisor);
             let (i, d) = match pick {
@@ -2041,6 +2180,30 @@ impl Game {
             };
             (i, d.clone())
         };
+        self.seat_successor(advisor, index, next)
+    }
+
+    /// Seat `party`'s own minister in `advisor`'s seat (a coalition deal),
+    /// as for [`Self::install_successor`]. `None` back if they have nobody
+    /// in line for it.
+    fn install_partner(&mut self, advisor: &str, party: &str) -> Option<SuccessorDef> {
+        let (index, next) = {
+            let (i, d) = self.in_line(advisor, party).first().copied()?;
+            (i, d.clone())
+        };
+        self.seat_successor(advisor, index, next)
+    }
+
+    /// Seat the successor listed `index`th (`next`) in `advisor`'s seat.
+    fn seat_successor(
+        &mut self,
+        advisor: &str,
+        index: usize,
+        next: SuccessorDef,
+    ) -> Option<SuccessorDef> {
+        let content = Arc::clone(&self.content);
+        let def = content.advisor(advisor)?;
+        let n = self.state.appointed.get(advisor).copied().unwrap_or(0);
         // Write down every holder's pick, so the seat's history survives
         // choosing someone out of order.
         let picks: Vec<u32> = (1..=n)
@@ -2535,6 +2698,8 @@ impl Game {
                 self.state.flags.insert(format!("partner_{p}"));
             }
         }
+        self.dismiss_partner_ministers(partners, report);
+        let ec = &self.content.world.election;
         if ec.honeymoon == 0 {
             return;
         }
@@ -3089,6 +3254,28 @@ impl Game {
             .dilemmas
             .iter()
             .any(|d| first(d) && self.eligible(d));
+
+        // A followup that comes due while its own cooldown still runs (two
+        // newspaper stories in a row both queue "The Story Breaks") is
+        // dropped: you have just dealt with it. A deferred dilemma always
+        // comes back.
+        let recent = |g: &Self, id: &str| {
+            !g.state.deferred.contains(id)
+                && g.content.dilemma(id).is_some_and(|d| {
+                    g.state.seen.get(id).is_some_and(|&last| {
+                        d.once || turn.saturating_sub(last) < d.cooldown.max(1)
+                    })
+                })
+        };
+        let stale: Vec<usize> = (0..self.state.queued.len())
+            .filter(|&i| {
+                let (due, id) = &self.state.queued[i];
+                *due <= turn && recent(self, id)
+            })
+            .collect();
+        for i in stale.into_iter().rev() {
+            self.state.queued.remove(i);
+        }
 
         // Followups take priority, oldest first.
         self.state.queued.sort();

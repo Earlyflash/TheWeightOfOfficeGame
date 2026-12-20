@@ -12,8 +12,12 @@ use sim::Game;
 
 /// Width of one ministry's entry.
 const COLUMN: f32 = 270.0;
-/// Entries side by side, so eight seats fit in three rows.
+/// Entries side by side, so eight seats fit in three rows, or in two rows
+/// on a short window that is wide enough (1280x800 or 150% zoom, #289).
 const COLUMNS: usize = 3;
+const COLUMNS_SHORT: usize = 4;
+/// Windows shorter than this many points use `COLUMNS_SHORT` if they fit.
+const SHORT_BELOW: f32 = 900.0;
 
 /// Where a click on a name card asks for the window, picked up by the desk.
 fn request_id() -> egui::Id {
@@ -39,22 +43,30 @@ pub(crate) fn ministries_section(ui: &mut egui::Ui, game: &Game) {
             .color(palette().muted),
     );
     ui.add_space(6.0);
-    let max = (ui.ctx().content_rect().height() - 120.0).max(200.0);
+    let screen = ui.ctx().content_rect();
+    let max = (screen.height() - 120.0).max(200.0);
+    let gap = 18.0;
+    let wide = |n: usize| n as f32 * (COLUMN + gap) + 80.0;
+    let columns = if screen.height() < SHORT_BELOW && wide(COLUMNS_SHORT) <= screen.width() {
+        COLUMNS_SHORT
+    } else {
+        COLUMNS
+    };
     egui::ScrollArea::vertical()
         .max_height(max)
         .min_scrolled_height(max)
         .auto_shrink([true, true])
         .show_fit(ui, "ministries", |ui| {
             egui::Grid::new("ministries-grid")
-                .num_columns(COLUMNS)
-                .spacing(vec2(18.0, 12.0))
+                .num_columns(columns)
+                .spacing(vec2(gap, 12.0))
                 .show(ui, |ui| {
                     for (i, a) in game.content.world.advisors.iter().enumerate() {
                         ui.vertical(|ui| {
                             ui.set_width(COLUMN);
                             entry(ui, game, a);
                         });
-                        if i % COLUMNS == COLUMNS - 1 {
+                        if i % columns == columns - 1 {
                             ui.end_row();
                         }
                     }
@@ -79,7 +91,15 @@ fn entry(ui: &mut egui::Ui, game: &Game, a: &sim::content::AdvisorDef) {
         );
     });
     let who = if game.in_cabinet(&a.id) {
-        format!("{}, {}", game.minister_name(&a.id), a.role)
+        match game.minister_party(&a.id) {
+            Some((_, p)) => format!(
+                "{} ({}, your coalition partner), {}",
+                game.minister_name(&a.id),
+                p.name,
+                a.role
+            ),
+            None => format!("{}, {}", game.minister_name(&a.id), a.role),
+        }
     } else {
         format!("{}: the seat is empty", a.role)
     };

@@ -176,6 +176,59 @@ jobs:
   # as the gates and PRs don't need them. Tagged releases are built by
   # release.yml. Run this workflow by hand (Actions > Build and test > Run
   # workflow) to get one from any branch.
+  # Golden screenshots (#286): the key screens at 1280x800, seed 3, compared
+  # pixel by pixel (with a small tolerance) with tests/golden/. Catches a
+  # layout that shifts, a colour that changes or a panel that renders blank.
+  # Not one of the required gates: a red run shows the diff images, and the
+  # PR either fixes the regression or runs scripts/golden.sh --update.
+  golden:
+    name: Golden screenshots
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Does this PR change what the screens show?
+        id: changes
+        shell: bash
+        run: |
+          files="$(git diff --name-only "${{ github.event.pull_request.base.sha }}"...HEAD)"
+          if grep -Eq '^(crates/game/|crates/sim/|content/|tests/golden/|scripts/golden\.sh$|Cargo\.lock$)' <<<"$files"; then
+            echo "ui=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Nothing that draws the screens changed: skipping the golden screenshots."
+            echo "ui=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Install Rust (stable)
+        if: steps.changes.outputs.ui == 'true'
+        uses: dtolnay/rust-toolchain@stable
+      - name: Restore Rust build cache
+        if: steps.changes.outputs.ui == 'true'
+        uses: Swatinem/rust-cache@v2
+        with:
+          save-if: false
+      - name: Install Linux GUI libraries and a virtual display
+        if: steps.changes.outputs.ui == 'true'
+        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libx11-dev libxcursor-dev libxrandr-dev libxi-dev libgl1-mesa-dev libudev-dev libasound2-dev xvfb libxkbcommon-x11-0 mesa-vulkan-drivers
+      - name: Compare the key screens with tests/golden/
+        if: steps.changes.outputs.ui == 'true'
+        shell: bash
+        run: xvfb-run -a -s "-screen 0 1920x1200x24" scripts/golden.sh --out "$RUNNER_TEMP/golden"
+      - name: Summary
+        if: always() && steps.changes.outputs.ui == 'true'
+        shell: bash
+        run: cat "$RUNNER_TEMP/golden/summary.md" >> "$GITHUB_STEP_SUMMARY" || true
+      - name: Upload the new shots and diff images
+        if: failure() && steps.changes.outputs.ui == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: golden-diff
+          path: ${{ runner.temp }}/golden/
+          retention-days: 7
+
   package:
     # No matrix value in the name: GitHub appends "(ubuntu-latest)" etc. itself,
     # and a skipped job on a PR then shows as plain "Tester build".

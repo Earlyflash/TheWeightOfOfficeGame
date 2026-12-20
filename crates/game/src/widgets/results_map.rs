@@ -209,9 +209,19 @@ pub(super) fn draw_swingometer(
             Stroke::new(if s == 0.0 { 2.5 } else { 1.5 }, palette().outline),
         );
         if s != 0.0 {
+            // The arc ends lie flat, so a label above them would sit on the
+            // band: hang the end labels below the band's middle instead.
+            let (at, align) = if s.abs() >= SWING_RANGE {
+                (
+                    on_arc(centre, radius - band / 2.0, t) + Vec2::new(0.0, 4.0),
+                    egui::Align2::CENTER_TOP,
+                )
+            } else {
+                (on_arc(centre, radius + 6.0, t), egui::Align2::CENTER_BOTTOM)
+            };
             painter.text(
-                on_arc(centre, radius + 6.0, t),
-                egui::Align2::CENTER_BOTTOM,
+                at,
+                align,
                 format!("{s:+.0}"),
                 Type::Caption.font(),
                 palette().muted,
@@ -230,11 +240,7 @@ pub(super) fn draw_swingometer(
     painter.circle_filled(centre, 6.0, palette().gold);
     painter.circle_stroke(centre, 6.0, Stroke::new(1.5, palette().outline));
 
-    ui.label(
-        RichText::new("Swing since the last vote")
-            .color(palette().muted)
-            .ty(Type::Caption),
-    );
+    ui.label(crate::style::section_text("Swing since the last vote"));
     let party = &game.content.world.election.party;
     let text = if shown < 1.0 {
         format!("{party}: counting…")

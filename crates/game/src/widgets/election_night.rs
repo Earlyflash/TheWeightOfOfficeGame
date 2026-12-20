@@ -503,11 +503,7 @@ fn header(
                     .ty(Type::Heading)
                     .color(palette().parchment),
             );
-            ui.label(
-                RichText::new("Election night ·")
-                    .ty(Type::Body)
-                    .color(palette().muted),
-            );
+            ui.label(crate::style::section_text("Election night ·"));
         });
     });
 
