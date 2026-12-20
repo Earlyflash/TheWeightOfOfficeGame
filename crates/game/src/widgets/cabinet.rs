@@ -21,7 +21,11 @@ use sim::Game;
 /// say, framed in `color`.
 pub(crate) struct Line<'a> {
     pub advisor: &'a str,
+    /// Who is speaking: their name.
     pub header: String,
+    /// Their department, after the name in the header unless the desk is
+    /// short of height (their name card under the bubble names it too).
+    pub role: String,
     /// Their stance on the picked option, shown after the header as a
     /// pixel tick or cross and a word.
     pub stance: Option<(Icon, &'static str)>,
@@ -36,10 +40,10 @@ const GAP: f32 = 10.0;
 /// Room for the bubbles' tails between the bubbles and the heads.
 const TAIL: f32 = 20.0;
 /// The tails' room when the desk is short of height.
-const TAIL_SHORT: f32 = 12.0;
+const TAIL_SHORT: f32 = 9.0;
 /// Margin below the name cards, and when the desk is short of height.
 const FOOT: f32 = 10.0;
-const FOOT_SHORT: f32 = 4.0;
+const FOOT_SHORT: f32 = 3.0;
 /// Inner padding of a bubble.
 const PAD: i8 = 10;
 /// Widest a minister's name card gets on the table.
@@ -119,12 +123,13 @@ pub(crate) fn cabinet_room(
     // Measure every set of bubbles off-screen and reserve the tallest, so
     // short and long speeches leave the heads at the same height.
     let y0 = origin.y + if compact { 6.0 } else { 10.0 };
-    let reserve_for = |ui: &mut egui::Ui, wide: f32| {
+    let reserve_for = |ui: &mut egui::Ui, wide: f32, role: bool| {
         let mut reserve = 0.0_f32;
         for set in alternatives.iter().map(Vec::as_slice).chain([lines]) {
             let (spoken, bw, xs) = speakers(set, wide);
             for ((_, l), &x) in spoken.iter().zip(&xs) {
-                reserve = reserve.max(bubble(ui, pos2(x, y0), bw, l, false).height());
+                let r = bubble(ui, pos2(x, y0), bw, l, role, false);
+                reserve = reserve.max(r.height());
             }
         }
         reserve
@@ -141,12 +146,12 @@ pub(crate) fn cabinet_room(
     // Where that would make the desk scroll (large fonts, #289), they widen
     // just enough to fit, and their tails slant to the speaker instead.
     let mut wide = 0.0;
-    let mut reserve = reserve_for(ui, wide);
+    let mut reserve = reserve_for(ui, wide, true);
     if short(reserve) {
         let mut w = BUBBLE_MIN;
         while w < BUBBLE_WIDE {
             w = (w + WIDEN_STEP).min(BUBBLE_WIDE);
-            let r = reserve_for(ui, w);
+            let r = reserve_for(ui, w, true);
             if r < reserve {
                 (wide, reserve) = (w, r);
             }
@@ -155,6 +160,17 @@ pub(crate) fn cabinet_room(
             }
         }
     }
+    // Still short: the headers give just the speaker's name, so the stance
+    // fits beside it (#289); the name card under each speaker names the
+    // department.
+    let role = !short(reserve) || {
+        let r = reserve_for(ui, wide, false);
+        let saves = r < reserve;
+        if saves {
+            reserve = r;
+        }
+        !saves
+    };
     // Still short: shorter tails and a slimmer margin under the cards.
     let (tail, foot) = if short(reserve) {
         (TAIL_SHORT, FOOT_SHORT)
@@ -167,8 +183,15 @@ pub(crate) fn cabinet_room(
     let (spoken, bw, xs) = speakers(lines, wide);
     let mut bubbles = Vec::new();
     for ((_, line), &x) in spoken.iter().zip(&xs) {
-        let h = bubble(ui, pos2(x, y0), bw, line, false).height();
-        bubbles.push(bubble(ui, pos2(x, bubbles_bottom - h), bw, line, true));
+        let h = bubble(ui, pos2(x, y0), bw, line, role, false).height();
+        bubbles.push(bubble(
+            ui,
+            pos2(x, bubbles_bottom - h),
+            bw,
+            line,
+            role,
+            true,
+        ));
     }
     let heads_top = bubbles_bottom + tail;
 
@@ -445,8 +468,14 @@ fn arrange<'l, 'a>(
 /// The bubble's header: name and role, then the stance as a pixel tick or
 /// cross and a word. The stance moves to its own line, icon and word
 /// together, when the header leaves no room for it.
-fn stance_header(ui: &mut egui::Ui, line: &Line) {
-    let header = RichText::new(&line.header).color(line.color).strong();
+/// With `role` false the header gives just the speaker's name.
+fn stance_header(ui: &mut egui::Ui, line: &Line, role: bool) {
+    let text = if role && !line.role.is_empty() {
+        format!("{} · {}", line.header, line.role)
+    } else {
+        line.header.clone()
+    };
+    let header = RichText::new(&text).color(line.color).strong();
     let Some((icon, word)) = line.stance else {
         ui.label(header);
         return;
@@ -461,7 +490,7 @@ fn stance_header(ui: &mut egui::Ui, line: &Line) {
     let ppp = ui.ctx().pixels_per_point();
     let icon_w = icons::ICON as f32 * icons::icon_px(16.0, ppp);
     let stance_w = 6.0 + icon_w + 3.0 + measure(word);
-    let fits = measure(&line.header) + stance_w <= ui.available_width();
+    let fits = measure(&text) + stance_w <= ui.available_width();
     let stance = |ui: &mut egui::Ui| {
         ui.spacing_mut().item_spacing.x = 3.0;
         icons::icon(ui, icon, line.color, 16.0);
@@ -484,8 +513,16 @@ fn stance_header(ui: &mut egui::Ui, line: &Line) {
 }
 
 /// Lays out one speech bubble `bw` wide with its top-left at `at`, drawn
-/// only if `visible` (otherwise just measured). Returns its rect.
-fn bubble(ui: &mut egui::Ui, at: egui::Pos2, bw: f32, line: &Line, visible: bool) -> Rect {
+/// only if `visible` (otherwise just measured), with the speaker's
+/// department in the header if `role`. Returns its rect.
+fn bubble(
+    ui: &mut egui::Ui,
+    at: egui::Pos2,
+    bw: f32,
+    line: &Line,
+    role: bool,
+    visible: bool,
+) -> Rect {
     let mut builder = egui::UiBuilder::new()
         .max_rect(Rect::from_min_size(at, vec2(bw, f32::INFINITY)))
         .layout(egui::Layout::top_down(egui::Align::Min));
@@ -498,7 +535,7 @@ fn bubble(ui: &mut egui::Ui, at: egui::Pos2, bw: f32, line: &Line, visible: bool
         .margin(egui::Margin::symmetric(PAD - frame::EDGE as i8, 6))
         .show(&mut child, |ui| {
             ui.set_width(bw - 2.0 * f32::from(PAD) - 4.0);
-            stance_header(ui, line);
+            stance_header(ui, line, role);
             ui.label(RichText::new(&line.text).ty(Type::Small).italics());
         })
         .response
@@ -640,6 +677,7 @@ mod tests {
         Line {
             advisor: id,
             header: String::new(),
+            role: String::new(),
             stance: None,
             text: String::new(),
             color: Color32::WHITE,
