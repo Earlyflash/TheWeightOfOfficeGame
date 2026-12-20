@@ -38,6 +38,17 @@ const ROW: f32 = 36.0;
 /// Width of the value area on the right of a row.
 const VALUE_W: f32 = 170.0;
 const VOLUME_STEP: u8 = 10;
+/// Space between two tabs on the strip (and after the last, for its shadow).
+const TAB_GAP: f32 = 6.0;
+
+/// Widths for tabs whose labels are `text` wide, filling `full` with a
+/// `gap` after each: every tab gets its label plus the same padding, so a
+/// long label has as much room around it as a short one.
+fn tab_widths(text: &[f32], full: f32, gap: f32) -> Vec<f32> {
+    let n = text.len() as f32;
+    let pad = ((full - text.iter().sum::<f32>() - gap * n) / n).max(0.0);
+    text.iter().map(|w| w + pad).collect()
+}
 
 #[derive(Clone, Copy, Default, PartialEq, Debug)]
 pub(crate) enum Tab {
@@ -396,12 +407,22 @@ impl LeaderApp {
 
                 // The tab strip.
                 let (strip, _) = ui.allocate_exact_size(vec2(full, 34.0), Sense::hover());
-                let tab_w = full / Tab::ALL.len() as f32;
-                for (n, tab) in Tab::ALL.into_iter().enumerate() {
-                    let r = Rect::from_min_size(
-                        pos2(strip.left() + tab_w * n as f32, strip.top()),
-                        vec2(tab_w - 6.0, strip.height()),
-                    );
+                // Each tab is as wide as its label plus the same padding
+                // as the others, so "Gameplay" isn't squeezed (#314).
+                let text_w = Tab::ALL.map(|t| {
+                    ui.painter()
+                        .layout_no_wrap(t.label().to_string(), Type::Label.font(), PARCHMENT)
+                        .size()
+                        .x
+                });
+                let mut x = strip.left();
+                for (n, (tab, w)) in Tab::ALL
+                    .into_iter()
+                    .zip(tab_widths(&text_w, full, TAB_GAP))
+                    .enumerate()
+                {
+                    let r = Rect::from_min_size(pos2(x, strip.top()), vec2(w, strip.height()));
+                    x += w + TAB_GAP;
                     let resp = ui.interact(r, ui.scope_id().with(("tab", n)), Sense::click());
                     if resp.clicked() {
                         tab_to = Some(tab);
@@ -985,6 +1006,20 @@ fn info_panel(ui: &mut egui::Ui, title: &str, about: &str, size: Vec2) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Tabs fill the strip and every label gets the same padding (#314).
+    #[test]
+    fn tabs_pad_every_label_equally() {
+        let text = [60.0, 140.0, 80.0];
+        let w = tab_widths(&text, 480.0, 6.0);
+        let total: f32 = w.iter().map(|w| w + 6.0).sum();
+        assert!((total - 480.0).abs() < 0.01, "strip not filled: {total}");
+        let pads: Vec<f32> = w.iter().zip(text).map(|(w, t)| w - t).collect();
+        assert!(pads.iter().all(|p| (p - pads[0]).abs() < 0.01), "{pads:?}");
+        assert!(pads[0] > 0.0);
+        // Too little room squeezes padding to nothing, never below the label.
+        assert_eq!(tab_widths(&text, 100.0, 6.0), text.to_vec());
+    }
 
     /// Every row on every tab explains itself in the info panel (#195),
     /// briefly enough to fit it.
