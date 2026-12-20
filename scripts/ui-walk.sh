@@ -87,6 +87,7 @@ screens=(
   "report-street|--seed 3 --autoplay 2 --report --report-page street"
   "report-inside|--seed 3 --autoplay 2 --report --report-page inside"
   "report-memo|--seed 146 --autoplay 4 --report --report-page memo"
+  "report-resignation|--seed 0 --autoplay 8 --report --report-page resignation"
   "phone|--seed 3 --autoplay 2 --phone"
   "ministries|--seed 3 --autoplay 2 --ministries"
   "pause|--seed 3 --autoplay 2 --pause"
