@@ -274,11 +274,11 @@ pub(crate) fn plaque(ui: &mut egui::Ui, text: &str) -> egui::Response {
         .response
 }
 
-fn lighten(c: Color32) -> Color32 {
+pub(super) fn lighten(c: Color32) -> Color32 {
     mix(c, Color32::WHITE, 0.35)
 }
 
-fn darken(c: Color32) -> Color32 {
+pub(super) fn darken(c: Color32) -> Color32 {
     mix(c, Color32::BLACK, 0.3)
 }
 
