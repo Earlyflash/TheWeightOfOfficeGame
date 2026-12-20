@@ -121,7 +121,22 @@ pub(crate) fn paint_icon(
     px: f32,
     ppp: f32,
 ) -> Rect {
+    paint_icon_faded(painter, icon, color, at, (px, ppp), 1.0)
+}
+
+/// [`paint_icon`] with the whole icon, outline too, at `alpha` (0..1), for
+/// marks that fade out such as the floating meter changes.
+pub(crate) fn paint_icon_faded(
+    painter: &Painter,
+    icon: Icon,
+    color: Color32,
+    at: Pos2,
+    (px, ppp): (f32, f32),
+    alpha: f32,
+) -> Rect {
     let at = assets::snap(at, ppp);
+    let color = color.gamma_multiply(alpha);
+    let outline = palette().outline.gamma_multiply(alpha);
     // One mesh of plain quads: no edge feathering, so even one-physical-
     // pixel art pixels come out solid.
     let mut mesh = egui::Mesh::default();
@@ -129,7 +144,7 @@ pub(crate) fn paint_icon(
         for (x, c) in row.bytes().enumerate() {
             let fill = match c {
                 b'#' => color,
-                b'o' => palette().outline,
+                b'o' => outline,
                 _ => continue,
             };
             let min = at + vec2(x as f32 * px, y as f32 * px);

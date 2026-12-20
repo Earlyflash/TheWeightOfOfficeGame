@@ -239,19 +239,10 @@ pub(crate) fn advisor_name<'a>(game: &'a Game, id: &'a str) -> (&'a str, &'a str
     (game.minister_name(id), role)
 }
 
-/// A change to a meter: `+5`, or with hidden stats just its direction and
-/// rough size (`▲`, `▲▲`, `▲▲▲`).
-pub(crate) fn delta_text(v: i32, hidden: bool) -> String {
-    if !hidden {
-        return format!("{v:+}");
-    }
-    let n = match v.unsigned_abs() {
-        0 => return "–".into(),
-        1..=3 => 1,
-        4..=8 => 2,
-        _ => 3,
-    };
-    (if v > 0 { "▲" } else { "▼" }).repeat(n)
+/// A change to a meter as a signed number: `+5`. With hidden stats show
+/// pixel arrows instead (`trend::arrows`).
+pub(crate) fn delta_text(v: i32) -> String {
+    format!("{v:+}")
 }
 
 /// The re-election outlook without the exact projection.
@@ -297,7 +288,7 @@ pub(crate) fn changes_row_in(
                     ui.spacing_mut().item_spacing.x = gap;
                 }
                 ui.label(
-                    RichText::new(format!("{name} {}", delta_text(*v, false)))
+                    RichText::new(format!("{name} {}", delta_text(*v)))
                         .ty(Type::Caption)
                         .color(color),
                 );
