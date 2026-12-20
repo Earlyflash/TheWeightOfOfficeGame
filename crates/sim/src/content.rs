@@ -331,6 +331,12 @@ pub struct SuccessorDef {
     /// How they decide as your deputy; defaults to the seat's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub temperament: Option<Temperament>,
+    /// Party id of a coalition partner whose minister this is. They take
+    /// the seat only through that party's deal (`seat`), never as an
+    /// ordinary replacement, and leave when you govern without them.
+    /// Empty = one of your own party.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub party: String,
 }
 
 impl SuccessorDef {
@@ -682,6 +688,10 @@ pub struct Deal {
     /// meter id -> why it moved, one per effect.
     pub why: Reasons,
     pub set_flags: Vec<String>,
+    /// Cabinet seat (advisor id) the partner's own minister takes when you
+    /// sign: the seat's successor whose `party` is this party steps in.
+    /// Empty = no cabinet seat. Partner deals only.
+    pub seat: String,
 }
 
 impl Default for ElectionConfig {

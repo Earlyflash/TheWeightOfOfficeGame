@@ -523,6 +523,8 @@ SUCCESSORS = {
     "agriculture_2": lambda: person("skin4", "olive", "cap", jacket("olive", "denim"), brow=P["black"], mouth="smile"),
     # Ilse Moor, co-operative bank
     "agriculture_3": lambda: person("skin5", "grey", "bob", tweed, extras=(pearls, specs)),
+    # Linnea Sarre, New Dawn's leader (their coalition seat)
+    "agriculture_4": lambda: person("skin3", "black", "long", jacket("teal", "white"), mouth="smile", extras=(badge("gold", 10, 27),)),
     # Teodor Lisk, defence barrister
     "justice_2": lambda: person("skin1", "brown", "slick", jacket("charcoal", tie="maroon"), mouth="smirk"),
     # Rosalind Achter, former chief prosecutor
