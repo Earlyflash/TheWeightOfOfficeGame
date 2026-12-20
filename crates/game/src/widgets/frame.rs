@@ -217,15 +217,23 @@ fn bevel_shapes(rect: Rect, light: Color32, shade: Color32) -> Vec<Shape> {
 
 /// The steps of a pixel tail hanging from `top` (the bubble's bottom edge,
 /// centred on the tail) down to `tip`: rows of `step` points, each narrower
-/// than the last and shifted toward the tip.
+/// than the last and shifted toward the tip. A tail that slants far to the
+/// side (#289) takes thinner rows, so each step still overlaps the next.
 pub(crate) fn tail_steps(top: Pos2, tip: Pos2, half: f32, step: f32) -> Vec<Rect> {
     let depth = (tip.y - top.y).max(0.0);
+    let shift = (tip.x - top.x).abs();
+    let step = if shift > 0.0 {
+        step.min((depth * half / shift).floor().max(1.0))
+    } else {
+        step
+    };
     let rows = (depth / step).ceil().max(1.0) as usize;
+    let lean = shift / rows as f32;
     (0..rows)
         .map(|i| {
             let f = i as f32 / rows as f32;
             let cx = top.x + (tip.x - top.x) * f;
-            let w = (half * (1.0 - f)).max(step / 2.0);
+            let w = (half * (1.0 - f)).max(step / 2.0).max(lean * 0.6);
             let y0 = top.y + i as f32 * step;
             let y1 = (y0 + step).min(tip.y.max(top.y + step));
             Rect::from_min_max(pos2(cx - w, y0), pos2(cx + w, y1))
@@ -337,6 +345,23 @@ mod tests {
         // Edges sit on whole points, so the steps stay crisp.
         for r in &steps {
             assert_eq!(r.top().fract(), 0.0);
+        }
+    }
+
+    #[test]
+    fn a_far_slanting_tail_stays_in_one_piece() {
+        // A bubble widened beside its speaker (#289): 90 across, 16 down.
+        let top = pos2(683.0, 400.0);
+        let tip = pos2(593.0, 416.0);
+        let steps = tail_steps(top, tip, 7.0, 4.0);
+        assert!(steps.last().unwrap().bottom() <= tip.y + 0.01);
+        for w in steps.windows(2) {
+            let (a, b) = (w[0], w[1]);
+            assert!(
+                a.left() <= b.right() && b.left() <= a.right(),
+                "steps {a:?} and {b:?} don't touch"
+            );
+            assert_eq!(a.top().fract(), 0.0);
         }
     }
 }
