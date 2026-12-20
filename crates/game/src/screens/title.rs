@@ -112,7 +112,6 @@ impl LeaderApp {
         }
 
         let mut chosen = None;
-        let mut store = false;
         let mut crashed = None;
         let menu_live =
             menu_live && !self.title.options && !self.title.how_to_play && !self.title.credits;
@@ -148,7 +147,13 @@ impl LeaderApp {
                 };
                 let painter = &ui.painter().clone();
                 title_scene::draw(painter, screen, t, look);
-                logo(painter, screen, t, &c.world.game.title, &c.world.game.country);
+                logo(
+                    painter,
+                    screen,
+                    t,
+                    &c.world.game.title,
+                    &c.world.game.country,
+                );
 
                 // "Press any key", pulsing, fading out as the menu fades in.
                 let pulse = 0.6 + 0.4 * (t * 3.0 + 1.6).sin();
@@ -195,17 +200,13 @@ impl LeaderApp {
                                     if let (MenuItem::Continue, SaveSlot::Ready(summary)) =
                                         (item, &self.save_slot)
                                     {
-                                        ui.label(RichText::new(summary).ty(Type::Caption).color(palette().muted));
+                                        ui.label(
+                                            RichText::new(summary)
+                                                .ty(Type::Caption)
+                                                .color(palette().muted),
+                                        );
                                     }
                                     ui.add_space(4.0);
-                                }
-                                ui.add_space(6.0);
-                                let hidden = crate::widgets::icons::checkbox(ui, &mut self.view.hidden_stats, "Hidden stats")
-                                    .on_hover_text(
-                                        "Show how things feel (\"Treasury: strained\") instead of exact numbers",
-                                    );
-                                if hidden.changed() {
-                                    store = true;
                                 }
                                 if let SaveSlot::Unusable(why) = &self.save_slot {
                                     ui.add_space(8.0);
@@ -232,9 +233,6 @@ impl LeaderApp {
                 );
             });
 
-        if store {
-            self.store_settings();
-        }
         if let Some(open) = crashed
             && let Some(log) = self.crashed.take()
         {
