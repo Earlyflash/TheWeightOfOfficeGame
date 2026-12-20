@@ -35,6 +35,11 @@ const BUBBLE_MAX: f32 = 440.0;
 const GAP: f32 = 10.0;
 /// Room for the bubbles' tails between the bubbles and the heads.
 const TAIL: f32 = 20.0;
+/// The tails' room when the desk is short of height.
+const TAIL_SHORT: f32 = 12.0;
+/// Margin below the name cards, and when the desk is short of height.
+const FOOT: f32 = 10.0;
+const FOOT_SHORT: f32 = 4.0;
 /// Inner padding of a bubble.
 const PAD: i8 = 10;
 /// Widest a minister's name card gets on the table.
@@ -59,12 +64,17 @@ fn head_scale(least: f32, most: f32, step: f32, slack: f32) -> f32 {
     scale
 }
 
-/// Room for the heads, remembered from the last frame: the main panel's
-/// spare height, and how much taller than the smallest the heads made it.
+/// Room for the heads and bubbles, remembered from the last frame: the main
+/// panel's spare height, how much taller than the smallest the heads made
+/// it, and how tall the bubbles were.
 #[derive(Clone, Copy, Default)]
 struct HeadRoom {
     spare: f32,
     extra: f32,
+    /// Height the bubbles, their tails and the margin under the cards took,
+    /// and whether that has been noted yet.
+    bubbles: f32,
+    seen: bool,
 }
 
 fn head_room_id() -> egui::Id {
@@ -103,28 +113,64 @@ pub(crate) fn cabinet_room(
     let backdrop = ui.painter().add(Shape::Noop);
 
     // Speakers in seat order, so bubbles never cross each other's tails.
-    let speakers = |lines| arrange(lines, advisors, &seat_x, origin.x + 8.0, full - 16.0);
+    let speakers =
+        |lines, wide| arrange(lines, advisors, &seat_x, origin.x + 8.0, full - 16.0, wide);
 
     // Measure every set of bubbles off-screen and reserve the tallest, so
     // short and long speeches leave the heads at the same height.
     let y0 = origin.y + if compact { 6.0 } else { 10.0 };
-    let mut reserve = 0.0_f32;
-    for set in alternatives.iter().map(Vec::as_slice).chain([lines]) {
-        let (spoken, bw, xs) = speakers(set);
-        for ((_, l), &x) in spoken.iter().zip(&xs) {
-            reserve = reserve.max(bubble(ui, pos2(x, y0), bw, l, false).height());
+    let reserve_for = |ui: &mut egui::Ui, wide: f32| {
+        let mut reserve = 0.0_f32;
+        for set in alternatives.iter().map(Vec::as_slice).chain([lines]) {
+            let (spoken, bw, xs) = speakers(set, wide);
+            for ((_, l), &x) in spoken.iter().zip(&xs) {
+                reserve = reserve.max(bubble(ui, pos2(x, y0), bw, l, false).height());
+            }
+        }
+        reserve
+    };
+    let room: HeadRoom = ui
+        .ctx()
+        .data(|d| d.get_temp(head_room_id()))
+        .unwrap_or_default();
+    // What the panel would have spare with the smallest heads and no
+    // bubbles, tails or bottom margin.
+    let slack = room.spare + room.extra + room.bubbles;
+    let short = |reserve: f32| room.seen && slack < reserve + TAIL + FOOT;
+    // Neighbours' bubbles are narrow, to keep each speaker under their own.
+    // Where that would make the desk scroll (large fonts, #289), they widen
+    // just enough to fit, and their tails slant to the speaker instead.
+    let mut wide = 0.0;
+    let mut reserve = reserve_for(ui, wide);
+    if short(reserve) {
+        let mut w = BUBBLE_MIN;
+        while w < BUBBLE_WIDE {
+            w = (w + WIDEN_STEP).min(BUBBLE_WIDE);
+            let r = reserve_for(ui, w);
+            if r < reserve {
+                (wide, reserve) = (w, r);
+            }
+            if !short(reserve) {
+                break;
+            }
         }
     }
+    // Still short: shorter tails and a slimmer margin under the cards.
+    let (tail, foot) = if short(reserve) {
+        (TAIL_SHORT, FOOT_SHORT)
+    } else {
+        (TAIL, FOOT)
+    };
     let bubbles_bottom = y0 + reserve;
 
     // The bubbles themselves, hanging down to just above the heads.
-    let (spoken, bw, xs) = speakers(lines);
+    let (spoken, bw, xs) = speakers(lines, wide);
     let mut bubbles = Vec::new();
     for ((_, line), &x) in spoken.iter().zip(&xs) {
         let h = bubble(ui, pos2(x, y0), bw, line, false).height();
         bubbles.push(bubble(ui, pos2(x, bubbles_bottom - h), bw, line, true));
     }
-    let heads_top = bubbles_bottom + TAIL;
+    let heads_top = bubbles_bottom + tail;
 
     // Seats: chair back, minister, then the table in front of their chest.
     // Each portrait grows to be as wide as the name card under it (#193),
@@ -136,15 +182,14 @@ pub(crate) fn cabinet_room(
         least = least.min(SCALE_COMPACT);
     }
     let most = assets::whole_scale(NATIVE as f32, card_w, ppp).max(least);
-    let room: HeadRoom = ui
-        .ctx()
-        .data(|d| d.get_temp(head_room_id()))
-        .unwrap_or_default();
-    // What the panel would have spare with the smallest heads.
+    // The heads grow into what the bubbles leave.
     let step = NATIVE as f32 / ppp * HEAD_SHOWN;
-    let scale = head_scale(least, most, step, room.spare + room.extra);
+    let scale = head_scale(least, most, step, slack - reserve - tail - foot);
     ui.ctx().data_mut(|d| {
-        d.get_temp_mut_or_default::<HeadRoom>(head_room_id()).extra = (scale - least) * step;
+        let room = d.get_temp_mut_or_default::<HeadRoom>(head_room_id());
+        room.extra = (scale - least) * step;
+        room.bubbles = reserve + tail + foot;
+        room.seen = true;
     });
     let head = NATIVE as f32 * scale / ppp;
     let table_top = heads_top + head * HEAD_SHOWN;
@@ -172,7 +217,7 @@ pub(crate) fn cabinet_room(
     let dept_h = depts.iter().map(|g| g.size().y).fold(0.0, f32::max);
     let icon_h = if compact { 0.0 } else { ICON as f32 * px + 4.0 };
     let card_h = icon_h + 5.0 + name_h + 2.0 + dept_h + 6.0;
-    let bottom = card_top + card_h + 10.0;
+    let bottom = card_top + card_h + foot;
     let p = ui.painter().clone();
     // Smaller mood badges on the packed layout's smaller heads.
     let mood_art = if compact { 2.0 } else { 3.0 };
@@ -351,13 +396,15 @@ pub(crate) fn cabinet_room(
 }
 
 /// The speakers among `lines`, sorted by seat x, with their bubbles' width
-/// and left edges.
+/// and left edges. Bubbles are at least `wide` wide where the room allows,
+/// even if a speaker then sits beyond their bubble's edge.
 fn arrange<'l, 'a>(
     lines: &'l [Line<'a>],
     advisors: &[sim::content::AdvisorDef],
     seat_x: &dyn Fn(usize) -> f32,
     left: f32,
     width: f32,
+    wide: f32,
 ) -> (Vec<(f32, &'l Line<'a>)>, f32, Vec<f32>) {
     let mut spoken: Vec<(f32, &Line)> = lines
         .iter()
@@ -368,6 +415,11 @@ fn arrange<'l, 'a>(
         .collect();
     spoken.sort_by(|a, b| a.0.total_cmp(&b.0));
     let (bw, xs) = bubble_lefts(&spoken, left, width);
+    let w = wide.min(share(spoken.len(), width));
+    if w > bw {
+        let at: Vec<f32> = spoken.iter().map(|(x, _)| *x).collect();
+        return (spoken, w, nudge(&at, w, left, width));
+    }
     (spoken, bw, xs)
 }
 
@@ -435,15 +487,24 @@ fn bubble(ui: &mut egui::Ui, at: egui::Pos2, bw: f32, line: &Line, visible: bool
 }
 
 fn bubble_width(count: usize, width: f32) -> f32 {
+    share(count, width).min(BUBBLE_MAX)
+}
+
+/// Each of `count` bubbles' share of the room's `width`.
+fn share(count: usize, width: f32) -> f32 {
     if count == 0 {
         return 0.0;
     }
-    ((width - GAP * (count as f32 - 1.0)) / count as f32).min(BUBBLE_MAX)
+    (width - GAP * (count as f32 - 1.0)) / count as f32
 }
 
 /// Narrowest a bubble is squeezed to before giving up on keeping every
 /// bubble over its speaker.
 const BUBBLE_MIN: f32 = 200.0;
+/// How much wider bubbles get at a time when the desk is short of height.
+const WIDEN_STEP: f32 = 40.0;
+/// Widest a bubble gets when the desk is short of height.
+const BUBBLE_WIDE: f32 = 640.0;
 /// How far in from a bubble's edge its speaker must sit, so the tail drops
 /// straight from the bubble to the head instead of slanting across the room.
 const OVER: f32 = 24.0;
