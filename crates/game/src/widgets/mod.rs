@@ -48,7 +48,7 @@ pub(crate) use red_box::{fix_red_box_time, red_box};
 pub(crate) use report::{ReportPage, ReportView, report_card, take_appoint_request};
 pub(crate) use reshuffle::{ReshuffleAsk, preselect_sacking, reshuffle_section};
 pub(crate) use run_chart::run_chart;
-pub(crate) use swingometer::{Outlook, swingometer};
+pub(crate) use swingometer::{Outlook, SWING, swingometer};
 pub(crate) use timeline::timeline;
 
 use crate::style::{ACCENT, palette};

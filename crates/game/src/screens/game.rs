@@ -91,6 +91,10 @@ impl LeaderApp {
                 // The view settings (classic, chronicle, hidden stats,
                 // estimates) live in Options; this opens the pause menu
                 // for mouse players, as Esc does (#190).
+                // Every item centres on the swingometer's height, so the
+                // reading placed before it sits on the same line as the
+                // words placed after it (#374).
+                ui.set_min_height(crate::widgets::SWING.y);
                 // Slim padding keeps the bar as tall as the text beside it.
                 let menu = ui.scope(|ui| {
                     ui.spacing_mut().button_padding.y = 0.0;
@@ -158,16 +162,15 @@ impl LeaderApp {
                 }
                 let why = why.join("\n");
                 ui.label(
-                    RichText::new(reading)
-                        .chrome(Type::Body)
-                        .strong()
+                    RichText::new(reading.to_uppercase())
+                        .chrome(Type::Label)
                         .color(color),
                 )
                 .on_hover_text(&why);
                 swingometer(ui, needle).on_hover_text(&why);
                 let before = ui.min_rect().width();
                 if !compact {
-                    ui.label(RichText::new("Re-election chance").chrome(Type::Body))
+                    ui.label(RichText::new("RE-ELECTION CHANCE").chrome(Type::Label))
                         .on_hover_text(&why);
                 }
                 let words = ui.min_rect().width() - before;
@@ -181,9 +184,13 @@ impl LeaderApp {
                 };
                 let hover = format!("You lead the {party}.");
                 // Right to left: the label first puts the star before it.
-                ui.label(RichText::new(text).chrome(Type::Body).color(ACCENT))
-                    .on_hover_text(&hover);
-                your_mark(ui, ACCENT, Type::Body).on_hover_text(hover);
+                ui.label(
+                    RichText::new(text.to_uppercase())
+                        .chrome(Type::Label)
+                        .color(ACCENT),
+                )
+                .on_hover_text(&hover);
+                your_mark(ui, ACCENT, Type::Label).on_hover_text(hover);
                 words
             };
             let rtl = egui::Layout::right_to_left(egui::Align::Center);
@@ -213,13 +220,16 @@ impl LeaderApp {
                     ui.label(RichText::new(&cfg.title).ty(Type::Label).color(ACCENT));
                     ui.separator();
                     ui.label(
-                        RichText::new(format!(
-                            "Term {} of {} · {}",
-                            game.term().min(cfg.terms),
-                            cfg.terms,
-                            game.date_label()
-                        ))
-                        .chrome(Type::Body),
+                        RichText::new(
+                            format!(
+                                "Term {} of {} · {}",
+                                game.term().min(cfg.terms),
+                                cfg.terms,
+                                game.date_label()
+                            )
+                            .to_uppercase(),
+                        )
+                        .chrome(Type::Label),
                     )
                     .on_hover_text(format!(
                         "{} {} of {} in this term",
