@@ -126,12 +126,12 @@ pub(crate) fn cabinet_room(
     // Measure every set of bubbles off-screen and reserve the tallest, so
     // short and long speeches leave the heads at the same height.
     let y0 = origin.y + if compact { 6.0 } else { 10.0 };
-    let reserve_for = |ui: &mut egui::Ui, wide: f32, role: bool| {
+    let reserve_for = |ui: &mut egui::Ui, wide: f32, header: Header| {
         let mut reserve = 0.0_f32;
         for set in alternatives.iter().map(Vec::as_slice).chain([lines]) {
             let (spoken, bw, xs) = speakers(set, wide);
             for ((_, l), &x) in spoken.iter().zip(&xs) {
-                let r = bubble(ui, pos2(x, y0), bw, l, role, false);
+                let r = bubble(ui, pos2(x, y0), bw, l, header, false);
                 reserve = reserve.max(r.height());
             }
         }
@@ -149,12 +149,12 @@ pub(crate) fn cabinet_room(
     // Where that would make the desk scroll (large fonts, #289), they widen
     // just enough to fit, and their tails slant to the speaker instead.
     let mut wide = 0.0;
-    let mut reserve = reserve_for(ui, wide, true);
+    let mut reserve = reserve_for(ui, wide, Header::Role);
     if short(reserve) {
         let mut w = BUBBLE_MIN;
         while w < BUBBLE_WIDE {
             w = (w + WIDEN_STEP).min(BUBBLE_WIDE);
-            let r = reserve_for(ui, w, true);
+            let r = reserve_for(ui, w, Header::Role);
             if r < reserve {
                 (wide, reserve) = (w, r);
             }
@@ -166,33 +166,50 @@ pub(crate) fn cabinet_room(
     // Still short: the headers give just the speaker's name, so the stance
     // fits beside it (#289); the name card under each speaker names the
     // department.
-    let role = !short(reserve) || {
-        let r = reserve_for(ui, wide, false);
-        let saves = r < reserve;
-        if saves {
-            reserve = r;
+    let mut header = Header::Role;
+    if short(reserve) {
+        let r = reserve_for(ui, wide, Header::Name);
+        if r < reserve {
+            (header, reserve) = (Header::Name, r);
         }
-        !saves
-    };
+    }
     // Still short: shorter tails and a slimmer margin under the cards.
     let (tail, foot) = if short(reserve) {
         (TAIL_SHORT, FOOT_SHORT)
     } else {
         (TAIL, FOOT)
     };
+    // Still short (wide line spacing at 150% with every panel open, #289):
+    // the bubbles lose their header line, since the tail points at the
+    // speaker and their name card names them, and the stance opens the
+    // speech in words. If that is not enough, the speech drops a size.
+    for tighter in [Header::Bare, Header::Tight] {
+        if !(room.seen && slack < reserve + tail + foot) {
+            break;
+        }
+        let r = reserve_for(ui, wide, tighter);
+        if r < reserve {
+            (header, reserve) = (tighter, r);
+        }
+    }
     let bubbles_bottom = y0 + reserve;
+    eprintln!(
+        "DBG slack={slack} reserve={reserve} wide={wide} y0={} spare={}",
+        y0 - origin.y,
+        room.spare
+    );
 
     // The bubbles themselves, hanging down to just above the heads.
     let (spoken, bw, xs) = speakers(lines, wide);
     let mut bubbles = Vec::new();
     for ((_, line), &x) in spoken.iter().zip(&xs) {
-        let h = bubble(ui, pos2(x, y0), bw, line, role, false).height();
+        let h = bubble(ui, pos2(x, y0), bw, line, header, false).height();
         bubbles.push(bubble(
             ui,
             pos2(x, bubbles_bottom - h),
             bw,
             line,
-            role,
+            header,
             true,
         ));
     }
@@ -521,15 +538,28 @@ fn stance_header(ui: &mut egui::Ui, line: &Line, role: bool) {
     }
 }
 
+/// How much a speech bubble's header line says, from most to least.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Header {
+    /// Name, department and stance.
+    Role,
+    /// Name and stance.
+    Name,
+    /// No header line: the stance opens the speech.
+    Bare,
+    /// As `Bare`, with the speech a size smaller.
+    Tight,
+}
+
 /// Lays out one speech bubble `bw` wide with its top-left at `at`, drawn
-/// only if `visible` (otherwise just measured), with the speaker's
-/// department in the header if `role`. Returns its rect.
+/// only if `visible` (otherwise just measured), with as much header as
+/// `header` says. Returns its rect.
 fn bubble(
     ui: &mut egui::Ui,
     at: egui::Pos2,
     bw: f32,
     line: &Line,
-    role: bool,
+    header: Header,
     visible: bool,
 ) -> Rect {
     let mut builder = egui::UiBuilder::new()
@@ -544,8 +574,24 @@ fn bubble(
         .margin(egui::Margin::symmetric(PAD - frame::EDGE as i8, 6))
         .show(&mut child, |ui| {
             ui.set_width(bw - 2.0 * f32::from(PAD) - 4.0);
-            stance_header(ui, line, role);
-            ui.label(RichText::new(&line.text).ty(Type::Small).italics());
+            if let Header::Bare | Header::Tight = header {
+                let size = if header == Header::Tight {
+                    Type::Caption
+                } else {
+                    Type::Small
+                };
+                ui.horizontal_wrapped(|ui| {
+                    ui.spacing_mut().item_spacing.x = 6.0;
+                    if let Some((icon, word)) = line.stance {
+                        icons::icon(ui, icon, line.color, 16.0);
+                        ui.label(RichText::new(word).ty(size).color(line.color).strong());
+                    }
+                    ui.label(RichText::new(&line.text).ty(size).italics());
+                });
+            } else {
+                stance_header(ui, line, header == Header::Role);
+                ui.label(RichText::new(&line.text).ty(Type::Small).italics());
+            }
         })
         .response
         .rect
