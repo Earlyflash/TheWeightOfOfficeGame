@@ -1474,12 +1474,15 @@ fn check_newsroom(c: &Content, settable: &BTreeSet<&str>, err: &mut impl FnMut(S
 }
 
 /// `press.toml`: papers with unique ids and a side, a template for every
-/// tone each paper can take, only known placeholders, and option headline
-/// overrides that aren't blank or too long for a front page.
+/// tone each paper can take, an article opening of two or more sentences
+/// for every tone written for each paper's side, only known placeholders,
+/// and option headline overrides that aren't blank or too long for a front
+/// page.
 fn check_press(c: &Content, err: &mut impl FnMut(String, String)) {
     use crate::press::{Side, Tone};
     const PLACEHOLDERS: [&str; 4] = ["{choice}", "{title}", "{leader}", "{country}"];
     const MAX_HEADLINE: usize = 110;
+    const MAX_OPENING: usize = 320;
     let p = &c.press;
     let mut ids = BTreeSet::new();
     for paper in &p.paper {
@@ -1501,15 +1504,46 @@ fn check_press(c: &Content, err: &mut impl FnMut(String, String)) {
             if !ok {
                 err(loc.clone(), format!("no {tone:?} template for its side"));
             }
+            let has_opening =
+                |side: Side| p.opening.iter().any(|t| t.tone == tone && t.side == side);
+            if !p.opening.is_empty() && !has_opening(paper.side()) {
+                // Openings are written for one side, so rival papers never
+                // print the same article on the same story.
+                err(
+                    loc.clone(),
+                    format!("no {tone:?} opening written for its side"),
+                );
+            }
         }
     }
     if !p.paper.is_empty() && p.press_step < 1 {
         err("press".into(), "press_step must be at least 1".into());
     }
-    for (i, t) in p.template.iter().enumerate() {
-        let loc = format!("press template {}", i + 1);
+    let templates = p.template.iter().map(|t| ("template", t));
+    let openings = p.opening.iter().map(|t| ("opening", t));
+    for (i, (kind, t)) in templates.chain(openings).enumerate() {
+        let n = if kind == "template" {
+            i + 1
+        } else {
+            i + 1 - p.template.len()
+        };
+        let loc = format!("press {kind} {n}");
         if t.text.trim().is_empty() {
             err(loc.clone(), "empty text".into());
+        }
+        if kind == "opening" {
+            // An article's start: at least two sentences, short enough to
+            // sit under a headline on the papers page.
+            let sentences = t.text.matches(['.', '!', '?']).count();
+            let chars = t.text.chars().count();
+            if sentences < 2 || chars > MAX_OPENING {
+                err(
+                    loc.clone(),
+                    format!(
+                        "an opening needs two or more sentences in at most {MAX_OPENING} chars"
+                    ),
+                );
+            }
         }
         let mut rest = t.text.as_str();
         while let Some(start) = rest.find('{') {

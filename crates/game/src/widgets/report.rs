@@ -569,7 +569,8 @@ fn morning_papers(ui: &mut egui::Ui, r: &TurnReport) {
     });
 }
 
-/// One paper's front page in miniature: masthead, motto, its take, headline.
+/// One paper's front page in miniature: masthead, motto, its take, headline
+/// and the opening of its article.
 fn front_page(ui: &mut egui::Ui, p: &sim::press::FrontPage, width: f32) {
     use sim::press::Tone;
     const PAD: f32 = 10.0;
@@ -608,6 +609,13 @@ fn front_page(ui: &mut egui::Ui, p: &sim::press::FrontPage, width: f32) {
                     .strong()
                     .color(palette().ink),
             );
+            if !p.opening.is_empty() {
+                ui.label(
+                    RichText::new(&p.opening)
+                        .ty(Type::Small)
+                        .color(palette().ink),
+                );
+            }
         });
 }
 

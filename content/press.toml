@@ -111,3 +111,103 @@ text = "{choice}: the taxpayer picks up the bill"
 tone = "harsh"
 side = "right"
 text = "Reckless: {leader} gambles with {country}'s future"
+
+# ── Article openings ──────────────────────────────────────────────────────
+# Two or three sentences under each paper's headline: the start of the
+# article, in the paper's own voice. Every opening is written for one side,
+# so the rival papers never print the same story. Same placeholders as the
+# headlines; {choice} is capitalised, so quote it mid-sentence.
+
+# The Daily Beacon (left): wages, rents, public services, who pays.
+
+[[opening]]
+tone = "friendly"
+side = "left"
+text = "For once, the people who keep {country} running were the ones being listened to. The {leader}'s decision (\"{choice}\") will not fix everything overnight. But on the factory floors and in the staff rooms we spoke to yesterday, the mood was something close to relief."
+
+[[opening]]
+tone = "friendly"
+side = "left"
+text = "Nurses, drivers and shop workers have waited a long time for a government to take their side. Yesterday the {leader} did, with \"{choice}\". The bosses will grumble about cost, as they always do; the families who gain will remember who stood up for them."
+
+[[opening]]
+tone = "friendly"
+side = "left"
+text = "Credit where it is due. The {leader} chose \"{choice}\" when the easier road ran the other way. Our readers will judge it by their pay packets and their rents, and for now, the signs are good."
+
+[[opening]]
+tone = "neutral"
+side = "left"
+text = "The {leader} has made the call: \"{choice}\". Union leaders say they will wait for the detail before they cheer, and they are right to. In {country}, it is usually working people who find out first who really pays."
+
+[[opening]]
+tone = "neutral"
+side = "left"
+text = "Supporters call it bold; critics call it a fudge. What the decision (\"{choice}\") means for a family on an ordinary wage is still unclear. The Beacon will be asking until someone gives a straight answer."
+
+[[opening]]
+tone = "neutral"
+side = "left"
+text = "Few in the queue at the job centre were talking about it yesterday. They may soon have to. The {leader}'s decision (\"{choice}\") lands hardest on the people with the least room to absorb a shock."
+
+[[opening]]
+tone = "harsh"
+side = "left"
+text = "Once again the bill lands on the people least able to pay it. The {leader}'s decision (\"{choice}\") was sold as hard-headed realism. Tell that to the families who will feel it by the end of the month."
+
+[[opening]]
+tone = "harsh"
+side = "left"
+text = "The boardrooms will be pleased this morning; the break rooms will not. By choosing \"{choice}\", the {leader} has picked a side, and it is not ours. The unions have already called it a betrayal."
+
+[[opening]]
+tone = "harsh"
+side = "left"
+text = "Ministers queued up yesterday to say there was no alternative. There always is. The {leader} chose \"{choice}\", and working people across {country} will pay for that choice long after the cameras have gone."
+
+# The Calder Sentinel (right): taxes, budgets, order, enterprise.
+
+[[opening]]
+tone = "friendly"
+side = "right"
+text = "At last, a decision made with a calculator rather than a megaphone. The {leader}'s choice (\"{choice}\") puts the taxpayer first. Business leaders contacted by the Sentinel last night called it overdue but welcome."
+
+[[opening]]
+tone = "friendly"
+side = "right"
+text = "Firm government is rarely popular on the day. Yesterday the {leader} chose it anyway, with \"{choice}\". Those who pay their taxes and play by the rules have reason to feel heard this morning."
+
+[[opening]]
+tone = "friendly"
+side = "right"
+text = "The decision (\"{choice}\") will not win the {leader} friends among the usual campaigners. It may win something better: the confidence of those who create {country}'s jobs. The markets, for one, took it calmly."
+
+[[opening]]
+tone = "neutral"
+side = "right"
+text = "The {leader} has decided: \"{choice}\". Whether the sums add up is another matter, and the Treasury has yet to publish them. Employers say they will judge the policy by what it costs them, not by the speeches."
+
+[[opening]]
+tone = "neutral"
+side = "right"
+text = "Yesterday's decision (\"{choice}\") has been greeted with a shrug in the business districts. Shrugs can turn to frowns. The Sentinel will be watching the bill as closely as the headlines."
+
+[[opening]]
+tone = "neutral"
+side = "right"
+text = "Behind the announcement lies a simple question: who pays? The {leader} chose \"{choice}\" without quite answering it. Small firms, which have heard promises before, are reserving judgement."
+
+[[opening]]
+tone = "harsh"
+side = "right"
+text = "Someone will have to pay for this, and it will not be the government. The {leader}'s decision (\"{choice}\") is another cheque written against the savings of people who did nothing wrong. Calder's employers were not consulted; it shows."
+
+[[opening]]
+tone = "harsh"
+side = "right"
+text = "Good intentions are not a budget. By choosing \"{choice}\", the {leader} has put applause in the room ahead of sense in the accounts. Ratepayers will be sent the invoice soon enough."
+
+[[opening]]
+tone = "harsh"
+side = "right"
+text = "It was a decision made for the cameras. \"{choice}\" may play well with the activists outside the gates, but the people who run shops, farms and firms in {country} were left out of the room. They will remember at the ballot box."
