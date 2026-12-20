@@ -293,7 +293,11 @@ impl LeaderApp {
         }
 
         if view.chronicle {
-            let mut panel = egui::Panel::right("log").exact_size(280.0);
+            // Narrower on a narrow window (1280 points wide, or 150% zoom),
+            // so the paper keeps room for the cabinet with large fonts (#289).
+            let narrow = ui.ctx().content_rect().width() < NARROW_WINDOW;
+            let width = if narrow { CHRONICLE_NARROW } else { CHRONICLE };
+            let mut panel = egui::Panel::right("log").exact_size(width);
             if !view.classic {
                 panel = panel.frame(notebook_frame());
             }
@@ -613,6 +617,11 @@ const TOP_BAR_ONE_ROW: f32 = 1200.0;
 /// Below this desk height, in points, the dilemma paper uses its packed
 /// layout (#173). 1280x800 and 150% zoom are under it; 1920x1080 is not.
 const COMPACT_BELOW: f32 = 900.0;
+/// The Chronicle's width, and its width on windows narrower than
+/// `NARROW_WINDOW` points.
+const CHRONICLE: f32 = 280.0;
+const CHRONICLE_NARROW: f32 = 225.0;
+const NARROW_WINDOW: f32 = 1400.0;
 /// Below this desk width, in points, a packed paper also moves its title
 /// into the folder's tab (#173): the chronicle open at 1280x800 or 150%.
 const NARROW_BELOW: f32 = 800.0;
