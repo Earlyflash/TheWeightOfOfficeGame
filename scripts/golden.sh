@@ -60,7 +60,7 @@ screens=(
   "phone|--seed 3 --autoplay 2 --phone"
   "ministries|--seed 3 --autoplay 2 --ministries"
   "pause|--seed 3 --autoplay 2 --pause"
-  "election-night|--seed 3 --autoplay 12 --report --election-night --seats 0.5"
+  "election-night|--seed 3 --autoplay 60 --to-election --report --election-night --seats 0.5"
   "game-over|--seed 3 --autoplay 30 --report --form-default"
 )
 
