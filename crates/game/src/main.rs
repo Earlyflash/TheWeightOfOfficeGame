@@ -124,6 +124,10 @@ struct Args {
     /// Go on from an election turn's paper to election night (with
     /// `--autoplay` and `--report`), for screenshots.
     election_night: bool,
+    /// `--to-election`: end `--autoplay` early, on the first turn that
+    /// holds a general election, so screenshots of the election paper and
+    /// election night don't drift when content moves seed 3's path (#415).
+    to_election: bool,
     /// Open the game-over card on the decision map, scrolled to it, with
     /// the busiest decision's tooltip showing, for screenshots.
     decision_map: bool,
@@ -192,6 +196,7 @@ impl Args {
                     a.line_spacing = it.next().and_then(|v| style::LineSpacing::parse(&v));
                 }
                 "--election-night" => a.election_night = true,
+                "--to-election" => a.to_election = true,
                 "--decision-map" => a.decision_map = true,
                 "--report-page" => {
                     a.report_page = it.next().and_then(|p| widgets::ReportPage::parse(&p))
@@ -270,7 +275,7 @@ impl Args {
                 },
                 "--help" | "-h" => {
                     println!(
-                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N] [--chronicle] [--classic] [--no-timers] [--phone] [--tray] [--ministries] [--sleep N] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--choose-start] [--guide [N]] [--how-to-play] [--credits] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--form-default] [--expect-over] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
+                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N] [--chronicle] [--classic] [--no-timers] [--phone] [--tray] [--ministries] [--sleep N] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--choose-start] [--guide [N]] [--how-to-play] [--credits] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--to-election] [--form-default] [--expect-over] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
                     );
                     println!(
                         "Hidden stats are on by default; --show-stats starts with exact numbers."
@@ -662,8 +667,12 @@ impl LeaderApp {
             return;
         };
         let mut sleeps = self.args.sleep;
+        let mut found_election = false;
         for step in 0..self.args.autoplay {
             if game.is_over() {
+                if self.args.to_election {
+                    eprintln!("Error: --to-election: the game ended before an election");
+                }
                 self.screen = Screen::Over;
                 return;
             }
@@ -688,8 +697,21 @@ impl LeaderApp {
             let opts = game.available_options();
             let pick = opts[step as usize % opts.len()].0;
             if let Ok(r) = game.choose(pick) {
+                let election = r.election.is_some();
                 self.screen = Screen::Report(Box::new(r));
+                if election && self.args.to_election {
+                    found_election = true;
+                    break;
+                }
             }
+        }
+        // The UI walk fails on a line starting "Error:", so a shot that
+        // stops landing on an election is caught, not silently drifting.
+        if self.args.to_election && !found_election {
+            eprintln!(
+                "Error: --to-election: no election within {} decisions",
+                self.args.autoplay
+            );
         }
         if let Some(tier) = &self.args.poll
             && let Err(e) = game.commission_poll(tier)
