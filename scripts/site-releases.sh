@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # The website's release history (#266), run by scripts/build-site.sh.
 # Writes one page per version in CHANGELOG.md into site/content/releases/,
-# with that release's screenshots and downloads from its GitHub Release
-# (#263 attaches the README screenshots as screenshot-<name>.png). Needs only
-# bash, coreutils, awk, grep, sed and curl. Every file it writes is
-# git-ignored. Design: docs/WEBSITE.md.
+# with that release's downloads from its GitHub Release and its screenshots
+# from the repo itself: the README pictures (docs/images/readme/, #263) as
+# they were at the release's tag. Needs only bash, coreutils, awk, grep, sed,
+# curl and git. Every file it writes is git-ignored. Design: docs/WEBSITE.md.
 #
 # The Releases API (public, unauthenticated) and the screenshots are cached
 # in $SITE_RELEASE_CACHE (default site/.cache/releases). Without network, or
@@ -42,18 +42,39 @@ else
   : > "$assets"
 fi
 
-# 2. Screenshots: fetched once per release (a release's assets never
-#    change), then copied into the site.
-{ grep -E '/screenshot-[^/]+\.png$' "$assets" || true; } | while read -r url; do
-  rest=${url#*/releases/download/}
-  tag=${rest%%/*}
-  name=${rest#*/}
-  file="$CACHE/$tag/$name"
-  if [ ! -s "$file" ] && [ "${SITE_OFFLINE:-0}" != 1 ]; then
-    mkdir -p "$CACHE/$tag"
-    curl -fsSL -m 60 -o "$file.new" "$url" 2>/dev/null && mv "$file.new" "$file" || rm -f "$file.new"
+# 2. Screenshots: the README pictures at each tag, cached as
+#    <tag>/screenshot-<name>.png, then copied into the site. The build's own
+#    checkout may be shallow and without tags, so the tags are fetched into a
+#    small bare repo in the cache, without history or file contents; only the
+#    pictures themselves are then downloaded. A tag that moved is read again.
+if [ "${SITE_OFFLINE:-0}" != 1 ]; then
+  export GIT_TERMINAL_PROMPT=0
+  git="$CACHE/tags.git"
+  [ -d "$git" ] || git init -q --bare "$git"
+  git -C "$git" config remote.origin.url "https://github.com/$REPO.git"
+  if timeout 120 git -C "$git" fetch -q --no-tags --depth=1 --filter=blob:none \
+    origin '+refs/tags/v*:refs/tags/v*'; then
+    for tag in $(git -C "$git" tag --list 'v*'); do
+      new="$CACHE/new-shots"
+      rm -rf "$new"
+      mkdir -p "$new"
+      ok=1
+      while read -r path; do
+        [[ $path == *.png ]] || continue
+        timeout 60 git -C "$git" show "$tag:$path" > "$new/screenshot-${path##*/}" || ok=0
+      done < <(git -C "$git" ls-tree --name-only "$tag" docs/images/readme/)
+      if [ "$ok" = 1 ]; then
+        rm -rf "${CACHE:?}/$tag"
+        mv "$new" "$CACHE/$tag"
+      else
+        rm -rf "$new"
+        echo "warning: could not read $tag's screenshots; using the cache" >&2
+      fi
+    done
+  else
+    echo "warning: could not fetch the release tags; screenshots come from the cache" >&2
   fi
-done
+fi
 for dir in "$CACHE"/v*/; do
   [ -d "$dir" ] || continue
   tag=$(basename "$dir")
@@ -104,6 +125,7 @@ while read -r version date; do
   while read -r url; do
     [ -n "$url" ] || continue
     downloads+="  [\"${url##*/}\", \"$url\"],"$'\n'
+    # v0.0.6 and v0.0.7 also carry their screenshots as release files.
   done < <(grep -F "/releases/download/$tag/" "$assets" | grep -vE '/screenshot-[^/]+\.png$' || true)
   {
     printf '+++\ntitle = "v%s"\ndate = %s\npath = "releases/%s"\n' "$version" "$date" "$version"
