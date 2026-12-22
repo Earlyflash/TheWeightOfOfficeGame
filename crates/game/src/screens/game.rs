@@ -275,9 +275,15 @@ impl LeaderApp {
             paused: self.pause.open || self.view.phone || self.view.tray || self.view.ministries,
             ..self.view
         };
-        let mut meters = egui::Panel::left("meters").exact_size(250.0);
+        let mut meters = egui::Panel::left("meters");
         if dressed {
-            meters = meters.frame(scenery::blotter_frame(ui.style(), window_h, ppp));
+            let frame = scenery::blotter_frame(ui.style(), window_h, ppp);
+            // The edging grows with the window, so a tall one widens the
+            // column rather than squeezing its widest row.
+            let width = (METERS_ROOM + frame.inner_margin.sum().x).max(METERS);
+            meters = meters.exact_size(width).frame(frame);
+        } else {
+            meters = meters.exact_size(METERS);
         }
         let column = meters.show(ui, |ui| {
             let slot = (ui.layer_id(), ui.painter().add(egui::Shape::Noop));
@@ -625,6 +631,10 @@ const TOP_BAR_ONE_ROW: f32 = 1200.0;
 /// Below this desk height, in points, the dilemma paper uses its packed
 /// layout (#173). 1280x800 and 150% zoom are under it; 1920x1080 is not.
 const COMPACT_BELOW: f32 = 900.0;
+/// The nation panel's least width, and the room its widest row (the "Ring
+/// the pollsters" button) needs inside the blotter's edging.
+const METERS: f32 = 250.0;
+const METERS_ROOM: f32 = 222.0;
 /// The Chronicle's width, and its width on windows narrower than
 /// `NARROW_WINDOW` points.
 const CHRONICLE: f32 = 280.0;

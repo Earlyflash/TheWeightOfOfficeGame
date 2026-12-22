@@ -87,15 +87,18 @@ pub(crate) fn top_bar_frame(style: &egui::Style) -> egui::Frame {
     panel_frame(style, strip_wood())
 }
 
-/// The blotter column's frame (its fill is the leather), its sides kept
-/// clear of the tooled edging for a window `window_h` points tall.
+/// Clear leather between the blotter's tooled edging and the text inside it.
+/// Less above and below, where a line of text brings its own headroom.
+const BLOTTER_PAD: egui::Vec2 = egui::Vec2::new(6.0, 3.0);
+
+/// The blotter column's frame (its fill is the leather), its contents kept
+/// [`BLOTTER_PAD`] clear of the tooled edging, two art pixels in, for a
+/// window `window_h` points tall.
 pub(crate) fn blotter_frame(style: &egui::Style, window_h: f32, ppp: f32) -> egui::Frame {
+    let edging = 2.0 * scale(window_h, ppp);
+    let pad = |clear: f32| (edging + clear).ceil() as i8;
     let mut f = panel_frame(style, blotter_leather());
-    let side = (2.0 * scale(window_h, ppp))
-        .ceil()
-        .max(f.inner_margin.left as f32);
-    f.inner_margin.left = side as i8;
-    f.inner_margin.right = side as i8;
+    f.inner_margin = egui::Margin::symmetric(pad(BLOTTER_PAD.x), pad(BLOTTER_PAD.y));
     f
 }
 
