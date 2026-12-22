@@ -377,6 +377,7 @@ fn resign_warning(names: &[&str]) -> String {
 fn collapsible(ui: &mut egui::Ui, title: &str, add: impl FnOnce(&mut egui::Ui)) -> bool {
     egui::CollapsingHeader::new(crate::style::section_text(title))
         .default_open(false)
+        .icon(super::icons::fold_icon)
         .show(ui, add)
         .body_returned
         .is_some()
