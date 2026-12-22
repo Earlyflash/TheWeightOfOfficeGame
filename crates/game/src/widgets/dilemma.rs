@@ -9,7 +9,7 @@ use super::icons::Icon;
 use super::{View, advisor_name, changes_row_in};
 use crate::keys::Keys;
 use crate::portraits::Portraits;
-use crate::style::{ACCENT, ECHO, palette};
+use crate::style::palette;
 use crate::style::{Type, TypeExt};
 use eframe::egui::{self, Align, Align2, Layout, Pos2, RichText, Shape, Stroke};
 use eframe::egui::{Rect, Vec2, epaint::TextShape};
@@ -82,7 +82,12 @@ pub(crate) fn dilemma_card(
                     ui.label(RichText::new(para).ty(Type::Body));
                 } else {
                     ui.add_space(4.0);
-                    ui.label(RichText::new(para).ty(Type::Small).italics().color(ECHO));
+                    ui.label(
+                        RichText::new(para)
+                            .ty(Type::Small)
+                            .italics()
+                            .color(palette().echo),
+                    );
                 }
             }
         };
@@ -95,7 +100,11 @@ pub(crate) fn dilemma_card(
                 let on_tab =
                     view.compact && ((view.narrow && !view.classic) || game.urgent().is_some());
                 if !on_tab {
-                    ui.label(RichText::new(&d.title).ty(Type::Heading).color(ACCENT));
+                    ui.label(
+                        RichText::new(&d.title)
+                            .ty(Type::Heading)
+                            .color(palette().accent),
+                    );
                     ui.add_space(6.0);
                 }
                 if let Some(a) = briefer.filter(|_| !view.compact) {
@@ -105,7 +114,7 @@ pub(crate) fn dilemma_card(
                             game.minister_name(&a.id),
                             a.role
                         ))
-                        .color(ACCENT)
+                        .color(palette().accent)
                         .strong(),
                     );
                 }
@@ -245,7 +254,7 @@ fn room_lines<'a>(
                         None => "The floor is yours. Pick an option and we'll each say our piece."
                             .into(),
                     },
-                    color: ACCENT,
+                    color: palette().accent,
                 }
             })
             .into_iter()
@@ -320,8 +329,8 @@ fn footer(
     ui.horizontal(|ui| {
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             let button = egui::Button::new(RichText::new("Decide").ty(Type::Label).strong())
-                .fill(ACCENT.gamma_multiply(0.35))
-                .stroke(Stroke::new(1.5, ACCENT));
+                .fill(palette().accent.gamma_multiply(0.35))
+                .stroke(Stroke::new(1.5, palette().accent));
             let resp = ui.add_enabled(chosen.is_some(), button);
             match chosen {
                 Some(&(index, c)) => {

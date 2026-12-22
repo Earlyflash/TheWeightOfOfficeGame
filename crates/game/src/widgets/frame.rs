@@ -13,7 +13,7 @@
 //! paint with a painter, and [`Pixel::frame`] where egui wants a plain
 //! `egui::Frame` (side panels).
 
-use crate::style::{Type, TypeExt, palette};
+use crate::style::{Type, TypeExt, darken, lighten, palette};
 use eframe::egui::{
     self, Color32, InnerResponse, Margin, Painter, Pos2, Rect, RichText, Shadow, Shape, Stroke,
     StrokeKind, Vec2, pos2, vec2,
@@ -272,19 +272,6 @@ pub(crate) fn plaque(ui: &mut egui::Ui, text: &str) -> egui::Response {
             ui.label(RichText::new(text).ty(Type::Heading).color(palette().ink));
         })
         .response
-}
-
-pub(super) fn lighten(c: Color32) -> Color32 {
-    mix(c, Color32::WHITE, 0.35)
-}
-
-pub(super) fn darken(c: Color32) -> Color32 {
-    mix(c, Color32::BLACK, 0.3)
-}
-
-fn mix(a: Color32, b: Color32, t: f32) -> Color32 {
-    let m = |x: u8, y: u8| (x as f32 + (y as f32 - x as f32) * t).round() as u8;
-    Color32::from_rgb(m(a.r(), b.r()), m(a.g(), b.g()), m(a.b(), b.b()))
 }
 
 #[cfg(test)]
