@@ -3,7 +3,7 @@
 
 use super::{View, changes_row_in};
 use crate::keys::Keys;
-use crate::style::{ACCENT, palette};
+use crate::style::palette;
 use crate::style::{Type, TypeExt};
 use eframe::egui::{self, RichText, Stroke, Vec2};
 use sim::{Game, Government};
@@ -69,7 +69,7 @@ pub(crate) fn coalition_card(
         ui.label(
             RichText::new("Form a government")
                 .ty(Type::Heading)
-                .color(ACCENT),
+                .color(palette().accent),
         );
         ui.add_space(4.0);
         ui.label(
@@ -89,7 +89,7 @@ pub(crate) fn coalition_card(
             let stroke = if row == Some(Row::Offer(n)) {
                 Stroke::new(3.0, palette().text)
             } else if on {
-                Stroke::new(2.0, ACCENT)
+                Stroke::new(2.0, palette().accent)
             } else {
                 Stroke::new(1.0, palette().muted.gamma_multiply(0.5))
             };
@@ -157,8 +157,12 @@ pub(crate) fn coalition_card(
                 )
             };
             let button = egui::Button::new(RichText::new(label).ty(Type::Label).strong())
-                .fill(ACCENT.gamma_multiply(if ready { 0.35 } else { 0.1 }))
-                .stroke(Stroke::new(1.5, ACCENT))
+                .fill(
+                    palette()
+                        .accent
+                        .gamma_multiply(if ready { 0.35 } else { 0.1 }),
+                )
+                .stroke(Stroke::new(1.5, palette().accent))
                 .selected(row == Some(Row::Sign));
             if ui.add_enabled(ready, button).clicked() || (ready && confirm_on(Row::Sign)) {
                 chosen = Some(Government::Coalition {
@@ -270,12 +274,12 @@ fn seat_bar(ui: &mut egui::Ui, mine: u32, with: u32, majority: u32, total: u32) 
     let x = |s: u32| rect.left() + rect.width() * s as f32 / total.max(1) as f32;
     p.rect_filled(rect, 0.0, palette().muted.gamma_multiply(0.25));
     let ours = egui::Rect::from_min_max(rect.min, egui::pos2(x(mine), rect.bottom()));
-    p.rect_filled(ours, 0.0, ACCENT);
+    p.rect_filled(ours, 0.0, palette().accent);
     let theirs = egui::Rect::from_min_max(
         egui::pos2(x(mine), rect.top()),
         egui::pos2(x(with.min(total)), rect.bottom()),
     );
-    p.rect_filled(theirs, 0.0, ACCENT.gamma_multiply(0.5));
+    p.rect_filled(theirs, 0.0, palette().accent.gamma_multiply(0.5));
     let m = x(majority);
     let line_color = if with >= majority {
         palette().good

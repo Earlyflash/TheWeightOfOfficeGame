@@ -66,7 +66,7 @@ pub(super) fn draw_map(
     let size = Vec2::new(w as f32 * cell, h as f32 * cell);
     let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
     let painter = ui.painter_at(rect);
-    painter.rect_filled(rect, 3.0, palette().night);
+    painter.rect_filled(rect, 0.0, palette().night);
 
     let region_of = |ch: char| world.regions.iter().position(|r| r.key == ch);
     let fill = |ri: usize| -> Color32 {
