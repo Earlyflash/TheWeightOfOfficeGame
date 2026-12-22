@@ -12,6 +12,173 @@ version and deletes them; `scripts/changelog.sh` previews what is unreleased.
 
 ## [Unreleased]
 
+## [0.0.7] - 2026-12-22
+
+### Added
+
+- When a minister resigns, the morning paper now opens on a full page with
+  their portrait and their resignation letter, in their own words, naming
+  the decision that broke them and earlier ones they warned you about. A
+  minister you pushed out answers your demand instead. The front page that
+  follows carries the news in an "Also today" line.
+
+### Changed
+
+- The Choose your start card now has the same full-width, centred title banner
+  as the other menu cards.
+- New Dawn's coalition deal now really puts their leader, Linnea Sarre, in your
+  cabinet as Minister of Agriculture and the Regions. The deal screen names
+  her before you sign, the report announces her as New Dawn's minister, her
+  name card takes New Dawn's election-night colour, and the Ministries
+  overview and her card's tooltip name her party. She leaves with her party
+  if you later govern without New Dawn.
+- The Calder Courier no longer has a row of page tabs: you read it one page at
+  a time, in order. A small "Page 2 of 4" line says where you are, Turn the
+  page (or Enter) goes on, and a Back button beside it returns to the page
+  before.
+- Every Calder Courier front page now carries the event's picture beside its
+  headline, including when you slept on a decision, and the lead story quotes
+  the minister who backed your choice (or, if nobody did, the one who warned
+  you off it) under the opening paragraph.
+- The Calder Courier's front page has a proper masthead: heavy double rules,
+  the paper's name in a printed display face between two Calder crests, and
+  an inked band with the edition date, the issue number and the paper's ear.
+- The Calder Courier's front page reads more like a newspaper: a byline and
+  a rule under the headline, the story set in two ruled columns under the
+  standfirst, and the crease where the paper was folded.
+- The game-over card's page tabs (Verdict, History, Record, ...) and the
+  history books' account tabs now use the same pixel tabs as the Options
+  card, in even rows.
+- The title screen no longer has a "Hidden stats" checkbox under its menu.
+  Hidden stats is a setting like the others: switch it in Options, Gameplay.
+- How to Play and Credits now close with the same full-width "Back" bar as
+  Options and the privacy page, in the same font and place, instead of a
+  small separate button.
+- A low Press meter now has consequences. Once your coverage drops to 35 or
+  below, the papers go hunting for a scalp ("The Press Smells Blood"), and if
+  it falls to 30 the hostile coverage starts moving votes ("The Drumbeat").
+  Every way out costs something, so keeping the press onside is worth a
+  thought.
+- Building the Varn dam now also brings construction jobs to the valley towns.
+- The Courier's "Cabinet corridors" now has each minister tell you what
+  they think of your decision, in their own department's voice, beside
+  their portrait and mood badge, instead of a bare "felt heard (+3)" or
+  arrows. The exact confidence change still shows when numbers are on.
+- "What the papers say" now prints the start of each paper's article under
+  its headline: two or three sentences in the paper's own voice, so the
+  Daily Beacon and the Calder Sentinel read differently on the same story.
+- The last ▲▼ text arrows are gone: a meter's hover note and the change
+  that floats up from a meter now use the same pixel arrows as the rest of
+  the desk when stats are hidden, and the changes in the hover note are
+  coloured green or red for good or bad news.
+- The red "may resign" warning under Cabinet confidence is now in the pixel
+  lettering of the panel's headings. It fits on one line: one minister by
+  surname ("MORAVEC MAY RESIGN"), several by count, with their names on hover.
+- "The road" on the game-over card is now a vertical timeline you read top
+  to bottom: one row per decision, with its date, the dilemma, what you
+  chose and what came of it ("Led to …", "Later …") in plain words instead
+  of unexplained boxes, curves and "???" nodes. Long reigns page with
+  Earlier and Later buttons instead of dragging and zooming; hover a row
+  for its effects and the roads you didn't take.
+- The title screen has new life instead: small flocks of birds cross the
+  dusk sky, cars with their lights on drive past parliament's steps, and now
+  and then a plane blinks across high overhead.
+- The ministers round the cabinet table are drawn larger, so each face is as
+  wide as the name card in front of them, wherever the desk has the height.
+
+### Fixed
+
+- The cabinet's name cards use one naming form for the whole row: full names
+  when they all fit, otherwise every card shows a surname, instead of a mix
+  of the two when the Chronicle is open.
+- The Calder Courier's edition date now matches the month in the top bar. It
+  used to be dated to the month of your last decision, so it could run a few
+  months behind. A put-off dilemma's paper is dated too, as a late edition.
+- The Calder Courier's Back and Turn the page buttons stay in the same place
+  on every page of a paper, so you can click through without chasing them.
+  Pages after the front carry a short masthead strip with the paper's name
+  and date, and "Cabinet corridors" gets its own page, so an issue with a
+  resignation and a new appointment no longer needs a scrollbar.
+- With the dyslexic font, the cabinet paper no longer needs scrolling on a
+  1280x800 screen: when the desk is short of room, ministers' speech bubbles
+  widen (their tails slant across to the speaker) and sit a little closer to
+  the heads, so every option and the Decide button stay on screen.
+- With the dyslexia-friendly font at 150% zoom, the desk with every panel
+  open and the Ministries window fit without scrolling: the Ministries
+  window lays its eight seats out in two rows of four, the Chronicle is a
+  little narrower on narrow windows, and when the desk is short of height
+  the ministers' speech bubbles give just the speaker's name (their name
+  card already says the department).
+- With the dyslexic font at 150% zoom, breaking news no longer pushes the
+  cabinet paper into a scroll: the countdown's words sit beside its bar and
+  the newspaper is a little shorter, so every option and Decide stay on
+  screen (on the desk, the phone, the pause menu and the ministries view).
+- With the dyslexic font, the "Government falls at 3 resignations" line in
+  the side panel shortens instead of wrapping when it would not fit on one
+  line (hover it for the full sentence), so "Seen as" is no longer cut off
+  at the bottom of the panel.
+- The How to play page now sets its sections in two columns on a wider card,
+  so it fits on screen without scrolling with the dyslexic font and relaxed or
+  wide line spacing.
+- "Return to title" and the other big buttons no longer wrap their label onto
+  two lines; the button grows to fit it.
+- After a resignation, the new minister's card no longer looks like a choice
+  between two newcomers when only one other person is in line. It says the
+  newcomer takes the seat unless you choose otherwise, and the alternative is
+  a single "Appoint … instead" button with their background beneath it.
+- Election night's "Election night · 4:00 AM" clock and the "Swing since the
+  last vote" heading are in the same pixel capitals as the other headings,
+  and so is the "Every decision" list on the game-over card.
+- The top bar now uses one font throughout: the date, your party, the
+  re-election chance and its reading are in the same pixel capitals as the
+  game's title and the Menu button, and the reading ("ahead", "too close to
+  call" or the percentage) sits on the same centre line as everything else.
+- The Options tabs are sized to their labels, so "Gameplay" has as much room
+  around it as "Video" or "Keys" instead of touching its tab's edges.
+- The phone and the in-tray no longer open over the top bar on smaller
+  screens, so the date and your re-election chance stay in view while you
+  commission a poll or work the press.
+- The phone's buttons line up: the three poll buttons share one width, as do
+  each paper's press-office buttons, and Sack and Swap in the reshuffle. The
+  reshuffle's "Choose a minister" dropdowns now use the same pixel lettering
+  as the buttons beside them.
+- The red dispatch box no longer stays on the desk after it opens. It used to
+  sit above the cabinet paper with its "press any key to skip" line, pushing
+  the paper below the window behind a scroll bar.
+- A new minister who replaces one who resigned or was sacked now has their
+  own pixel portrait, instead of a plain box with their initials (e.g. "GS"
+  for Greta Sorell). All sixteen ministers in line for a seat have one.
+- On the title screen the palace dome now sits on the building: a roof block
+  behind the pediment fills the gap where the setting sun used to show
+  under the dome.
+- "Sleep on it" beside Decide is now a pixel button in the same font, height
+  and border as Decide, with a quieter fill, instead of small body-font text
+  in a thin outline.
+- The city behind parliament on the title screen no longer slides past like
+  the view from a train: the buildings stand still (they shift a touch with
+  the mouse for depth).
+- "The Story Breaks" no longer comes up twice in a row when two papers run
+  stories in consecutive quarters. Each story still lands with its headline
+  and fallout, but you face the press conference at most once a year.
+- On election night, the swing gauge's "-10" and "+10" labels sit below the
+  ends of the arc instead of on top of them, so the arc no longer cuts
+  through the digits and "-10" is no longer clipped at the left edge.
+- With wide line spacing at 150% zoom and every panel open, the desk no
+  longer scrolls. When the ministers' speech bubbles still don't fit, they
+  drop the speaker's name (their name card and the bubble's tail show who
+  is speaking) and open with "for" or "against", and if needed the speech
+  is set a size smaller.
+- With wide line spacing, the desk, the deputy's note, the resignation
+  letter, the Ministries window, the credits, the privacy pages and the
+  game-over side panel fit without scrolling. On a short window the
+  cabinet paper files its title and its Decide button up by the folder's
+  tab; the deputy's note tells what their decision did in one paragraph;
+  a resigning minister signs beside their closing line; the Ministries
+  window shows two rows of four at 1280x800 too; the credits put the
+  version under the first column; long privacy tables break every four
+  rows; and the side panel stops offering to ring the pollsters once the
+  game is over.
+
 ## [0.0.6] - 2026-12-15
 
 ### Added

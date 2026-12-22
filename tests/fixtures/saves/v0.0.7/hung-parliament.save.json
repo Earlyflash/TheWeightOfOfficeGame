@@ -1,0 +1,900 @@
+{
+  "format": 1,
+  "content_version": "37b1d0d239b982b3",
+  "seed": 1,
+  "state": {
+    "seed": 1,
+    "turn": 12,
+    "values": {
+      "business": 57,
+      "economy": 59,
+      "military": 59,
+      "press": 35,
+      "progressives": 39,
+      "rural": 51,
+      "stability": 38,
+      "standing": 35,
+      "treasury": 18,
+      "workers": 46
+    },
+    "confidence": {
+      "agriculture": 55,
+      "chief_of_staff": 57,
+      "finance": 36,
+      "foreign": 60,
+      "health": 36,
+      "interior": 40,
+      "justice": 50,
+      "labour": 64
+    },
+    "resigned": [],
+    "proven_right": {
+      "chief_of_staff": 1,
+      "interior": 1
+    },
+    "lean_total": 3,
+    "flags": [
+      "cut_services",
+      "drought_farms_first",
+      "durmark_water",
+      "flooded_farms",
+      "flooded_town",
+      "fraud_algorithm",
+      "in_trade_bloc",
+      "leaned_on_bank",
+      "promise_no_tax",
+      "public_homes",
+      "ransom_paid",
+      "story_broke",
+      "varn_drought",
+      "varn_flood",
+      "water_crisis"
+    ],
+    "seen": {
+      "bombing_plot": 1,
+      "budget_review": 10,
+      "central_bank": 5,
+      "data_for_safety": 7,
+      "drought": 6,
+      "hostage_aid_worker": 3,
+      "housing_crisis": 2,
+      "manifesto_pledge": 11,
+      "press_story_breaks": 4,
+      "third_dry_year": 8,
+      "trade_bloc": 0,
+      "varn_flood": 9
+    },
+    "current": null,
+    "elections": [
+      {
+        "term": 1,
+        "share": 37.537476,
+        "won": false,
+        "breakdown": {
+          "business": 57,
+          "military": 59,
+          "progressives": 39,
+          "rural": 51,
+          "workers": 46
+        },
+        "count": {
+          "parties": [
+            {
+              "id": "government",
+              "name": "Civic Union",
+              "votes": 37.537476,
+              "seats": 57,
+              "willing": false,
+              "mood": 0.0
+            },
+            {
+              "id": "common_cause",
+              "name": "Common Cause",
+              "votes": 19.662758,
+              "seats": 30,
+              "willing": false,
+              "mood": 42.82185
+            },
+            {
+              "id": "enterprise",
+              "name": "Enterprise Party",
+              "votes": 14.933768,
+              "seats": 22,
+              "willing": true,
+              "mood": 54.599625
+            },
+            {
+              "id": "country_league",
+              "name": "Country League",
+              "votes": 14.849275,
+              "seats": 22,
+              "willing": false,
+              "mood": 50.721848
+            },
+            {
+              "id": "new_dawn",
+              "name": "New Dawn",
+              "votes": 13.016724,
+              "seats": 20,
+              "willing": false,
+              "mood": 37.821846
+            }
+          ],
+          "total_seats": 151,
+          "majority": 76,
+          "coalition": [],
+          "won": false,
+          "costliest": [
+            [
+              "progressives",
+              2.1085048
+            ],
+            [
+              "workers",
+              1.482757
+            ]
+          ]
+        },
+        "regions": [
+          {
+            "id": "capital",
+            "size": 29.0,
+            "votes": [
+              37.236786,
+              16.158539,
+              21.61642,
+              5.064946,
+              19.923304
+            ]
+          },
+          {
+            "id": "selm_coast",
+            "size": 25.0,
+            "votes": [
+              37.009476,
+              23.92402,
+              13.888002,
+              11.349995,
+              13.828505
+            ]
+          },
+          {
+            "id": "varn_valley",
+            "size": 17.0,
+            "votes": [
+              38.21042,
+              16.978903,
+              9.066923,
+              30.721514,
+              5.0222445
+            ]
+          },
+          {
+            "id": "north",
+            "size": 17.0,
+            "votes": [
+              36.422184,
+              27.37738,
+              9.2326765,
+              13.811102,
+              13.156659
+            ]
+          },
+          {
+            "id": "kessel",
+            "size": 12.000001,
+            "votes": [
+              39.99081,
+              12.126721,
+              17.350609,
+              24.769978,
+              5.7618766
+            ]
+          }
+        ],
+        "hung": true
+      }
+    ],
+    "ending": null,
+    "log": [
+      {
+        "turn": 0,
+        "text": "Join the Bloc?: Sign the treaty",
+        "changes": {
+          "business": 7,
+          "economy": 6,
+          "rural": -9,
+          "standing": 6,
+          "workers": -3
+        },
+        "origin": null
+      },
+      {
+        "turn": 1,
+        "text": "Midsummer: Pass it with judicial warrants",
+        "changes": {
+          "progressives": -1,
+          "stability": 2,
+          "treasury": -1
+        },
+        "origin": null
+      },
+      {
+        "turn": 2,
+        "text": "Nowhere to Live: A public housebuilding programme",
+        "changes": {
+          "economy": 3,
+          "progressives": 3,
+          "treasury": -10,
+          "workers": 4
+        },
+        "origin": null
+      },
+      {
+        "turn": 3,
+        "text": "The Aid Worker: Pay, quietly, through intermediaries",
+        "changes": {
+          "progressives": 3,
+          "standing": -3,
+          "treasury": -6,
+          "workers": 2
+        },
+        "origin": null
+      },
+      {
+        "turn": 4,
+        "text": "The Calder Sentinel runs the story: “Four million to kidnappers, paid by you” The paper has the 'logistics contract' and the name of the shipping firm that moved the money.",
+        "changes": {
+          "press": -2,
+          "standing": -2
+        },
+        "origin": {
+          "turn": 3,
+          "dilemma": "hostage_aid_worker",
+          "title": "The Aid Worker",
+          "choice": "Pay, quietly, through intermediaries"
+        }
+      },
+      {
+        "turn": 4,
+        "text": "The Story Breaks: Come clean and apologise",
+        "changes": {
+          "press": 3,
+          "stability": -2,
+          "standing": -2
+        },
+        "origin": null
+      },
+      {
+        "turn": 5,
+        "text": "The Governor's Warning: Attack the bank publicly",
+        "changes": {
+          "business": -6,
+          "economy": -2,
+          "standing": -8,
+          "workers": 4
+        },
+        "origin": null
+      },
+      {
+        "turn": 6,
+        "text": "The editorials grow sharper. Your government is 'naive', 'spendthrift', 'soft'.",
+        "changes": {
+          "press": -1
+        },
+        "origin": null
+      },
+      {
+        "turn": 6,
+        "text": "Because you admitted one thing, the opposition demands an inquiry into everything else. Officials spend months answering it.",
+        "changes": {
+          "stability": -2
+        },
+        "origin": {
+          "turn": 4,
+          "dilemma": "press_story_breaks",
+          "title": "The Story Breaks",
+          "choice": "Come clean and apologise"
+        },
+        "proven_right": [
+          {
+            "advisor": "chief_of_staff",
+            "name": "Aldo Fenn",
+            "role": "Chief of Staff",
+            "quote": "The corridor saw this coming. I told you what the corridor said."
+          }
+        ]
+      },
+      {
+        "turn": 6,
+        "text": "The Dry Summer: Farmers first",
+        "changes": {
+          "economy": 2,
+          "progressives": -6,
+          "rural": 9,
+          "stability": -3
+        },
+        "origin": null
+      },
+      {
+        "turn": 7,
+        "text": "A second plot slips through while a warrant waits for a signature. A bomb in the Kessel tram station kills nine.",
+        "changes": {
+          "military": 3,
+          "press": -6,
+          "stability": -10
+        },
+        "origin": {
+          "turn": 1,
+          "dilemma": "bombing_plot",
+          "title": "Midsummer",
+          "choice": "Pass it with judicial warrants"
+        },
+        "proven_right": [
+          {
+            "advisor": "interior",
+            "name": "Tomas Brand",
+            "role": "Minister of the Interior",
+            "quote": "I said order would pay for it. Order has sent the bill."
+          }
+        ]
+      },
+      {
+        "turn": 7,
+        "text": "Two Calder engineers are seized on a road in the borderlands. The kidnappers' statement thanks Calder for 'its previous generosity'.",
+        "changes": {
+          "press": -2,
+          "stability": -2,
+          "standing": -3
+        },
+        "origin": {
+          "turn": 3,
+          "dilemma": "hostage_aid_worker",
+          "title": "The Aid Worker",
+          "choice": "Pay, quietly, through intermediaries"
+        }
+      },
+      {
+        "turn": 7,
+        "text": "The Algorithm: Sign it for fraud and crime",
+        "changes": {
+          "progressives": -6,
+          "stability": 2,
+          "treasury": 6,
+          "workers": -3
+        },
+        "origin": null
+      },
+      {
+        "turn": 8,
+        "text": "The Third Dry Year: Buy water from Durmark's reservoirs",
+        "changes": {
+          "stability": 3,
+          "standing": -3,
+          "treasury": -3
+        },
+        "origin": null
+      },
+      {
+        "turn": 9,
+        "text": "The River at Varn: Send the army to raise the levees",
+        "changes": {
+          "military": 3,
+          "press": 2,
+          "rural": 1,
+          "treasury": -3
+        },
+        "origin": null
+      },
+      {
+        "turn": 10,
+        "text": "The levee above Harl gives way at a weak joint. The town and the farms flood together, with no warning to either.",
+        "changes": {
+          "press": -5,
+          "rural": -2,
+          "stability": -5,
+          "workers": -2
+        },
+        "origin": {
+          "turn": 9,
+          "dilemma": "varn_flood",
+          "title": "The River at Varn",
+          "choice": "Send the army to raise the levees"
+        }
+      },
+      {
+        "turn": 10,
+        "text": "The Annual Budget: Cut public services",
+        "changes": {
+          "business": 2,
+          "progressives": -4,
+          "treasury": 7,
+          "workers": -4
+        },
+        "origin": null
+      },
+      {
+        "turn": 11,
+        "text": "The Manifesto Pledge: Pledge: no new taxes",
+        "changes": {
+          "business": 4,
+          "progressives": -2,
+          "rural": 2
+        },
+        "origin": null
+      },
+      {
+        "turn": 12,
+        "text": "The system wrongly flagged two thousand families, most of them recent migrants. Some lost their benefits for months.",
+        "changes": {
+          "press": -4,
+          "workers": -4
+        },
+        "origin": {
+          "turn": 7,
+          "dilemma": "data_for_safety",
+          "title": "The Algorithm",
+          "choice": "Sign it for fraud and crime"
+        }
+      }
+    ],
+    "history": [
+      {
+        "turn": 0,
+        "dilemma": "trade_bloc",
+        "title": "Join the Bloc?",
+        "choice": "Sign the treaty"
+      },
+      {
+        "turn": 1,
+        "dilemma": "bombing_plot",
+        "title": "Midsummer",
+        "choice": "Pass it with judicial warrants"
+      },
+      {
+        "turn": 2,
+        "dilemma": "housing_crisis",
+        "title": "Nowhere to Live",
+        "choice": "A public housebuilding programme"
+      },
+      {
+        "turn": 3,
+        "dilemma": "hostage_aid_worker",
+        "title": "The Aid Worker",
+        "choice": "Pay, quietly, through intermediaries"
+      },
+      {
+        "turn": 4,
+        "dilemma": "press_story_breaks",
+        "title": "The Story Breaks",
+        "choice": "Come clean and apologise"
+      },
+      {
+        "turn": 5,
+        "dilemma": "central_bank",
+        "title": "The Governor's Warning",
+        "choice": "Attack the bank publicly"
+      },
+      {
+        "turn": 6,
+        "dilemma": "drought",
+        "title": "The Dry Summer",
+        "choice": "Farmers first"
+      },
+      {
+        "turn": 7,
+        "dilemma": "data_for_safety",
+        "title": "The Algorithm",
+        "choice": "Sign it for fraud and crime"
+      },
+      {
+        "turn": 8,
+        "dilemma": "third_dry_year",
+        "title": "The Third Dry Year",
+        "choice": "Buy water from Durmark's reservoirs"
+      },
+      {
+        "turn": 9,
+        "dilemma": "varn_flood",
+        "title": "The River at Varn",
+        "choice": "Send the army to raise the levees"
+      },
+      {
+        "turn": 10,
+        "dilemma": "budget_review",
+        "title": "The Annual Budget",
+        "choice": "Cut public services"
+      },
+      {
+        "turn": 11,
+        "dilemma": "manifesto_pledge",
+        "title": "The Manifesto Pledge",
+        "choice": "Pledge: no new taxes"
+      }
+    ],
+    "polls": [],
+    "low_quarters": {
+      "agriculture": 0,
+      "chief_of_staff": 0,
+      "finance": 1,
+      "foreign": 0,
+      "health": 1,
+      "interior": 0,
+      "justice": 0,
+      "labour": 0
+    },
+    "high_quarters": {
+      "agriculture": 0,
+      "chief_of_staff": 0,
+      "finance": 0,
+      "foreign": 0,
+      "health": 0,
+      "interior": 0,
+      "justice": 0,
+      "labour": 0
+    },
+    "agendas": {
+      "agriculture": "loyalist",
+      "chief_of_staff": "loyalist",
+      "finance": "loyalist",
+      "foreign": "careerist",
+      "health": "careerist",
+      "interior": "loyalist",
+      "justice": "loyalist",
+      "labour": "loyalist"
+    },
+    "appointed": {},
+    "picks": {},
+    "sacked": [],
+    "actions": [
+      {
+        "action": "choose",
+        "dilemma": "trade_bloc",
+        "option": 0
+      },
+      {
+        "action": "choose",
+        "dilemma": "bombing_plot",
+        "option": 1
+      },
+      {
+        "action": "choose",
+        "dilemma": "housing_crisis",
+        "option": 1
+      },
+      {
+        "action": "choose",
+        "dilemma": "hostage_aid_worker",
+        "option": 0
+      },
+      {
+        "action": "choose",
+        "dilemma": "press_story_breaks",
+        "option": 1
+      },
+      {
+        "action": "choose",
+        "dilemma": "central_bank",
+        "option": 2
+      },
+      {
+        "action": "choose",
+        "dilemma": "drought",
+        "option": 0
+      },
+      {
+        "action": "choose",
+        "dilemma": "data_for_safety",
+        "option": 0
+      },
+      {
+        "action": "choose",
+        "dilemma": "third_dry_year",
+        "option": 3
+      },
+      {
+        "action": "choose",
+        "dilemma": "varn_flood",
+        "option": 2
+      },
+      {
+        "action": "choose",
+        "dilemma": "budget_review",
+        "option": 1
+      },
+      {
+        "action": "choose",
+        "dilemma": "manifesto_pledge",
+        "option": 0
+      }
+    ],
+    "trend": [
+      {
+        "turn": 0,
+        "values": {
+          "business": 52,
+          "economy": 50,
+          "military": 55,
+          "press": 50,
+          "progressives": 54,
+          "rural": 52,
+          "stability": 55,
+          "standing": 50,
+          "treasury": 40,
+          "workers": 54
+        },
+        "vote": 42.640003,
+        "resignations": 0,
+        "log_len": 0
+      },
+      {
+        "turn": 1,
+        "values": {
+          "business": 59,
+          "economy": 56,
+          "military": 55,
+          "press": 50,
+          "progressives": 54,
+          "rural": 43,
+          "stability": 55,
+          "standing": 56,
+          "treasury": 39,
+          "workers": 51
+        },
+        "vote": 41.600002,
+        "resignations": 0,
+        "log_len": 1
+      },
+      {
+        "turn": 2,
+        "values": {
+          "business": 59,
+          "economy": 56,
+          "military": 55,
+          "press": 50,
+          "progressives": 53,
+          "rural": 43,
+          "stability": 57,
+          "standing": 56,
+          "treasury": 37,
+          "workers": 51
+        },
+        "vote": 41.440002,
+        "resignations": 0,
+        "log_len": 2
+      },
+      {
+        "turn": 3,
+        "values": {
+          "business": 59,
+          "economy": 59,
+          "military": 55,
+          "press": 50,
+          "progressives": 56,
+          "rural": 43,
+          "stability": 57,
+          "standing": 56,
+          "treasury": 26,
+          "workers": 55
+        },
+        "vote": 42.880005,
+        "resignations": 0,
+        "log_len": 3
+      },
+      {
+        "turn": 4,
+        "values": {
+          "business": 59,
+          "economy": 59,
+          "military": 55,
+          "press": 48,
+          "progressives": 59,
+          "rural": 43,
+          "stability": 57,
+          "standing": 51,
+          "treasury": 19,
+          "workers": 57
+        },
+        "vote": 43.840004,
+        "resignations": 0,
+        "log_len": 5
+      },
+      {
+        "turn": 5,
+        "values": {
+          "business": 58,
+          "economy": 59,
+          "military": 54,
+          "press": 51,
+          "progressives": 58,
+          "rural": 42,
+          "stability": 55,
+          "standing": 49,
+          "treasury": 18,
+          "workers": 56
+        },
+        "vote": 43.04,
+        "resignations": 0,
+        "log_len": 6
+      },
+      {
+        "turn": 6,
+        "values": {
+          "business": 52,
+          "economy": 57,
+          "military": 54,
+          "press": 50,
+          "progressives": 58,
+          "rural": 42,
+          "stability": 53,
+          "standing": 41,
+          "treasury": 17,
+          "workers": 60
+        },
+        "vote": 43.04,
+        "resignations": 0,
+        "log_len": 9
+      },
+      {
+        "turn": 7,
+        "values": {
+          "business": 52,
+          "economy": 59,
+          "military": 57,
+          "press": 42,
+          "progressives": 52,
+          "rural": 51,
+          "stability": 38,
+          "standing": 38,
+          "treasury": 16,
+          "workers": 60
+        },
+        "vote": 43.760002,
+        "resignations": 0,
+        "log_len": 12
+      },
+      {
+        "turn": 8,
+        "values": {
+          "business": 52,
+          "economy": 59,
+          "military": 57,
+          "press": 42,
+          "progressives": 46,
+          "rural": 51,
+          "stability": 40,
+          "standing": 38,
+          "treasury": 21,
+          "workers": 57
+        },
+        "vote": 42.08,
+        "resignations": 0,
+        "log_len": 13
+      },
+      {
+        "turn": 9,
+        "values": {
+          "business": 52,
+          "economy": 59,
+          "military": 57,
+          "press": 42,
+          "progressives": 46,
+          "rural": 51,
+          "stability": 43,
+          "standing": 35,
+          "treasury": 17,
+          "workers": 57
+        },
+        "vote": 42.08,
+        "resignations": 0,
+        "log_len": 14
+      },
+      {
+        "turn": 10,
+        "values": {
+          "business": 51,
+          "economy": 59,
+          "military": 59,
+          "press": 39,
+          "progressives": 45,
+          "rural": 49,
+          "stability": 38,
+          "standing": 35,
+          "treasury": 13,
+          "workers": 54
+        },
+        "vote": 40.88,
+        "resignations": 0,
+        "log_len": 16
+      },
+      {
+        "turn": 11,
+        "values": {
+          "business": 53,
+          "economy": 59,
+          "military": 59,
+          "press": 39,
+          "progressives": 41,
+          "rural": 49,
+          "stability": 38,
+          "standing": 35,
+          "treasury": 19,
+          "workers": 50
+        },
+        "vote": 39.600002,
+        "resignations": 0,
+        "log_len": 17
+      },
+      {
+        "turn": 12,
+        "values": {
+          "business": 57,
+          "economy": 59,
+          "military": 59,
+          "press": 35,
+          "progressives": 39,
+          "rural": 51,
+          "stability": 38,
+          "standing": 35,
+          "treasury": 18,
+          "workers": 46
+        },
+        "vote": 39.280003,
+        "resignations": 0,
+        "log_len": 19
+      }
+    ],
+    "deferred": [],
+    "press_goodwill": {},
+    "stories": [
+      {
+        "turn": 4,
+        "story": "ransom",
+        "paper": "sentinel"
+      }
+    ],
+    "press_moves": [],
+    "forming": true,
+    "scheduled": [
+      {
+        "due": 15,
+        "delayed": {
+          "in_turns": 4,
+          "in_months": 0,
+          "text": "The ratings agency notes the government has ruled out raising revenue. Borrowing costs tick up.",
+          "effects": {
+            "treasury": -3
+          },
+          "chance": 0.4,
+          "requires": {
+            "min_turn": null,
+            "max_turn": null,
+            "flags": [],
+            "not_flags": [],
+            "any_flags": [],
+            "min": {},
+            "max": {}
+          },
+          "set_flags": []
+        },
+        "origin": {
+          "turn": 11,
+          "dilemma": "manifesto_pledge",
+          "title": "The Manifesto Pledge",
+          "choice": "Pledge: no new taxes"
+        },
+        "warned": [
+          "finance",
+          "health"
+        ]
+      }
+    ],
+    "queued": [
+      [
+        12,
+        "flood_insurance"
+      ]
+    ],
+    "rng": 13699396756335703438
+  }
+}
