@@ -381,8 +381,8 @@ const CREASE: f32 = 14.0;
 /// sheet, it read as a second rule and struck through the byline.
 fn fold_shapes(sheet: egui::Rect) -> Vec<egui::Shape> {
     let y = sheet.center().y.round();
-    let shade = super::frame::darken(palette().newsprint).gamma_multiply(0.35);
-    let light = super::frame::lighten(palette().newsprint);
+    let shade = crate::style::darken(palette().newsprint).gamma_multiply(0.35);
+    let light = crate::style::lighten(palette().newsprint);
     let nick = 6.0;
     let mut shapes = Vec::new();
     for (edge, inward) in [(sheet.left(), 1.0), (sheet.right(), -1.0)] {

@@ -1,7 +1,6 @@
 //! The credits page, opened from the title menu (#64). The words live in
 //! `content/credits.toml`; the simulation never sees them.
 
-use super::title_scene::{GOLD, NIGHT, PARCHMENT};
 use crate::LeaderApp;
 use crate::fit::ShowFit;
 use crate::style::palette;
@@ -65,7 +64,7 @@ impl LeaderApp {
     /// it should close.
     pub(crate) fn credits_window(&mut self, ctx: &egui::Context) -> bool {
         let mut close = ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::Escape));
-        let px = Pixel::new(Kind::Panel).fill(NIGHT).margin(20);
+        let px = Pixel::new(Kind::Panel).fill(palette().night).margin(20);
         let modal = egui::Modal::new(egui::Id::unique("credits-card"))
             .backdrop_color(crate::style::scrim())
             .frame(px.frame())
@@ -79,7 +78,9 @@ impl LeaderApp {
                         let sections = &self.credits.section;
                         if sections.is_empty() {
                             ui.vertical_centered(|ui| {
-                                ui.label(RichText::new("No credits found.").color(PARCHMENT));
+                                ui.label(
+                                    RichText::new("No credits found.").color(palette().parchment),
+                                );
                             });
                         }
                         let half = sections.len().div_ceil(2);
@@ -118,9 +119,13 @@ impl LeaderApp {
 
 /// One section: its title, its names and its note.
 fn section(ui: &mut egui::Ui, s: &Section) {
-    ui.label(RichText::new(&s.title).ty(Type::Label).color(GOLD));
+    ui.label(
+        RichText::new(&s.title)
+            .ty(Type::Label)
+            .color(palette().gold),
+    );
     for name in &s.names {
-        ui.add(egui::Label::new(RichText::new(name).color(PARCHMENT)).wrap());
+        ui.add(egui::Label::new(RichText::new(name).color(palette().parchment)).wrap());
     }
     if !s.note.is_empty() {
         ui.add(
