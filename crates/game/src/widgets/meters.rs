@@ -61,6 +61,7 @@ pub(crate) fn meters_panel(
     // On short panels (150% zoom) the dial rows pack closer so the whole
     // panel fits without scrolling (#173).
     let packed = !classic && ui.available_height() < PACK_BELOW;
+    let loose = crate::style::line_spacing() != crate::style::LineSpacing::Normal;
     egui::ScrollArea::vertical().show_fit(ui, "nation panel", |ui| {
         ui.add_space(4.0);
         section(ui, "THE NATION");
@@ -216,7 +217,9 @@ pub(crate) fn meters_panel(
         // Not once the game is over: there is no next decision to poll for,
         // and the panel needs the line for its last rows (#289).
         if (hidden || classic) && !content.world.polls.tiers.is_empty() && !game.is_over() {
-            ui.add_space(4.0);
+            // Relaxed and wide line spacing need every point of a short
+            // panel when a resignation warning joins the last rows.
+            ui.add_space(if packed && loose { 0.0 } else { 4.0 });
             phone = ui
                 .add(crate::style::button("Ring the pollsters"))
                 .on_hover_text(
@@ -287,7 +290,7 @@ pub(crate) fn meters_panel(
                 // The pixel line is taller than a caption, so on a short
                 // panel the lines below it close up to keep it fitting.
                 if packed {
-                    ui.spacing_mut().item_spacing.y = 2.0;
+                    ui.spacing_mut().item_spacing.y = if loose { 0.0 } else { 2.0 };
                 }
                 // A warning, so in the pixel lettering of the panel's
                 // headings rather than the captions' reading font (v0.0.6
