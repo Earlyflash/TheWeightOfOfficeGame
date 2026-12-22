@@ -36,7 +36,7 @@ Closes #
 - [ ] `./scripts/check.sh` passes locally (default `BALANCE_RUNS`)
 - [ ] Branch is `feat/<feature>`, `bugfix/<feature>` or `admin/<feature>` and rebased on `next` (build PRs) or `main`
 - [ ] PR title and commits follow Conventional Commits
-- [ ] User-facing change described in a new `changes/<feature>.md` fragment (not in `CHANGELOG.md`)
+- [ ] User-facing change described in a new `changes/<feature>.md` fragment, each bullet ending with its issue `(#N)` (not in `CHANGELOG.md`)
 - [ ] Content changes: every option has a `why`, an `outcome`, a minister against it and an honest `lean`; no dangling flags
 - [ ] `balance.toml` and `docs/DECISION_TREE.md` not edited (both are updated at release)
 - [ ] Body links the issue with `Closes #N` (or `Part of #N`); idea PRs have an `## Outcome` section
