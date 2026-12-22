@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the website (#264) into site/public. Cloudflare Workers Builds runs
-# this as the build command, so it needs nothing but bash, coreutils and zola
+# this as the build command, so it needs nothing but bash, coreutils, curl, git and zola
 # (downloaded below, pinned, when it isn't installed). Anything that needs the game itself
 # comes from scripts/site-assets.sh and is already committed in
 # site/static/generated/. Design and setup: docs/WEBSITE.md.
@@ -60,7 +60,7 @@ latest=$(grep -m1 -oE '^## \[[0-9][^]]*\]' CHANGELOG.md | tr -d '#[] ' || true)
 printf 'latest = "%s"\n' "$latest" > "$SITE/data/release.toml"
 
 # Release history (#266): a page per version in CHANGELOG.md, with each
-# release's screenshots and downloads from GitHub (cached; offline it falls
+# release's downloads and its tag's screenshots from GitHub (cached; offline it falls
 # back to the changelog alone).
 scripts/site-releases.sh
 
