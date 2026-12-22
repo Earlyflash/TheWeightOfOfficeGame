@@ -465,7 +465,9 @@ fn option_row(
                     (Stance::Against, palette().ink_bad),
                     (Stance::For, palette().ink_good),
                 ] {
+                    let mut any = false;
                     for a in game.advice(c).filter(|a| a.stance == stance) {
+                        any = true;
                         let (name, role) = advisor_name(game, &a.advisor);
                         let face = portraits.show(
                             ui,
@@ -488,7 +490,11 @@ fn option_row(
                         };
                         face.on_hover_text(format!("{name} ({role}) is {verb} this"));
                     }
-                    ui.add_space(6.0);
+                    // A gap only after faces: with nobody against, the first
+                    // face still ends where the other slips' do (#459).
+                    if any {
+                        ui.add_space(6.0);
+                    }
                 }
                 ui.with_layout(Layout::top_down(Align::Min), |ui| {
                     ui.spacing_mut().item_spacing = spacing;
