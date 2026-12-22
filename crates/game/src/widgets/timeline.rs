@@ -7,7 +7,7 @@
 
 use super::icons::{MARK_BALLOT, MARK_CROSS, MARK_DIAMOND, paint_mark};
 use super::{ministry, when};
-use crate::style::{ECHO, Type, TypeExt, palette};
+use crate::style::{Type, TypeExt, palette};
 use eframe::egui::{
     self, Color32, Pos2, Rect, RichText, Sense, Shape, Stroke, Vec2, epaint::QuadraticBezierShape,
 };
@@ -135,7 +135,7 @@ fn inks(notebook: bool) -> Inks {
         Inks {
             ink: p.text,
             faded: p.muted,
-            echo: ECHO,
+            echo: palette().echo,
             bad: p.bad,
             now: p.accent,
             paper: None,

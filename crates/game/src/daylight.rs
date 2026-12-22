@@ -8,7 +8,7 @@
 //! into the simulation. The tint is light and only goes over the scenery
 //! behind the cards, so text contrast is the same at every hour.
 
-use crate::style::{Colours, colours};
+use crate::style::{Colours, art, colours};
 use eframe::egui::Color32;
 use sim::{Game, TurnReport};
 use std::sync::atomic::{AtomicU8, Ordering};
@@ -60,18 +60,18 @@ impl Light {
     /// strength in the high-contrast palette, so it never dims the room
     /// much.
     pub(crate) fn tint(self) -> Option<Color32> {
-        let (r, g, b, a) = match self {
+        let (c, a) = match self {
             Light::Day => return None,
-            Light::Dawn => (255, 170, 140, 26),
-            Light::Dusk => (150, 70, 110, 40),
-            Light::Night => (10, 14, 48, 96),
+            Light::Dawn => (art::WASH_DAWN, 26),
+            Light::Dusk => (art::WASH_DUSK, 40),
+            Light::Night => (art::WASH_NIGHT, 96),
         };
         let a = if colours() == Colours::HighContrast {
             a / 2
         } else {
             a
         };
-        Some(Color32::from_rgba_unmultiplied(r, g, b, a))
+        Some(crate::style::veil(c, a))
     }
 
     /// The warm pool of lamplight, stronger after dark.

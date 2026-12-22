@@ -19,7 +19,11 @@
 //!   egui lays out in the body font beside pixel headings (#374): pass
 //!   `style::section_text(…)` or a `RichText` with a `Type`;
 //! - a raw colour: `Color32::from_rgb(1, 2, 3)` and the other literal
-//!   constructors, or a named constant such as `Color32::WHITE`.
+//!   constructors, `Hsva`, or a named constant such as `Color32::WHITE`;
+//! - one palette by name (`Palette::STANDARD.gold`), which would ignore
+//!   the player's colour setting: use `palette().gold`.
+//!
+//! Test-only items (`#[cfg(test)]`) are skipped; the code after them isn't.
 //!
 //! Use `RichText::new(s).ty(Type::Body)` (or `.chrome(…)`) for text,
 //! `style::pixel_font(size)` for pixel text scaled with its art, and a
@@ -120,21 +124,45 @@ const EGUI_TEXT: &[(&str, &str)] = &[
     ),
     ("FontFamily::", "raw FontFamily: use Type::X.font()"),
     ("TextStyle::", "egui TextStyle: use Type::…"),
+    (
+        "Palette::STANDARD",
+        "a pinned palette ignores the player's colour setting: use palette()",
+    ),
+    (
+        "Palette::COLOURBLIND",
+        "a pinned palette ignores the player's colour setting: use palette()",
+    ),
+    (
+        "Palette::HIGH_CONTRAST",
+        "a pinned palette ignores the player's colour setting: use palette()",
+    ),
+    ("Hsva::", "raw colour: use a palette field"),
 ];
 
 /// The findings in one file's source.
 fn scan(src: &str) -> Vec<Finding> {
     let mut out = Vec::new();
-    for (i, raw) in src.lines().enumerate() {
+    let lines: Vec<&str> = src.lines().collect();
+    let mut test_item_until = 0;
+    for (i, raw) in lines.iter().enumerate() {
         let trimmed = raw.trim_start();
-        // Unit tests sit at the end of a file; they may build any colour.
+        // Tests may build any colour. Skip the item under the attribute
+        // and nothing after it: one test-only `use` or `const` near the top
+        // of a file once hid the rest of that file from the lint (#278).
         if trimmed.starts_with("#[cfg(test)]") {
-            break;
+            test_item_until = test_item_until.max(item_end(&lines, i));
         }
-        if trimmed.starts_with("//") || raw.contains(OK) {
+        if i < test_item_until || trimmed.starts_with("//") || raw.contains(OK) {
             continue;
         }
-        let code = strip_strings(strip_comment(raw));
+        let mut code = strip_strings(strip_comment(raw)).trim_end().to_string();
+        // rustfmt puts a long call's first argument on the next line: read
+        // it as part of this one, so `Button::new(` + `"…"` is still caught.
+        if code.ends_with('(')
+            && let Some(next) = lines.get(i + 1)
+        {
+            code += strip_strings(strip_comment(next)).trim_start();
+        }
         let mut add = |rule: &'static str| {
             out.push(Finding {
                 line: i + 1,
@@ -169,6 +197,23 @@ fn scan(src: &str) -> Vec<Finding> {
         }
     }
     out
+}
+
+/// The line just past the item that the `#[cfg(test)]` on line `at` covers:
+/// the first later line, indented no deeper than the attribute, that ends
+/// the item (`;`, `,` or a closing brace).
+fn item_end(lines: &[&str], at: usize) -> usize {
+    let indent = |l: &str| l.len() - l.trim_start().len();
+    let depth = indent(lines[at]);
+    lines
+        .iter()
+        .enumerate()
+        .skip(at + 1)
+        .find(|(_, l)| {
+            let code = strip_comment(l).trim_end();
+            !code.is_empty() && indent(l) <= depth && code.ends_with([';', ',', '}'])
+        })
+        .map_or(lines.len(), |(i, _)| i + 1)
 }
 
 /// `.size(` followed by a number literal: a hand-picked text size.
@@ -321,4 +366,36 @@ fn the_lint_catches_what_it_should_and_nothing_else() {
         let after_tests = Color32::from_rgb(1, 2, 3);
     "#;
     assert_eq!(scan(good), vec![]);
+}
+
+#[test]
+fn a_test_only_item_does_not_hide_the_code_after_it() {
+    let src = r#"
+#[cfg(test)]
+mod style_lint;
+const A: Color32 = Color32::from_rgb(1, 2, 3);
+impl Icon {
+    #[cfg(test)]
+    pub(crate) const ALL: [Color32; 1] = [
+        Color32::WHITE,
+    ];
+    #[cfg(test)]
+    fn helper() {
+        let c = Color32::WHITE;
+    }
+    fn show() { ui.heading("Title"); }
+}
+const GOLD: Color32 = Palette::STANDARD.gold;
+let b = egui::Button::new(
+    "Go",
+);
+#[cfg(test)]
+mod tests {
+    const C: Color32 = Color32::WHITE;
+
+    fn t() {}
+}
+"#;
+    let lines: Vec<_> = scan(src).into_iter().map(|f| f.line).collect();
+    assert_eq!(lines, vec![4, 14, 16, 17]);
 }

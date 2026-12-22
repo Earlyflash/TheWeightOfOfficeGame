@@ -3,8 +3,8 @@
 //! top of the arc and a legend of seats underneath.
 
 use super::your_mark;
+use crate::style::Type;
 use crate::style::palette;
-use crate::style::{Type, TypeExt};
 use eframe::egui::{self, Color32, Pos2, RichText, Sense, Stroke, Vec2};
 use sim::Game;
 use sim::election::{Count, PartyResult, YOUR_PARTY};
@@ -198,11 +198,9 @@ pub(crate) fn seat_chart(
     let place = country
         .trim_start_matches("the ")
         .trim_start_matches("Republic of ");
-    ui.label(
-        RichText::new(format!("{place} general election: result"))
-            .ty(Type::Label)
-            .strong(),
-    );
+    ui.label(crate::style::section_text(&format!(
+        "{place} general election: result"
+    )));
     ui.label(
         RichText::new(format!(
             "{} seats, {} for a majority",

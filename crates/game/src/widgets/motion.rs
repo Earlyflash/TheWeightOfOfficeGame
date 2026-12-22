@@ -100,7 +100,7 @@ pub(crate) fn paint_change(ui: &egui::Ui, rect: Rect, change: i32, age: f32, hid
         egui::Id::unique("meter_changes"),
     ));
     if flash > 0.0 {
-        painter.rect_filled(rect.expand(2.0), 3.0, colour.gamma_multiply(0.35 * flash));
+        painter.rect_filled(rect.expand(2.0), 0.0, colour.gamma_multiply(0.35 * flash));
     }
     let pos = Pos2::new(rect.right() - 2.0, rect.top()) - Vec2::new(0.0, 14.0 * age);
     if hidden {
