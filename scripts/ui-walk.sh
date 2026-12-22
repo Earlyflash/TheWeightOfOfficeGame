@@ -93,9 +93,9 @@ screens=(
   "ministries|--seed 3 --autoplay 2 --ministries"
   "pause|--seed 3 --autoplay 2 --pause"
   "calendar|--seed 3 --autoplay 3 --calendar 1"
-  "election-paper|--seed 3 --autoplay 11 --report"
-  "election-night|--seed 3 --autoplay 12 --report --election-night --seats 0.5"
-  "election-verdict|--seed 3 --autoplay 12 --report --election-night --seats 1"
+  "election-paper|--seed 3 --autoplay 60 --to-election --report"
+  "election-night|--seed 3 --autoplay 60 --to-election --report --election-night --seats 0.5"
+  "election-verdict|--seed 3 --autoplay 60 --to-election --report --election-night --seats 1"
   "game-over|--seed 3 --autoplay 30 --report --form-default"
 )
 # label | arguments: a laptop, a full HD monitor, and full HD at 150% zoom

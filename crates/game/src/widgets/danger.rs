@@ -5,27 +5,12 @@
 
 use crate::style::palette;
 use crate::style::{Type, TypeExt};
-use eframe::egui::{self, Align2, Pos2, RichText, Shape, Stroke, Vec2};
+use eframe::egui::{self, RichText, Stroke};
 use sim::{Game, MeterDef};
 
-/// A small warning triangle with an exclamation mark, inline.
-pub(crate) fn warn_icon(ui: &mut egui::Ui, color: egui::Color32) {
-    let (rect, _) = ui.allocate_exact_size(Vec2::splat(14.0), egui::Sense::hover());
-    let c = rect.center();
-    let points = vec![
-        Pos2::new(c.x, rect.min.y + 1.0),
-        Pos2::new(rect.max.x - 0.5, rect.max.y - 1.0),
-        Pos2::new(rect.min.x + 0.5, rect.max.y - 1.0),
-    ];
-    ui.painter()
-        .add(Shape::convex_polygon(points, color, Stroke::NONE));
-    ui.painter().text(
-        Pos2::new(c.x, c.y + 1.5),
-        Align2::CENTER_CENTER,
-        "!",
-        crate::style::pixel_font(8.0),
-        crate::style::palette().icon_white,
-    );
+/// A small pixel warning triangle with an exclamation mark, inline.
+fn warn_icon(ui: &mut egui::Ui, color: egui::Color32) {
+    super::icons::icon(ui, super::icons::Icon::Warn, color, 16.0);
 }
 
 /// A red frame around a gauge or bar whose meter is in danger.

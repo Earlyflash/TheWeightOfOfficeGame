@@ -59,13 +59,6 @@ pub(super) fn on_arc(centre: Pos2, radius: f32, t: f32) -> Pos2 {
     centre + Vec2::new(a.cos(), -a.sin()) * radius
 }
 
-pub(super) fn arc(centre: Pos2, radius: f32, from: f32, to: f32) -> Vec<Pos2> {
-    let steps = ((to - from) * 32.0).ceil().max(1.0) as usize;
-    (0..=steps)
-        .map(|i| on_arc(centre, radius, from + (to - from) * i as f32 / steps as f32))
-        .collect()
-}
-
 /// The colour of the dial at `off` from its centre (y up is negative), or
 /// `None` outside the face. Rings from the outside in: outline, brass rim,
 /// danger/good zones, ticks, then paper; the needle and hub sit on top.
