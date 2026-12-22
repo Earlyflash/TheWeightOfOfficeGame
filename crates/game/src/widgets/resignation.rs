@@ -176,8 +176,14 @@ pub(super) fn letter_page(
     r: &TurnReport,
 ) {
     let gone = departures(game, r);
-    // Several at once share the page, so their faces come smaller.
-    let face = if gone.len() > 1 { 64.0 } else { 128.0 };
+    // Several at once share the page, so their faces come smaller, and a
+    // page set tight has room for less of a portrait.
+    let tight = super::report::tight(ui);
+    let face = match (gone.len() > 1, tight) {
+        (true, _) => 64.0,
+        (false, true) => 96.0,
+        (false, false) => 128.0,
+    };
     for (i, d) in gone.iter().enumerate() {
         if i > 0 {
             ui.add_space(10.0);
@@ -205,7 +211,7 @@ pub(super) fn letter_page(
                 ui.add_space(4.0);
                 ui.label(
                     RichText::new("has left your cabinet. Their letter reached your desk at dawn.")
-                        .ty(Type::Body)
+                        .ty(if tight { Type::Small } else { Type::Body })
                         .color(palette().ink_bad),
                 );
             });
