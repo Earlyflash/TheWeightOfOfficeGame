@@ -65,7 +65,8 @@ pub(crate) fn coalition_card(
     let party = &content.world.election.party;
     let mut chosen = None;
 
-    super::card_sized(ui, super::DILEMMA_WIDTH, 28.0, |ui| {
+    let margin = if view.compact { 14.0 } else { 28.0 };
+    super::card_sized(ui, super::DILEMMA_WIDTH, margin, |ui| {
         ui.label(
             RichText::new("Form a government")
                 .ty(Type::Heading)
@@ -84,7 +85,10 @@ pub(crate) fn coalition_card(
         seat_bar(ui, mine, seats, count.majority, count.total_seats);
         ui.add_space(8.0);
 
-        for (n, o) in offers.iter().enumerate() {
+        // Short windows set the offers two abreast, so the buttons under
+        // them stay on screen (#480).
+        let abreast = if view.compact { 2 } else { 1 };
+        let mut offer = |ui: &mut egui::Ui, n: usize, o: &sim::Offer| {
             let on = picked.contains(&o.party);
             let stroke = if row == Some(Row::Offer(n)) {
                 Stroke::new(3.0, palette().text)
@@ -98,7 +102,7 @@ pub(crate) fn coalition_card(
                 .inner_margin(8)
                 .show(ui, |ui| {
                     ui.set_width(ui.available_width());
-                    ui.horizontal(|ui| {
+                    ui.horizontal_wrapped(|ui| {
                         let mut tick = on;
                         if crate::widgets::icons::checkbox(ui, &mut tick, "").changed() {
                             toggle(&mut picked, &o.party);
@@ -110,10 +114,11 @@ pub(crate) fn coalition_card(
                         );
                         if !o.willing {
                             ui.label(
-                                RichText::new("courted: its voters are wary, so it costs more")
+                                RichText::new("costs more")
                                     .ty(Type::Small)
                                     .color(palette().bad),
-                            );
+                            )
+                            .on_hover_text("Its voters are wary of you, so its price is higher.");
                         }
                     });
                     // A seat in the deal names who would sit at your table (#385).
@@ -134,6 +139,17 @@ pub(crate) fn coalition_card(
                 });
             if row.response.interact(egui::Sense::click()).clicked() {
                 toggle(&mut picked, &o.party);
+            }
+        };
+        for (r, pair) in offers.chunks(abreast).enumerate() {
+            if abreast == 1 {
+                offer(ui, r, &pair[0]);
+            } else {
+                ui.columns(abreast, |cols| {
+                    for (i, o) in pair.iter().enumerate() {
+                        offer(&mut cols[i], r * abreast + i, o);
+                    }
+                });
             }
             ui.add_space(4.0);
         }
@@ -189,13 +205,15 @@ pub(crate) fn coalition_card(
                         .ty(Type::Small)
                         .color(palette().muted),
                 );
-                changes_row_in(
-                    ui,
-                    content,
-                    &f.minority.effects,
-                    view.hidden_stats,
-                    (palette().good, palette().bad),
-                );
+                centred(ui, key.with("minority-effects"), |ui| {
+                    changes_row_in(
+                        ui,
+                        content,
+                        &f.minority.effects,
+                        view.hidden_stats,
+                        (palette().good, palette().bad),
+                    );
+                });
             }
             ui.add_space(8.0);
             let sure_key = key.with("refuse");
@@ -232,6 +250,22 @@ pub(crate) fn coalition_card(
 
     ui.data_mut(|m| m.insert_temp(key, picked));
     chosen
+}
+
+/// Centres a row of small widgets, by its width on the last frame.
+fn centred(ui: &mut egui::Ui, id: egui::Id, add: impl FnOnce(&mut egui::Ui)) {
+    let last: f32 = ui.data(|d| d.get_temp(id)).unwrap_or(0.0);
+    let room = ui.available_width();
+    let used = ui
+        .horizontal(|ui| {
+            ui.add_space(((room - last) / 2.0).max(0.0));
+            ui.scope(add).response.rect.width()
+        })
+        .inner;
+    if (used - last).abs() > 0.5 {
+        ui.data_mut(|d| d.insert_temp(id, used));
+        ui.ctx().request_repaint();
+    }
 }
 
 /// What the cursor can rest on, top to bottom.

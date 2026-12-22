@@ -36,7 +36,7 @@ pub(crate) use cabinet::note_spare;
 pub(crate) use calendar::{calendar, fix_calendar_time};
 pub(crate) use coalition::coalition_card;
 pub(crate) use decision_map::decision_map;
-pub(crate) use dilemma::{Decision, dilemma_card, select_option};
+pub(crate) use dilemma::{Decision, dilemma_card, long_memory, select_option};
 pub(crate) use election_night::election_night;
 pub(crate) use frame::{Kind, Pixel, plaque};
 pub(crate) use hemicycle::{fix_seat_progress, set_reduced_motion};

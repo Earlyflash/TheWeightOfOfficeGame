@@ -324,10 +324,12 @@ impl LeaderApp {
             let view = View {
                 compact,
                 // Wide line spacing makes the briefing and speeches so tall
-                // that a short desk needs the tighter packing too (#289).
+                // that a short desk needs the tighter packing too (#289), as
+                // does a paper that recalls a lot of your past (#480).
                 narrow: compact
                     && (ui.available_width() < NARROW_BELOW
-                        || crate::style::line_spacing() == crate::style::LineSpacing::Wide),
+                        || crate::style::line_spacing() == crate::style::LineSpacing::Wide
+                        || crate::widgets::long_memory(game)),
                 ..view
             };
             // The dilemma card is wider than the report and game-over cards.
