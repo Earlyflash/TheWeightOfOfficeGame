@@ -85,6 +85,8 @@ flowchart LR
   press_story_breaks(["The Story Breaks"])
   press_owner_calls["The Proprietor"]
   press_leak_traced["The Source"]
+  press_smells_blood["The Press Smells Blood"]
+  press_drumbeat["The Drumbeat"]
   opposition_first_budget(["The Other Side of the Chamber"])
   ledger_convictions["The Ledger Convictions"]
   ledger_inquiry(["Who Knew About Ledger"])
@@ -263,12 +265,16 @@ flowchart LR
   port_strike -.->|selm_deal| waterfront_vote
   port_strike -.->|selm_martyr| selm_memorial
   press_freedom -.->|muzzled_press| minister_scandal
+  press_freedom -.->|muzzled_press| press_drumbeat
   press_freedom -.->|muzzled_press| the_photograph
   press_freedom -.->|muzzled_press| the_released_man
   press_freedom -.->|muzzled_press| whistleblower
   press_owner_calls -.->|press_deal| press_leak_traced
+  press_owner_calls -.->|press_deal| press_smells_blood
+  press_smells_blood -.->|fed_the_pack| press_drumbeat
   press_story_breaks -.->|denied_story| press_owner_calls
   press_story_breaks -.->|fought_press| press_owner_calls
+  press_story_breaks -.->|fought_press| press_smells_blood
   press_story_breaks -.->|leaked_to_press| press_leak_traced
   prisons_full -.->|early_release| the_released_man
   prisons_full -.->|released_reoffended| the_released_man

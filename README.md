@@ -21,7 +21,7 @@ Learning whom to trust is the game.
 | ![The game-over card's decision map: every choice you made and where it led](docs/images/readme/decision-map.png) | |
 
 <!-- readme-shots:version -->
-Screenshots from v0.0.6.
+Screenshots from v0.0.7.
 <!-- /readme-shots:version -->
 
 ## Features

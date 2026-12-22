@@ -1,0 +1,668 @@
+{
+  "format": 1,
+  "content_version": "37b1d0d239b982b3",
+  "seed": 7,
+  "state": {
+    "seed": 7,
+    "turn": 10,
+    "values": {
+      "business": 52,
+      "economy": 46,
+      "military": 66,
+      "press": 40,
+      "progressives": 50,
+      "rural": 50,
+      "stability": 44,
+      "standing": 41,
+      "treasury": 6,
+      "workers": 57
+    },
+    "confidence": {
+      "agriculture": 52,
+      "chief_of_staff": 60,
+      "finance": 36,
+      "foreign": 54,
+      "health": 28,
+      "interior": 52,
+      "justice": 53,
+      "labour": 64
+    },
+    "resigned": [],
+    "proven_right": {
+      "interior": 1
+    },
+    "lean_total": 5,
+    "flags": [
+      "allied_guarantee",
+      "disloyal_finance",
+      "fever_wave",
+      "in_trade_bloc",
+      "leaned_on_bank",
+      "selm_deal",
+      "teachers_paid"
+    ],
+    "seen": {
+      "bombing_plot": 1,
+      "border_incident": 2,
+      "central_bank": 7,
+      "durmark_ultimatum": 5,
+      "fever": 4,
+      "port_strike": 6,
+      "port_strike_return": 10,
+      "teachers_strike": 3,
+      "trade_bloc": 0,
+      "triage": 8,
+      "under_16_ban": 9
+    },
+    "current": "port_strike_return",
+    "elections": [],
+    "ending": null,
+    "log": [
+      {
+        "turn": 0,
+        "text": "Join the Bloc?: Sign the treaty",
+        "changes": {
+          "business": 7,
+          "economy": 6,
+          "rural": -9,
+          "standing": 6,
+          "workers": -3
+        },
+        "origin": null
+      },
+      {
+        "turn": 1,
+        "text": "Midsummer: Pass it with judicial warrants",
+        "changes": {
+          "progressives": -1,
+          "stability": 2,
+          "treasury": -1
+        },
+        "origin": null
+      },
+      {
+        "turn": 2,
+        "text": "Shots at Kessel Pass: Mobilise the reserves",
+        "changes": {
+          "economy": -2,
+          "military": 8,
+          "progressives": -3,
+          "rural": 3,
+          "standing": -4,
+          "treasury": -5
+        },
+        "origin": null
+      },
+      {
+        "turn": 3,
+        "text": "Exam Season: Meet their pay claim in full",
+        "changes": {
+          "business": -3,
+          "progressives": 3,
+          "treasury": -7,
+          "workers": 6
+        },
+        "origin": null
+      },
+      {
+        "turn": 4,
+        "text": "Bloc competition rules end the state aid at the Harlen steelworks and two northern mills. Three thousand jobs go in a month.",
+        "changes": {
+          "stability": -2,
+          "workers": -4
+        },
+        "origin": {
+          "turn": 0,
+          "dilemma": "trade_bloc",
+          "title": "Join the Bloc?",
+          "choice": "Sign the treaty"
+        }
+      },
+      {
+        "turn": 4,
+        "text": "A New Fever: Close the Durmark border",
+        "changes": {
+          "economy": -3,
+          "military": 3,
+          "rural": 3,
+          "standing": -5
+        },
+        "origin": null
+      },
+      {
+        "turn": 5,
+        "text": "Durmark Doubles Down: Ask allies for a security guarantee",
+        "changes": {
+          "military": 2,
+          "progressives": -2,
+          "standing": -2,
+          "treasury": -3
+        },
+        "origin": null
+      },
+      {
+        "turn": 6,
+        "text": "Cases keep rising despite the closed border. The fever spreads through the capital.",
+        "changes": {
+          "press": -4,
+          "stability": -5
+        },
+        "origin": {
+          "turn": 4,
+          "dilemma": "fever",
+          "title": "A New Fever",
+          "choice": "Close the Durmark border"
+        }
+      },
+      {
+        "turn": 6,
+        "text": "The Docks Fall Silent: Broker a phased compromise",
+        "changes": {
+          "business": -2,
+          "treasury": -3,
+          "workers": 3
+        },
+        "origin": null
+      },
+      {
+        "turn": 7,
+        "text": "The Governor's Warning: Lean on the governor in private",
+        "changes": {
+          "economy": 1,
+          "rural": 1,
+          "standing": -4,
+          "workers": 4
+        },
+        "origin": null
+      },
+      {
+        "turn": 8,
+        "text": "The younger dockers reject the deal their leaders signed. Wildcat walkouts close Selm's container berths for a fortnight at a time.",
+        "changes": {
+          "economy": -3,
+          "stability": -3
+        },
+        "origin": {
+          "turn": 6,
+          "dilemma": "port_strike",
+          "title": "The Docks Fall Silent",
+          "choice": "Broker a phased compromise"
+        },
+        "proven_right": [
+          {
+            "advisor": "interior",
+            "name": "Tomas Brand",
+            "role": "Minister of the Interior",
+            "quote": "My department flagged this risk at the time. I have the minute."
+          }
+        ]
+      },
+      {
+        "turn": 8,
+        "text": "Forty Ventilators: Refuse to decide; leave it to the doctors",
+        "changes": {
+          "press": -6,
+          "rural": 2,
+          "stability": -3
+        },
+        "origin": null
+      },
+      {
+        "turn": 9,
+        "text": "Unwilling to wait five years for their cranes, two of Selm's biggest operators move their freight contracts to Durmark's new terminal.",
+        "changes": {
+          "economy": -3,
+          "treasury": -3
+        },
+        "origin": {
+          "turn": 6,
+          "dilemma": "port_strike",
+          "title": "The Docks Fall Silent",
+          "choice": "Broker a phased compromise"
+        }
+      },
+      {
+        "turn": 9,
+        "text": "Too Young to Scroll: Ban phones in schools, give parents the tools",
+        "changes": {
+          "progressives": 1,
+          "treasury": -2,
+          "workers": -1
+        },
+        "origin": null
+      },
+      {
+        "turn": 10,
+        "text": "Ines Moravec has stopped defending your economic plans in cabinet. Her officials have stopped returning your office's calls.",
+        "changes": {},
+        "origin": null
+      }
+    ],
+    "history": [
+      {
+        "turn": 0,
+        "dilemma": "trade_bloc",
+        "title": "Join the Bloc?",
+        "choice": "Sign the treaty"
+      },
+      {
+        "turn": 1,
+        "dilemma": "bombing_plot",
+        "title": "Midsummer",
+        "choice": "Pass it with judicial warrants"
+      },
+      {
+        "turn": 2,
+        "dilemma": "border_incident",
+        "title": "Shots at Kessel Pass",
+        "choice": "Mobilise the reserves"
+      },
+      {
+        "turn": 3,
+        "dilemma": "teachers_strike",
+        "title": "Exam Season",
+        "choice": "Meet their pay claim in full"
+      },
+      {
+        "turn": 4,
+        "dilemma": "fever",
+        "title": "A New Fever",
+        "choice": "Close the Durmark border"
+      },
+      {
+        "turn": 5,
+        "dilemma": "durmark_ultimatum",
+        "title": "Durmark Doubles Down",
+        "choice": "Ask allies for a security guarantee"
+      },
+      {
+        "turn": 6,
+        "dilemma": "port_strike",
+        "title": "The Docks Fall Silent",
+        "choice": "Broker a phased compromise"
+      },
+      {
+        "turn": 7,
+        "dilemma": "central_bank",
+        "title": "The Governor's Warning",
+        "choice": "Lean on the governor in private"
+      },
+      {
+        "turn": 8,
+        "dilemma": "triage",
+        "title": "Forty Ventilators",
+        "choice": "Refuse to decide; leave it to the doctors"
+      },
+      {
+        "turn": 9,
+        "dilemma": "under_16_ban",
+        "title": "Too Young to Scroll",
+        "choice": "Ban phones in schools, give parents the tools"
+      }
+    ],
+    "polls": [],
+    "low_quarters": {
+      "agriculture": 0,
+      "chief_of_staff": 0,
+      "finance": 0,
+      "foreign": 0,
+      "health": 2,
+      "interior": 0,
+      "justice": 0,
+      "labour": 0
+    },
+    "high_quarters": {
+      "agriculture": 0,
+      "chief_of_staff": 0,
+      "finance": 0,
+      "foreign": 0,
+      "health": 0,
+      "interior": 0,
+      "justice": 0,
+      "labour": 0
+    },
+    "agendas": {
+      "agriculture": "careerist",
+      "chief_of_staff": "loyalist",
+      "finance": "loyalist",
+      "foreign": "loyalist",
+      "health": "careerist",
+      "interior": "careerist",
+      "justice": "careerist",
+      "labour": "loyalist"
+    },
+    "appointed": {},
+    "picks": {},
+    "sacked": [],
+    "actions": [
+      {
+        "action": "choose",
+        "dilemma": "trade_bloc",
+        "option": 0
+      },
+      {
+        "action": "choose",
+        "dilemma": "bombing_plot",
+        "option": 1
+      },
+      {
+        "action": "choose",
+        "dilemma": "border_incident",
+        "option": 1
+      },
+      {
+        "action": "choose",
+        "dilemma": "teachers_strike",
+        "option": 0
+      },
+      {
+        "action": "choose",
+        "dilemma": "fever",
+        "option": 3
+      },
+      {
+        "action": "choose",
+        "dilemma": "durmark_ultimatum",
+        "option": 2
+      },
+      {
+        "action": "choose",
+        "dilemma": "port_strike",
+        "option": 1
+      },
+      {
+        "action": "choose",
+        "dilemma": "central_bank",
+        "option": 1
+      },
+      {
+        "action": "choose",
+        "dilemma": "triage",
+        "option": 4
+      },
+      {
+        "action": "choose",
+        "dilemma": "under_16_ban",
+        "option": 2
+      }
+    ],
+    "trend": [
+      {
+        "turn": 0,
+        "values": {
+          "business": 52,
+          "economy": 50,
+          "military": 55,
+          "press": 50,
+          "progressives": 54,
+          "rural": 52,
+          "stability": 55,
+          "standing": 50,
+          "treasury": 40,
+          "workers": 54
+        },
+        "vote": 42.640003,
+        "resignations": 0,
+        "log_len": 0
+      },
+      {
+        "turn": 1,
+        "values": {
+          "business": 59,
+          "economy": 56,
+          "military": 55,
+          "press": 50,
+          "progressives": 54,
+          "rural": 43,
+          "stability": 55,
+          "standing": 56,
+          "treasury": 39,
+          "workers": 51
+        },
+        "vote": 41.600002,
+        "resignations": 0,
+        "log_len": 1
+      },
+      {
+        "turn": 2,
+        "values": {
+          "business": 59,
+          "economy": 56,
+          "military": 55,
+          "press": 50,
+          "progressives": 53,
+          "rural": 43,
+          "stability": 57,
+          "standing": 56,
+          "treasury": 37,
+          "workers": 51
+        },
+        "vote": 41.440002,
+        "resignations": 0,
+        "log_len": 2
+      },
+      {
+        "turn": 3,
+        "values": {
+          "business": 59,
+          "economy": 54,
+          "military": 63,
+          "press": 50,
+          "progressives": 50,
+          "rural": 46,
+          "stability": 57,
+          "standing": 52,
+          "treasury": 31,
+          "workers": 51
+        },
+        "vote": 42.08,
+        "resignations": 0,
+        "log_len": 3
+      },
+      {
+        "turn": 4,
+        "values": {
+          "business": 56,
+          "economy": 54,
+          "military": 63,
+          "press": 50,
+          "progressives": 53,
+          "rural": 46,
+          "stability": 55,
+          "standing": 52,
+          "treasury": 23,
+          "workers": 53
+        },
+        "vote": 42.56,
+        "resignations": 0,
+        "log_len": 5
+      },
+      {
+        "turn": 5,
+        "values": {
+          "business": 55,
+          "economy": 51,
+          "military": 65,
+          "press": 50,
+          "progressives": 52,
+          "rural": 48,
+          "stability": 55,
+          "standing": 47,
+          "treasury": 22,
+          "workers": 52
+        },
+        "vote": 42.480003,
+        "resignations": 0,
+        "log_len": 6
+      },
+      {
+        "turn": 6,
+        "values": {
+          "business": 55,
+          "economy": 51,
+          "military": 67,
+          "press": 46,
+          "progressives": 50,
+          "rural": 48,
+          "stability": 50,
+          "standing": 45,
+          "treasury": 18,
+          "workers": 52
+        },
+        "vote": 42.320004,
+        "resignations": 0,
+        "log_len": 8
+      },
+      {
+        "turn": 7,
+        "values": {
+          "business": 53,
+          "economy": 51,
+          "military": 67,
+          "press": 46,
+          "progressives": 50,
+          "rural": 48,
+          "stability": 50,
+          "standing": 45,
+          "treasury": 14,
+          "workers": 55
+        },
+        "vote": 42.72,
+        "resignations": 0,
+        "log_len": 9
+      },
+      {
+        "turn": 8,
+        "values": {
+          "business": 53,
+          "economy": 49,
+          "military": 67,
+          "press": 46,
+          "progressives": 50,
+          "rural": 49,
+          "stability": 47,
+          "standing": 41,
+          "treasury": 13,
+          "workers": 59
+        },
+        "vote": 43.840004,
+        "resignations": 0,
+        "log_len": 11
+      },
+      {
+        "turn": 9,
+        "values": {
+          "business": 53,
+          "economy": 46,
+          "military": 67,
+          "press": 40,
+          "progressives": 50,
+          "rural": 51,
+          "stability": 44,
+          "standing": 41,
+          "treasury": 9,
+          "workers": 59
+        },
+        "vote": 44.160004,
+        "resignations": 0,
+        "log_len": 13
+      },
+      {
+        "turn": 10,
+        "values": {
+          "business": 52,
+          "economy": 46,
+          "military": 66,
+          "press": 40,
+          "progressives": 50,
+          "rural": 50,
+          "stability": 44,
+          "standing": 41,
+          "treasury": 6,
+          "workers": 57
+        },
+        "vote": 43.28,
+        "resignations": 0,
+        "log_len": 15
+      }
+    ],
+    "deferred": [],
+    "press_goodwill": {},
+    "stories": [],
+    "press_moves": [],
+    "forming": false,
+    "scheduled": [
+      {
+        "due": 11,
+        "delayed": {
+          "in_turns": 4,
+          "in_months": 0,
+          "text": "Inflation keeps climbing, and the bond markets decide the bank now answers to the palace. Every import costs more, and Calder's word abroad is worth less.",
+          "effects": {
+            "economy": -4,
+            "standing": -3
+          },
+          "chance": 0.6,
+          "requires": {
+            "min_turn": null,
+            "max_turn": null,
+            "flags": [],
+            "not_flags": [],
+            "any_flags": [],
+            "min": {},
+            "max": {}
+          },
+          "set_flags": []
+        },
+        "origin": {
+          "turn": 7,
+          "dilemma": "central_bank",
+          "title": "The Governor's Warning",
+          "choice": "Lean on the governor in private"
+        },
+        "warned": [
+          "finance"
+        ],
+        "backed": [
+          "chief_of_staff"
+        ]
+      },
+      {
+        "due": 12,
+        "delayed": {
+          "in_turns": 3,
+          "in_months": 0,
+          "text": "Head teachers report quieter classrooms and fewer fights since the phones went in lockers.",
+          "effects": {
+            "stability": 2
+          },
+          "chance": 0.6,
+          "requires": {
+            "min_turn": null,
+            "max_turn": null,
+            "flags": [],
+            "not_flags": [],
+            "any_flags": [],
+            "min": {},
+            "max": {}
+          },
+          "set_flags": []
+        },
+        "origin": {
+          "turn": 9,
+          "dilemma": "under_16_ban",
+          "title": "Too Young to Scroll",
+          "choice": "Ban phones in schools, give parents the tools"
+        },
+        "warned": [
+          "chief_of_staff"
+        ],
+        "backed": [
+          "labour"
+        ]
+      }
+    ],
+    "queued": [],
+    "rng": 9344711191398858082
+  }
+}
