@@ -4,6 +4,7 @@
 //! band and the dial shows the band's word, never a number.
 //! Presentation only: nothing here touches the simulation.
 
+use super::icons::{self, Rows};
 use super::{Band, meter_reading};
 use crate::style::Type;
 use crate::style::palette;
@@ -11,7 +12,7 @@ use eframe::egui::{self, Align2, Color32, Pos2, Rect, Vec2};
 use std::f32::consts::PI;
 
 /// Size of one gauge, label included. Two sit side by side in the left panel.
-pub(crate) const GAUGE: Vec2 = Vec2::new(112.0, 86.0);
+pub(crate) const GAUGE: Vec2 = Vec2::new(104.0, 86.0);
 /// Radius of the dial.
 const R: f32 = 38.0;
 /// About how many points one art pixel of the dial covers.
@@ -106,9 +107,7 @@ pub(crate) fn dial_cell(off: Vec2, dial: &Dial) -> Option<Color32> {
 }
 
 /// Paints the upper half-disc of radius `reach` around `centre` on a pixel
-/// grid of about `art_px` points per art pixel, each cell coloured by
-/// `cell` (given its offset from the centre, y up negative; `None` leaves
-/// it empty). Runs of one colour along a row are painted as one rect.
+/// grid of about `art_px` points per art pixel, coloured by `cell`.
 pub(super) fn paint_cells(
     painter: &egui::Painter,
     centre: Pos2,
@@ -117,24 +116,8 @@ pub(super) fn paint_cells(
     ppp: f32,
     cell: impl Fn(Vec2) -> Option<Color32>,
 ) {
-    let px = crate::assets::whole_scale(1.0, art_px, ppp) / ppp;
-    let n = (reach / px).ceil() as i32;
-    for gy in -n..=0 {
-        let mut run: Option<(i32, Color32)> = None;
-        for gx in -n..=n + 1 {
-            let c = (gx <= n)
-                .then(|| cell(Vec2::new((gx as f32 + 0.5) * px, (gy as f32 - 0.5) * px)))
-                .flatten();
-            if run.map(|r| r.1) != c {
-                if let Some((x0, col)) = run {
-                    let min = centre + Vec2::new(x0 as f32 * px, (gy - 1) as f32 * px);
-                    let size = Vec2::new((gx - x0) as f32 * px, px);
-                    painter.rect_filled(Rect::from_min_size(min, size), 0.0, col);
-                }
-                run = c.map(|c| (gx, c));
-            }
-        }
-    }
+    let px = icons::cell_px(art_px, ppp);
+    painter.add(icons::cells(centre, reach, Rows::Upper, px, cell));
 }
 
 /// One dial gauge: draws it and returns its response (hover for the tip).
