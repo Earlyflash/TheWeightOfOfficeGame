@@ -10,7 +10,7 @@
 //! are byte-stable.
 
 use crate::assets;
-use crate::style::{Palette, art, mix, veil};
+use crate::style::{art, mix, palette, veil};
 use eframe::egui::{Color32, Painter, Pos2, Rect, Vec2, vec2};
 
 /// Virtual canvas size in art pixels (16:9).
@@ -18,12 +18,6 @@ pub(crate) const W: f32 = 320.0;
 pub(crate) const H: f32 = 180.0;
 /// Where the plaza meets the sky.
 const GROUND: f32 = 132.0;
-
-pub(crate) const GOLD: Color32 = Palette::STANDARD.gold;
-pub(crate) const EMBER: Color32 = Palette::STANDARD.ember;
-pub(crate) const NIGHT: Color32 = Palette::STANDARD.night;
-pub(crate) const PLUM: Color32 = Palette::STANDARD.plum;
-pub(crate) const PARCHMENT: Color32 = Palette::STANDARD.parchment;
 
 const SKY: [Color32; 10] = art::TITLE_SKY;
 /// Top edge of each sky band; the last band ends at the horizon.
@@ -83,7 +77,7 @@ pub(crate) fn layout(screen: Rect, ppp: f32) -> (Pos2, f32) {
 pub(crate) fn draw(painter: &Painter, screen: Rect, t: f32, look: Vec2) {
     let (origin, s) = layout(screen, painter.pixels_per_point());
     let c = Canvas { painter, origin, s };
-    painter.rect_filled(screen, 0.0, NIGHT);
+    painter.rect_filled(screen, 0.0, palette().night);
     sky(&c);
     stars(&c, t);
     sun(&c, t);
@@ -186,11 +180,15 @@ fn stars(c: &Canvas, t: f32) {
             continue; // blinked off this beat
         }
         let bright = h2(i, 4).is_multiple_of(9);
-        let col = if bright { PARCHMENT } else { art::STAR };
+        let col = if bright {
+            palette().parchment
+        } else {
+            art::STAR
+        };
         c.px(x, y, col);
         if bright && h2(i, tick + 1).is_multiple_of(3) {
             // A little four-point sparkle.
-            let dim = veil(PARCHMENT, 110);
+            let dim = veil(palette().parchment, 110);
             c.px(x - 1.0, y, dim);
             c.px(x + 1.0, y, dim);
             c.px(x, y - 1.0, dim);
@@ -397,7 +395,7 @@ fn flag(c: &Canvas, x0: f32, y0: f32, t: f32) {
         for row in 0..fh {
             let gold_band = (5..8).contains(&row);
             let col32 = match (gold_band, shaded) {
-                (true, false) => GOLD,
+                (true, false) => palette().gold,
                 (true, true) => gold_dark,
                 (false, false) => teal,
                 (false, true) => teal_dark,
@@ -431,14 +429,14 @@ fn plaza(c: &Canvas, t: f32, look: Vec2) {
             y,
             half * 2.0,
             1.0,
-            lerp(GOLD, EMBER, row as f32 / 6.0),
+            lerp(palette().gold, palette().ember, row as f32 / 6.0),
         );
     }
 
     // Flags flying either side of the pool.
     for (i, x) in [92.0f32, 226.0].iter().enumerate() {
-        c.rect(*x, 74.0, 1.0, 70.0, PARCHMENT);
-        c.rect(x - 1.0, 73.0, 3.0, 1.0, GOLD);
+        c.rect(*x, 74.0, 1.0, 70.0, palette().parchment);
+        c.rect(x - 1.0, 73.0, 3.0, 1.0, palette().gold);
         c.rect(x - 1.0, 143.0, 3.0, 2.0, art::IRON);
         flag(c, x + 1.0, 75.0, t + i as f32 * 0.7);
     }

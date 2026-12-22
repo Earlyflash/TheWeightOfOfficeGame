@@ -3,7 +3,7 @@
 //! "Take the oath" leads to "Choose your start", where the player picks a
 //! starting scenario by how hard it is.
 
-use super::title_scene::{self, EMBER, GOLD, NIGHT, PARCHMENT, PLUM};
+use super::title_scene;
 use crate::LeaderApp;
 use crate::crash;
 use crate::keys::{self, Action};
@@ -161,7 +161,14 @@ impl LeaderApp {
                 if a > 0.01 {
                     let pos = pos2(screen.center().x, screen.top() + screen.height() * 0.9);
                     let font = Type::Heading.font();
-                    shadowed(painter, pos, "PRESS ANY KEY", font, fade(GOLD, a), a);
+                    shadowed(
+                        painter,
+                        pos,
+                        "PRESS ANY KEY",
+                        font,
+                        fade(palette().gold, a),
+                        a,
+                    );
                 }
 
                 if menu > 0.0 {
@@ -173,7 +180,7 @@ impl LeaderApp {
                     let panel = egui::Rect::from_min_size(pos2(left, top), vec2(width, 10.0));
                     ui.scope_builder(egui::UiBuilder::new().max_rect(panel), |ui| {
                         Pixel::new(Kind::Panel)
-                            .fill(crate::style::veil(NIGHT, 215))
+                            .fill(crate::style::veil(palette().night, 215))
                             .margin(12)
                             .show(ui, |ui| {
                                 ui.set_width(width - 32.0);
@@ -230,7 +237,7 @@ impl LeaderApp {
                         c.dilemmas.len()
                     ),
                     Type::Caption.font(),
-                    fade(PARCHMENT, 0.55),
+                    fade(palette().parchment, 0.55),
                 );
             });
 
@@ -330,7 +337,7 @@ impl LeaderApp {
                                  the money in the bank, the mood on the streets and how far your \
                                  cabinet trusts you. The rules stay the same.",
                             )
-                            .color(PARCHMENT),
+                            .color(palette().parchment),
                         );
                         ui.add_space(12.0);
                         for (n, &i) in shown.iter().enumerate() {
@@ -421,7 +428,7 @@ fn crash_note(ui: &mut egui::Ui, log: &Path) -> Option<bool> {
 
 fn panel_frame() -> Pixel {
     Pixel::new(Kind::Panel)
-        .fill(crate::style::veil(NIGHT, 230))
+        .fill(crate::style::veil(palette().night, 230))
         .margin(16)
 }
 
@@ -433,7 +440,7 @@ fn start_card(ui: &mut egui::Ui, sc: &sim::Scenario, focused: bool, t: f32) -> e
     let desc = ui.painter().layout(
         sc.description.clone(),
         Type::Small.font(),
-        PARCHMENT,
+        palette().parchment,
         width - 2.0 * pad - 26.0,
     );
     let height = pad + 22.0 + 6.0 + desc.size().y + pad;
@@ -464,20 +471,28 @@ fn start_card(ui: &mut egui::Ui, sc: &sim::Scenario, focused: bool, t: f32) -> e
     let x = rect.left() + pad + 26.0;
     if focused && (t * 2.5) as i32 % 2 == 0 {
         let m = pos2(rect.left() + pad + 4.0, rect.top() + pad + 11.0);
-        p.rect_filled(egui::Rect::from_center_size(m, Vec2::splat(8.0)), 0.0, GOLD);
+        p.rect_filled(
+            egui::Rect::from_center_size(m, Vec2::splat(8.0)),
+            0.0,
+            palette().gold,
+        );
     }
     p.text(
         pos2(x, rect.top() + pad),
         Align2::LEFT_TOP,
         &sc.name,
         Type::Label.font(),
-        if focused { GOLD } else { PARCHMENT },
+        if focused {
+            palette().gold
+        } else {
+            palette().parchment
+        },
     );
 
     // Badge: "HARD ■■■", right-aligned on the name's line.
     let (pips, col) = match sc.difficulty {
         Difficulty::Easy => (1, palette().good),
-        Difficulty::Normal => (2, GOLD),
+        Difficulty::Normal => (2, palette().gold),
         Difficulty::Hard => (3, palette().bad),
     };
     let right = rect.right() - pad;
@@ -504,7 +519,7 @@ fn start_card(ui: &mut egui::Ui, sc: &sim::Scenario, focused: bool, t: f32) -> e
         col,
     );
 
-    p.galley(pos2(x, rect.top() + pad + 28.0), desc, PARCHMENT);
+    p.galley(pos2(x, rect.top() + pad + 28.0), desc, palette().parchment);
     resp.on_hover_text(format!("{} difficulty", sc.difficulty.label()))
 }
 
@@ -523,14 +538,14 @@ fn logo(painter: &egui::Painter, screen: egui::Rect, t: f32, title: &str, countr
     let draw = |offset: Vec2, col: Color32| {
         painter.text(pos + offset, Align2::CENTER_TOP, &text, font.clone(), col);
     };
-    draw(vec2(0.0, stroke * 2.5), NIGHT);
+    draw(vec2(0.0, stroke * 2.5), palette().night);
     for dx in [-1.0, 0.0, 1.0] {
         for dy in [-1.0, 0.0, 1.0] {
-            draw(vec2(dx, dy) * stroke, PLUM);
+            draw(vec2(dx, dy) * stroke, palette().plum);
         }
     }
-    draw(vec2(0.0, stroke * 0.5), EMBER);
-    draw(Vec2::ZERO, GOLD);
+    draw(vec2(0.0, stroke * 0.5), palette().ember);
+    draw(Vec2::ZERO, palette().gold);
 
     let spaced: String = country
         .to_uppercase()
@@ -543,7 +558,7 @@ fn logo(painter: &egui::Painter, screen: egui::Rect, t: f32, title: &str, countr
         sub,
         spaced.trim_end(),
         crate::style::body_font((size * 0.24).max(14.0)),
-        PARCHMENT,
+        palette().parchment,
         1.0,
     );
 }
@@ -561,7 +576,7 @@ fn shadowed(
         Align2::CENTER_TOP,
         text,
         font.clone(),
-        fade(NIGHT, a),
+        fade(palette().night, a),
     );
     painter.text(pos, Align2::CENTER_TOP, text, font, col);
 }
@@ -602,7 +617,11 @@ fn menu_button(
         // A blinking pixel cursor.
         if (t * 2.5) as i32 % 2 == 0 {
             let m = pos2(rect.left() + 14.0, rect.center().y);
-            p.rect_filled(egui::Rect::from_center_size(m, Vec2::splat(8.0)), 0.0, GOLD);
+            p.rect_filled(
+                egui::Rect::from_center_size(m, Vec2::splat(8.0)),
+                0.0,
+                palette().gold,
+            );
         }
     }
     p.text(

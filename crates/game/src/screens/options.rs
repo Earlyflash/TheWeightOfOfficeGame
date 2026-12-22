@@ -16,14 +16,11 @@
 use crate::LeaderApp;
 use crate::keys::{self, Action, Bindings};
 use crate::settings::{RESOLUTIONS, UI_SCALES, WindowMode, step};
-use crate::style::{BodyFont, Colours, LineSpacing, Palette, palette, set_colours};
+use crate::style::{BodyFont, Colours, LineSpacing, palette, set_colours};
 use crate::style::{Type, TypeExt};
 use crate::widgets::{Kind, Pixel, plaque};
-use eframe::egui::{self, Align2, Color32, Key, Pos2, Rect, Sense, Vec2, pos2, vec2};
+use eframe::egui::{self, Align2, Key, Pos2, Rect, Sense, Vec2, pos2, vec2};
 
-const GOLD: Color32 = Palette::STANDARD.gold;
-const PARCHMENT: Color32 = Palette::STANDARD.parchment;
-const NIGHT: Color32 = Palette::STANDARD.night;
 /// Width of the rows column.
 const WIDTH: f32 = 640.0;
 /// Width of the info panel to the right of the rows (#195), and the least
@@ -388,7 +385,7 @@ impl LeaderApp {
             }
         });
 
-        let px = Pixel::new(Kind::Panel).fill(NIGHT).margin(20);
+        let px = Pixel::new(Kind::Panel).fill(palette().night).margin(20);
         let frame = px.frame();
         let modal = egui::Modal::new(egui::Id::unique("options-window"))
             .backdrop_color(crate::style::scrim())
@@ -411,7 +408,11 @@ impl LeaderApp {
                 // as the others, so "Gameplay" isn't squeezed (#314).
                 let text_w = Tab::ALL.map(|t| {
                     ui.painter()
-                        .layout_no_wrap(t.label().to_string(), Type::Label.font(), PARCHMENT)
+                        .layout_no_wrap(
+                            t.label().to_string(),
+                            Type::Label.font(),
+                            palette().parchment,
+                        )
                         .size()
                         .x
                 });
@@ -838,8 +839,8 @@ fn option_row(
     let (fill, border) = (look.fill, look.border);
     let ink = match (enabled, on) {
         (false, _) => palette().muted,
-        (true, true) => GOLD,
-        (true, false) => PARCHMENT,
+        (true, true) => palette().gold,
+        (true, false) => palette().parchment,
     };
     p.rect_filled(
         rect.translate(vec2(4.0, 4.0)),
@@ -855,7 +856,11 @@ fn option_row(
     );
     if on {
         let m = pos2(rect.left() + 14.0, rect.center().y);
-        p.rect_filled(Rect::from_center_size(m, Vec2::splat(8.0)), 0.0, GOLD);
+        p.rect_filled(
+            Rect::from_center_size(m, Vec2::splat(8.0)),
+            0.0,
+            palette().gold,
+        );
     }
     p.text(
         pos2(rect.left() + 30.0, rect.center().y),
@@ -881,7 +886,11 @@ fn option_row(
             );
         }
         Value::Choice(s) => {
-            let arrows = if enabled && on { GOLD } else { palette().muted };
+            let arrows = if enabled && on {
+                palette().gold
+            } else {
+                palette().muted
+            };
             p.text(
                 pos2(area.left(), area.center().y),
                 Align2::LEFT_CENTER,
@@ -901,7 +910,11 @@ fn option_row(
                 Align2::CENTER_CENTER,
                 s,
                 Type::Label.font(),
-                if enabled { PARCHMENT } else { palette().muted },
+                if enabled {
+                    palette().parchment
+                } else {
+                    palette().muted
+                },
             );
         }
         Value::Key(name, waiting) => {
@@ -909,9 +922,9 @@ fn option_row(
             let cap =
                 Rect::from_center_size(area.center(), vec2(area.width() * 0.7, area.height()));
             let (fill, ink) = if *waiting {
-                (palette().menu_lit, GOLD)
+                (palette().menu_lit, palette().gold)
             } else {
-                (palette().menu_well, PARCHMENT)
+                (palette().menu_well, palette().parchment)
             };
             p.rect_filled(
                 cap.translate(vec2(0.0, 3.0)),
@@ -925,7 +938,7 @@ fn option_row(
                 egui::Stroke::new(
                     2.0,
                     if *waiting || on {
-                        GOLD
+                        palette().gold
                     } else {
                         palette().muted
                     },
@@ -946,7 +959,11 @@ fn option_row(
                 Align2::RIGHT_CENTER,
                 *text,
                 Type::Label.font(),
-                if on { GOLD } else { PARCHMENT },
+                if on {
+                    palette().gold
+                } else {
+                    palette().parchment
+                },
             );
         }
         Value::Level(level) => {
@@ -959,14 +976,22 @@ fn option_row(
                 let block =
                     Rect::from_min_size(pos2(x, bar.top() + 4.0), vec2(w, bar.height() - 8.0));
                 let lit = n < level / VOLUME_STEP;
-                p.rect_filled(block, 0.0, if lit { GOLD } else { palette().menu_well });
+                p.rect_filled(
+                    block,
+                    0.0,
+                    if lit {
+                        palette().gold
+                    } else {
+                        palette().menu_well
+                    },
+                );
             }
             p.text(
                 pos2(area.right(), area.center().y),
                 Align2::RIGHT_CENTER,
                 format!("{level}"),
                 Type::Label.font(),
-                PARCHMENT,
+                palette().parchment,
             );
         }
     }
@@ -997,9 +1022,20 @@ fn info_panel(ui: &mut egui::Ui, title: &str, about: &str, size: Vec2) {
         .layout(egui::Layout::top_down(egui::Align::Min));
     ui.scope_builder(builder, |ui| {
         ui.set_width(inner.width());
-        ui.label(egui::RichText::new(title).ty(Type::Label).color(GOLD));
+        ui.label(
+            egui::RichText::new(title)
+                .ty(Type::Label)
+                .color(palette().gold),
+        );
         ui.add_space(8.0);
-        ui.add(egui::Label::new(egui::RichText::new(about).ty(Type::Body).color(PARCHMENT)).wrap());
+        ui.add(
+            egui::Label::new(
+                egui::RichText::new(about)
+                    .ty(Type::Body)
+                    .color(palette().parchment),
+            )
+            .wrap(),
+        );
     });
 }
 

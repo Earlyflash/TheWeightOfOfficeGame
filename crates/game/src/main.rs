@@ -31,7 +31,7 @@ use settings::{Settings, WindowMode};
 use sim::{Content, Game, TurnReport};
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
-use style::{palette, setup_style};
+use style::{Type, TypeExt, palette, setup_style};
 use widgets::View;
 
 /// Command-line options. Mostly for automation: `--screenshot` lets agents
@@ -913,8 +913,12 @@ impl eframe::App for LeaderApp {
             Screen::Error(e) => {
                 let e = e.clone();
                 egui::CentralPanel::default().show(ui, |ui| {
-                    ui.heading(RichText::new("Failed to load game content").color(palette().bad));
-                    ui.label(e);
+                    ui.label(
+                        RichText::new("Failed to load game content")
+                            .ty(Type::Heading)
+                            .color(palette().bad),
+                    );
+                    ui.label(RichText::new(e).ty(Type::Body));
                 });
             }
             Screen::Title => self.title_screen(ui),
