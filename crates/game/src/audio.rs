@@ -1,7 +1,7 @@
 //! Music and sound effects (#61).
 //!
-//! Every sound is synthesised here from a handful of notes when the game
-//! starts, so there are no audio files to license or ship. With no audio
+//! Every sound is synthesised in code, the effects here and the music in
+//! `music`, so there are no audio files to license or ship. With no audio
 //! device (CI, a headless box) or in an automated run the game is simply
 //! silent: nothing here can stop it running.
 //!
@@ -9,18 +9,18 @@
 //! "Mute all" silences everything.
 
 use crate::Screen;
+use crate::music::{Band, Control, Track, hz};
 use crate::settings::Settings;
 use rodio::buffer::SamplesBuffer;
-use rodio::{DeviceSinkBuilder, MixerDeviceSink, Player, Source};
+use rodio::{DeviceSinkBuilder, MixerDeviceSink, Source};
 use std::f32::consts::TAU;
 use std::num::NonZero;
+use std::sync::Arc;
 
 /// Samples per second. Low, because every sound here is soft and simple.
-const RATE: u32 = 22_050;
-/// Seconds per beat of the theme (80 beats a minute).
-const BEAT: f32 = 0.75;
-/// Beats in one loop of the theme: four chords of four beats.
-const LOOP_BEATS: usize = 16;
+pub(crate) const RATE: u32 = 22_050;
+/// How loud the music is at full volume, next to the effects.
+const MUSIC_LEVEL: f32 = 0.9;
 
 /// A one-off sound.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -50,7 +50,7 @@ impl Effect {
     ];
 }
 
-/// Which version of the theme plays.
+/// Whether things are going badly, which changes the music at the desk.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Mood {
     Calm,
@@ -105,6 +105,19 @@ pub(crate) fn kind(screen: &Screen) -> Kind {
     }
 }
 
+/// The music for a screen. The calendar between turns keeps the desk's, so a
+/// quick visit doesn't cut it off.
+pub(crate) fn track(screen: Kind, mood: Mood) -> Track {
+    match (screen, mood) {
+        (Kind::Title | Kind::Error, _) => Track::Title,
+        (Kind::Playing | Kind::Calendar, Mood::Calm) => Track::Desk,
+        (Kind::Playing | Kind::Calendar, Mood::Tense) => Track::Tense,
+        (Kind::Report, _) => Track::Courier,
+        (Kind::Election, _) => Track::Election,
+        (Kind::Over, _) => Track::Over,
+    }
+}
+
 /// The sounds that mark arriving on `next` from a screen of kind `prev`.
 pub(crate) fn cues(prev: Kind, next: &Screen) -> Vec<Effect> {
     if kind(next) == prev {
@@ -128,15 +141,13 @@ pub(crate) fn cues(prev: Kind, next: &Screen) -> Vec<Effect> {
 /// The open audio device and what plays on it.
 struct Out {
     sink: MixerDeviceSink,
-    calm: Player,
-    tense: Player,
+    music: Arc<Control>,
     effects: Vec<(Effect, SamplesBuffer)>,
 }
 
 /// The game's sound. Silent when there is no device.
 pub(crate) struct Audio {
     out: Option<Out>,
-    mood: Mood,
     screen: Kind,
 }
 
@@ -145,12 +156,11 @@ impl Audio {
     pub(crate) fn silent() -> Self {
         Self {
             out: None,
-            mood: Mood::Calm,
             screen: Kind::Title,
         }
     }
 
-    /// Open the default device and start the theme, or stay silent.
+    /// Open the default device and start the music, or stay silent.
     pub(crate) fn open() -> Self {
         let mut audio = Self::silent();
         let mut sink = match DeviceSinkBuilder::open_default_sink() {
@@ -161,21 +171,17 @@ impl Audio {
             }
         };
         sink.log_on_drop(false);
-        let calm = Player::connect_new(sink.mixer());
-        let tense = Player::connect_new(sink.mixer());
-        // Both loops run together so a change of mood keeps the beat.
-        calm.append(buffer(theme(Mood::Calm)).repeat_infinite());
-        tense.append(buffer(theme(Mood::Tense)).repeat_infinite());
-        calm.set_volume(0.0);
-        tense.set_volume(0.0);
+        let music = Arc::new(Control::new());
+        // Seeded from the clock, so each sitting hears new passages.
+        let band = Band::new(music.clone(), crate::seed_from_time());
+        sink.mixer().add(band);
         let effects = Effect::ALL
             .iter()
             .map(|&e| (e, buffer(effect(e))))
             .collect();
         audio.out = Some(Out {
             sink,
-            calm,
-            tense,
+            music,
             effects,
         });
         audio
@@ -191,17 +197,12 @@ impl Audio {
     ) {
         let cues = cues(self.screen, screen);
         self.screen = kind(screen);
-        self.mood = mood(game);
         let Some(out) = &self.out else {
             return;
         };
-        let music = gain(settings.master, settings.music, settings.muted) * 0.5;
-        let (calm, tense) = match self.mood {
-            Mood::Calm => (music, 0.0),
-            Mood::Tense => (0.0, music),
-        };
-        out.calm.set_volume(calm);
-        out.tense.set_volume(tense);
+        let music = gain(settings.master, settings.music, settings.muted);
+        out.music
+            .set(track(self.screen, mood(game)), music * MUSIC_LEVEL);
         let fx = gain(settings.master, settings.effects, settings.muted);
         if fx <= 0.0 {
             return;
@@ -221,11 +222,6 @@ fn buffer(samples: Vec<f32>) -> SamplesBuffer {
 }
 
 // --- Synthesis -------------------------------------------------------------
-
-/// Equal-tempered frequency of a MIDI note (69 = A4 = 440 Hz).
-fn hz(note: i32) -> f32 {
-    440.0 * 2f32.powf((note - 69) as f32 / 12.0)
-}
 
 fn silence(seconds: f32) -> Vec<f32> {
     vec![0.0; (seconds * RATE as f32) as usize]
@@ -274,42 +270,6 @@ fn noise(n: usize, seed: u32) -> impl Iterator<Item = f32> {
         x = x.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
         (x >> 8) as f32 / (1u32 << 23) as f32 - 1.0
     })
-}
-
-/// One loop of the theme. Calm: a slow major progression with a gentle
-/// arpeggio. Tense: the same shape in a minor key, with a low heartbeat on
-/// every beat and a busier arpeggio.
-fn theme(mood: Mood) -> Vec<f32> {
-    let mut out = silence(LOOP_BEATS as f32 * BEAT);
-    // Root chords (MIDI notes) and their arpeggio patterns.
-    let chords: [[i32; 3]; 4] = match mood {
-        Mood::Calm => [[60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62]],
-        Mood::Tense => [[57, 60, 64], [53, 57, 60], [50, 53, 57], [52, 56, 59]],
-    };
-    let beats_per_chord = LOOP_BEATS / chords.len();
-    for (c, chord) in chords.iter().enumerate() {
-        let at = (c * beats_per_chord) as f32 * BEAT;
-        let len = beats_per_chord as f32 * BEAT;
-        pad(&mut out, at, len, chord, 0.18);
-        // The arpeggio, an octave up: one note a beat, or two when tense.
-        let steps = match mood {
-            Mood::Calm => beats_per_chord,
-            Mood::Tense => beats_per_chord * 2,
-        };
-        let step = len / steps as f32;
-        for k in 0..steps {
-            let note = chord[k % 3] + 12;
-            tone(&mut out, at + k as f32 * step, step * 1.8, hz(note), 0.14);
-        }
-        if mood == Mood::Tense {
-            for b in 0..beats_per_chord {
-                let t = at + b as f32 * BEAT;
-                tone(&mut out, t, 0.25, hz(chord[0] - 24), 0.35);
-                tone(&mut out, t + 0.22, 0.2, hz(chord[0] - 24), 0.22);
-            }
-        }
-    }
-    finish(out, 0.8)
 }
 
 /// The samples of one effect.
@@ -417,11 +377,6 @@ mod tests {
             assert!(a.iter().all(|s| s.is_finite()));
             assert_eq!(a, effect(e), "{e:?} is not deterministic");
         }
-        let calm = theme(Mood::Calm);
-        let tense = theme(Mood::Tense);
-        assert_eq!(calm.len(), tense.len(), "the loops keep the same beat");
-        assert_ne!(calm, tense);
-        assert!(calm.iter().chain(&tense).all(|s| s.abs() <= 1.0));
     }
 
     #[test]
@@ -446,6 +401,22 @@ mod tests {
         assert_eq!(cues(Kind::Report, &Screen::Election), [Effect::Election]);
         assert_eq!(cues(Kind::Report, &Screen::Over), [Effect::GameOver]);
         assert!(cues(Kind::Playing, &Screen::Title).is_empty());
+    }
+
+    #[test]
+    fn each_screen_has_its_own_music() {
+        let screens = [
+            (Kind::Title, Mood::Calm),
+            (Kind::Playing, Mood::Calm),
+            (Kind::Playing, Mood::Tense),
+            (Kind::Report, Mood::Calm),
+            (Kind::Election, Mood::Calm),
+            (Kind::Over, Mood::Calm),
+        ];
+        assert_eq!(screens.map(|(k, m)| track(k, m)), Track::ALL);
+        for m in [Mood::Calm, Mood::Tense] {
+            assert_eq!(track(Kind::Calendar, m), track(Kind::Playing, m));
+        }
     }
 
     #[test]
