@@ -928,10 +928,12 @@ fn headline(choice: &str) -> String {
     }
 }
 
-/// A `why` as a printed sentence: capitalised and ending in a full stop.
+/// A `why` as a printed sentence: capitalised and ending in one full stop.
+/// A line whose own stop sits inside its closing quote needs no other.
 fn sentence(why: &str) -> String {
     let mut s = headline(why);
-    if !s.is_empty() && !s.ends_with(['.', '!', '?', '…', '"', '”']) {
+    let words = s.trim_end_matches(['"', '”', '\'', '’']);
+    if !words.is_empty() && !words.ends_with(['.', '!', '?', '…']) {
         s.push('.');
     }
     s
@@ -1470,5 +1472,19 @@ mod tests {
         );
         assert_eq!(sentence("Is this fair?"), "Is this fair?");
         assert_eq!(sentence(""), "");
+        // A stop inside the closing quote is enough (#453)...
+        for s in [
+            "'It forgot.'",
+            "'Why us?'",
+            "“No!”",
+            "‘Enough.’",
+            "\"Quite.\"",
+        ] {
+            assert_eq!(sentence(s), s);
+        }
+        assert_eq!(sentence("'It forgot.'."), "'It forgot.'");
+        // ...and a quote without one still gets it.
+        assert_eq!(sentence("'Death panels'"), "'Death panels'.");
+        assert_eq!(sentence("it is the voters'"), "It is the voters'.");
     }
 }
