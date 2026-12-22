@@ -102,7 +102,8 @@ fn sparkline(painter: &egui::Painter, rect: Rect, values: &[i32], m: &MeterDef) 
         .collect();
     let last = *points.last().unwrap();
     painter.add(Shape::line(points, Stroke::new(1.5, palette().muted)));
-    painter.circle_filled(last, 2.0, palette().text);
+    let ppp = painter.ctx().pixels_per_point();
+    icons::paint_mark(painter, icons::MARK_POINT, palette().text, last, ppp);
 }
 
 /// How many pixel arrows a change shows, and which way: one with the
