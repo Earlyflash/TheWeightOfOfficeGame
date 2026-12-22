@@ -30,6 +30,18 @@ const COLUMN_MIN: f32 = 210.0;
 /// What the paper needs under a page's story: the gap, the button row and
 /// the sheet's bottom margin, with a little slack.
 const BELOW_PAGE: f32 = 18.0 + 44.0 + 2.0 * 8.0 + 26.0 + 8.0;
+/// Sheets with less room than this, in points, are short: 150% zoom on a
+/// full HD monitor, but not 1280x800.
+const SHORT_SHEET: f32 = 680.0;
+
+/// Whether the page is set tight: a short sheet with relaxed or wide line
+/// spacing has no room for the folio's own line or the rule over a section,
+/// and sets its longer pieces a size down, so it fits without scrolling.
+pub(super) fn tight(ui: &egui::Ui) -> bool {
+    crate::style::line_spacing() != crate::style::LineSpacing::Normal
+        && ui.clip_rect().height() < SHORT_SHEET
+}
+
 /// The byline under the lead story's headline.
 const BYLINE: &str = "By our political correspondent";
 
@@ -183,16 +195,19 @@ fn page_body(
     page: ReportPage,
 ) {
     let ReportView { hidden, still, .. } = view;
+    // No tab row (#376): the pages come one at a time, in order, and a
+    // folio says where you are in the paper: on its own line, or in the
+    // inked band when the page is set tight.
+    let at = pages.iter().position(|p| *p == page).unwrap_or(0);
+    let in_band = tight(ui) && pages.len() > 1;
+    let number = in_band.then(|| page_number(at, pages.len()));
     if page == ReportPage::Front {
-        masthead(ui, game, r);
+        masthead(ui, game, r, number.as_deref());
         super::resignation::front_strap(ui, game, r);
     } else {
-        running_head(ui, game, r);
+        running_head(ui, game, r, number);
     }
-    // No tab row (#376): the pages come one at a time, in order, and a
-    // folio line says where you are in the paper.
-    let at = pages.iter().position(|p| *p == page).unwrap_or(0);
-    if pages.len() > 1 {
+    if pages.len() > 1 && !in_band {
         folio(ui, at, pages.len(), page.label());
         ui.add_space(6.0);
     }
@@ -235,7 +250,7 @@ fn tallest_page(
     id: egui::Id,
 ) -> f32 {
     let width = ui.available_width();
-    let key = id.with(("tallest", width.round() as i32));
+    let key = id.with(("tallest", width.round() as i32, tight(ui)));
     if let Some(h) = ui.data(|d| d.get_temp::<f32>(key)) {
         return h;
     }
@@ -260,24 +275,30 @@ fn tallest_page(
 }
 
 /// The short masthead over every page after the front (#420): the paper's
-/// name and edition on an inked strip under a double rule.
-fn running_head(ui: &mut egui::Ui, game: &Game, r: &TurnReport) {
+/// name and edition on an inked strip under a double rule, with the page
+/// number in place of the issue number when it has no line of its own.
+fn running_head(ui: &mut egui::Ui, game: &Game, r: &TurnReport, number: Option<String>) {
     rule(ui, true);
     ui.add_space(2.0);
     band(
         ui,
         MASTHEAD,
-        &format!("No. {}", game.state.turn.max(1)),
+        &number.unwrap_or_else(|| format!("No. {}", game.state.turn.max(1))),
         &edition(game, r.deferred),
     );
     ui.add_space(8.0);
+}
+
+/// "Page 2 of 4".
+fn page_number(at: usize, of: usize) -> String {
+    format!("Page {} of {of}", at + 1)
 }
 
 /// "Page 2 of 4 · The papers", small and faded at the top of the page, as a
 /// paper prints its folio.
 fn folio(ui: &mut egui::Ui, at: usize, of: usize, name: &str) {
     ui.label(
-        RichText::new(format!("Page {} of {of} · {name}", at + 1))
+        RichText::new(format!("{} · {name}", page_number(at, of)))
             .ty(Type::Caption)
             .color(palette().ink_faded),
     );
@@ -327,7 +348,6 @@ pub(crate) struct ReportView {
 /// page shows the fold it came through the door with; the shorter inside
 /// pages don't, as a crease across a few lines would read as a stray rule.
 fn newspaper(ui: &mut egui::Ui, folded: bool, add: impl FnOnce(&mut egui::Ui)) {
-    const MARGIN: f32 = 26.0;
     let width = ui.available_width().min(CARD_WIDTH);
     ui.vertical_centered(|ui| {
         let sheet = super::Pixel::new(super::Kind::Paper)
@@ -348,28 +368,37 @@ fn newspaper(ui: &mut egui::Ui, folded: bool, add: impl FnOnce(&mut egui::Ui)) {
     });
 }
 
+/// The blank border between the sheet's edge and its print.
+const MARGIN: f32 = 26.0;
+
+/// How far the crease runs in from each edge of the sheet. Less than the
+/// page margin, so it never reaches the print.
+const CREASE: f32 = 14.0;
+
 /// The crease where the paper was folded for the doormat (#377): a shaded
-/// line across the middle of the sheet with a lit line under it, and a
-/// darker nick where it meets each edge. Drawn under the text.
+/// line with a lit line under it at the middle of each side, with a darker
+/// nick at the very edge. It stays in the margins (#452): run across the
+/// sheet, it read as a second rule and struck through the byline.
 fn fold_shapes(sheet: egui::Rect) -> Vec<egui::Shape> {
     let y = sheet.center().y.round();
     let shade = super::frame::darken(palette().newsprint).gamma_multiply(0.35);
     let light = super::frame::lighten(palette().newsprint);
     let nick = 6.0;
-    vec![
-        egui::Shape::hline(sheet.x_range(), y, Stroke::new(1.0, shade)),
-        egui::Shape::hline(sheet.x_range(), y + 1.0, Stroke::new(1.0, light)),
-        egui::Shape::hline(
-            sheet.left()..=sheet.left() + nick,
-            y,
-            Stroke::new(1.0, palette().ink_faded),
-        ),
-        egui::Shape::hline(
-            sheet.right() - nick..=sheet.right(),
-            y,
-            Stroke::new(1.0, palette().ink_faded),
-        ),
-    ]
+    let mut shapes = Vec::new();
+    for (edge, inward) in [(sheet.left(), 1.0), (sheet.right(), -1.0)] {
+        let mut line = |len: f32, y: f32, colour| {
+            let to = edge + inward * len;
+            shapes.push(egui::Shape::hline(
+                edge.min(to)..=edge.max(to),
+                y,
+                Stroke::new(1.0, colour),
+            ));
+        };
+        line(CREASE, y, shade);
+        line(CREASE, y + 1.0, light);
+        line(nick, y, palette().ink_faded);
+    }
+    shapes
 }
 
 /// Set `items` in two newspaper columns with a thin rule between them,
@@ -473,8 +502,9 @@ pub(super) fn kicker(ui: &mut egui::Ui, text: &str, color: Color32) {
 /// crests, a second double rule, and an inked band carrying the edition,
 /// the issue number and the paper's ear ("Independent since the founding ·
 /// Two crowns"). The band drops the issue number, then the ear, when the
-/// column is too narrow for them.
-fn masthead(ui: &mut egui::Ui, game: &Game, r: &TurnReport) {
+/// column is too narrow for them. A page number, when given, takes the
+/// ear's place.
+fn masthead(ui: &mut egui::Ui, game: &Game, r: &TurnReport, number: Option<&str>) {
     let pal = palette();
     rule(ui, true);
     ui.add_space(2.0);
@@ -513,7 +543,7 @@ fn masthead(ui: &mut egui::Ui, game: &Game, r: &TurnReport) {
         ui,
         &edition(game, r.deferred),
         &format!("No. {}", game.state.turn.max(1)),
-        EAR,
+        number.unwrap_or(EAR),
     );
     ui.add_space(8.0);
 }
@@ -689,7 +719,8 @@ fn lead_story(
     }
     story.extend(paragraphs.iter().map(|p| (sentence(p), false)));
     let body = |ui: &mut egui::Ui| {
-        ui.label(RichText::new(&r.outcome).ty(Type::Lead));
+        let standfirst = if tight(ui) { Type::Body } else { Type::Lead };
+        ui.label(RichText::new(&r.outcome).ty(standfirst));
         columns(
             ui,
             &story,
@@ -829,9 +860,11 @@ fn morning_papers(ui: &mut egui::Ui, r: &TurnReport) {
     if r.papers.is_empty() {
         return;
     }
-    ui.add_space(12.0);
-    rule(ui, true);
-    ui.add_space(2.0);
+    if !tight(ui) {
+        ui.add_space(12.0);
+        rule(ui, true);
+        ui.add_space(2.0);
+    }
     kicker(ui, "What the papers say", palette().ink);
     ui.add_space(4.0);
     let gap = 14.0;
@@ -920,10 +953,12 @@ fn headline(choice: &str) -> String {
     }
 }
 
-/// A `why` as a printed sentence: capitalised and ending in a full stop.
+/// A `why` as a printed sentence: capitalised and ending in one full stop.
+/// A line whose own stop sits inside its closing quote needs no other.
 fn sentence(why: &str) -> String {
     let mut s = headline(why);
-    if !s.is_empty() && !s.ends_with(['.', '!', '?', '…', '"', '”']) {
+    let words = s.trim_end_matches(['"', '”', '\'', '’']);
+    if !words.is_empty() && !words.ends_with(['.', '!', '?', '…']) {
         s.push('.');
     }
     s
@@ -1056,9 +1091,13 @@ fn cabinet_column(
         return;
     }
     let content = &game.content;
-    ui.add_space(12.0);
-    rule(ui, true);
-    ui.add_space(4.0);
+    let small = tight(ui);
+    let set = |text: RichText| if small { text.ty(Type::Small) } else { text };
+    if !tight(ui) {
+        ui.add_space(12.0);
+        rule(ui, true);
+        ui.add_space(4.0);
+    }
     kicker(ui, "Cabinet corridors", palette().ink);
     for (i, c) in r.cabinet.iter().enumerate() {
         let (_, role) = advisor_name(game, &c.advisor);
@@ -1076,7 +1115,8 @@ fn cabinet_column(
             ui.horizontal(|ui| {
                 portraits.show(ui, &face, name, 32.0, true);
                 ui.label(
-                    RichText::new(format!("{name} ({role}) has resigned")).color(palette().ink_bad),
+                    set(RichText::new(format!("{name} ({role}) has resigned")))
+                        .color(palette().ink_bad),
                 );
             });
             continue;
@@ -1109,11 +1149,11 @@ fn cabinet_column(
             // change in confidence only when the numbers are shown.
             ui.horizontal_wrapped(|ui| {
                 ui.label(
-                    RichText::new(format!("{name}, {role}:"))
+                    set(RichText::new(format!("{name}, {role}:")))
                         .strong()
                         .color(color),
                 );
-                ui.label(RichText::new(said).italics().color(palette().ink));
+                ui.label(set(RichText::new(said)).italics().color(palette().ink));
                 if !hidden {
                     ui.label(
                         RichText::new(format!("({} confidence)", delta_text(c.delta)))
@@ -1136,11 +1176,16 @@ fn cabinet_column(
                         .strong()
                         .color(palette().ink),
                 );
-                ui.label(RichText::new(&ap.bio).italics());
+                ui.label(set(RichText::new(&ap.bio)).italics());
                 ui.label(
                     RichText::new(format!(
-                        "Replaces {}. Starts with a clean slate: no grudges, no favours owed.",
-                        ap.replaces
+                        "Replaces {}. Starts with a clean slate{}",
+                        ap.replaces,
+                        if tight(ui) {
+                            "."
+                        } else {
+                            ": no grudges, no favours owed."
+                        }
                     ))
                     .ty(Type::Caption)
                     .color(palette().ink_faded),
@@ -1290,6 +1335,22 @@ fn election_inset(ui: &mut egui::Ui, game: &Game, el: &sim::game::ElectionResult
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_crease_stays_in_the_margins() {
+        let sheet = egui::Rect::from_min_size(egui::pos2(10.0, 20.0), Vec2::new(700.0, 500.0));
+        let print = sheet.shrink(MARGIN - EDGE);
+        let shapes = fold_shapes(sheet);
+        assert!(!shapes.is_empty());
+        for s in shapes {
+            let egui::Shape::LineSegment { points, .. } = s else {
+                panic!("the crease is made of lines");
+            };
+            let (a, b) = (points[0].x, points[1].x);
+            assert!(sheet.x_range().contains(a) && sheet.x_range().contains(b));
+            assert!(a.max(b) < print.left() || a.min(b) > print.right());
+        }
+    }
 
     #[test]
     fn reactions_follow_the_confidence_change() {
@@ -1446,5 +1507,19 @@ mod tests {
         );
         assert_eq!(sentence("Is this fair?"), "Is this fair?");
         assert_eq!(sentence(""), "");
+        // A stop inside the closing quote is enough (#453)...
+        for s in [
+            "'It forgot.'",
+            "'Why us?'",
+            "“No!”",
+            "‘Enough.’",
+            "\"Quite.\"",
+        ] {
+            assert_eq!(sentence(s), s);
+        }
+        assert_eq!(sentence("'It forgot.'."), "'It forgot.'");
+        // ...and a quote without one still gets it.
+        assert_eq!(sentence("'Death panels'"), "'Death panels'.");
+        assert_eq!(sentence("it is the voters'"), "It is the voters'.");
     }
 }

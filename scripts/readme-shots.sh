@@ -43,7 +43,7 @@ shots=(
   "cabinet-room|The cabinet room: ministers around the table argue over the dilemma in speech bubbles|--seed 3 --autoplay 2 --cabinet-room --scene-time 4"
   "newspaper|The morning papers report on your decision and how the country took it|--seed 3 --autoplay 2 --report"
   "ministries|The ministries overview: each department's state as its minister reports it|--seed 3 --autoplay 6 --ministries"
-  "election-night|Election night: the seats fill in as the count comes in|--seed 3 --autoplay 12 --report --election-night --seats 1"
+  "election-night|Election night: the seats fill in as the count comes in|--seed 3 --autoplay 60 --to-election --report --election-night --seats 1"
   "decision-map|The game-over card's decision map: every choice you made and where it led|--seed 3 --autoplay 25 --report --form-default --decision-map"
 )
 

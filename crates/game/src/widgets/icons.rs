@@ -14,8 +14,8 @@ pub(crate) const ICON: usize = 8;
 
 type Grid = [&'static str; ICON];
 
-/// One mark on the sheet. `#` pixels take the caller's colour; `o` pixels
-/// are the shared dark outline.
+/// One mark on the sheet. `#` pixels take the caller's colour, `o` pixels
+/// are the shared dark outline and `w` pixels are white.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Icon {
     Up,
@@ -34,11 +34,13 @@ pub(crate) enum Icon {
     Dot,
     /// A hooked arrow back: this happened because of an earlier decision.
     Echo,
+    /// Danger: a warning triangle with a white exclamation mark.
+    Warn,
 }
 
 impl Icon {
     #[cfg(test)]
-    pub(crate) const ALL: [Icon; 11] = [
+    pub(crate) const ALL: [Icon; 12] = [
         Icon::Up,
         Icon::Down,
         Icon::Level,
@@ -50,6 +52,7 @@ impl Icon {
         Icon::BoxTicked,
         Icon::Dot,
         Icon::Echo,
+        Icon::Warn,
     ];
 
     fn grid(self) -> &'static Grid {
@@ -65,6 +68,7 @@ impl Icon {
             Icon::BoxTicked => &BOX_TICKED,
             Icon::Dot => &DOT,
             Icon::Echo => &ECHO,
+            Icon::Warn => &WARN,
         }
     }
 }
@@ -105,6 +109,30 @@ const DOT: Grid = [
 const ECHO: Grid = [
     "......oo", ".....o#o", "..o..o#o", ".o#ooo#o", "o######o", ".o#ooooo", "..o.....", "........",
 ];
+const WARN: Grid = [
+    "...##...", "...##...", "..#ww#..", "..#ww#..", ".##ww##.", ".######.", "###ww###", "########",
+];
+
+/// Marks too small for the 8x8 sheet, for charts with little room such as
+/// the term's timeline: `#` pixels take the caller's colour.
+pub(crate) type Mark = &'static [&'static str];
+/// A consequence of an earlier decision.
+pub(crate) const MARK_DIAMOND: Mark = &["..#..", ".###.", "#####", ".###.", "..#.."];
+/// A minister who left.
+pub(crate) const MARK_CROSS: Mark = &["#...#", ".#.#.", "..#..", ".#.#.", "#...#"];
+/// An election: a ballot box with its slot.
+pub(crate) const MARK_BALLOT: Mark = &[
+    "..####..", "########", "#......#", "#......#", "#......#", "########",
+];
+
+/// Paints `mark` in `color` centred on `centre`, about one point per art
+/// pixel and snapped to the pixel grid.
+pub(crate) fn paint_mark(painter: &Painter, mark: Mark, color: Color32, centre: Pos2, ppp: f32) {
+    let px = ppp.round().max(1.0) / ppp;
+    let size = vec2(mark[0].len() as f32, mark.len() as f32) * px;
+    let at = assets::snap(centre - size / 2.0, ppp);
+    paint_grid(painter, mark, at, px, |c| (c == b'#').then_some(color));
+}
 
 /// Physical pixels per art pixel for an icon about `points` tall.
 pub(crate) fn icon_px(points: f32, ppp: f32) -> f32 {
@@ -137,22 +165,36 @@ pub(crate) fn paint_icon_faded(
     let at = assets::snap(at, ppp);
     let color = color.gamma_multiply(alpha);
     let outline = palette().outline.gamma_multiply(alpha);
+    let white = palette().icon_white.gamma_multiply(alpha);
+    paint_grid(painter, icon.grid(), at, px, |c| match c {
+        b'#' => Some(color),
+        b'o' => Some(outline),
+        b'w' => Some(white),
+        _ => None,
+    });
+    Rect::from_min_size(at, vec2(ICON as f32 * px, ICON as f32 * px))
+}
+
+/// Paints `rows` of art pixels, each `px` points square, from `at` (already
+/// on the pixel grid), coloured by `fill` (`None` leaves a pixel empty).
+fn paint_grid(
+    painter: &Painter,
+    rows: &[&str],
+    at: Pos2,
+    px: f32,
+    fill: impl Fn(u8) -> Option<Color32>,
+) {
     // One mesh of plain quads: no edge feathering, so even one-physical-
     // pixel art pixels come out solid.
     let mut mesh = egui::Mesh::default();
-    for (y, row) in icon.grid().iter().enumerate() {
+    for (y, row) in rows.iter().enumerate() {
         for (x, c) in row.bytes().enumerate() {
-            let fill = match c {
-                b'#' => color,
-                b'o' => outline,
-                _ => continue,
-            };
+            let Some(fill) = fill(c) else { continue };
             let min = at + vec2(x as f32 * px, y as f32 * px);
             mesh.add_colored_rect(Rect::from_min_size(min, vec2(px, px)), fill);
         }
     }
     painter.add(mesh);
-    Rect::from_min_size(at, vec2(ICON as f32 * px, ICON as f32 * px))
 }
 
 /// An icon laid out inline, about `points` tall, e.g. beside a label.
@@ -297,12 +339,22 @@ mod tests {
         for i in Icon::ALL {
             for row in i.grid() {
                 assert_eq!(row.len(), ICON, "{i:?}");
-                assert!(row.bytes().all(|c| matches!(c, b'.' | b'#' | b'o')));
+                assert!(row.bytes().all(|c| matches!(c, b'.' | b'#' | b'o' | b'w')));
             }
             assert!(
                 i.grid().iter().any(|r| r.contains('#')),
                 "{i:?} has no fill"
             );
+        }
+    }
+
+    #[test]
+    fn marks_are_rectangles_of_known_pixels() {
+        for mark in [MARK_DIAMOND, MARK_CROSS, MARK_BALLOT] {
+            for row in mark {
+                assert_eq!(row.len(), mark[0].len(), "{mark:?}");
+                assert!(row.bytes().all(|c| matches!(c, b'.' | b'#')));
+            }
         }
     }
 
