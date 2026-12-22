@@ -360,6 +360,7 @@ fn politics(ui: &mut egui::Ui, game: &Game) {
             game.state.history.len()
         )))
         .id_salt("every_decision")
+        .icon(crate::widgets::icons::fold_icon)
         .show(ui, |ui| {
             for o in &game.state.history {
                 ui.label(
