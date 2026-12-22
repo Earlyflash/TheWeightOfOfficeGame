@@ -2,6 +2,7 @@
 //! is a ruled notebook: cream paper, a red margin, a spiral binding down the
 //! left edge, and every entry written in ink.
 
+use super::icons::{self, Rows};
 use super::{changes_row_in, section, when};
 use crate::fit::ShowFit;
 use crate::style::{Type, TypeExt};
@@ -201,14 +202,25 @@ fn notebook_page(ui: &egui::Ui) {
     let x = left + MARGIN;
     painter.vline(x, page.y_range(), Stroke::new(1.0, palette().margin));
     // The spiral: a punched hole and a wire loop over the edge every rule.
+    let ppp = ui.ctx().pixels_per_point();
+    let px = icons::cell_px(1.0, ppp);
     let mut y = page.min.y + RULE / 2.0;
     while y < page.max.y {
         let hole = Pos2::new(left + 12.0, y);
-        painter.circle_filled(hole, 3.5, palette().wall_dark);
-        painter.line_segment(
-            [Pos2::new(left - 1.0, y - 4.0), hole],
-            Stroke::new(2.0, palette().muted),
-        );
+        painter.add(icons::cells(
+            crate::assets::snap(hole, ppp),
+            14.0,
+            Rows::All,
+            px,
+            |off| {
+                let wire = (-13.0..0.0).contains(&off.x) && (off.y - off.x * 0.3).abs() <= px;
+                if wire {
+                    Some(palette().muted)
+                } else {
+                    (off.length() <= 4.0).then_some(palette().wall_dark)
+                }
+            },
+        ));
         y += RULE;
     }
 }
