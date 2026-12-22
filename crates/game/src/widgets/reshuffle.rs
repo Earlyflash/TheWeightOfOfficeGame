@@ -98,6 +98,7 @@ pub(crate) fn reshuffle_section(ui: &mut egui::Ui, game: &Game) -> Option<Reshuf
         egui::ComboBox::from_id_salt("reshuffle-pick")
             .selected_text(RichText::new(shown).ty(Type::Label))
             .width(170.0)
+            .icon(super::icons::drop_icon)
             .show_ui(ui, |ui| {
                 for a in &seats {
                     let text = format!("{} ({})", game.minister_name(&a.id), a.role);
@@ -148,6 +149,7 @@ pub(crate) fn reshuffle_section(ui: &mut egui::Ui, game: &Game) -> Option<Reshuf
             egui::ComboBox::from_id_salt("reshuffle-candidate")
                 .selected_text(RichText::new(shown).ty(Type::Label))
                 .width(170.0)
+                .icon(super::icons::drop_icon)
                 .show_ui(ui, |ui| {
                     for (i, s) in &in_line {
                         ui.selectable_value(
@@ -204,6 +206,7 @@ fn swap_row(
         egui::ComboBox::from_id_salt("reshuffle-swap")
             .selected_text(RichText::new(shown).ty(Type::Label))
             .width(170.0)
+.icon(super::icons::drop_icon)
             .show_ui(ui, |ui| {
                 for a in seats.iter().filter(|a| a.id != id) {
                     let text = format!("{} ({})", game.minister_name(&a.id), a.role);
