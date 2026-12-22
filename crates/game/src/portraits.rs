@@ -80,7 +80,7 @@ fn placeholder(ui: &egui::Ui, rect: Rect, id: &str, name: &str, faded: bool) {
         (h ^ b as u64).wrapping_mul(0x0100_0000_01b3)
     });
     let hue = (h % 360) as f32 / 360.0;
-    let mut fill: Color32 = egui::ecolor::Hsva::new(hue, 0.45, 0.55, 1.0).into();
+    let mut fill = crate::style::initials_tile(hue);
     if faded {
         fill = fill.gamma_multiply(0.4);
     }

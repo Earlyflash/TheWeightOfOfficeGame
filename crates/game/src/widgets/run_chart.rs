@@ -164,7 +164,7 @@ fn plot(ui: &mut egui::Ui, game: &Game, shown: &[&Series]) {
         rect.min + Vec2::new(30.0, 16.0),
         rect.max - Vec2::new(8.0, 22.0),
     );
-    painter.rect_filled(area, 4.0, palette().night.gamma_multiply(0.6));
+    painter.rect_filled(area, 0.0, palette().night.gamma_multiply(0.6));
     let n = game.state.trend.len();
     let last = (n - 1).max(1) as f32;
     let x_of = |i: usize| area.left() + area.width() * i as f32 / last;

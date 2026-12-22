@@ -52,7 +52,7 @@ pub(crate) use run_chart::run_chart;
 pub(crate) use swingometer::{Outlook, SWING, swingometer};
 pub(crate) use timeline::timeline;
 
-use crate::style::{ACCENT, palette};
+use crate::style::palette;
 use crate::style::{Type, TypeExt};
 use eframe::egui::{self, RichText, Vec2};
 use sim::MeterDef;
@@ -172,7 +172,7 @@ fn meter_reading(
             } else if b.index + 1 == b.count {
                 palette().good
             } else {
-                ACCENT
+                palette().accent
             };
             let frac = (b.index + 1) as f32 / b.count.max(1) as f32;
             (frac, b.word.to_string(), color)
@@ -184,7 +184,7 @@ fn meter_reading(
             } else if value >= 60 {
                 palette().good
             } else {
-                ACCENT
+                palette().accent
             };
             let frac = (value as f32 / max.max(1) as f32).clamp(0.0, 1.0);
             (frac, value.to_string(), color)

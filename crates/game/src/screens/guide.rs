@@ -2,7 +2,6 @@
 //! first three quarters, each pointing at one thing, and the "How to play"
 //! page on the title screen. The words live in `content/guide.toml`.
 
-use super::title_scene::{GOLD, NIGHT, PARCHMENT};
 use crate::fit::ShowFit;
 use crate::style::palette;
 use crate::style::{Type, TypeExt};
@@ -177,7 +176,7 @@ impl LeaderApp {
                                 RichText::new(format!("{pointer}{}", step.title))
                                     .ty(Type::Label)
                                     .strong()
-                                    .color(GOLD),
+                                    .color(palette().gold),
                             );
                             ui.with_layout(
                                 egui::Layout::right_to_left(egui::Align::Center),
@@ -194,7 +193,7 @@ impl LeaderApp {
                             );
                         });
                         ui.add_space(4.0);
-                        ui.label(RichText::new(step.text.trim()).color(PARCHMENT));
+                        ui.label(RichText::new(step.text.trim()).color(palette().parchment));
                         ui.add_space(8.0);
                         ui.horizontal(|ui| {
                             next = ui.add(crate::style::button("Got it")).clicked();
@@ -256,7 +255,7 @@ impl LeaderApp {
     pub(crate) fn how_to_play_window(&mut self, ctx: &egui::Context) -> bool {
         let width = (ctx.content_rect().width() - 120.0).clamp(720.0, 1160.0);
         let mut close = ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::Escape));
-        let px = Pixel::new(Kind::Panel).fill(NIGHT).margin(20);
+        let px = Pixel::new(Kind::Panel).fill(palette().night).margin(20);
         let sections = &self.guide.how_to_play;
         let split = column_split(sections);
         let modal = egui::Modal::new(egui::Id::unique("how-to-play-card"))
@@ -291,9 +290,11 @@ impl LeaderApp {
                                             RichText::new(&s.heading)
                                                 .ty(Type::Label)
                                                 .strong()
-                                                .color(GOLD),
+                                                .color(palette().gold),
                                         );
-                                        col.label(RichText::new(s.text.trim()).color(PARCHMENT));
+                                        col.label(
+                                            RichText::new(s.text.trim()).color(palette().parchment),
+                                        );
                                     }
                                 });
                             }
