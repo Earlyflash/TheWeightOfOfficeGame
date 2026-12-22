@@ -10,7 +10,7 @@ use crate::keys::{self, Action};
 use crate::style::{Palette, Type, TypeExt, palette};
 use crate::telemetry::{self, Consent};
 use crate::widgets::icons::{self, Icon};
-use crate::widgets::{Kind, Pixel, plaque};
+use crate::widgets::{Kind, Pixel, bullet, plaque};
 use eframe::egui::{self, Align2, Color32, Key, Modifiers, RichText, Sense, vec2};
 
 const GOLD: Color32 = Palette::STANDARD.gold;
@@ -696,10 +696,11 @@ fn markdown_blocks(ui: &mut egui::Ui, blocks: &[Block]) {
                 ui.add_space(6.0);
             }
             Block::Bullet(b) => {
-                ui.horizontal_wrapped(|ui| {
-                    ui.label(RichText::new("•").color(GOLD));
-                    ui.label(RichText::new(b).ty(Type::Body).color(PARCHMENT));
-                });
+                bullet(
+                    ui,
+                    RichText::new("•").ty(Type::Body).color(GOLD),
+                    RichText::new(b).ty(Type::Body).color(PARCHMENT),
+                );
             }
             Block::Table(rows) => {
                 let cols = rows.first().map(Vec::len).unwrap_or(1).max(1);

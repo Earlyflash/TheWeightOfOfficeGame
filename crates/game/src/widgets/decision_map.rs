@@ -7,7 +7,7 @@
 
 use crate::style::{Type, TypeExt, palette};
 use crate::widgets::icons::{ICON, Icon, icon_px, paint_icon};
-use crate::widgets::{changes_row_in, when};
+use crate::widgets::{bullet, changes_row_in, when};
 use eframe::egui::{self, Align2, CornerRadius, Pos2, Rect, RichText, Sense, Stroke, Vec2};
 use sim::Game;
 use sim::path::{DecisionGraph, Link, NodeKind, decision_graph};
@@ -242,7 +242,11 @@ pub(crate) fn decision_map(ui: &mut egui::Ui, game: &Game) {
                 ui.add_space(4.0);
                 ui.label(RichText::new(head).ty(Type::Caption).color(pal.muted));
                 for l in lines {
-                    ui.label(RichText::new(format!("• {l}")).ty(Type::Caption));
+                    bullet(
+                        ui,
+                        RichText::new("•").ty(Type::Caption),
+                        RichText::new(l).ty(Type::Caption),
+                    );
                 }
             };
             section(
