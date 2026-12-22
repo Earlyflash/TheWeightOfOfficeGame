@@ -5,14 +5,17 @@
 //! of the faction's band, as the gauges' needles do, so it never shows a
 //! number. Presentation only: nothing here touches the simulation.
 
+use super::icons::{self, Rows};
 use super::{Band, meter_reading};
 use crate::style::{Type, palette};
-use eframe::egui::{self, Color32, Pos2, Rect, Sense, Shape, Stroke, Vec2};
+use eframe::egui::{self, Color32, Pos2, Rect, Sense, Vec2};
 use std::f32::consts::{PI, TAU};
 
 /// Outer and inner radius of the ring at full size.
 const OUTER: f32 = 44.0;
 const INNER: f32 = 20.0;
+/// About how many points one art pixel of the ring covers, as on the dials.
+const PX: f32 = 2.0;
 /// The smallest the ring shrinks to, to leave the legend room beside it.
 const MIN_OUTER: f32 = 28.0;
 /// Height of one legend row, at the least.
@@ -85,27 +88,25 @@ pub(crate) fn layout(width: f32, widest: f32) -> Layout {
     }
 }
 
-/// The point `radius` from `centre`, `t` of a turn clockwise from twelve.
-fn at(centre: Pos2, radius: f32, t: f32) -> Pos2 {
-    let a = t * TAU - PI / 2.0;
-    centre + Vec2::new(a.cos(), a.sin()) * radius
+/// How far round the ring `off` (from the centre) lies, as a fraction of a
+/// turn clockwise from twelve o'clock.
+fn turn(off: Vec2) -> f32 {
+    ((off.y.atan2(off.x) + PI / 2.0) / TAU).rem_euclid(1.0)
 }
 
-/// Paint an annular sector as one triangle strip (no seams between steps).
-fn sector(painter: &egui::Painter, centre: Pos2, r0: f32, r1: f32, span: (f32, f32), c: Color32) {
-    let steps = ((span.1 - span.0) * 64.0).ceil().max(1.0) as u32;
-    let mut mesh = egui::Mesh::default();
-    for i in 0..=steps {
-        let t = span.0 + (span.1 - span.0) * i as f32 / steps as f32;
-        mesh.colored_vertex(at(centre, r0, t), c);
-        mesh.colored_vertex(at(centre, r1, t), c);
-        if i > 0 {
-            let k = 2 * i;
-            mesh.add_triangle(k - 2, k - 1, k);
-            mesh.add_triangle(k - 1, k + 1, k);
-        }
-    }
-    painter.add(Shape::mesh(mesh));
+/// Which slice covers `t` of a turn.
+fn slice_at(spans: &[(f32, f32)], t: f32) -> Option<usize> {
+    spans.iter().position(|&(a, b)| t >= a && t < b)
+}
+
+/// Whether `off` lies on the edge where a slice starts, `half` points
+/// either side of it.
+fn on_edge(spans: &[(f32, f32)], off: Vec2, half: f32) -> bool {
+    spans.iter().any(|&(from, _)| {
+        let a = from * TAU - PI / 2.0;
+        let dir = Vec2::new(a.cos(), a.sin());
+        off.dot(dir) > 0.0 && (off.x * dir.y - off.y * dir.x).abs() < half
+    })
 }
 
 /// The donut with a legend beside it (or under it, when the panel is narrow
@@ -148,36 +149,37 @@ pub(crate) fn voter_donut(ui: &mut egui::Ui, slices: &[Slice]) {
         Pos2::new(rect.min.x + outer + 4.0, rect.center().y)
     };
 
-    // The empty ring, then each slice filled as far as its approval reaches.
-    sector(
-        &painter,
-        centre,
-        inner,
-        outer,
-        (0.0, 1.0),
-        palette().wood_dark,
-    );
-    for (s, &span) in slices.iter().zip(&spans) {
-        let (_, _, color) = meter_reading(s.value, s.max, s.fail, s.band.as_ref());
-        let reach = inner + (outer - inner) * fill(s.value, s.max, s.band.as_ref());
-        sector(
-            &painter,
-            centre,
-            inner,
-            reach,
-            span,
-            color.gamma_multiply(0.85),
-        );
-    }
-    // Slice edges and rims, so neighbours stay apart in every palette.
-    for &(from, _) in &spans {
-        painter.line_segment(
-            [at(centre, inner, from), at(centre, outer, from)],
-            Stroke::new(1.5, palette().outline),
-        );
-    }
-    painter.circle_stroke(centre, outer, Stroke::new(2.0, palette().gold));
-    painter.circle_stroke(centre, inner, Stroke::new(1.0, palette().outline));
+    let ppp = ui.ctx().pixels_per_point();
+    let px = icons::cell_px(PX, ppp);
+    let centre = crate::assets::snap(centre, ppp);
+
+    // The ring, cell by cell on the dials' pixel grid (#183): a brass rim,
+    // then each slice filled as far as its approval reaches, with dark edges
+    // so neighbours stay apart in every palette.
+    let fills: Vec<(f32, Color32)> = slices
+        .iter()
+        .map(|s| {
+            let (_, _, color) = meter_reading(s.value, s.max, s.fail, s.band.as_ref());
+            let reach = inner + (outer - inner) * fill(s.value, s.max, s.band.as_ref());
+            (reach, palette().wood_dark.lerp_to_gamma(color, 0.85))
+        })
+        .collect();
+    painter.add(icons::cells(centre, outer + px, Rows::All, px, |off| {
+        let d = off.length();
+        if d < inner - px || d > outer + 1.0 {
+            None
+        } else if d > outer - 1.0 {
+            Some(palette().gold)
+        } else if d < inner || on_edge(&spans, off, px / 2.0) {
+            Some(palette().outline)
+        } else {
+            let slice = slice_at(&spans, turn(off)).and_then(|i| fills.get(i));
+            Some(match slice {
+                Some(&(reach, color)) if d <= reach => color,
+                _ => palette().wood_dark,
+            })
+        }
+    }));
     // The label in the hole, when the hole is big enough for it.
     let vote = painter.layout_no_wrap("VOTE".into(), font.clone(), palette().muted);
     if vote.size().x <= 2.0 * inner - 4.0 {
@@ -215,21 +217,18 @@ pub(crate) fn voter_donut(ui: &mut egui::Ui, slices: &[Slice]) {
     if let Some(p) = response.hover_pos() {
         let d = p - centre;
         let hit = if (inner..=outer + 2.0).contains(&d.length()) {
-            let t = ((d.y.atan2(d.x) + PI / 2.0) / TAU).rem_euclid(1.0);
-            spans.iter().position(|&(a, b)| t >= a && t < b)
+            slice_at(&spans, turn(d))
         } else {
             rows.iter().position(|(r, _)| r.contains(p))
         };
         if let Some(i) = hit {
-            let (from, to) = spans[i];
-            sector(
-                &painter,
-                centre,
-                outer,
-                outer + 3.0,
-                (from, to),
-                palette().gold,
-            );
+            // The slice's stretch of rim thickens.
+            let reach = outer + 3.0;
+            painter.add(icons::cells(centre, reach, Rows::All, px, |off| {
+                let d = off.length();
+                let on = d > outer - 1.0 && d <= reach && slice_at(&spans, turn(off)) == Some(i);
+                on.then_some(palette().gold)
+            }));
             let s = &slices[i];
             response.on_hover_text(format!("{} ({})\n\n{}", s.name, rows[i].1, s.tip));
         }
@@ -262,6 +261,21 @@ mod tests {
         assert_eq!(s, vec![(0.0, 0.75), (0.75, 1.0)]);
         // No weight at all shares the ring evenly.
         assert_eq!(spans(&[0.0, 0.0]), vec![(0.0, 0.5), (0.5, 1.0)]);
+    }
+
+    #[test]
+    fn turns_find_their_slice() {
+        // Twelve, three, six and nine o'clock.
+        assert_eq!(turn(Vec2::new(0.0, -5.0)), 0.0);
+        assert_eq!(turn(Vec2::new(5.0, 0.0)), 0.25);
+        assert_eq!(turn(Vec2::new(0.0, 5.0)), 0.5);
+        assert_eq!(turn(Vec2::new(-5.0, 0.0)), 0.75);
+        let s = spans(&[3.0, 1.0]);
+        assert_eq!(slice_at(&s, 0.5), Some(0));
+        assert_eq!(slice_at(&s, 0.8), Some(1));
+        // The second slice starts at nine o'clock, not at three.
+        assert!(on_edge(&s, Vec2::new(-30.0, 0.5), 1.0));
+        assert!(!on_edge(&s, Vec2::new(30.0, 0.5), 1.0));
     }
 
     #[test]
