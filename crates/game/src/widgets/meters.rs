@@ -15,6 +15,9 @@ use sim::content::{CABINET_BANDS, FACTION_BANDS, STAT_BANDS, band_index};
 /// Below this panel height, in points, the dial gauges pack closer (#173).
 /// 1280x720 at 150% zoom is under it; 1280x800 and 1920x1080 are not.
 const PACK_BELOW: f32 = 700.0;
+/// Below this height (1280x800 too) the last rows close up when a
+/// resignation warning joins them.
+const SNUG_BELOW: f32 = 760.0;
 /// The gap between dial rows and their trend rows when packed.
 const PACKED_SPACING: f32 = 0.0;
 /// How far the packed trend row rises into the foot of its gauge, which
@@ -61,9 +64,13 @@ pub(crate) fn meters_panel(
     // On short panels (150% zoom) the dial rows pack closer so the whole
     // panel fits without scrolling (#173).
     let packed = !classic && ui.available_height() < PACK_BELOW;
+    let snug = !classic && ui.available_height() < SNUG_BELOW;
     let loose = crate::style::line_spacing() != crate::style::LineSpacing::Normal;
     egui::ScrollArea::vertical().show_fit(ui, "nation panel", |ui| {
-        ui.add_space(4.0);
+        // The blotter's frame already keeps the heading off its edging.
+        if classic {
+            ui.add_space(4.0);
+        }
         section(ui, "THE NATION");
         if classic {
             for m in &content.world.stats {
@@ -211,15 +218,30 @@ pub(crate) fn meters_panel(
                 }
             }
         }
+        let cab = &content.world.cabinet;
+        let shaky: Vec<&str> = content
+            .world
+            .advisors
+            .iter()
+            .filter(|a| {
+                game.in_cabinet(&a.id)
+                    && in_danger(game.confidence(&a.id), Some(cab.resign_below))
+            })
+            .map(|a| game.minister_name(&a.id))
+            .collect();
+        if snug && !shaky.is_empty() {
+            ui.spacing_mut().item_spacing.y = 2.0;
+        }
         // The polls live on the phone on your desk; this is the same line
         // for players who don't spot it, and the only line in the classic
         // layout, which has no desk.
         // Not once the game is over: there is no next decision to poll for,
         // and the panel needs the line for its last rows (#289).
         if (hidden || classic) && !content.world.polls.tiers.is_empty() && !game.is_over() {
-            // Relaxed and wide line spacing need every point of a short
-            // panel when a resignation warning joins the last rows.
-            ui.add_space(if packed && loose { 0.0 } else { 4.0 });
+            // A short panel needs every point when a resignation warning
+            // joins the last rows, or with relaxed or wide line spacing.
+            let full = packed && (loose || !shaky.is_empty());
+            ui.add_space(if full { 0.0 } else { 4.0 });
             phone = ui
                 .add(crate::style::button("Ring the pollsters"))
                 .on_hover_text(
@@ -227,7 +249,6 @@ pub(crate) fn meters_panel(
                 )
                 .clicked();
         }
-        let cab = &content.world.cabinet;
         let minister = |ui: &mut egui::Ui, a: &sim::content::AdvisorDef| {
             meter_bar(
                 ui,
@@ -271,16 +292,6 @@ pub(crate) fn meters_panel(
         if !open {
             // Folded away, the ministers near resigning share one warning
             // line rather than a full bar each, so the panel still fits (#173).
-            let shaky: Vec<&str> = content
-                .world
-                .advisors
-                .iter()
-                .filter(|a| {
-                    game.in_cabinet(&a.id)
-                        && in_danger(game.confidence(&a.id), Some(cab.resign_below))
-                })
-                .map(|a| game.minister_name(&a.id))
-                .collect();
             if let Some((last, rest)) = shaky.split_last() {
                 let names = if rest.is_empty() {
                     last.to_string()
@@ -289,8 +300,8 @@ pub(crate) fn meters_panel(
                 };
                 // The pixel line is taller than a caption, so on a short
                 // panel the lines below it close up to keep it fitting.
-                if packed {
-                    ui.spacing_mut().item_spacing.y = if loose { 0.0 } else { 2.0 };
+                if packed && loose {
+                    ui.spacing_mut().item_spacing.y = 0.0;
                 }
                 // A warning, so in the pixel lettering of the panel's
                 // headings rather than the captions' reading font (v0.0.6
