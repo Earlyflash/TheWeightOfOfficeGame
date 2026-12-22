@@ -198,14 +198,6 @@ jobs:
       - name: Checksums
         working-directory: assets
         run: sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
-      # Each release keeps its own look (#263): the README screenshots of
-      # the tagged commit, as screenshot-<name>.png. The website's release
-      # history (#264) reads them from here.
-      - name: Add the README screenshots
-        run: |
-          shopt -s nullglob
-          for f in docs/images/readme/*.png; do cp "$f" "assets/screenshot-$(basename "$f")"; done
-          ls assets
       - name: Release notes
         env:
           VERSION: ${{ needs.verify.outputs.version }}
