@@ -5,6 +5,7 @@
 //! mark, and the term's election a ballot box at the end. Hover a quarter
 //! for what happened in it. Presentation only: read from the game state.
 
+use super::icons::{MARK_BALLOT, MARK_CROSS, MARK_DIAMOND, paint_mark};
 use super::{ministry, when};
 use crate::style::{ECHO, Type, TypeExt, palette};
 use eframe::egui::{
@@ -225,13 +226,17 @@ pub(crate) fn timeline(ui: &mut egui::Ui, game: &Game, notebook: bool) {
         let marks = q.echoes.len().min(2) + (q.departures as usize).min(2);
         let mut mx = x - (marks as f32 - 1.0) * 3.5;
         for _ in 0..q.echoes.len().min(2) {
-            diamond(&painter, Pos2::new(mx, marks_y), 3.0, ink.echo);
+            paint_mark(
+                &painter,
+                MARK_DIAMOND,
+                ink.echo,
+                Pos2::new(mx, marks_y),
+                ppp,
+            );
             mx += 7.0;
         }
         for _ in 0..(q.departures as usize).min(2) {
-            let r = Rect::from_center_size(Pos2::new(mx, marks_y), Vec2::splat(5.0));
-            painter.line_segment([r.left_top(), r.right_bottom()], Stroke::new(1.5, ink.bad));
-            painter.line_segment([r.right_top(), r.left_bottom()], Stroke::new(1.5, ink.bad));
+            paint_mark(&painter, MARK_CROSS, ink.bad, Pos2::new(mx, marks_y), ppp);
             mx += 7.0;
         }
     }
@@ -239,35 +244,18 @@ pub(crate) fn timeline(ui: &mut egui::Ui, game: &Game, notebook: bool) {
     // The election at the end of the term: a ballot box.
     if let Some(last) = qs.len().checked_sub(1) {
         let colour = if qs[last].reached { ink.ink } else { ink.faded };
-        ballot_box(&painter, Pos2::new(centre(last), marks_y), colour);
+        paint_mark(
+            &painter,
+            MARK_BALLOT,
+            colour,
+            Pos2::new(centre(last), marks_y),
+            ppp,
+        );
     }
 
     if let Some(i) = hovered {
         resp.on_hover_ui_at_pointer(|ui| quarter_detail(ui, game, &qs[i], i, qs.len()));
     }
-}
-
-fn diamond(painter: &egui::Painter, c: Pos2, r: f32, fill: Color32) {
-    painter.add(Shape::convex_polygon(
-        vec![
-            Pos2::new(c.x, c.y - r),
-            Pos2::new(c.x + r, c.y),
-            Pos2::new(c.x, c.y + r),
-            Pos2::new(c.x - r, c.y),
-        ],
-        fill,
-        Stroke::NONE,
-    ));
-}
-
-fn ballot_box(painter: &egui::Painter, c: Pos2, colour: Color32) {
-    let r = Rect::from_center_size(c + Vec2::new(0.0, 0.5), Vec2::new(8.0, 6.0));
-    painter.rect_stroke(r, 0.0, Stroke::new(1.0, colour), egui::StrokeKind::Inside);
-    painter.hline(
-        r.center().x - 2.0..=r.center().x + 2.0,
-        r.min.y,
-        Stroke::new(2.0, colour),
-    );
 }
 
 /// The tooltip for one quarter: its date and what the Chronicle says about

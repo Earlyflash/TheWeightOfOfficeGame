@@ -9,17 +9,22 @@
 //! regions are a breakdown of the national vote (`sim::election::regions`),
 //! not a second model.
 
-use super::gauges::{arc, on_arc};
+use super::gauges::{on_arc, paint_cells};
 use super::hemicycle::{on_side, party_colour};
 use crate::style::palette;
 use crate::style::{Type, TypeExt};
-use eframe::egui::{self, Color32, Pos2, Rect, RichText, Sense, Shape, Stroke, Vec2};
+use eframe::egui::{self, Color32, Pos2, Rect, RichText, Sense, Stroke, Vec2};
 use sim::Game;
 use sim::election::{Count, RegionResult};
 use sim::game::ElectionResult;
+use std::f32::consts::PI;
 
 /// Swing, in points of vote share, at which the needle hits the end stop.
 const SWING_RANGE: f32 = 10.0;
+/// About how many points one art pixel of the swingometer covers.
+const SWING_PX: f32 = 2.0;
+/// The swingometer's coloured band, as a share of its radius.
+const SWING_BAND: f32 = 0.28;
 pub(super) const DIAL: Vec2 = Vec2::new(200.0, 132.0);
 
 /// True when the world and this result have a map to draw.
@@ -155,6 +160,53 @@ pub(super) fn draw_map(
     resp.clicked()
 }
 
+/// The colour of the election-night swingometer at `off` from its hub (y up
+/// is negative), or `None` where it is empty: a band split into the swing
+/// against you (left) and to you (right), ticks every 5 points, the needle
+/// and its hub. On the same pixel grid as the desk's dials (#183).
+fn swing_dial_cell(off: Vec2, radius: f32, needle: f32) -> Option<Color32> {
+    let d = off.length();
+    if off.y > 0.0 || d > radius + 4.0 {
+        return None;
+    }
+    if d < 9.0 {
+        return Some(if d < 7.0 {
+            palette().gold
+        } else {
+            palette().outline
+        });
+    }
+    let dir = on_arc(Pos2::ZERO, 1.0, needle).to_vec2();
+    let along = off.dot(dir);
+    let across = (off - dir * along).length();
+    if along > 0.0 && along < radius - 4.0 && across < 3.2 {
+        return Some(if across < 1.3 {
+            palette().parchment
+        } else {
+            palette().outline
+        });
+    }
+    if d < radius * (1.0 - SWING_BAND) {
+        return None;
+    }
+    let t = 1.0 - (-off.y).atan2(off.x) / PI;
+    let tick = (t * 4.0).round() / 4.0;
+    if (t - tick).abs() * PI * d < 1.2 {
+        return Some(palette().outline);
+    }
+    if d > radius {
+        return None;
+    }
+    if d > radius - 2.0 {
+        return Some(palette().outline);
+    }
+    Some(if t < 0.5 {
+        party_colour(1).gamma_multiply(0.75)
+    } else {
+        party_colour(0).gamma_multiply(0.85)
+    })
+}
+
 /// The big swingometer: the needle on the swing in your vote share since
 /// your last result (or since you took office), `shown` (0..1) of the way
 /// there. Returns true when clicked.
@@ -172,73 +224,37 @@ pub(super) fn draw_swingometer(
     let radius = DIAL.x / 2.0 - 24.0;
     let centre = Pos2::new(rect.center().x, rect.top() + radius + 20.0);
 
-    // Left half: swing against you; right half: swing to you.
-    let against = party_colour(1).gamma_multiply(0.75);
-    let to_you = party_colour(0).gamma_multiply(0.85);
-    let band = radius * 0.28;
-    for (from, to, color) in [(0.0, 0.5, against), (0.5, 1.0, to_you)] {
-        let mut outer = arc(centre, radius, from, to);
-        let mut inner = arc(centre, radius - band, from, to);
-        inner.reverse();
-        outer.extend(inner);
-        // The band isn't convex: draw it as thin quads.
-        let n = outer.len() / 2;
-        for i in 0..n - 1 {
-            let quad = vec![
-                outer[i],
-                outer[i + 1],
-                outer[2 * n - 2 - i],
-                outer[2 * n - 1 - i],
-            ];
-            painter.add(Shape::convex_polygon(quad, color, Stroke::NONE));
-        }
-    }
-    painter.add(Shape::line(
-        arc(centre, radius, 0.0, 1.0),
-        Stroke::new(2.0, palette().outline),
-    ));
-    // Ticks every 5 points.
-    let mut s = -SWING_RANGE;
-    while s <= SWING_RANGE + 0.01 {
-        let t = 0.5 + s / (2.0 * SWING_RANGE);
-        painter.line_segment(
-            [
-                on_arc(centre, radius - band, t),
-                on_arc(centre, radius + 4.0, t),
-            ],
-            Stroke::new(if s == 0.0 { 2.5 } else { 1.5 }, palette().outline),
-        );
-        if s != 0.0 {
-            // The arc ends lie flat, so a label above them would sit on the
-            // band: hang the end labels below the band's middle instead.
-            let (at, align) = if s.abs() >= SWING_RANGE {
-                (
-                    on_arc(centre, radius - band / 2.0, t) + Vec2::new(0.0, 4.0),
-                    egui::Align2::CENTER_TOP,
-                )
-            } else {
-                (on_arc(centre, radius + 6.0, t), egui::Align2::CENTER_BOTTOM)
-            };
-            painter.text(
-                at,
-                align,
-                format!("{s:+.0}"),
-                Type::Caption.font(),
-                palette().muted,
-            );
-        }
-        s += 5.0;
-    }
-
     // The needle eases out to tonight's swing, wobbling while results come in.
     let wobble = (shown * 26.0).sin() * (1.0 - shown) * 2.5;
     let reading = (swing * shown + wobble).clamp(-SWING_RANGE, SWING_RANGE);
-    let t = 0.5 + reading / (2.0 * SWING_RANGE);
-    let tip = on_arc(centre, radius - 4.0, t);
-    painter.line_segment([centre, tip], Stroke::new(4.0, palette().outline));
-    painter.line_segment([centre, tip], Stroke::new(2.0, palette().parchment));
-    painter.circle_filled(centre, 6.0, palette().gold);
-    painter.circle_stroke(centre, 6.0, Stroke::new(1.5, palette().outline));
+    let needle = 0.5 + reading / (2.0 * SWING_RANGE);
+    let ppp = ui.ctx().pixels_per_point();
+    let centre = crate::assets::snap(centre, ppp);
+    paint_cells(&painter, centre, radius + 6.0, SWING_PX, ppp, |off| {
+        swing_dial_cell(off, radius, needle)
+    });
+
+    // Labels every 5 points, except the middle.
+    for s in [-10.0, -5.0, 5.0, 10.0_f32] {
+        let t = 0.5 + s / (2.0 * SWING_RANGE);
+        // The arc ends lie flat, so a label above them would sit on the
+        // band: hang the end labels below the band's middle instead.
+        let (at, align) = if s.abs() >= SWING_RANGE {
+            (
+                on_arc(centre, radius * (1.0 - SWING_BAND / 2.0), t) + Vec2::new(0.0, 4.0),
+                egui::Align2::CENTER_TOP,
+            )
+        } else {
+            (on_arc(centre, radius + 6.0, t), egui::Align2::CENTER_BOTTOM)
+        };
+        painter.text(
+            at,
+            align,
+            format!("{s:+.0}"),
+            Type::Caption.font(),
+            palette().muted,
+        );
+    }
 
     ui.label(crate::style::section_text("Swing since the last vote"));
     let party = &game.content.world.election.party;
@@ -348,5 +364,22 @@ mod tests {
         };
         let regions = [r(30.0), r(10.0), r(20.0), r(10.0)];
         assert_eq!(declare_order(&regions), vec![1, 3, 2, 0]);
+    }
+
+    #[test]
+    fn pixel_swing_dial_splits_at_the_middle() {
+        let r = 76.0;
+        let at = |radius: f32, t: f32| on_arc(Pos2::ZERO, radius, t).to_vec2();
+        // Mid-band either side of zero, clear of the ticks and the needle.
+        let against = Some(party_colour(1).gamma_multiply(0.75));
+        let to_you = Some(party_colour(0).gamma_multiply(0.85));
+        assert_eq!(swing_dial_cell(at(r - 10.0, 0.4), r, 0.9), against);
+        assert_eq!(swing_dial_cell(at(r - 10.0, 0.6), r, 0.9), to_you);
+        // The needle runs from the hub across the empty middle.
+        let needle = Some(palette().parchment);
+        assert_eq!(swing_dial_cell(at(30.0, 0.9), r, 0.9), needle);
+        assert_eq!(swing_dial_cell(at(30.0, 0.4), r, 0.9), None);
+        assert_eq!(swing_dial_cell(at(r + 8.0, 0.4), r, 0.9), None);
+        assert_eq!(swing_dial_cell(Vec2::new(0.0, 3.0), r, 0.9), None);
     }
 }
