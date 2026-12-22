@@ -2,6 +2,7 @@
 //! seat, filling in as results declare, with the majority line through the
 //! top of the arc and a legend of seats underneath.
 
+use super::icons;
 use super::your_mark;
 use crate::style::Type;
 use crate::style::palette;
@@ -228,6 +229,7 @@ pub(crate) fn seat_chart(
     let rows = rows_for(count.total_seats).max(2);
     let dot = (radius * (1.0 - INNER) / (rows - 1) as f32 * 0.36).clamp(2.0, 8.0);
     let painter = ui.painter_at(rect);
+    let ppp = ui.ctx().pixels_per_point();
 
     // Majority line: straight up through the top of the arc.
     let top = Pos2::new(centre.x, centre.y - radius - dot - 14.0);
@@ -249,19 +251,15 @@ pub(crate) fn seat_chart(
         };
         let pos = Pos2::new(centre.x + x * radius, centre.y - y * radius);
         if let Some(pi) = who {
-            painter.circle_filled(pos, dot, party_colour(pi));
             let rim = if on_side(count, &count.parties[pi], done) {
-                Stroke::new(1.5, palette().icon_white)
+                palette().icon_white
             } else {
-                Stroke::new(1.0, palette().outline)
+                palette().outline
             };
-            painter.circle_stroke(pos, dot, rim);
+            painter.add(icons::disc(pos, dot, Some(party_colour(pi)), rim, ppp));
         } else {
-            painter.circle_stroke(
-                pos,
-                dot,
-                Stroke::new(1.0, palette().muted.gamma_multiply(0.35)),
-            );
+            let rim = palette().muted.gamma_multiply(0.35);
+            painter.add(icons::disc(pos, dot, None, rim, ppp));
         }
     }
 
