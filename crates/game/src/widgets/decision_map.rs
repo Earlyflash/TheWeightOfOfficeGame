@@ -6,6 +6,7 @@
 //! didn't take.
 
 use crate::style::{Type, TypeExt, palette};
+use crate::widgets::icons::{ICON, Icon, icon_px, paint_icon};
 use crate::widgets::{changes_row_in, when};
 use eframe::egui::{self, Align2, CornerRadius, Pos2, Rect, RichText, Sense, Stroke, Vec2};
 use sim::Game;
@@ -129,7 +130,10 @@ pub(crate) fn decision_map(ui: &mut egui::Ui, game: &Game) {
             Type::Caption.font(),
             pal.muted,
         );
-        painter.circle_filled(Pos2::new(spine_x, dot_y(k)), 5.0, pal.gold);
+        let ppp = ui.ctx().pixels_per_point();
+        let px = icon_px(12.0, ppp);
+        let dot = Pos2::new(spine_x, dot_y(k)) - Vec2::splat(ICON as f32 * px / 2.0);
+        paint_icon(&painter, Icon::Dot, pal.gold, dot, px, ppp);
         let w = area.right() - text_x - 10.0;
         let put = |ui: &mut egui::Ui, y: f32, _h: f32, text: RichText| {
             let galley = egui::WidgetText::from(text).into_galley(
