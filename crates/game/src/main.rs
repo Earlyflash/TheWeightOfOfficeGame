@@ -964,8 +964,10 @@ impl eframe::App for LeaderApp {
         self.privacy_overlays(ui.ctx(), privacy_escape);
         widgets::motion::fade_in(ui.ctx(), t);
         let clicked = ui.input(|i| i.pointer.primary_clicked());
+        let verdict = widgets::verdict_shown(ui.ctx());
+        let game = self.game.as_ref();
         self.audio
-            .update(&self.settings, &self.screen, self.game.as_ref(), clicked);
+            .update(&self.settings, &self.screen, game, verdict, clicked);
         self.handle_screenshot(ui.ctx());
     }
 }
