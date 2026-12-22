@@ -7,15 +7,12 @@
 use crate::LeaderApp;
 use crate::fit::ShowFit;
 use crate::keys::{self, Action};
-use crate::style::{Palette, Type, TypeExt, palette};
+use crate::style::{Type, TypeExt, palette};
 use crate::telemetry::{self, Consent};
 use crate::widgets::icons::{self, Icon};
 use crate::widgets::{Kind, Pixel, bullet, plaque};
-use eframe::egui::{self, Align2, Color32, Key, Modifiers, RichText, Sense, vec2};
+use eframe::egui::{self, Align2, Key, Modifiers, RichText, Sense, vec2};
 
-const GOLD: Color32 = Palette::STANDARD.gold;
-const PARCHMENT: Color32 = Palette::STANDARD.parchment;
-const NIGHT: Color32 = Palette::STANDARD.night;
 const CARD_W: f32 = 600.0;
 const PAGE_W: f32 = 720.0;
 /// The tallest a page of the privacy text gets.
@@ -126,7 +123,7 @@ impl LeaderApp {
             }
         });
 
-        let px = Pixel::new(Kind::Panel).fill(NIGHT).margin(22);
+        let px = Pixel::new(Kind::Panel).fill(palette().night).margin(22);
         let modal = egui::Modal::new(egui::Id::unique("consent-card"))
             .backdrop_color(crate::style::scrim())
             .frame(px.frame())
@@ -142,7 +139,7 @@ impl LeaderApp {
                              what's sent.",
                         )
                         .ty(Type::Body)
-                        .color(PARCHMENT),
+                        .color(palette().parchment),
                     );
                 });
                 ui.add_space(14.0);
@@ -232,7 +229,7 @@ impl LeaderApp {
     fn privacy_page(&mut self, ctx: &egui::Context) -> bool {
         let mut back = false;
         let on_card = self.consent_due();
-        let px = Pixel::new(Kind::Panel).fill(NIGHT).margin(20);
+        let px = Pixel::new(Kind::Panel).fill(palette().night).margin(20);
         let max_h = ctx.content_rect().height() - 120.0;
         let (prev_key, next_key) = ctx.input(|i| {
             (
@@ -337,7 +334,7 @@ impl LeaderApp {
     fn whats_sent(&mut self, ctx: &egui::Context) -> bool {
         let mut back = false;
         let text = self.telemetry.pending();
-        let px = Pixel::new(Kind::Panel).fill(NIGHT).margin(20);
+        let px = Pixel::new(Kind::Panel).fill(palette().night).margin(20);
         let max_h = ctx.content_rect().height() - 200.0;
         let modal = egui::Modal::new(egui::Id::unique("whats-sent"))
             .backdrop_color(crate::style::scrim())
@@ -361,7 +358,7 @@ impl LeaderApp {
                         ui.label(
                             RichText::new(text)
                                 .font(crate::style::code_font())
-                                .color(PARCHMENT),
+                                .color(palette().parchment),
                         );
                     });
                 ui.add_space(10.0);
@@ -392,8 +389,12 @@ fn question(
     first: usize,
 ) -> Option<usize> {
     let mut out = None;
-    ui.label(RichText::new(heading).ty(Type::Label).color(GOLD));
-    ui.label(RichText::new(sentence).ty(Type::Small).color(PARCHMENT));
+    ui.label(RichText::new(heading).ty(Type::Label).color(palette().gold));
+    ui.label(
+        RichText::new(sentence)
+            .ty(Type::Small)
+            .color(palette().parchment),
+    );
     ui.add_space(6.0);
     ui.horizontal(|ui| {
         let w = (CARD_W - 12.0) / 2.0;
@@ -423,7 +424,7 @@ fn mini_question(
             Align2::LEFT_CENTER,
             heading,
             Type::Label.font(),
-            GOLD,
+            palette().gold,
         );
         let w = (PAGE_W - 240.0 - 24.0) / 2.0;
         for (n, label) in labels.into_iter().enumerate() {
@@ -501,7 +502,9 @@ fn button(
 /// Underlined gold text that behaves like a button.
 fn link_button(ui: &mut egui::Ui, text: &str, focused: bool) -> egui::Response {
     let font = Type::Body.font();
-    let galley = ui.painter().layout_no_wrap(text.into(), font, GOLD);
+    let galley = ui
+        .painter()
+        .layout_no_wrap(text.into(), font, palette().gold);
     let size = galley.size() + vec2(16.0, 10.0);
     let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
     let on = focused || resp.hovered();
@@ -510,19 +513,19 @@ fn link_button(ui: &mut egui::Ui, text: &str, focused: bool) -> egui::Response {
         p.rect_stroke(
             rect,
             0.0,
-            egui::Stroke::new(2.0, GOLD),
+            egui::Stroke::new(2.0, palette().gold),
             egui::StrokeKind::Inside,
         );
     }
     let pos = rect.center() - galley.size() / 2.0;
     let under = pos.y + galley.size().y;
-    p.galley(pos, galley.clone(), GOLD);
+    p.galley(pos, galley.clone(), palette().gold);
     p.line_segment(
         [
             egui::pos2(pos.x, under),
             egui::pos2(pos.x + galley.size().x, under),
         ],
-        egui::Stroke::new(1.0, GOLD),
+        egui::Stroke::new(1.0, palette().gold),
     );
     resp.on_hover_cursor(egui::CursorIcon::PointingHand)
 }
@@ -688,18 +691,18 @@ fn markdown_blocks(ui: &mut egui::Ui, blocks: &[Block]) {
             Block::Heading(1, _) => {}
             Block::Heading(_, h) => {
                 ui.add_space(8.0);
-                ui.label(RichText::new(h).ty(Type::Label).color(GOLD));
+                ui.label(RichText::new(h).ty(Type::Label).color(palette().gold));
                 ui.add_space(2.0);
             }
             Block::Para(p) => {
-                ui.label(RichText::new(p).ty(Type::Body).color(PARCHMENT));
+                ui.label(RichText::new(p).ty(Type::Body).color(palette().parchment));
                 ui.add_space(6.0);
             }
             Block::Bullet(b) => {
                 bullet(
                     ui,
-                    RichText::new("•").ty(Type::Body).color(GOLD),
-                    RichText::new(b).ty(Type::Body).color(PARCHMENT),
+                    RichText::new("•").ty(Type::Body).color(palette().gold),
+                    RichText::new(b).ty(Type::Body).color(palette().parchment),
                 );
             }
             Block::Table(rows) => {
@@ -719,9 +722,11 @@ fn markdown_blocks(ui: &mut egui::Ui, blocks: &[Block]) {
                             let w = total * shares.get(c).copied().unwrap_or(1.0 / cols as f32);
                             let text = RichText::new(cell).ty(Type::Small);
                             let text = match (r, c) {
-                                (0, _) => text.color(GOLD),
-                                (_, 0) => text.color(GOLD).font(crate::style::code_font()),
-                                _ => text.color(PARCHMENT),
+                                (0, _) => text.color(palette().gold),
+                                (_, 0) => {
+                                    text.color(palette().gold).font(crate::style::code_font())
+                                }
+                                _ => text.color(palette().parchment),
                             };
                             ui.allocate_ui_with_layout(
                                 vec2(w, 0.0),

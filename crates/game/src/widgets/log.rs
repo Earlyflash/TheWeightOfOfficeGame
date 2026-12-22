@@ -4,8 +4,8 @@
 
 use super::{changes_row_in, section, when};
 use crate::fit::ShowFit;
-use crate::style::{ECHO, button, palette};
 use crate::style::{Type, TypeExt};
+use crate::style::{button, palette};
 use eframe::egui::{self, Pos2, RichText, Stroke};
 use sim::Game;
 
@@ -40,14 +40,17 @@ pub(crate) fn log_panel(ui: &mut egui::Ui, game: &Game, hidden: bool, notebook: 
             (palette().ink_good, palette().ink_bad),
         )
     } else {
-        (palette().muted, ECHO, (palette().good, palette().bad))
+        (
+            palette().muted,
+            palette().echo,
+            (palette().good, palette().bad),
+        )
     };
     ui.add_space(10.0);
     if notebook {
         ui.label(
             RichText::new("Chronicle")
                 .ty(Type::Label)
-                .italics()
                 .color(palette().ink),
         );
         ui.add_space(4.0);

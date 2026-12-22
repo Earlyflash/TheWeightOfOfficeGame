@@ -32,7 +32,7 @@ Use the theme's named pieces. Don't style things by hand:
 | Asides, hints, deltas | `Type::Small` |
 | Captions, chart labels, bylines | `Type::Caption` |
 | Fixed-width chrome (top bar) | `style::chrome_ui(ui)` or `.chrome(Type::…)` |
-| Colours | a `palette()` field; `drop_shadow()`, `scrim()`, `veil()`, `TINT_*` |
+| Colours | a `palette()` field, never `Palette::STANDARD` (it ignores the colour setting); `drop_shadow()`, `scrim()`, `veil()`, `TINT_*` |
 
 ## Checklist
 

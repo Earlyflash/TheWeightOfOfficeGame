@@ -7,7 +7,7 @@ use super::scenery;
 use crate::daylight;
 use crate::fit::ShowFit;
 use crate::keys::Keys;
-use crate::style::{ACCENT, palette};
+use crate::style::palette;
 use crate::style::{Type, TypeExt};
 use crate::widgets::{
     CARD_WIDTH, DILEMMA_WIDTH, Decision, Outlook, ReportView, ReshuffleAsk, View, calendar,
@@ -187,10 +187,10 @@ impl LeaderApp {
                 ui.label(
                     RichText::new(text.to_uppercase())
                         .chrome(Type::Label)
-                        .color(ACCENT),
+                        .color(palette().accent),
                 )
                 .on_hover_text(&hover);
-                your_mark(ui, ACCENT, Type::Label).on_hover_text(hover);
+                your_mark(ui, palette().accent, Type::Label).on_hover_text(hover);
                 words
             };
             let rtl = egui::Layout::right_to_left(egui::Align::Center);
@@ -217,7 +217,11 @@ impl LeaderApp {
             };
             let narrow = ui
                 .horizontal(|ui| {
-                    ui.label(RichText::new(&cfg.title).ty(Type::Label).color(ACCENT));
+                    ui.label(
+                        RichText::new(&cfg.title)
+                            .ty(Type::Label)
+                            .color(palette().accent),
+                    );
                     ui.separator();
                     ui.label(
                         RichText::new(

@@ -91,7 +91,7 @@ pub(crate) fn decision_map(ui: &mut egui::Ui, game: &Game) {
 
     let (area, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), room), Sense::hover());
     let painter = ui.painter_at(area);
-    painter.rect_filled(area, CornerRadius::same(4), pal.bubble);
+    painter.rect_filled(area, CornerRadius::ZERO, pal.bubble);
     let spine_x = area.left() + DATE_W + 14.0;
     let text_x = spine_x + 14.0;
     let row_top = |k: usize| area.top() + 8.0 + k as f32 * row_h;

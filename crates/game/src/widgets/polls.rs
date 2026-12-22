@@ -4,7 +4,7 @@
 //! on the factions.
 
 use super::your_mark;
-use crate::style::{ACCENT, palette};
+use crate::style::palette;
 use crate::style::{Type, TypeExt};
 use eframe::egui::{self, Color32, RichText};
 use sim::Game;
@@ -41,7 +41,7 @@ pub(crate) fn polls_section(ui: &mut egui::Ui, game: &Game) -> Option<String> {
                     ui.label(RichText::new(&f.name).color(fade(palette().muted)));
                     ui.label(
                         RichText::new(format!("{:.0}% ±{:.0}", r.estimate, poll.margin))
-                            .color(fade(ACCENT)),
+                            .color(fade(palette().accent)),
                     )
                     .on_hover_text({
                         // Same thresholds as the hidden-stats words.
@@ -70,7 +70,7 @@ pub(crate) fn polls_section(ui: &mut egui::Ui, game: &Game) -> Option<String> {
             } else if !high_wins {
                 palette().bad
             } else {
-                ACCENT
+                palette().accent
             };
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 4.0;
