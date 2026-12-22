@@ -327,7 +327,6 @@ pub(crate) struct ReportView {
 /// page shows the fold it came through the door with; the shorter inside
 /// pages don't, as a crease across a few lines would read as a stray rule.
 fn newspaper(ui: &mut egui::Ui, folded: bool, add: impl FnOnce(&mut egui::Ui)) {
-    const MARGIN: f32 = 26.0;
     let width = ui.available_width().min(CARD_WIDTH);
     ui.vertical_centered(|ui| {
         let sheet = super::Pixel::new(super::Kind::Paper)
@@ -348,28 +347,37 @@ fn newspaper(ui: &mut egui::Ui, folded: bool, add: impl FnOnce(&mut egui::Ui)) {
     });
 }
 
+/// The blank border between the sheet's edge and its print.
+const MARGIN: f32 = 26.0;
+
+/// How far the crease runs in from each edge of the sheet. Less than the
+/// page margin, so it never reaches the print.
+const CREASE: f32 = 14.0;
+
 /// The crease where the paper was folded for the doormat (#377): a shaded
-/// line across the middle of the sheet with a lit line under it, and a
-/// darker nick where it meets each edge. Drawn under the text.
+/// line with a lit line under it at the middle of each side, with a darker
+/// nick at the very edge. It stays in the margins (#452): run across the
+/// sheet, it read as a second rule and struck through the byline.
 fn fold_shapes(sheet: egui::Rect) -> Vec<egui::Shape> {
     let y = sheet.center().y.round();
     let shade = super::frame::darken(palette().newsprint).gamma_multiply(0.35);
     let light = super::frame::lighten(palette().newsprint);
     let nick = 6.0;
-    vec![
-        egui::Shape::hline(sheet.x_range(), y, Stroke::new(1.0, shade)),
-        egui::Shape::hline(sheet.x_range(), y + 1.0, Stroke::new(1.0, light)),
-        egui::Shape::hline(
-            sheet.left()..=sheet.left() + nick,
-            y,
-            Stroke::new(1.0, palette().ink_faded),
-        ),
-        egui::Shape::hline(
-            sheet.right() - nick..=sheet.right(),
-            y,
-            Stroke::new(1.0, palette().ink_faded),
-        ),
-    ]
+    let mut shapes = Vec::new();
+    for (edge, inward) in [(sheet.left(), 1.0), (sheet.right(), -1.0)] {
+        let mut line = |len: f32, y: f32, colour| {
+            let to = edge + inward * len;
+            shapes.push(egui::Shape::hline(
+                edge.min(to)..=edge.max(to),
+                y,
+                Stroke::new(1.0, colour),
+            ));
+        };
+        line(CREASE, y, shade);
+        line(CREASE, y + 1.0, light);
+        line(nick, y, palette().ink_faded);
+    }
+    shapes
 }
 
 /// Set `items` in two newspaper columns with a thin rule between them,
@@ -1290,6 +1298,22 @@ fn election_inset(ui: &mut egui::Ui, game: &Game, el: &sim::game::ElectionResult
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_crease_stays_in_the_margins() {
+        let sheet = egui::Rect::from_min_size(egui::pos2(10.0, 20.0), Vec2::new(700.0, 500.0));
+        let print = sheet.shrink(MARGIN - EDGE);
+        let shapes = fold_shapes(sheet);
+        assert!(!shapes.is_empty());
+        for s in shapes {
+            let egui::Shape::LineSegment { points, .. } = s else {
+                panic!("the crease is made of lines");
+            };
+            let (a, b) = (points[0].x, points[1].x);
+            assert!(sheet.x_range().contains(a) && sheet.x_range().contains(b));
+            assert!(a.max(b) < print.left() || a.min(b) > print.right());
+        }
+    }
 
     #[test]
     fn reactions_follow_the_confidence_change() {
