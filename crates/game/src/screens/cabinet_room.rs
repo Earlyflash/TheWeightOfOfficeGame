@@ -60,7 +60,7 @@ const VOICES: [Voice; 3] = [
         wants: 0,
         lines: &[
             (
-                "Forty thousand families, Prime Minister. They want a future, not the moon.",
+                "Forty thousand families, President. They want a future, not the moon.",
                 "Forty thousand families. I've sat in their kitchens. Give me the word and they're back by Friday.",
             ),
             (
@@ -136,7 +136,7 @@ const NUMBERS: [&str; 3] = [
     "Polling: 52% back the dockers today. It drops every week the pharmacies stay empty.",
 ];
 const PRESS_LINE: &str = "The press are camped outside. They want a line by six.";
-const INSIST_LINE: &str = "Prime Minister, we have to call it. Now.";
+const INSIST_LINE: &str = "President, we have to call it. Now.";
 
 /// Who is speaking: a minister (index into `VOICES`) or the Chief of Staff.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

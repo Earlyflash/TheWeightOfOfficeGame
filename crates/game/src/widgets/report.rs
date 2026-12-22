@@ -136,10 +136,8 @@ pub(crate) fn report_card(
     let confirm = view.confirm;
     let mut cont = false;
     let pages = ReportPage::shown(game, r);
-    let id = egui::Id::unique(("report_page", game.state.turn, game.state.history.len()));
-    let mut page = ui
-        .data(|d| d.get_temp::<ReportPage>(id))
-        .unwrap_or_else(crate::screenshot::report_page);
+    let id = page_id(game);
+    let mut page = open_page(ui.ctx(), id);
     if !pages.contains(&page) {
         page = pages[0];
     }
@@ -180,8 +178,34 @@ pub(crate) fn report_card(
             page = p;
         }
     });
-    ui.data_mut(|d| d.insert_temp(id, page));
+    keep_page(ui.ctx(), id, page, cont);
     cont
+}
+
+/// Where the page the report is open at is kept in egui memory.
+fn page_id(game: &Game) -> egui::Id {
+    let s = &game.state;
+    egui::Id::unique(("report_page", s.seed, s.turn, s.history.len()))
+}
+
+/// The page the report is open at: the front page when it is new.
+fn open_page(ctx: &egui::Context, id: egui::Id) -> ReportPage {
+    ctx.data(|d| d.get_temp(id))
+        .unwrap_or_else(crate::screenshot::report_page)
+}
+
+/// Remember the page, or forget it once the paper is put down (`done`). The
+/// coalition deal's paper has the same turn and history as the one before
+/// it, and so does a second game on the same seed: both must start at the
+/// front page, not where the last paper was left (#479).
+fn keep_page(ctx: &egui::Context, id: egui::Id, page: ReportPage, done: bool) {
+    ctx.data_mut(|d| {
+        if done {
+            d.remove::<ReportPage>(id);
+        } else {
+            d.insert_temp(id, page);
+        }
+    });
 }
 
 /// The masthead, folio and story of one page: everything above its buttons.
@@ -284,7 +308,7 @@ fn running_head(ui: &mut egui::Ui, game: &Game, r: &TurnReport, number: Option<S
         ui,
         MASTHEAD,
         &number.unwrap_or_else(|| format!("No. {}", game.state.turn.max(1))),
-        &edition(game, r.deferred),
+        &edition(game, r),
     );
     ui.add_space(8.0);
 }
@@ -541,7 +565,7 @@ fn masthead(ui: &mut egui::Ui, game: &Game, r: &TurnReport, number: Option<&str>
     ui.add_space(2.0);
     band(
         ui,
-        &edition(game, r.deferred),
+        &edition(game, r),
         &format!("No. {}", game.state.turn.max(1)),
         number.unwrap_or(EAR),
     );
@@ -620,8 +644,25 @@ fn band_fits(width: f32, left: f32, mid: f32, right: f32) -> (bool, bool) {
 /// same month as the top bar, not the month the decision was taken in
 /// (which can be several months earlier). A put-off dilemma still gets a
 /// dated paper, as a late edition.
-fn edition(game: &Game, deferred: bool) -> String {
-    edition_label(&game.date_label(), deferred)
+fn edition(game: &Game, r: &TurnReport) -> String {
+    edition_label(&clock(game, Some(r)).1, r.deferred)
+}
+
+/// The term and date to show. The game has already moved on to the next
+/// term when the last paper before an election is on the desk, but saying so
+/// would give the result away, so until election night the clock stays in
+/// the month of the vote (#479).
+pub(crate) fn clock(game: &Game, report: Option<&TurnReport>) -> (u32, String) {
+    let counting = report
+        .and_then(|r| r.election.as_ref())
+        .filter(|e| e.count.is_some());
+    match counting {
+        Some(e) if game.state.turn > 0 && game.turn_in_term() == 1 => (
+            e.term,
+            sim::calendar::date_label(game.month().saturating_sub(1)),
+        ),
+        _ => (game.term(), game.date_label()),
+    }
 }
 
 fn edition_label(date: &str, deferred: bool) -> String {
@@ -659,10 +700,12 @@ fn lead_story(
     hidden: bool,
 ) {
     let content = &game.content;
-    let origin = decision(game, r);
-    let (kick, head) = match origin {
-        Some(o) => (o.title.as_str(), headline(&o.choice)),
-        None => ("Held over", "Cabinet puts off a decision".to_string()),
+    let deal = formed(game, r);
+    let origin = decision(game, r).filter(|_| deal.is_none());
+    let (kick, head) = match (deal, origin) {
+        (Some(g), _) => ("After the election", deal_headline(g).to_string()),
+        (None, Some(o)) => (o.title.as_str(), headline(&o.choice)),
+        (None, None) => ("Held over", "Cabinet puts off a decision".to_string()),
     };
     let heading = |ui: &mut egui::Ui| {
         kicker(ui, kick, palette().stamp);
@@ -673,7 +716,7 @@ fn lead_story(
                 .color(palette().ink),
         );
     };
-    match lead_dilemma(game, r) {
+    match lead_dilemma(game, r).filter(|_| deal.is_none()) {
         Some(d) => {
             let width = if ui.available_width() >= 520.0 {
                 PICTURE_WIDTH
@@ -757,6 +800,32 @@ fn lead_story(
             ui.add_space(8.0);
             numbers_box(ui, content, r);
         }
+    }
+}
+
+/// The government this report is about, when it follows a hung parliament
+/// rather than a dilemma. Its paper leads on the deal, not on the last
+/// decision before the election (#479).
+fn formed<'a>(game: &'a Game, r: &TurnReport) -> Option<&'a sim::Government> {
+    if !r.dilemma.is_empty() || r.deferred {
+        return None;
+    }
+    let last = game
+        .state
+        .actions
+        .iter()
+        .rfind(|a| !matches!(a, sim::Action::Poll { .. }))?;
+    match last {
+        sim::Action::Form { government } => Some(government),
+        _ => None,
+    }
+}
+
+fn deal_headline(g: &sim::Government) -> &'static str {
+    match g {
+        sim::Government::Coalition { .. } => "Coalition deal signed",
+        sim::Government::Minority => "Governing without a majority",
+        sim::Government::Opposition => "Into opposition",
     }
 }
 
@@ -1491,7 +1560,8 @@ mod tests {
         // the month the decision was taken in. The paper follows the top bar.
         g.state.turn = 3;
         assert_ne!(g.month_at(2), g.month());
-        assert_eq!(edition(&g, false), format!("{} edition", g.date_label()));
+        let r = TurnReport::default();
+        assert_eq!(edition(&g, &r), format!("{} edition", g.date_label()));
         assert_eq!(
             edition_label("April, Year 1", true),
             "April, Year 1 · late edition"
@@ -1521,5 +1591,57 @@ mod tests {
         // ...and a quote without one still gets it.
         assert_eq!(sentence("'Death panels'"), "'Death panels'.");
         assert_eq!(sentence("it is the voters'"), "It is the voters'.");
+    }
+
+    #[test]
+    fn the_paper_before_election_night_keeps_the_result_to_itself() {
+        let mut g = game(11);
+        let n = g.content.world.game.turns_per_term;
+        for _ in 0..n {
+            let r = g.choose(0).expect("choice");
+            let Some(el) = r.election.as_ref().filter(|e| e.count.is_some()) else {
+                continue;
+            };
+            let (term, date) = clock(&g, Some(&r));
+            assert_eq!((term, el.term), (1, 1));
+            assert_eq!(date, "December, Year 3");
+            assert_eq!(edition(&g, &r), "December, Year 3 edition");
+            // Once the night is over the clock moves on.
+            assert_eq!(clock(&g, None).1, g.date_label());
+            return;
+        }
+        panic!("seed 11 no longer reaches the election");
+    }
+
+    #[test]
+    fn a_new_paper_opens_on_the_front_page() {
+        let ctx = egui::Context::default();
+        let id = page_id(&game(3));
+        keep_page(&ctx, id, ReportPage::Street, false);
+        assert_eq!(open_page(&ctx, id), ReportPage::Street);
+        // Put down: the next paper with the same turn starts at the front.
+        keep_page(&ctx, id, ReportPage::Street, true);
+        assert_eq!(open_page(&ctx, id), crate::screenshot::report_page());
+        assert_ne!(id, page_id(&game(4)));
+    }
+
+    #[test]
+    fn the_paper_after_a_hung_parliament_leads_on_the_deal() {
+        let mut seen = false;
+        for seed in 0..40 {
+            let mut g = game(seed);
+            while !g.is_over() && g.forming_government().is_none() && g.state.turn < 13 {
+                let r = g.choose(0).expect("choice");
+                assert!(formed(&g, &r).is_none());
+            }
+            if g.forming_government().is_none() || !g.minority_possible() {
+                continue;
+            }
+            let r = g.form_government(sim::Government::Minority).expect("forms");
+            assert_eq!(formed(&g, &r), Some(&sim::Government::Minority));
+            seen = true;
+            break;
+        }
+        assert!(seen, "no seed reached a hung parliament");
     }
 }

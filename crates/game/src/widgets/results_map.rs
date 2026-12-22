@@ -272,14 +272,14 @@ pub(super) fn draw_swingometer(
                 palette().text
             }),
     );
+    let mut shares = format!("{before:.1}% {}", since(game, el));
+    if shown >= 1.0 {
+        shares += &format!(" → {:.1}%", count.yours().votes);
+    }
     ui.label(
-        RichText::new(format!(
-            "{before:.1}% {} → {:.1}%",
-            since(game, el),
-            count.yours().votes
-        ))
-        .color(palette().muted)
-        .ty(Type::Caption),
+        RichText::new(shares)
+            .color(palette().muted)
+            .ty(Type::Caption),
     );
     resp.clicked()
 }

@@ -354,7 +354,14 @@ fn legend(
                 } else {
                     ui.label(cell(name));
                 }
-                ui.label(cell(format!("{:.1}%", p.votes)));
+                // The final share waits for the verdict: it would give the
+                // result away before a seat is declared (#479).
+                let votes = if done {
+                    format!("{:.1}%", p.votes)
+                } else {
+                    String::new()
+                };
+                ui.label(cell(votes));
                 let lit = seats.get(i).copied().unwrap_or(0);
                 ui.label(cell(format!("{lit} seats")));
                 let change = before
