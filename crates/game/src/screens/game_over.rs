@@ -1,6 +1,6 @@
 //! The game-over card: how your time in office ended.
 
-use crate::style::{ACCENT, palette};
+use crate::style::palette;
 use crate::style::{Type, TypeExt};
 use crate::widgets::icons::{self, Icon};
 use crate::widgets::{big_button, card, changes_row_in, decision_map, run_chart, section, when};
@@ -91,7 +91,11 @@ pub(crate) fn game_over_card(ui: &mut egui::Ui, game: &Game, briefed: bool) -> O
     let mut choice = OverChoice::Stay;
     card(ui, |ui| {
         let (title, body) = ending_text(game);
-        ui.label(RichText::new(title).ty(Type::Heading).color(ACCENT));
+        ui.label(
+            RichText::new(title)
+                .ty(Type::Heading)
+                .color(palette().accent),
+        );
         ui.add_space(8.0);
         let pages = OverPage::shown(game, briefed);
         let id = ui.scope_id().with("over_page");

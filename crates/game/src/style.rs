@@ -279,9 +279,6 @@ pub(crate) fn palette() -> &'static Palette {
     Palette::of(c)
 }
 
-pub(crate) const ACCENT: Color32 = Palette::STANDARD.accent;
-pub(crate) const ECHO: Color32 = Palette::STANDARD.echo;
-
 pub(crate) fn setup_style(ctx: &egui::Context) {
     ctx.set_fonts(fonts(BodyFont::Readable));
     ctx.set_visuals(visuals(palette()));
@@ -643,6 +640,22 @@ pub(crate) fn shade(alpha: u8) -> Color32 {
     Color32::from_black_alpha(alpha)
 }
 
+/// `c` towards white, for the lit edge of a pixel frame.
+pub(crate) fn lighten(c: Color32) -> Color32 {
+    mix(c, Color32::WHITE, 0.35)
+}
+
+/// `c` towards black, for the shaded edge of a pixel frame.
+pub(crate) fn darken(c: Color32) -> Color32 {
+    mix(c, Color32::BLACK, 0.3)
+}
+
+/// The tile behind the initials of someone with no portrait yet: a muted
+/// colour at `hue` (0 to 1), picked from their id.
+pub(crate) fn initials_tile(hue: f32) -> Color32 {
+    egui::ecolor::Hsva::new(hue, 0.45, 0.55, 1.0).into()
+}
+
 /// The hard drop shadow under pixel panels and menu rows.
 pub(crate) fn drop_shadow() -> Color32 {
     shade(140)
@@ -715,12 +728,11 @@ pub(crate) fn button_group_width(ui: &egui::Ui, labels: &[&str]) -> f32 {
 /// read the same on every screen (#301). Gold when current or lit.
 pub(crate) fn tab_button(p: &egui::Painter, r: egui::Rect, text: &str, current: bool, lit: bool) {
     let pal = palette();
-    let std = Palette::STANDARD;
     let (fill, border, ink) = match (current, lit) {
-        (true, true) => (pal.menu_lit, std.gold, std.gold),
-        (true, false) => (pal.menu_lit, std.gold, std.parchment),
-        (false, true) => (std.plum, std.gold, std.gold),
-        (false, false) => (std.plum, pal.menu_edge, pal.muted),
+        (true, true) => (pal.menu_lit, pal.gold, pal.gold),
+        (true, false) => (pal.menu_lit, pal.gold, pal.parchment),
+        (false, true) => (pal.plum, pal.gold, pal.gold),
+        (false, false) => (pal.plum, pal.menu_edge, pal.muted),
     };
     p.rect_filled(r.translate(egui::vec2(3.0, 3.0)), 0.0, drop_shadow());
     p.rect_filled(r, 0.0, fill);
@@ -945,6 +957,11 @@ pub(crate) mod art {
     use super::{Color32, Palette};
 
     const P: Palette = Palette::STANDARD;
+
+    /// The wash laid over the office at dawn, dusk and night.
+    pub(crate) const WASH_DAWN: Color32 = Color32::from_rgb(255, 170, 140);
+    pub(crate) const WASH_DUSK: Color32 = Color32::from_rgb(150, 70, 110);
+    pub(crate) const WASH_NIGHT: Color32 = Color32::from_rgb(10, 14, 48);
 
     // Shared by the title and the office: Calder's flag and brass.
     /// The teal of Calder's flag.
