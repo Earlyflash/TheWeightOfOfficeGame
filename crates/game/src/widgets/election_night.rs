@@ -362,6 +362,16 @@ fn night_time(ctx: &egui::Context, el: &ElectionResult, total: f64, skip: bool) 
     t.min(total)
 }
 
+fn verdict_key() -> egui::Id {
+    egui::Id::unique("election_night_verdict")
+}
+
+/// Whether election night showed its verdict this frame, for the music. Tied
+/// to the frame so one election's verdict can't leak into the next one.
+pub(crate) fn verdict_shown(ctx: &egui::Context) -> bool {
+    ctx.data(|m| m.get_temp::<u64>(verdict_key())) == Some(ctx.cumulative_pass_nr())
+}
+
 /// The whole window as election night. `confirm` is Enter or Space this
 /// frame: it skips to the verdict, then moves on. Returns true to move on.
 pub(crate) fn election_night(
@@ -381,6 +391,10 @@ pub(crate) fn election_night(
     if confirm && !night.done() {
         night_time(ui.ctx(), el, total, true);
         return false;
+    }
+    if night.done() {
+        let pass = ui.ctx().cumulative_pass_nr();
+        ui.ctx().data_mut(|m| m.insert_temp(verdict_key(), pass));
     }
     let mut skip = false;
     let mut go_on = confirm;
