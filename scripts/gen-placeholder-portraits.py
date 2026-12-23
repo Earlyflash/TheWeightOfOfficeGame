@@ -536,6 +536,20 @@ SUCCESSORS = {
 }
 
 
+# The heads offered for the player's own leader (content/leader.toml). Plain
+# suits, so they never read as one of the ministers.
+LEADERS = {
+    "leader_1": lambda: person("skin1", "brown", "bob", jacket("navy"), mouth="smile"),
+    "leader_2": lambda: person("skin4", "black", "crew", jacket("navy", tie="gold"), mouth="smile"),
+    "leader_3": lambda: person("skin5", "grey", "slick", jacket("maroon", tie="navy")),
+    "leader_4": lambda: person("skin3", "black", "bun", jacket("maroon"), mouth="smile", extras=(earrings("gold"),)),
+    "leader_5": lambda: person("skin2", "black", "slick", jacket("charcoal", tie="maroon"), extras=(beard("black"),)),
+    "leader_6": lambda: person("skin5", "sandy", "long", jacket("charcoal"), mouth="smirk", extras=(earrings("silver"),)),
+    "leader_7": lambda: person("skin1", "auburn", "crew", jacket("teal", tie="navy"), mouth="smirk", extras=(specs,)),
+    "leader_8": lambda: person("skin4", "grey", "curly", jacket("teal"), mouth="smile", extras=(pearls, specs)),
+}
+
+
 CAST = {
     "finance": finance,
     "interior": interior,
@@ -546,6 +560,7 @@ CAST = {
     "justice": justice,
     "chief_of_staff": chief_of_staff,
     **SUCCESSORS,
+    **LEADERS,
 }
 
 if __name__ == "__main__":

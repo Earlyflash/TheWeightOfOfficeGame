@@ -7,11 +7,13 @@
 #
 # An account is one opening (the heaviest that fits the ending), up to four
 # decisions (heaviest first, keyed by the flags your choices set) and one
-# verdict (keyed by the true final meters). Placeholders: {country},
-# {leader}, {quarters}, {lean}.
+# verdict (keyed by the true final meters). Placeholders: {country}, {party},
+# {leader}, {quarters}, {lean}, and the leader's pronouns: {they}, {them},
+# {their}, {theirs}, {themselves}, {were}, {have} (and {They}, {Their},
+# {Theirs} to open a sentence).
 
 [biographer]
-title = "The Weight They Carried"
+title = "The Weight {They} Carried"
 byline = "An admiring biography of the {leader}"
 
 [opposition]
@@ -29,7 +31,7 @@ id = "open_retired"
 part = "opening"
 endings = ["retired"]
 biographer = "Few who took the oath in those years left office on their own terms. The {leader} did, after {quarters} quarters, undefeated at the ballot box and still on speaking terms with most of the cabinet."
-opposition = "They have finally gone, after {quarters} quarters, and nobody managed to throw them out. That is not a verdict on their record. It is a verdict on the rest of us."
+opposition = "{They} {have} finally gone, after {quarters} quarters, and nobody managed to throw {them} out. That is not a verdict on {their} record. It is a verdict on the rest of us."
 textbook = "The {leader} served the full {quarters} quarters allowed and retired undefeated, one of the few leaders of the period to do so."
 
 [[fragment]]
@@ -44,7 +46,7 @@ textbook = "After {quarters} quarters in office the {leader}'s government lost i
 id = "open_opposition"
 part = "opening"
 endings = ["opposition"]
-biographer = "The voters turned the {leader} out after {quarters} quarters, but not out of politics. They crossed the chamber the next morning and led their party into opposition, which is harder than it looks and lonelier than it sounds."
+biographer = "The voters turned the {leader} out after {quarters} quarters, but not out of politics. {They} crossed the chamber the next morning and led {their} party into opposition, which is harder than it looks and lonelier than it sounds."
 opposition = "After {quarters} quarters the public said no, and the {leader} declined to hear it. Defeated leaders usually have the grace to go; this one took the seat opposite instead."
 textbook = "After {quarters} quarters in office the {leader}'s government lost its majority. Unusually, the {leader} stayed on to lead the party in opposition."
 
@@ -53,7 +55,7 @@ id = "open_scenario"
 part = "opening"
 endings = ["scenario"]
 biographer = "The {leader} had set a date, {quarters} quarters off, and asked to be judged on it. Most leaders avoid that kind of promise. This one was still in office when the day came round."
-opposition = "They gave themselves {quarters} quarters and a target of their own choosing, and then expected applause for turning up on the last day. The country had other things to count."
+opposition = "{They} gave {themselves} {quarters} quarters and a target of {their} own choosing, and then expected applause for turning up on the last day. The country had other things to count."
 textbook = "The {leader}'s first {quarters} quarters are usually studied as a period of their own, measured against the aim the government had set at the outset."
 
 [[fragment]]
@@ -61,16 +63,16 @@ id = "open_lost_first_term"
 part = "opening"
 weight = 1
 endings = ["lost_election:term1"]
-biographer = "One term is not long enough to judge anyone, and the {leader} was given only one. Much of what they started was finished by their successors, who rarely said so."
-opposition = "One term was enough. The country tried them, found them wanting, and moved on in a single parliament."
+biographer = "One term is not long enough to judge anyone, and the {leader} was given only one. Much of what {they} started was finished by {their} successors, who rarely said so."
+opposition = "One term was enough. The country tried {them}, found {them} wanting, and moved on in a single parliament."
 textbook = "The {leader} served a single term of {quarters} quarters before losing the general election."
 
 [[fragment]]
 id = "open_cabinet"
 part = "opening"
 endings = ["cabinet_collapse"]
-biographer = "In the end it was not the voters but the cabinet table that failed the {leader}. Ministers who owed them everything walked out one by one, each with a reason that sounded better in the morning papers than it did in the room."
-opposition = "Even their own ministers could not stand it. When the people closest to a leader resign in a queue, the rest of us should listen."
+biographer = "In the end it was not the voters but the cabinet table that failed the {leader}. Ministers who owed {them} everything walked out one by one, each with a reason that sounded better in the morning papers than it did in the room."
+opposition = "Even {their} own ministers could not stand it. When the people closest to a leader resign in a queue, the rest of us should listen."
 textbook = "The government fell after {quarters} quarters when a wave of ministerial resignations left the {leader} unable to form a cabinet."
 
 [[fragment]]
@@ -87,7 +89,7 @@ part = "opening"
 weight = 1
 endings = ["collapse:treasury"]
 biographer = "The bond markets ended it. The {leader} spent money on people when the creditors wanted it spent on interest, and the creditors won."
-opposition = "They ran out of money. For {quarters} quarters they spent as if the bill would never come; then it came, all at once, and a caretaker government had to open the books."
+opposition = "{They} ran out of money. For {quarters} quarters {they} spent as if the bill would never come; then it came, all at once, and a caretaker government had to open the books."
 textbook = "{country} defaulted on a bond payment after {quarters} quarters, and a technocratic caretaker government replaced the {leader}."
 
 [[fragment]]
@@ -95,8 +97,8 @@ id = "open_collapse_stability"
 part = "opening"
 weight = 1
 endings = ["collapse:stability"]
-biographer = "When the barricades went up the {leader} refused to send in the tanks, and paid for that restraint with their office."
-opposition = "By the end the capital was barricaded and parliament had to strip them of power to restore order. A country does not fall apart by accident."
+biographer = "When the barricades went up the {leader} refused to send in the tanks, and paid for that restraint with {their} office."
+opposition = "By the end the capital was barricaded and parliament had to strip {them} of power to restore order. A country does not fall apart by accident."
 textbook = "Mass unrest in the capital led parliament to invoke emergency powers and remove the {leader} after {quarters} quarters."
 
 [[fragment]]
@@ -104,7 +106,7 @@ id = "open_collapse_military"
 part = "opening"
 weight = 1
 endings = ["collapse:military"]
-biographer = "The generals moved at dawn. Whatever the {leader}'s mistakes, they were a civilian leader overthrown by soldiers, and history has never been kind to the soldiers."
+biographer = "The generals moved at dawn. Whatever the {leader}'s mistakes, {they} {were} a civilian leader overthrown by soldiers, and history has never been kind to the soldiers."
 opposition = "Nobody at this paper welcomes a coup. But a leader who loses the army's loyalty as completely as this one did has failed at the most basic task of the office."
 textbook = "After {quarters} quarters the armed forces seized power in a coup, ending the {leader}'s government and, for a time, civilian rule."
 
@@ -114,7 +116,7 @@ textbook = "After {quarters} quarters the armed forces seized power in a coup, e
 id = "dec_drowning"
 weight = 10
 requires = { flags = ["drowning"] }
-biographer = "The order to turn the boats back haunted the {leader} for the rest of their life. They made it believing the camps would fill and the coast would riot; they never pretended the drownings were anyone else's fault."
+biographer = "The order to turn the boats back haunted the {leader} for the rest of {their} life. {They} made it believing the camps would fill and the coast would riot; {they} never pretended the drownings were anyone else's fault."
 opposition = "Thirty-one people drowned, eleven of them children, because this government ordered the coastguard to push their boat back into a storm. Everything else is a footnote."
 textbook = "A boat turned back under the {leader}'s border policy capsized, drowning thirty-one people. The disaster became a reference point in debates on migration for decades."
 
@@ -123,30 +125,30 @@ id = "dec_selm_martyr"
 weight = 9
 requires = { flags = ["selm_martyr"] }
 biographer = "No one grieved Emil Varga more than the {leader}, who had wanted the insulin through and the strike to end without a single blow."
-opposition = "A nineteen-year-old docker, Emil Varga, died at the Selm gates under an army truck sent by this government. His name is on a plaque there now. Theirs is not."
+opposition = "A nineteen-year-old docker, Emil Varga, died at the Selm gates under an army truck sent by this government. His name is on a plaque there now. {Theirs} is not."
 textbook = "During the Selm dock strike, army lorries sent to move medicine through the picket killed a young docker, Emil Varga, who became a symbol for the labour movement."
 
 [[fragment]]
 id = "dec_memoir_unanswered"
 weight = 4
 requires = { flags = ["memoir_published"], not_flags = ["memoir_rebutted", "memoir_sued"] }
-biographer = "A former minister's memoir, Nobody Asked Me, painted the {leader} as deaf to advice. They never replied to it, believing a government should be judged on what it did rather than on what it said about itself afterwards."
-opposition = "In Nobody Asked Me, a former minister described a leader who overruled the people they had appointed to know better. The {leader} never denied a word of it."
+biographer = "A former minister's memoir, Nobody Asked Me, painted the {leader} as deaf to advice. {They} never replied to it, believing a government should be judged on what it did rather than on what it said about itself afterwards."
+opposition = "In Nobody Asked Me, a former minister described a leader who overruled the people {they} had appointed to know better. The {leader} never denied a word of it."
 textbook = "A former minister's memoir, Nobody Asked Me, gave an unflattering account of cabinet under the {leader}. It went unanswered and remains a standard source for the period."
 
 [[fragment]]
 id = "dec_memoir_rebutted"
 weight = 4
 requires = { flags = ["memoir_published", "memoir_rebutted"] }
-biographer = "When a former minister's memoir, Nobody Asked Me, accused the {leader} of ignoring advice, they answered it with the minutes, chapter by chapter. The record mostly took their side."
-opposition = "Faced with Nobody Asked Me, a former minister's account of being ignored, the {leader} published cabinet minutes to prove they had been ignored correctly."
+biographer = "When a former minister's memoir, Nobody Asked Me, accused the {leader} of ignoring advice, {they} answered it with the minutes, chapter by chapter. The record mostly took {their} side."
+opposition = "Faced with Nobody Asked Me, a former minister's account of being ignored, the {leader} published cabinet minutes to prove {they} had been ignored correctly."
 textbook = "The {leader}'s government answered a critical memoir by a former minister, Nobody Asked Me, by publishing cabinet minutes, an unusual step that later governments cited."
 
 [[fragment]]
 id = "dec_memoir_sued"
 weight = 5
 requires = { flags = ["memoir_published", "memoir_sued"] }
-biographer = "The {leader} went to court to protect the confidence of the cabinet room when a former minister published Nobody Asked Me. They won the injunction and lost the headlines, and said afterwards that they would do it again."
+biographer = "The {leader} went to court to protect the confidence of the cabinet room when a former minister published Nobody Asked Me. {They} won the injunction and lost the headlines, and said afterwards that {they} would do it again."
 opposition = "Nobody Asked Me was the book this government tried to stop. A former minister wrote down what happened in cabinet; the {leader} sent lawyers."
 textbook = "The {leader}'s government sued a former minister over the memoir Nobody Asked Me, a case often cited in debates on cabinet confidentiality."
 
@@ -155,7 +157,7 @@ id = "dec_imf"
 weight = 8
 requires = { flags = ["imf_program"] }
 biographer = "Taking the international loan was the hardest thing the {leader} ever signed. It kept the pensions paid and the lights on when the alternative was default."
-opposition = "They signed {country}'s budget over to a committee of foreign lenders and called it responsibility. Pensioners and nurses paid the conditions."
+opposition = "{They} signed {country}'s budget over to a committee of foreign lenders and called it responsibility. Pensioners and nurses paid the conditions."
 textbook = "Facing a funding crisis, the government accepted an international loan with spending conditions attached, a decision still argued over by economists."
 
 [[fragment]]
@@ -170,24 +172,24 @@ textbook = "The {leader} imposed a national lockdown at the first sign of the fe
 id = "dec_fever_wave"
 weight = 8
 requires = { flags = ["fever_wave"] }
-biographer = "The {leader} bet that {country} could live with the fever without shutting its doors. Too many died, and they carried that, but the country came out of it working."
-opposition = "They kept everything open and let the fever run through the capital. The hospitals filled, and the families of the dead are still waiting for an inquiry."
+biographer = "The {leader} bet that {country} could live with the fever without shutting its doors. Too many died, and {they} carried that, but the country came out of it working."
+opposition = "{They} kept everything open and let the fever run through the capital. The hospitals filled, and the families of the dead are still waiting for an inquiry."
 textbook = "The government's limited response to the fever epidemic allowed a large wave of infections, though the economy was spared a full lockdown."
 
 [[fragment]]
 id = "dec_dorn_exposed"
 weight = 8
 requires = { flags = ["dorn_exposed"] }
-biographer = "The Dorn report was a stain the {leader} never fully washed out. They believed, wrongly as it turned out, that the evidence was not yet strong enough to close the plant."
-opposition = "They sat on a health report about the Velorum plant at Dorn until the company itself leaked it. The children of Dorn were an inconvenience to an investment deal."
+biographer = "The Dorn report was a stain the {leader} never fully washed out. {They} believed, wrongly as it turned out, that the evidence was not yet strong enough to close the plant."
+opposition = "{They} sat on a health report about the Velorum plant at Dorn until the company itself leaked it. The children of Dorn were an inconvenience to an investment deal."
 textbook = "A suppressed health report on pollution from the Velorum plant at Dorn became public, damaging trust in the government's handling of industry."
 
 [[fragment]]
 id = "dec_surveillance_abuse"
 weight = 7
 requires = { flags = ["surveillance_abuse"] }
-biographer = "The surveillance law stopped a bombing. That officials later misused it was a failure of the agencies, not of the {leader}, who acted fast once they knew."
-opposition = "They passed warrantless surveillance after Midsummer, and within months it was being used on journalists and critics. Exactly as predicted."
+biographer = "The surveillance law stopped a bombing. That officials later misused it was a failure of the agencies, not of the {leader}, who acted fast once {they} knew."
+opposition = "{They} passed warrantless surveillance after Midsummer, and within months it was being used on journalists and critics. Exactly as predicted."
 textbook = "Emergency surveillance powers passed after the Midsummer plot were later found to have been misused by officials against critics of the government."
 
 [[fragment]]
@@ -195,7 +197,7 @@ id = "dec_mobilised"
 weight = 7
 requires = { flags = ["mobilised"] }
 biographer = "When shots were fired at Kessel Pass the {leader} called up the reserves, and Durmark understood that {country} would not be pushed. No further shots were fired."
-opposition = "One border incident and they called up the reserves, pulling thousands from their jobs and bringing two nations to the edge of war over a mountain pass."
+opposition = "One border incident and {they} called up the reserves, pulling thousands from their jobs and bringing two nations to the edge of war over a mountain pass."
 textbook = "After a deadly incident at Kessel Pass, the {leader} mobilised the military reserves, sharply raising tension with neighbouring Durmark."
 
 [[fragment]]
@@ -210,9 +212,9 @@ textbook = "The government's muted response to the Kessel Pass incident avoided 
 id = "dec_coalition_broken"
 weight = 7
 requires = { flags = ["coalition_broken"] }
-biographer = "The {leader} passed the bill they believed in, even though it cost them their coalition. Principles that survive only when convenient are not principles."
-opposition = "They wrecked their own coalition to force through one bill with the opposition's votes, and governed on a knife edge from then on."
-textbook = "A dispute over legislation broke the governing coalition when the {leader} passed a bill against their partners' veto."
+biographer = "The {leader} passed the bill {they} believed in, even though it cost {them} {their} coalition. Principles that survive only when convenient are not principles."
+opposition = "{They} wrecked {their} own coalition to force through one bill with the opposition's votes, and governed on a knife edge from then on."
+textbook = "A dispute over legislation broke the governing coalition when the {leader} passed a bill against {their} partners' veto."
 
 [[fragment]]
 id = "dec_released_reoffended"
@@ -227,7 +229,7 @@ id = "dec_army_selm"
 weight = 6
 requires = { flags = ["army_selm"] }
 biographer = "When the docks fell silent and the shelves emptied, the {leader} sent soldiers to run the port. Medicine and food moved again within a week."
-opposition = "They broke the Selm dock strike with soldiers. Every working family in the country learned what this government thought of them."
+opposition = "{They} broke the Selm dock strike with soldiers. Every working family in the country learned what this government thought of them."
 textbook = "The government used the army to run the port of Selm during a dock strike, a move that ended the shortages and poisoned relations with the unions."
 
 [[fragment]]
@@ -235,7 +237,7 @@ id = "dec_welcomed"
 weight = 6
 requires = { flags = ["welcomed_refugees"] }
 biographer = "When the boats came the {leader} opened the door and resettled the arrivals across the whole country. Many of their children are now nurses and engineers."
-opposition = "They welcomed every boat and spread the cost to towns that were never asked. Housing lists grew longer, and resentment with them."
+opposition = "{They} welcomed every boat and spread the cost to towns that were never asked. Housing lists grew longer, and resentment with them."
 textbook = "The government resettled refugees arriving by sea across the country, a generous policy that strained local services and divided opinion."
 
 [[fragment]]
@@ -251,15 +253,15 @@ id = "dec_trade_bloc"
 weight = 6
 requires = { flags = ["in_trade_bloc"] }
 biographer = "Joining the trade bloc was the {leader}'s great bet on the future: open markets, a seat at the table, and a country no longer alone."
-opposition = "They signed {country} into the trade bloc and handed half our laws to people we never elected. The farmers were the first to notice."
+opposition = "{They} signed {country} into the trade bloc and handed half our laws to people we never elected. The farmers were the first to notice."
 textbook = "Under the {leader}, {country} joined the regional trade bloc, a turning point in its economy and its politics."
 
 [[fragment]]
 id = "dec_arms"
 weight = 6
 requires = { flags = ["arms_to_regime"] }
-biographer = "The arms sale kept the shipyards working and the order book full. The {leader} insisted on what safeguards they could get."
-opposition = "They sold weapons to a regime that turns them on its own people, and called the jobs a justification."
+biographer = "The arms sale kept the shipyards working and the order book full. The {leader} insisted on what safeguards {they} could get."
+opposition = "{They} sold weapons to a regime that turns them on its own people, and called the jobs a justification."
 textbook = "The government approved a controversial arms sale to an authoritarian state, citing jobs and strategic ties."
 
 [[fragment]]
@@ -267,7 +269,7 @@ id = "dec_flooded_town"
 weight = 6
 requires = { flags = ["flooded_town"] }
 biographer = "When the river rose at Varn the {leader} saved the farms that feed the country, and wept, people said, at the evacuation of Harl."
-opposition = "They let the river take Harl. Families lost everything so that farmland could stay dry."
+opposition = "{They} let the river take Harl. Families lost everything so that farmland could stay dry."
 textbook = "During the Varn flood the town of Harl was evacuated and flooded to protect surrounding farmland."
 
 [[fragment]]
@@ -275,23 +277,23 @@ id = "dec_flooded_farms"
 weight = 5
 requires = { flags = ["flooded_farms"] }
 biographer = "At Varn the {leader} opened the sluices onto the fields to save a town of thousands. Crops can be replanted."
-opposition = "They drowned a season's harvest and a generation of farm families' savings to spare themselves the pictures from Harl."
+opposition = "{They} drowned a season's harvest and a generation of farm families' savings to spare {themselves} the pictures from Harl."
 textbook = "During the Varn flood the sluices were opened onto farmland to spare the town of Harl."
 
 [[fragment]]
 id = "dec_leadership_won"
 weight = 6
 requires = { flags = ["leadership_won"] }
-biographer = "Challenged from within, the {leader} called the contest themselves and won it two to one. Nobody tried again."
-opposition = "They survived a party coup by calling the contest before their rival was ready. Clever. Not the same thing as good government."
+biographer = "Challenged from within, the {leader} called the contest {themselves} and won it two to one. Nobody tried again."
+opposition = "{They} survived a party coup by calling the contest before {their} rival was ready. Clever. Not the same thing as good government."
 textbook = "The {leader} saw off an internal challenge by calling an early leadership contest and winning it decisively."
 
 [[fragment]]
 id = "dec_pension_age"
 weight = 6
 requires = { flags = ["pension_age_raised"] }
-biographer = "Raising the pension age was the reform every leader before them had ducked. The {leader} did it, and the pension system is solvent because of it."
-opposition = "They made bricklayers and care workers work years longer so the books would balance. People with desk jobs and private pensions barely noticed."
+biographer = "Raising the pension age was the reform every leader before {them} had ducked. The {leader} did it, and the pension system is solvent because of it."
+opposition = "{They} made bricklayers and care workers work years longer so the books would balance. People with desk jobs and private pensions barely noticed."
 textbook = "The government raised the retirement age, easing pressure on public finances at the cost of fierce opposition from manual workers."
 
 [[fragment]]
@@ -315,7 +317,7 @@ id = "dec_public_homes"
 weight = 5
 requires = { flags = ["public_homes"] }
 biographer = "The public housebuilding programme is still visible from every train window in {country}. Whole streets bear the {leader}'s stamp."
-opposition = "They borrowed billions to build state flats in the wrong places, years late and far over budget."
+opposition = "{They} borrowed billions to build state flats in the wrong places, years late and far over budget."
 textbook = "A large public housebuilding programme was launched in response to the housing crisis."
 
 [[fragment]]
@@ -323,7 +325,7 @@ id = "dec_planning"
 weight = 5
 requires = { flags = ["planning_deregulated"] }
 biographer = "The {leader} cut through the planning rules, and cranes appeared over every town. Homes got built."
-opposition = "They tore up the planning rules and let developers build what they liked where they liked. The new estates have no schools or doctors."
+opposition = "{They} tore up the planning rules and let developers build what they liked where they liked. The new estates have no schools or doctors."
 textbook = "Planning rules were relaxed to speed up housebuilding, with mixed results for the quality of new developments."
 
 [[fragment]]
@@ -331,7 +333,7 @@ id = "dec_furrow"
 weight = 5
 requires = { flags = ["furrow_rising"] }
 biographer = "The farmers' revolt tested the {leader}, who held to the nature ruling when the easy path was to fold."
-opposition = "They turned the countryside against the capital. The farmers' movement that rose against them is still winning seats."
+opposition = "{They} turned the countryside against the capital. The farmers' movement that rose against {them} is still winning seats."
 textbook = "Opposition to the farm buyouts grew into a rural protest movement that reshaped politics in the countryside."
 
 [[fragment]]
@@ -339,7 +341,7 @@ id = "dec_cut_services"
 weight = 4
 requires = { flags = ["cut_services"] }
 biographer = "The {leader} balanced the budget the hard way, by spending less, rather than passing the debt to the next generation."
-opposition = "They balanced the budget on the backs of libraries, bus routes and care homes. The cuts still show."
+opposition = "{They} balanced the budget on the backs of libraries, bus routes and care homes. The cuts still show."
 textbook = "The government cut public services to close a budget gap."
 
 [[fragment]]
@@ -347,7 +349,7 @@ id = "dec_price_cap"
 weight = 4
 requires = { flags = ["price_cap"] }
 biographer = "When the winter bills came the {leader} capped them, and no pensioner had to choose between heat and food."
-opposition = "They capped energy bills with borrowed money, paying the rich man's heated pool along with the pensioner's radiator."
+opposition = "{They} capped energy bills with borrowed money, paying the rich man's heated pool along with the pensioner's radiator."
 textbook = "Household energy bills were capped during a winter price spike, with the state paying the difference."
 
 [[fragment]]
@@ -355,7 +357,7 @@ id = "dec_face_scanners"
 weight = 4
 requires = { flags = ["face_scanners"] }
 biographer = "Face-scanning cameras caught people who would otherwise have walked free. The {leader} judged that safety was worth the unease."
-opposition = "They put a camera on every station that knows your face, and asked us to trust whoever watches the footage."
+opposition = "{They} put a camera on every station that knows your face, and asked us to trust whoever watches the footage."
 textbook = "Facial-recognition cameras were installed in stations nationwide, a step critics called the start of mass surveillance."
 
 [[fragment]]
@@ -363,7 +365,7 @@ id = "dec_youth_ban"
 weight = 3
 requires = { flags = ["youth_ban"] }
 biographer = "The {leader} banned social media for under-16s, and a generation of children got some of their childhood back."
-opposition = "They banned teenagers from social media and ended up policing what everyone else could see."
+opposition = "{They} banned teenagers from social media and ended up policing what everyone else could see."
 textbook = "{country} banned social media for children under sixteen, one of the first countries to do so."
 
 [[fragment]]
@@ -371,7 +373,7 @@ id = "dec_desal"
 weight = 3
 requires = { flags = ["desal_plant"] }
 biographer = "In the third dry year the {leader} built the desalination plant that still supplies the capital."
-opposition = "Their answer to drought was a desalination plant that eats power and money in equal measure."
+opposition = "{Their} answer to drought was a desalination plant that eats power and money in equal measure."
 textbook = "An emergency desalination plant was built during a prolonged drought."
 
 # ── Verdicts: the state they left the country in (true values) ────────────
@@ -381,7 +383,7 @@ id = "ver_rich"
 part = "verdict"
 weight = 3
 requires = { min = { treasury = 60, economy = 60 } }
-biographer = "They left full coffers and a growing economy. Their successors spent the inheritance and took the credit."
+biographer = "{They} left full coffers and a growing economy. {Their} successors spent the inheritance and took the credit."
 opposition = "Yes, the books balanced and the economy grew. Ask the people who paid for it how they feel about the numbers."
 textbook = "The {leader} left office with healthy public finances and a growing economy, an inheritance later governments relied on."
 
@@ -390,8 +392,8 @@ id = "ver_broke"
 part = "verdict"
 weight = 2
 requires = { max = { treasury = 20 } }
-biographer = "The treasury was nearly empty when they left. They had spent it on people, which is what it is for."
-opposition = "They left the treasury bare. Their successors spent years paying for promises this government never priced."
+biographer = "The treasury was nearly empty when {they} left. {They} had spent it on people, which is what it is for."
+opposition = "{They} left the treasury bare. {Their} successors spent years paying for promises this government never priced."
 textbook = "The {leader} left public finances in a precarious state."
 
 [[fragment]]
@@ -399,8 +401,8 @@ id = "ver_unrest"
 part = "verdict"
 weight = 2
 requires = { max = { stability = 25 } }
-biographer = "The country was restless when they left, but it was a country arguing with itself in the open, and that is not the worst thing."
-opposition = "They left a country angrier and more divided than they found it."
+biographer = "The country was restless when {they} left, but it was a country arguing with itself in the open, and that is not the worst thing."
+opposition = "{They} left a country angrier and more divided than {they} found it."
 textbook = "Social unrest was high at the end of the {leader}'s time in office."
 
 [[fragment]]
@@ -408,13 +410,13 @@ id = "ver_slump"
 part = "verdict"
 weight = 1
 requires = { max = { economy = 30 } }
-biographer = "The economy was weak when they left, battered by storms that began long before them."
-opposition = "Factories closed, wages stalled, and the economy shrank on their watch."
+biographer = "The economy was weak when {they} left, battered by storms that began long before {them}."
+opposition = "Factories closed, wages stalled, and the economy shrank on {their} watch."
 textbook = "The economy was in poor shape at the end of the {leader}'s time in office."
 
 [[fragment]]
 id = "ver_default"
 part = "verdict"
-biographer = "History will judge them, as it judges all of us, by the hardest calls. They did not duck them."
+biographer = "History will judge them, as it judges all of us, by the hardest calls. {They} did not duck them."
 opposition = "History will remember a {lean} government that promised much and was mostly lucky."
 textbook = "Historians still debate the record of the {leader}'s {lean} government, whose decisions shaped {country} for a generation."

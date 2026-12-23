@@ -712,11 +712,16 @@ opposition = "..."
 textbook = "..."
 ```
 
-Placeholders: `{country}`, `{leader}`, `{quarters}`, `{lean}`. Refer to the
-leader as "they". The validator wants three different texts per fragment,
-real flags, meters and endings, an unconditional opening for every ending
-kind and an unconditional verdict, so no account is ever empty. Reading a
-flag here doesn't stop it counting as dangling: a dilemma must still read it.
+Placeholders: `{country}`, `{leader}`, `{party}`, `{quarters}`, `{lean}`.
+Refer to the leader with the pronoun placeholders, which follow the player's
+choice: `{they}`, `{them}`, `{their}`, `{theirs}`, `{themselves}`, with
+`{They}`, `{Their}`, `{Theirs}` to open a sentence, and `{were}` / `{have}`
+for the verb after `{they}`. Write "the {leader}" in a sentence (see
+`leader.toml` below). The validator rejects any other placeholder, and
+wants three different texts per fragment, real flags, meters and endings, an
+unconditional opening for every ending kind and an unconditional verdict, so
+no account is ever empty. Reading a flag here doesn't stop it counting as
+dangling: a dilemma must still read it.
 
 ## `press.toml`
 
@@ -758,6 +763,29 @@ template for each tone, only known placeholders, and overrides of
 1..110 characters. Once there are any `[[opening]]`s, every paper needs one
 for each tone written for its own side (so rivals never print the same
 article), each of two or more sentences and at most 320 characters.
+
+## `leader.toml`
+
+What "Your leader" offers before a new game (`sim::leader`): the player's
+name, their party's name and a portrait. Cosmetic only, so it isn't part of
+the content version. The first of each list is the default.
+
+```toml
+names = ["Rowan Hale", "Maren Keane"]        # at most 24 characters
+parties = ["Civic Union", "Reform League"]   # at most 20; reads well after "the"
+portraits = ["leader_1", "leader_2"]         # content/portraits/<id>.png
+```
+
+The leader and party then appear in the words of the game. Nothing special
+is needed in a dilemma: the party's name from `world.toml` ("the Civic
+Union") becomes the player's, and the first "the President" in a text
+becomes "President Hale" (later ones stay). In `press.toml` and
+`history.toml`, "the {leader}" works the same way, and a bare `{leader}`, as
+in a headline, is the surname alone. Without a leader (bots, `polsim`,
+autoplay) all of them read "the President", known as "they".
+
+The validator wants plain names within the limits, no repeats, the first
+party to match `world.toml`, no rival's name and art for every portrait.
 
 ## Validator checks (`polsim validate`)
 

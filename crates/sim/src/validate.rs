@@ -1178,6 +1178,7 @@ pub fn validate(c: &Content) -> Vec<Issue> {
     }
     check_history(c, &settable, &mut err, &mut warnings);
     check_press(c, &mut err);
+    check_leader(c, &mut err);
     check_voices(c, &mut err);
     for d in &c.dilemmas {
         for (a, b) in pareto_dominated(c, d) {
@@ -1310,6 +1311,15 @@ fn check_history(
                 loc.clone(),
                 "the three voices must tell it differently".into(),
             );
+        }
+        for t in &texts {
+            let known = ["{country}", "{quarters}", "{lean}"];
+            let left = known
+                .iter()
+                .fold(c.leader_text(t, false), |s, tag| s.replace(tag, ""));
+            if left.contains(['{', '}']) {
+                err(loc.clone(), format!("unknown placeholder in '{t}'"));
+            }
         }
         if texts.iter().any(|t| t.chars().count() > 400) {
             warnings.push(Issue {
@@ -1570,6 +1580,70 @@ fn check_press(c: &Content, err: &mut impl FnMut(String, String)) {
                         format!("a headline override must be 1..{MAX_HEADLINE} chars"),
                     );
                 }
+            }
+        }
+    }
+}
+
+/// `leader.toml`: every suggestion is a name the player could have typed,
+/// no two alike; the first party is the one in `world.toml` and none is a
+/// rival's; and every portrait has art.
+fn check_leader(c: &Content, err: &mut impl FnMut(String, String)) {
+    use crate::leader::{Leader, Pronouns};
+    let l = &c.leader_choices;
+    let lists = [
+        ("names", &l.names),
+        ("parties", &l.parties),
+        ("portraits", &l.portraits),
+    ];
+    if lists.iter().all(|(_, v)| v.is_empty()) {
+        return;
+    }
+    for (what, list) in lists {
+        let loc = format!("leader {what}");
+        if list.is_empty() {
+            err(loc.clone(), "needs at least one".into());
+        }
+        let mut seen = BTreeSet::new();
+        for s in list {
+            if !seen.insert(s.to_lowercase()) {
+                err(loc.clone(), format!("'{s}' is listed twice"));
+            }
+            let tidied = Leader {
+                name: s.clone(),
+                pronouns: Pronouns::They,
+                age: 50,
+                portrait: String::new(),
+                party: s.clone(),
+            }
+            .tidy();
+            let same = match what {
+                "names" => tidied.name == *s,
+                "parties" => tidied.party == *s,
+                _ => is_ident(s),
+            };
+            if !same {
+                err(
+                    loc.clone(),
+                    format!("'{s}' is too long or has odd characters"),
+                );
+            }
+        }
+    }
+    let ours = &c.world.election.party;
+    if c.leader.is_none() && l.parties.first().is_some_and(|p| p != ours) {
+        err(
+            "leader parties".into(),
+            format!("the first must be '{ours}'"),
+        );
+    }
+    for p in l.parties.iter().filter(|p| c.is_rival(p)) {
+        err("leader parties".into(), format!("'{p}' is a rival's name"));
+    }
+    if let Some(root) = &c.root {
+        for p in &l.portraits {
+            if !root.join(format!("portraits/{p}.png")).is_file() {
+                err("leader portraits".into(), format!("no art for '{p}'"));
             }
         }
     }

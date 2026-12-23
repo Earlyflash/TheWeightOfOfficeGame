@@ -73,6 +73,7 @@ known="scripts/ui-walk-known.txt"
 screens=(
   "title|"
   "choose-start|--choose-start"
+  "your-leader|--your-leader"
   "how-to-play|--how-to-play"
   "credits|--credits"
   "options|--options"
@@ -99,6 +100,7 @@ screens=(
   "form-government|--seed 3 --autoplay 300"
   "election-speech|--seed 3 --autoplay 13 --form-default"
   "game-over|--seed 3 --autoplay 30 --report --form-default"
+  "game-over-leader|--seed 3 --autoplay 30 --report --form-default --leader"
 )
 # label | arguments: a laptop, a full HD monitor, and full HD at 150% zoom
 # (--size is in points, so that is 1280x720 points scaled by 1.5).

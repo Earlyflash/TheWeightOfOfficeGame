@@ -1,7 +1,7 @@
 //! The title screen: an animated splash ("Press any key") that gives way to
 //! the main menu, both over the pixel-art parliament in `title_scene`.
 //! "Take the oath" leads to "Choose your start", where the player picks a
-//! starting scenario by how hard it is.
+//! starting scenario by how hard it is, and on to "Your leader" (`leader.rs`).
 
 use super::title_scene;
 use crate::LeaderApp;
@@ -86,6 +86,10 @@ impl LeaderApp {
         ]);
         self.title.focus = self.title.focus.min(items.len() - 1);
 
+        if self.title.leader.open {
+            self.leader_screen(ui, &c, scene_time, shot);
+            return;
+        }
         if self.title.choosing {
             self.start_screen(ui, &c, scene_time, shot);
             return;
@@ -273,7 +277,7 @@ impl LeaderApp {
             Some(MenuItem::Continue) => {
                 self.continue_game();
             }
-            Some(MenuItem::NewGame) if c.scenarios.is_empty() => self.new_game(),
+            Some(MenuItem::NewGame) if c.scenarios.is_empty() => self.open_leader(),
             Some(MenuItem::NewGame) => self.title.choosing = true,
             Some(MenuItem::HowToPlay) => self.title.how_to_play = true,
             Some(MenuItem::Credits) => self.title.credits = true,
@@ -289,7 +293,7 @@ impl LeaderApp {
 
 impl LeaderApp {
     /// "Choose your start": the screen after "Take the oath", one card per
-    /// starting scenario with how hard it is. Up/down picks, Enter begins,
+    /// starting scenario with how hard it is. Up/down picks, Enter goes on,
     /// Escape goes back to the menu.
     fn start_screen(&mut self, ui: &mut egui::Ui, c: &sim::Content, now: f64, shot: bool) {
         // Easiest first; ties keep the content's order.
@@ -351,14 +355,14 @@ impl LeaderApp {
                             back |= menu_button(ui, "Back", w, false, false, t).clicked();
                             ui.add_space(4.0);
                             begin |=
-                                menu_button(ui, "Begin your term", w, true, false, t).clicked();
+                                menu_button(ui, "Next: your leader", w, true, false, t).clicked();
                         });
                         ui.label(
                             RichText::new({
                                 use crate::pad::{Prompt, prompt};
                                 let c = ui.ctx();
                                 format!(
-                                    "{} to choose, {} to begin, {} to go back",
+                                    "{} to choose, {} to go on, {} to go back",
                                     prompt(c, Prompt::Move),
                                     prompt(c, Prompt::Confirm),
                                     prompt(c, Prompt::Back)
@@ -379,7 +383,7 @@ impl LeaderApp {
             self.title.choosing = false;
         } else if begin {
             self.title.choosing = false;
-            self.new_game();
+            self.open_leader();
         }
     }
 }
@@ -419,7 +423,7 @@ fn crash_note(ui: &mut egui::Ui, log: &Path) -> Option<bool> {
     choice
 }
 
-fn panel_frame() -> Pixel {
+pub(super) fn panel_frame() -> Pixel {
     Pixel::new(Kind::Panel)
         .fill(crate::style::veil(palette().night, 230))
         .margin(16)
@@ -603,7 +607,7 @@ fn shadowed(
 }
 
 /// A pixel-styled menu button that lifts and lights up when focused.
-fn menu_button(
+pub(super) fn menu_button(
     ui: &mut egui::Ui,
     text: &str,
     width: f32,

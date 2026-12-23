@@ -1,0 +1,41 @@
+# The leader the player creates before a new game (see
+# crates/sim/src/leader.rs and docs/CONTENT.md). All of it is cosmetic: it
+# changes text and pictures, never a meter, so it isn't part of the content
+# version and editing it never invalidates a save.
+
+# Offered in turn; the first is the default. Players can also type their
+# own (letters, spaces, hyphens and apostrophes, at most 24 characters).
+names = [
+  "Rowan Hale",
+  "Maren Keane",
+  "Idris Solberg",
+  "Orla Ridley",
+  "Tobias Quill",
+  "Imre Dunmore",
+  "Suri Ashdown",
+  "Esme Vesper",
+]
+
+# Your party. The first is `party` in world.toml, the default. Each reads
+# naturally after "the" and is at most 20 characters.
+parties = [
+  "Civic Union",
+  "Harbour Alliance",
+  "National Accord",
+  "Reform League",
+  "Calder Movement",
+  "Democratic Centre",
+  "People's Assembly",
+]
+
+# Art keys: content/portraits/<id>.png. The first is the default.
+portraits = [
+  "leader_1",
+  "leader_2",
+  "leader_3",
+  "leader_4",
+  "leader_5",
+  "leader_6",
+  "leader_7",
+  "leader_8",
+]

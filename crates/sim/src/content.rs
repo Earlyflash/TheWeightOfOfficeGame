@@ -1185,6 +1185,12 @@ pub struct Content {
     /// `voices.toml`: what people in the street say after a decision
     /// (see [`crate::voices`]). Text only, so not part of the version.
     pub voices: crate::voices::Voices,
+    /// `leader.toml`: names, parties and portraits offered to the player
+    /// (see [`crate::leader`]). Text only, so not part of the version.
+    pub leader_choices: crate::leader::LeaderChoices,
+    /// The player's leader, once [`Content::with_leader`] has written them
+    /// in. `None` = an unnamed one.
+    pub leader: Option<crate::leader::Leader>,
     /// The folder this content was loaded from (`None` for in-memory
     /// content). The validator checks referenced art exists under it.
     pub root: Option<PathBuf>,
@@ -1249,6 +1255,10 @@ impl Content {
         if voices_path.is_file() {
             content.voices = parse_file(&voices_path)?;
         }
+        let leader_path = dir.join("leader.toml");
+        if leader_path.is_file() {
+            content.leader_choices = parse_file(&leader_path)?;
+        }
         Ok(content)
     }
 
@@ -1300,6 +1310,8 @@ impl Content {
         out.history = self.history.clone();
         out.press = self.press.clone();
         out.voices = self.voices.clone();
+        out.leader_choices = self.leader_choices.clone();
+        out.leader = self.leader.clone();
         out.root = self.root.clone();
         out.scenario = Some(sc.id);
         out.refresh_version();
@@ -1373,6 +1385,8 @@ impl Content {
             history: Default::default(),
             press: Default::default(),
             voices: Default::default(),
+            leader_choices: Default::default(),
+            leader: None,
             root: None,
             dilemma_index,
             meter_index,

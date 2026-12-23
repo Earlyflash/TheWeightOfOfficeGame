@@ -123,7 +123,8 @@ mod tests {
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content")
     }
 
-    /// The portrait id of everyone who can ever hold a cabinet seat: each
+    /// The portrait id of everyone who can ever hold a cabinet seat (or be
+    /// the player's leader): each
     /// seat's original minister and every successor in line for it, keyed
     /// the way the game looks them up.
     fn appointable() -> Vec<String> {
@@ -137,6 +138,8 @@ mod tests {
                 ids.push(game.candidate_portrait_id(&a.id, i));
             }
         }
+        // And the heads offered for the player's own leader (#103).
+        ids.extend(content.leader_choices.portraits.iter().cloned());
         ids
     }
 
