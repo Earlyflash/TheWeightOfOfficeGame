@@ -40,16 +40,25 @@ pub(crate) enum Track {
     Election,
     /// The run is over: a lone, slow piano.
     Over,
+    /// An election won, or every term served: a bright fanfare for horns.
+    Win,
+    /// A scandal on the desk: a prowling plucked bass and sly wooden bars.
+    Scandal,
+    /// Coalition talks: a plucked string and a piano, taking turns.
+    Talks,
 }
 
 impl Track {
-    pub(crate) const ALL: [Track; 6] = [
+    pub(crate) const ALL: [Track; 9] = [
         Track::Title,
         Track::Desk,
         Track::Tense,
         Track::Courier,
         Track::Election,
         Track::Over,
+        Track::Win,
+        Track::Scandal,
+        Track::Talks,
     ];
 }
 
@@ -88,6 +97,7 @@ const MAJOR: [i32; 7] = [0, 2, 4, 5, 7, 9, 11];
 const LYDIAN: [i32; 7] = [0, 2, 4, 6, 7, 9, 11];
 const MINOR: [i32; 7] = [0, 2, 3, 5, 7, 8, 10];
 const DORIAN: [i32; 7] = [0, 2, 3, 5, 7, 9, 10];
+const HARMONIC_MINOR: [i32; 7] = [0, 2, 3, 5, 7, 8, 11];
 
 /// What makes a piece itself.
 struct Style {
@@ -169,6 +179,48 @@ fn style(track: Track) -> Style {
             rhythms: &[&[0.0, 2.0], &[0.0, 1.0], &[0.0]],
             busy: 0.8,
         },
+        Track::Win => Style {
+            root: 50, // D
+            scale: MAJOR,
+            beats_per_minute: 126.0,
+            beats_per_bar: 4,
+            rest: (4.0, 7.0),
+            progressions: &[[0, 3, 4, 0], [0, 4, 5, 3], [3, 4, 0, 4], [0, 5, 3, 4]],
+            // Dotted, like a fanfare.
+            rhythms: &[
+                &[0.0, 1.5, 2.0],
+                &[0.0, 0.5, 1.0, 2.0],
+                &[0.0, 2.0, 3.0, 3.5],
+                &[0.0, 1.0, 2.0],
+            ],
+            busy: 0.95,
+        },
+        Track::Scandal => Style {
+            root: 45, // A
+            scale: HARMONIC_MINOR,
+            beats_per_minute: 98.0,
+            beats_per_bar: 4,
+            rest: (7.0, 12.0),
+            progressions: &[[0, 0, 3, 4], [0, 5, 3, 4], [0, 3, 0, 4], [5, 3, 4, 4]],
+            // Mostly off the beat, as if creeping between the bass's steps.
+            rhythms: &[&[0.5, 1.0, 2.5], &[1.5, 2.0, 3.5], &[0.5, 1.5], &[2.5, 3.0]],
+            busy: 0.75,
+        },
+        Track::Talks => Style {
+            root: 46, // B flat
+            scale: DORIAN,
+            beats_per_minute: 86.0,
+            beats_per_bar: 4,
+            rest: (7.0, 12.0),
+            progressions: &[[0, 3, 0, 3], [0, 6, 3, 4], [2, 3, 0, 6], [5, 6, 0, 3]],
+            rhythms: &[
+                &[0.0, 0.5, 1.5],
+                &[0.0, 1.0, 1.5, 2.5],
+                &[0.5, 1.0, 2.0],
+                &[0.0, 2.0],
+            ],
+            busy: 0.9,
+        },
     }
 }
 
@@ -181,6 +233,7 @@ enum Voice {
     Wood,
     Bass,
     Bell,
+    Horn,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -310,6 +363,48 @@ fn compose(track: Track, rng: &mut Rng) -> Passage {
                 play(rng, Voice::Piano, at, per_bar + 1.0, c, 0.2);
                 play(rng, Voice::Piano, at + 1.0, per_bar, c + 4, 0.09);
             }
+            Track::Win => {
+                play(rng, Voice::Bass, at, 1.5, c - 7, 0.24);
+                for step in [c, c + 2, c + 4] {
+                    play(rng, Voice::Strings, at, per_bar + 0.5, step, 0.05);
+                }
+                if !end {
+                    play(rng, Voice::Bass, at + 2.0, 1.5, c - 3, 0.2);
+                    // Marching piano chords between the bass notes.
+                    for b in [1.0, 3.0] {
+                        for step in [c + 4, c + 7] {
+                            play(rng, Voice::Piano, at + b, 1.0, step, 0.07);
+                        }
+                    }
+                }
+            }
+            Track::Scandal => {
+                // The bass tiptoes: a step on each beat, now and then a slip.
+                // High enough to carry on laptop speakers.
+                let walk = pick(rng, &[[0, 2, 4, 2], [0, 4, 3, 2], [0, 1, 2, 4]]);
+                for (k, w) in walk.iter().enumerate() {
+                    if end && k > 0 {
+                        break;
+                    }
+                    play(rng, Voice::Bass, at + k as f32, 0.9, c + w, 0.24);
+                    if !end && chance(rng, 0.2) {
+                        play(rng, Voice::Pluck, at + k as f32 + 0.5, 0.5, c + w + 7, 0.1);
+                    }
+                }
+                // Something held in the dark, on some passages.
+                if strings {
+                    play(rng, Voice::Strings, at, per_bar + 1.0, c + 4, 0.08);
+                }
+            }
+            Track::Talks => {
+                play(rng, Voice::Bass, at, 2.5, c - 7, 0.19);
+                for step in [c, c + 4] {
+                    play(rng, Voice::Strings, at, per_bar + 1.0, step, 0.06);
+                }
+                if !end {
+                    play(rng, Voice::Bass, at + 2.5, 1.5, c - 3, 0.16);
+                }
+            }
         }
     }
 
@@ -322,6 +417,9 @@ fn compose(track: Track, rng: &mut Rng) -> Passage {
         Track::Courier => (Voice::Pluck, 7, 1.6, 0.24),
         Track::Election => (Voice::Wood, 14, 1.6, 0.2),
         Track::Over => (Voice::Piano, 7, 3.0, 0.24),
+        Track::Win => (Voice::Horn, 7, 1.4, 0.15),
+        Track::Scandal => (Voice::Wood, 14, 1.2, 0.22),
+        Track::Talks => (Voice::Pluck, 7, 1.6, 0.24),
     };
     let ask = pick(rng, st.rhythms);
     let answer = pick(rng, st.rhythms);
@@ -335,6 +433,12 @@ fn compose(track: Track, rng: &mut Rng) -> Passage {
         if !chance(rng, st.busy) {
             continue;
         }
+        // In the talks the other side of the table answers, on the piano.
+        let (voice, amp) = if track == Track::Talks && bar % 2 == 1 {
+            (Voice::Piano, 0.18)
+        } else {
+            (voice, amp)
+        };
         for (k, &b) in [ask, answer][bar % 2].iter().enumerate() {
             if k == 0 {
                 // The note of this chord nearest to the last one played.
@@ -394,6 +498,12 @@ fn sound(n: &Note, t: f32) -> f32 {
             Voice::Bell => {
                 let tone = wave(1.0) + 0.15 * wave(2.76) * fall(4.0);
                 tone * fall(1.6) * ease(0.02, 0.3)
+            }
+            Voice::Horn => {
+                // Brighter as it speaks, then mellow while it holds.
+                let bright = 0.5 + 0.5 * fall(4.0);
+                let tone = wave(1.0) + bright * (0.45 * wave(2.0) + 0.25 * wave(3.0));
+                tone * (0.6 + 0.4 * fall(3.0)) * ease(0.04, 0.2)
             }
         }
 }
