@@ -266,12 +266,14 @@ fn verdict(ui: &mut egui::Ui, game: &Game, body: &str, news: Option<&News>) {
         ui.add_space(6.0);
         let best = format!("New best: {}", news.best.label());
         icons::icon_label(ui, icons::medal(news.best), RichText::new(best), Type::Lead);
-        for sc in news.unlocked.iter() {
-            if let Some(sc) = game.content.scenario_def(sc) {
-                let open = (Icon::Unlocked, palette().good);
-                let text = format!("Unlocked: {}", sc.name);
-                icons::icon_label(ui, open, RichText::new(text), Type::Lead);
-            }
+        // One line for them all, so two unlocks still fit at the largest text.
+        let names: Vec<&str> = (news.unlocked.iter())
+            .filter_map(|id| Some(game.content.scenario_def(id)?.name.as_str()))
+            .collect();
+        if !names.is_empty() {
+            let open = (Icon::Unlocked, palette().good);
+            let text = format!("Unlocked: {}", names.join(", "));
+            icons::icon_label(ui, open, RichText::new(text), Type::Lead);
         }
     }
     goal_result(ui, game);
