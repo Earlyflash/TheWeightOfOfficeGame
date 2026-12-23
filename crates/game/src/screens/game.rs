@@ -223,15 +223,16 @@ impl LeaderApp {
                             .color(palette().accent),
                     );
                     ui.separator();
+                    // Before election night, the date must not give it away.
+                    let report = match &self.screen {
+                        Screen::Report(r) => Some(r.as_ref()),
+                        _ => None,
+                    };
+                    let (term, date) = crate::widgets::clock(game, report);
                     ui.label(
                         RichText::new(
-                            format!(
-                                "Term {} of {} · {}",
-                                game.term().min(cfg.terms),
-                                cfg.terms,
-                                game.date_label()
-                            )
-                            .to_uppercase(),
+                            format!("Term {} of {} · {date}", term.min(cfg.terms), cfg.terms,)
+                                .to_uppercase(),
                         )
                         .chrome(Type::Label),
                     )

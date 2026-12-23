@@ -51,8 +51,8 @@ point = "chronicle"
 title = "Nothing is forgotten"
 text = """
 Decisions come back. Some effects land months later, marked "because of …", \
-and old choices change the problems you meet. Tick Chronicle at the top to \
-keep a log of what has happened so far."""
+and old choices change the problems you meet. Turn on the Chronicle in \
+Options (Menu, top right) to keep a log of what has happened so far."""
 
 [[how_to_play]]
 heading = "Your job"
