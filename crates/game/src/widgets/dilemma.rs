@@ -77,7 +77,7 @@ pub(crate) fn dilemma_card(
             PICTURE_WIDTH
         };
         let briefing = |ui: &mut egui::Ui| {
-            for (i, para) in game.briefing().iter().enumerate() {
+            for (i, para) in paragraphs(game.briefing()).iter().enumerate() {
                 if i == 0 {
                     ui.label(RichText::new(para).ty(Type::Body));
                 } else {
@@ -191,6 +191,23 @@ pub(crate) fn dilemma_card(
         None => m.remove::<usize>(key),
     });
     picked
+}
+
+/// Whether this paper recalls so much of your past that a short desk has to
+/// pack it tighter (#480).
+pub(crate) fn long_memory(game: &Game) -> bool {
+    game.briefing().len() > 3
+}
+
+/// The briefing and the lines that recall your past, two or more of those
+/// run together as one paragraph, so that a paper with a long memory doesn't
+/// push Decide off the window (#480).
+fn paragraphs(mut briefing: Vec<String>) -> Vec<String> {
+    if briefing.len() > 2 {
+        let recalled = briefing.split_off(1).join(" ");
+        briefing.push(recalled);
+    }
+    briefing
 }
 
 /// Where the selected option of the current dilemma is kept in egui memory.
@@ -708,4 +725,17 @@ fn folder(
         shapes.push(Shape::galley(label, galley, palette().ink));
         painter.set(back, Shape::Vec(shapes));
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn lines_about_the_past_share_one_paragraph() {
+        let p = |n: usize| paragraphs((0..n).map(|i| format!("Line {i}.")).collect());
+        assert_eq!(p(1), ["Line 0."]);
+        assert_eq!(p(2), ["Line 0.", "Line 1."]);
+        assert_eq!(p(4), ["Line 0.", "Line 1. Line 2. Line 3."]);
+    }
 }

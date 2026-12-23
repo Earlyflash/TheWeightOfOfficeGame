@@ -17,11 +17,31 @@ To add an idea, open an issue with the **Idea** form
 | Effort | Low, Medium, High | Size; anything High should be split |
 | Area | free text: `sim`, `ui`, `content`, `balance` | Two builds never run in the same Area at once |
 | Overnight-Safe | Yes, No | Unattended builds only take Yes |
-| Stage | Todo, In progress, In review, In test | Progress, if the field exists (builds can't set the built-in Status). Without it, the `in-progress` label marks a claimed idea. `In test` (and the `in-test` label) means merged into `next`, not yet in `main` |
+| Stage | Todo, In progress, In review, In test | Progress, kept in step with the built-in Status (below). Without the field, the `in-progress` label marks a claimed idea. `In test` (and the `in-test` label) means merged into `next`, not yet in `main` |
 
 Read field values from the API (`issue_field_values` in REST, or
 `issue_read` in the MCP tools) rather than hard-coding them: fields may be
 added. The old P0..P3 map to Urgent, High, Medium, Low.
+
+### Stage and Status
+
+The badge by an issue's title is GitHub's built-in **Status**, which is
+separate from our Stage field. Change both together:
+
+| When | Stage | Status |
+|---|---|---|
+| Unclaimed or released | Todo | Backlog |
+| Claimed | In progress | In progress |
+| PR open | In review | In review |
+| Merged into `next` | In test | In review (GitHub has no "In test"; the `in-test` label shows it) |
+| Reached `main` | closed | Done (GitHub sets it on close) |
+
+```sh
+R=repos/Earlyflash/TheWeightOfOfficeGame
+gh api -X PATCH $R/issues/N -f status="In progress"
+echo '{"issue_field_values":[{"field_id":50612000,"value":"In progress"}]}' |
+  gh api -X POST $R/issues/N/issue-field-values --input -
+```
 
 ## Body
 
@@ -66,16 +86,15 @@ Overnight-Safe = Yes. The highest Priority wins, then the lowest issue number
 
 ## Working on an idea
 
-1. **Pick it up:** set Stage to *In progress* (or add the `in-progress`
-   label) and comment with the branch name (`Working on this in feat/<slug>`).
+1. **Pick it up:** set Stage and Status to *In progress* and comment with the branch name (`Working on this in feat/<slug>`).
 2. **Open the PR:** its body says `Closes #N` (required; CI fails a `feat:`
-   or `fix:` PR without one) and has an `## Outcome` section. Set Stage to
-   *In review*. A partly built idea (one step of several) says `Part of #N`
+   or `fix:` PR without one) and has an `## Outcome` section. Set Stage
+   and Status to *In review*. A partly built idea (one step of several) says `Part of #N`
    instead, and a comment on the issue says which step it delivers.
 3. **Merge:** build PRs merge into `next` by themselves once CI is green.
    A workflow then marks the issue *in test* (the `in-test` label, and Stage
    *In test*) and removes `in-progress`; another closes it when Paul's batch
    PR carries it into `main` (CONTRIBUTING.md, "Batching through next"). A PR straight into `main` closes it the usual way. If the work is abandoned or the PR is
-   closed without merging, set Stage back to *Todo* (or remove the label);
+   closed without merging, set Stage back to *Todo* and Status to *Backlog*;
    the morning tidy-up does this too. After a `Part of #N` step merges,
-   Stage goes back to *Todo* so the next step can be picked.
+   Stage goes back to *Todo* and Status to *Backlog* so the next step can be picked.

@@ -223,15 +223,16 @@ impl LeaderApp {
                             .color(palette().accent),
                     );
                     ui.separator();
+                    // Before election night, the date must not give it away.
+                    let report = match &self.screen {
+                        Screen::Report(r) => Some(r.as_ref()),
+                        _ => None,
+                    };
+                    let (term, date) = crate::widgets::clock(game, report);
                     ui.label(
                         RichText::new(
-                            format!(
-                                "Term {} of {} · {}",
-                                game.term().min(cfg.terms),
-                                cfg.terms,
-                                game.date_label()
-                            )
-                            .to_uppercase(),
+                            format!("Term {} of {} · {date}", term.min(cfg.terms), cfg.terms,)
+                                .to_uppercase(),
                         )
                         .chrome(Type::Label),
                     )
@@ -330,10 +331,12 @@ impl LeaderApp {
             let view = View {
                 compact,
                 // Wide line spacing makes the briefing and speeches so tall
-                // that a short desk needs the tighter packing too (#289).
+                // that a short desk needs the tighter packing too (#289), as
+                // does a paper that recalls a lot of your past (#480).
                 narrow: compact
                     && (ui.available_width() < NARROW_BELOW
-                        || crate::style::line_spacing() == crate::style::LineSpacing::Wide),
+                        || crate::style::line_spacing() == crate::style::LineSpacing::Wide
+                        || crate::widgets::long_memory(game)),
                 ..view
             };
             // The dilemma card is wider than the report and game-over cards.
