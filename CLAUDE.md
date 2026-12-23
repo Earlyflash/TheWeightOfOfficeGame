@@ -63,6 +63,8 @@ to be done by automated agents; this file is their contract.
    every screen at three sizes and fails if a panel needs scrolling. CI runs
    it on every PR and nightly. Fix new overflows; never add them to
    `scripts/ui-walk-known.txt` (#173 is emptying it).
+   To play the real game with clicks and keys, use `scripts/playtest.sh`
+   (`docs/PLAYTEST.md`): it finds what opening screens directly can't.
    **Golden screenshots** (`scripts/golden.sh`, same `xvfb-run`): 15 key
    screens compared with `tests/golden/`; CI's "Golden screenshots" job runs
    it on PRs touching `crates/game`, `crates/sim` or `content`. If you change
