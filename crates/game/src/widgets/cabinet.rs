@@ -193,11 +193,6 @@ pub(crate) fn cabinet_room(
         }
     }
     let bubbles_bottom = y0 + reserve;
-    eprintln!(
-        "DBG slack={slack} reserve={reserve} wide={wide} y0={} spare={}",
-        y0 - origin.y,
-        room.spare
-    );
 
     // The bubbles themselves, hanging down to just above the heads.
     let (spoken, bw, xs) = speakers(lines, wide);
