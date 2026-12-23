@@ -26,7 +26,8 @@ struct Cli {
     #[arg(long, global = true)]
     content: Option<PathBuf>,
     /// Start games in this scenario (content/scenarios/<id>.toml) for
-    /// `balance` and `play`. balance.toml targets apply to the default.
+    /// `balance` and `play`. balance.toml targets apply to the default; one
+    /// with a goal also reports how often each bot meets it.
     #[arg(long, global = true)]
     scenario: Option<String>,
     #[command(subcommand)]
@@ -557,6 +558,12 @@ fn ratchet_step(key: &str, current: f64, got: f64, target: Option<f64>) -> Optio
 fn print_report(r: &BalanceReport) {
     println!("== policy: {:?}  ({} runs)", r.policy, r.runs);
     println!("   win rate   {:>6.1}%", r.win_rate * 100.0);
+    if let Some(met) = r.goal_met_rate {
+        println!("   goal met   {:>6.1}%", met * 100.0);
+    }
+    if let Some(gold) = r.gold_rate {
+        println!("   gold       {:>6.1}%", gold * 100.0);
+    }
     println!("   mean turns {:>6.1}", r.mean_turns);
     println!("   defers/game {:>5.2}", r.mean_defers);
     println!("   endings:");
@@ -928,7 +935,21 @@ fn play_loop(content: &Arc<Content>, game: &mut Game, reveal: bool) -> ExitCode 
                 .unwrap_or_default();
             println!("TO BE CONTINUED\n{text}")
         }
+        Some(sim::Ending::Scenario { quarters, .. }) => {
+            println!("Your {quarters} quarters are up.")
+        }
         None => {}
+    }
+    if let Some(result) = game.scenario_result() {
+        println!("\n{}", result.label());
+        for c in game.goal_checks() {
+            println!(
+                "  [{}] {}{}",
+                if c.met { 'x' } else { ' ' },
+                if c.gold { "Gold: " } else { "" },
+                c.text
+            );
+        }
     }
     if game.is_over() {
         println!("\nWhat your ministers really wanted:");
@@ -1381,6 +1402,8 @@ mod tests {
             policy,
             runs: 100,
             win_rate: win,
+            goal_met_rate: None,
+            gold_rate: None,
             mean_turns: 20.0,
             mean_defers: 0.0,
             endings: [("retired".to_string(), 60), ("unrest".to_string(), 40)]

@@ -1,0 +1,28 @@
+# Four quarters and a vote: the term is one year long, so the election comes
+# on the last day and there is no time to mend everything.
+id = "snap_election"
+name = "Snap election"
+description = "The last government collapsed and left you its election. You have one year to be worth voting for."
+order = 4
+difficulty = "normal"
+quarters = 4
+term = 4
+opens_with = "snap_promises"
+unlocked_by = "after_the_crash"
+intro = "The last government lost its budget, then its nerve, then its leader, all in one afternoon. Your party had a new President by nightfall: you. The election is already called for the end of the year, and the posters still show someone else's face."
+
+[start]
+stability = 48
+press = 46
+workers = 43
+business = 49
+rural = 46
+progressives = 46
+
+[goal]
+summary = "Win the election at the end of the year with stability at 48 or better."
+stability = { at_least = 48 }
+
+[goal.gold]
+summary = "Win 62 of the 151 seats for your own party."
+seats = 62

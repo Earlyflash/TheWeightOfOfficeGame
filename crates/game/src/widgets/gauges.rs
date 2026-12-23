@@ -12,7 +12,7 @@ use eframe::egui::{self, Align2, Color32, Pos2, Rect, Vec2};
 use std::f32::consts::PI;
 
 /// Size of one gauge, label included. Two sit side by side in the left panel.
-pub(crate) const GAUGE: Vec2 = Vec2::new(112.0, 86.0);
+pub(crate) const GAUGE: Vec2 = Vec2::new(104.0, 86.0);
 /// Radius of the dial.
 const R: f32 = 38.0;
 /// About how many points one art pixel of the dial covers.

@@ -1,18 +1,20 @@
 //! The title screen: an animated splash ("Press any key") that gives way to
 //! the main menu, both over the pixel-art parliament in `title_scene`.
 //! "Take the oath" leads to "Choose your start", where the player picks a
-//! starting scenario by how hard it is.
+//! starting scenario by how hard it is, and on to "Your leader" (`leader.rs`).
 
 use super::title_scene;
 use crate::LeaderApp;
 use crate::crash;
 use crate::keys::{self, Action};
+use crate::profile::Record;
 use crate::save::SaveSlot;
 use crate::style::palette;
-use crate::style::{Type, TypeExt, pixel_font};
+use crate::style::{Type, TypeExt, pixel_font, section_text};
+use crate::widgets::icons::{self, Icon};
 use crate::widgets::{Kind, Pixel, plaque};
 use eframe::egui::{self, Align2, Color32, FontId, Key, RichText, Sense, Vec2, pos2, vec2};
-use sim::Difficulty;
+use sim::{Difficulty, ScenarioResult, UnlockAt};
 use std::path::Path;
 use std::time::Duration;
 
@@ -86,6 +88,10 @@ impl LeaderApp {
         ]);
         self.title.focus = self.title.focus.min(items.len() - 1);
 
+        if self.title.leader.open {
+            self.leader_screen(ui, &c, scene_time, shot);
+            return;
+        }
         if self.title.choosing {
             self.start_screen(ui, &c, scene_time, shot);
             return;
@@ -197,7 +203,8 @@ impl LeaderApp {
                                         MenuItem::Quit => "Quit",
                                     };
                                     let w = ui.available_width();
-                                    let r = menu_button(ui, label, w, self.title.focus == n, t);
+                                    let r =
+                                        menu_button(ui, label, w, self.title.focus == n, true, t);
                                     if r.hovered() {
                                         self.title.focus = n;
                                     }
@@ -272,7 +279,7 @@ impl LeaderApp {
             Some(MenuItem::Continue) => {
                 self.continue_game();
             }
-            Some(MenuItem::NewGame) if c.scenarios.is_empty() => self.new_game(),
+            Some(MenuItem::NewGame) if c.scenarios.is_empty() => self.open_leader(),
             Some(MenuItem::NewGame) => self.title.choosing = true,
             Some(MenuItem::HowToPlay) => self.title.how_to_play = true,
             Some(MenuItem::Credits) => self.title.credits = true,
@@ -287,8 +294,8 @@ impl LeaderApp {
 }
 
 impl LeaderApp {
-    /// "Choose your start": the screen after "Take the oath", one card per
-    /// starting scenario with how hard it is. Up/down picks, Enter begins,
+    /// "Choose your start": the screen after "Take the oath". A list of the
+    /// starting scenarios beside what the picked one asks of you. Up/down picks, Enter goes on,
     /// Escape goes back to the menu.
     fn start_screen(&mut self, ui: &mut egui::Ui, c: &sim::Content, now: f64, shot: bool) {
         // Easiest first; ties keep the content's order.
@@ -298,6 +305,7 @@ impl LeaderApp {
             .iter()
             .position(|&i| i == self.title.scenario)
             .unwrap_or(0);
+        let entries: Vec<Start> = shown.iter().map(|&i| self.start(c, i)).collect();
 
         let (mut begin, mut back) = (false, false);
         let keys = keys::bindings(ui.ctx());
@@ -321,68 +329,88 @@ impl LeaderApp {
                 title_scene::draw(painter, screen, t, Vec2::ZERO);
                 painter.rect_filled(screen, 0.0, crate::style::shade(90));
 
-                let width = 560.0_f32.min(screen.width() - 32.0);
+                let width = 940.0_f32.min(screen.width() - 32.0);
                 let left = screen.center().x - width / 2.0;
-                let top = screen.top() + (screen.height() * 0.08).max(16.0);
+                let top = screen.top() + (screen.height() * 0.05).max(16.0);
                 let panel = egui::Rect::from_min_size(pos2(left, top), vec2(width, 10.0));
                 ui.scope_builder(egui::UiBuilder::new().max_rect(panel), |ui| {
-                    panel_frame().show(ui, |ui| {
+                    let card = panel_frame().show(ui, |ui| {
                         ui.set_width(width - 40.0);
                         // Full-width and centred, like every other menu card (#414).
                         ui.vertical_centered(|ui| plaque(ui, "CHOOSE YOUR START"));
-                        ui.label(
-                            RichText::new(
-                                "How hard should your first term be? This sets the Calder you inherit: \
-                                 the money in the bank, the mood on the streets and how far your \
-                                 cabinet trusts you. The rules stay the same.",
-                            )
-                            .color(palette().parchment),
-                        );
+                        ui.label(RichText::new(HOW_HARD).color(palette().parchment));
                         ui.add_space(12.0);
-                        for (n, &i) in shown.iter().enumerate() {
-                            let r = start_card(ui, &c.scenarios[i], at == n, t);
-                            if r.clicked() {
-                                at = n;
-                            }
-                            if r.double_clicked() {
-                                begin = true;
-                            }
-                            ui.add_space(8.0);
-                        }
-                        ui.add_space(6.0);
+                        let full = ui.available_width();
+                        ui.horizontal_top(|ui| {
+                            ui.spacing_mut().item_spacing.x = START_GAP;
+                            ui.vertical(|ui| {
+                                ui.set_width(START_LIST);
+                                ui.spacing_mut().item_spacing.y = 6.0;
+                                for (n, e) in entries.iter().enumerate() {
+                                    let r = start_row(ui, e, at == n, t);
+                                    if r.clicked() {
+                                        at = n;
+                                    }
+                                    begin |= r.double_clicked();
+                                }
+                            });
+                            start_detail(ui, c, &entries, at, full - START_LIST - START_GAP);
+                        });
+                        ui.add_space(12.0);
                         ui.horizontal(|ui| {
+                            // Side by side under the cards: no slide, so the
+                            // pair keeps to the cards' edges (#461).
                             let w = (ui.available_width() - 12.0) / 2.0;
-                            back |= menu_button(ui, "Back", w, false, t).clicked();
+                            back |= menu_button(ui, "Back", w, false, false, t).clicked();
                             ui.add_space(4.0);
-                            begin |= menu_button(ui, "Begin your term", w, true, t).clicked();
+                            let open = entries.get(at).is_none_or(|e| e.locked_by.is_none());
+                            ui.add_enabled_ui(open, |ui| {
+                                begin |= menu_button(ui, "Next: your leader", w, open, false, t)
+                                    .clicked();
+                            });
                         });
                         ui.label(
                             RichText::new({
                                 use crate::pad::{Prompt, prompt};
                                 let c = ui.ctx();
                                 format!(
-                                    "{} to choose, {} to begin, {} to go back",
+                                    "{} to choose, {} to go on, {} to go back",
                                     prompt(c, Prompt::Move),
                                     prompt(c, Prompt::Confirm),
                                     prompt(c, Prompt::Back)
                                 )
                             })
-                                .ty(Type::Caption)
-                                .color(palette().muted),
+                            .ty(Type::Caption)
+                            .color(palette().muted),
                         );
                     });
+                    // No scroll area here, so tell the UI walk if it spills.
+                    let bottom = card.response.rect.bottom();
+                    crate::fit::note("choose your start", bottom - screen.bottom());
                 });
             });
 
+        let open = entries.get(at).is_none_or(|e| e.locked_by.is_none());
         self.title.scenario = shown.get(at).copied().unwrap_or(0);
         if shot {
             return;
         }
         if back {
             self.title.choosing = false;
-        } else if begin {
+        } else if begin && open {
             self.title.choosing = false;
-            self.new_game();
+            self.open_leader();
+        }
+    }
+
+    /// Scenario `i` as "Choose your start" shows it to this player.
+    fn start<'a>(&'a self, c: &'a sim::Content, i: usize) -> Start<'a> {
+        let sc = &c.scenarios[i];
+        let by = sc.unlocked_by.as_deref().filter(|_| !self.can_start(sc));
+        Start {
+            sc,
+            record: self.profile.record(&sc.id),
+            locked_by: by.map(|id| c.scenario_def(id).map_or(id, |s| &s.name)),
         }
     }
 }
@@ -422,25 +450,208 @@ fn crash_note(ui: &mut egui::Ui, log: &Path) -> Option<bool> {
     choice
 }
 
-fn panel_frame() -> Pixel {
+pub(super) fn panel_frame() -> Pixel {
     Pixel::new(Kind::Panel)
         .fill(crate::style::veil(palette().night, 230))
         .margin(16)
 }
 
-/// One starting scenario: its name, a difficulty badge ("Hard" with three
-/// pips) and its description saying what makes it so.
-fn start_card(ui: &mut egui::Ui, sc: &sim::Scenario, focused: bool, t: f32) -> egui::Response {
-    let width = ui.available_width();
-    let pad = 14.0;
-    let desc = ui.painter().layout(
-        sc.description.clone(),
-        Type::Small.font(),
-        palette().parchment,
-        width - 2.0 * pad - 26.0,
+/// Under the heading: what choosing a start means.
+const HOW_HARD: &str = "This sets the Calder you inherit: \
+     the money in the bank, the mood on the streets and how far your \
+     cabinet trusts you. The rules stay the same.";
+/// "Choose your start": the list's width, and the gap to the details.
+const START_LIST: f32 = 400.0;
+const START_GAP: f32 = 16.0;
+
+/// A starting scenario and where this player stands with it.
+struct Start<'a> {
+    sc: &'a sim::Scenario,
+    record: Option<&'a Record>,
+    /// The name of the scenario to beat first, while this one is locked.
+    locked_by: Option<&'a str>,
+}
+
+/// One line or paragraph of the details: the space above it, a mark to set
+/// beside it, and the words.
+struct Line {
+    gap: f32,
+    icon: Option<(Icon, Color32)>,
+    text: RichText,
+}
+
+impl Start<'_> {
+    /// The mark at the end of its row: a padlock, a medal or nothing yet.
+    fn mark(&self) -> Option<(Icon, Color32)> {
+        if self.locked_by.is_some() {
+            return Some((Icon::Locked, palette().muted));
+        }
+        self.record
+            .filter(|r| r.best > ScenarioResult::Failed)
+            .map(|r| icons::medal(r.best))
+    }
+
+    /// The details beside the list, top to bottom.
+    fn lines(&self, terms: u32) -> Vec<Line> {
+        let pal = palette();
+        let line = |gap, text: RichText| Line {
+            gap,
+            icon: None,
+            text,
+        };
+        let sc = self.sc;
+        let length = match sc.quarters {
+            Some(q) => format!("{q} quarters"),
+            None => format!("up to {terms} terms"),
+        };
+        let mut out = vec![
+            line(
+                0.0,
+                RichText::new(&sc.name)
+                    .ty(Type::Heading)
+                    .color(pal.parchment),
+            ),
+            line(
+                4.0,
+                RichText::new(format!("{}, {length}", sc.difficulty.label()))
+                    .ty(Type::Small)
+                    .color(pal.muted),
+            ),
+            line(
+                8.0,
+                RichText::new(&sc.description)
+                    .ty(Type::Body)
+                    .color(pal.parchment),
+            ),
+        ];
+        let mut target = |heading: &str, summary: &str| {
+            out.push(line(12.0, section_text(heading)));
+            let text = RichText::new(summary.trim()).ty(Type::Body);
+            out.push(line(4.0, text.color(pal.gold)));
+        };
+        if let Some(goal) = &sc.goal {
+            target("Your goal", &goal.target.summary);
+            if let Some(gold) = &goal.gold {
+                target("For gold", &gold.summary);
+            }
+        }
+        let (text, color) = match (self.locked_by, self.record) {
+            (Some(by), _) => {
+                let how = match sc.unlock {
+                    UnlockAt::Met => "Beat",
+                    UnlockAt::Gold => "Win gold in",
+                };
+                (format!("{how} \"{by}\" to unlock"), pal.parchment)
+            }
+            (None, Some(r)) => {
+                let best = r.best.label().to_lowercase();
+                let since = r.first_beaten.as_deref().and_then(long_date);
+                let since = since.map_or(String::new(), |d| format!(" (first beaten {d})"));
+                (format!("Your best: {best}{since}"), pal.parchment)
+            }
+            (None, None) if sc.goal.is_some() => ("Not played yet".into(), pal.muted),
+            (None, None) => return out,
+        };
+        out.push(Line {
+            gap: 14.0,
+            icon: self.mark(),
+            text: RichText::new(text).ty(Type::Body).color(color),
+        });
+        out
+    }
+}
+
+/// `2026-12-23` as "23 December 2026".
+fn long_date(date: &str) -> Option<String> {
+    const MONTHS: [&str; 12] = [
+        "January",
+        "February",
+        "March",
+        "April",
+        "May",
+        "June",
+        "July",
+        "August",
+        "September",
+        "October",
+        "November",
+        "December",
+    ];
+    let mut parts = date.split('-').map(|p| p.parse::<usize>().ok());
+    let (y, m, d) = (parts.next()??, parts.next()??, parts.next()??);
+    Some(format!("{d} {} {y}", MONTHS.get(m.checked_sub(1)?)?))
+}
+
+/// The picked scenario's details, on an inset as tall as the longest of
+/// them needs, so nothing moves as you go through the list.
+fn start_detail(ui: &mut egui::Ui, c: &sim::Content, entries: &[Start], at: usize, width: f32) {
+    const PAD: f32 = 16.0;
+    const ICON: f32 = 24.0;
+    let terms = c.world.game.terms;
+    // Lays the lines out from `top` and returns their full height.
+    let lay = |ui: &egui::Ui, e: &Start, top: Option<egui::Pos2>| -> f32 {
+        let mut y = 0.0;
+        for l in e.lines(terms) {
+            y += l.gap;
+            let indent = if l.icon.is_some() { ICON } else { 0.0 };
+            let galley = egui::WidgetText::from(l.text).into_galley(
+                ui,
+                Some(egui::TextWrapMode::Wrap),
+                width - 2.0 * PAD - indent,
+                egui::FontSelection::Default,
+            );
+            let height = galley.size().y;
+            if let Some(top) = top {
+                if let Some((icon, color)) = l.icon {
+                    let ppp = ui.ctx().pixels_per_point();
+                    let px = icons::icon_px(16.0, ppp);
+                    // Centred on the first line, however far it wraps.
+                    let line = galley.rows.first().map_or(height, |r| r.height());
+                    let up = (line - icons::ICON as f32 * px) / 2.0;
+                    icons::paint_icon(ui.painter(), icon, color, top + vec2(0.0, y + up), px, ppp);
+                }
+                ui.painter()
+                    .galley(top + vec2(indent, y), galley, palette().parchment);
+            }
+            y += height;
+        }
+        y
+    };
+    let tallest = entries.iter().map(|e| lay(ui, e, None)).fold(0.0, f32::max);
+    let rows = entries.len() as f32 * (START_ROW + 6.0) - 6.0;
+    let height = (tallest + 2.0 * PAD).max(rows);
+    let (rect, _) = ui.allocate_exact_size(vec2(width, height), Sense::hover());
+    let look = crate::style::menu_look(crate::style::Menu::Rest);
+    ui.painter().rect_filled(rect, 0.0, look.fill);
+    ui.painter().rect_stroke(
+        rect,
+        0.0,
+        egui::Stroke::new(2.0, look.border),
+        egui::StrokeKind::Inside,
     );
-    let height = pad + 22.0 + 6.0 + desc.size().y + pad;
-    let (rect, resp) = ui.allocate_exact_size(vec2(width, height), Sense::click());
+    if let Some(e) = entries.get(at) {
+        lay(ui, e, Some(rect.min + Vec2::splat(PAD)));
+    }
+}
+
+const START_ROW: f32 = 44.0;
+
+/// One starting scenario in the list: its name, a difficulty badge ("HARD"
+/// with three pips) and a padlock or the medal won there.
+fn start_row(ui: &mut egui::Ui, e: &Start, focused: bool, t: f32) -> egui::Response {
+    let sc = e.sc;
+    let pad = 14.0;
+    let (rect, resp) =
+        ui.allocate_exact_size(vec2(ui.available_width(), START_ROW), Sense::click());
+    let state = match (e.locked_by, e.record) {
+        (Some(_), _) => "locked",
+        (None, Some(r)) => r.best.label(),
+        (None, None) => "not beaten",
+    };
+    resp.widget_info(|| {
+        let label = format!("{}, {}, {state}", sc.name, sc.difficulty.label());
+        egui::WidgetInfo::selected(egui::Role::Button, true, focused, label)
+    });
     let on = focused || resp.hovered();
     let p = ui.painter();
     use crate::style::{Menu, menu_look};
@@ -465,8 +676,9 @@ fn start_card(ui: &mut egui::Ui, sc: &sim::Scenario, focused: bool, t: f32) -> e
         egui::StrokeKind::Inside,
     );
     let x = rect.left() + pad + 26.0;
+    let mid = rect.center().y;
     if focused && (t * 2.5) as i32 % 2 == 0 {
-        let m = pos2(rect.left() + pad + 4.0, rect.top() + pad + 11.0);
+        let m = pos2(rect.left() + pad + 4.0, mid);
         p.rect_filled(
             egui::Rect::from_center_size(m, Vec2::splat(8.0)),
             0.0,
@@ -474,25 +686,33 @@ fn start_card(ui: &mut egui::Ui, sc: &sim::Scenario, focused: bool, t: f32) -> e
         );
     }
     p.text(
-        pos2(x, rect.top() + pad),
-        Align2::LEFT_TOP,
+        pos2(x, mid),
+        Align2::LEFT_CENTER,
         &sc.name,
         Type::Label.font(),
-        if focused {
-            palette().gold
-        } else {
-            palette().parchment
+        match (focused, e.locked_by) {
+            (true, _) => palette().gold,
+            (false, None) => palette().parchment,
+            (false, Some(_)) => palette().muted,
         },
     );
 
-    // Badge: "HARD ■■■", right-aligned on the name's line.
+    // The mark's column is kept even when empty, so the badges line up.
+    if let Some((icon, color)) = e.mark() {
+        let ppp = ui.ctx().pixels_per_point();
+        let px = icons::icon_px(16.0, ppp);
+        let side = icons::ICON as f32 * px;
+        let min = pos2(rect.right() - pad - side, mid - side / 2.0);
+        icons::paint_icon(p, icon, color, min, px, ppp);
+    }
+
+    // Badge: "HARD ■■■", right-aligned beside it.
     let (pips, col) = match sc.difficulty {
         Difficulty::Easy => (1, palette().good),
         Difficulty::Normal => (2, palette().gold),
         Difficulty::Hard => (3, palette().bad),
     };
-    let right = rect.right() - pad;
-    let mid = rect.top() + pad + 11.0;
+    let right = rect.right() - pad - 28.0;
     for n in 0..3 {
         let c = pos2(right - 5.0 - n as f32 * 14.0, mid);
         let r = egui::Rect::from_center_size(c, Vec2::splat(10.0));
@@ -514,8 +734,6 @@ fn start_card(ui: &mut egui::Ui, sc: &sim::Scenario, focused: bool, t: f32) -> e
         Type::Label.font(),
         col,
     );
-
-    p.galley(pos2(x, rect.top() + pad + 28.0), desc, palette().parchment);
     resp.on_hover_text(format!("{} difficulty", sc.difficulty.label()))
 }
 
@@ -578,10 +796,17 @@ fn shadowed(
 }
 
 /// A pixel-styled menu button that lifts and lights up when focused.
-fn menu_button(ui: &mut egui::Ui, text: &str, width: f32, focused: bool, t: f32) -> egui::Response {
+pub(super) fn menu_button(
+    ui: &mut egui::Ui,
+    text: &str,
+    width: f32,
+    focused: bool,
+    slides: bool,
+    t: f32,
+) -> egui::Response {
     let (rect, resp) = ui.allocate_exact_size(vec2(width, 44.0), Sense::click());
     let on = focused || resp.hovered();
-    let rect = if on {
+    let rect = if on && slides {
         rect.translate(vec2(6.0, -1.0))
     } else {
         rect

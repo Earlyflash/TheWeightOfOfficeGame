@@ -1,11 +1,13 @@
 //! The game-over card: how your time in office ended.
 
+use crate::portraits::Portraits;
+use crate::profile::News;
 use crate::style::palette;
 use crate::style::{Type, TypeExt};
 use crate::widgets::icons::{self, Icon};
 use crate::widgets::{big_button, card, changes_row_in, decision_map, run_chart, section, when};
 use eframe::egui::{self, RichText};
-use sim::{Ending, Game};
+use sim::{Ending, Game, ScenarioResult};
 
 /// One page of the game-over card. The card shows one page at a time so it
 /// fits the window without scrolling (#173).
@@ -77,17 +79,25 @@ impl OverPage {
 }
 
 /// What the player asked for on the game-over card.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum OverChoice {
     Stay,
     Title,
     /// Lead the opposition after a lost election (#205).
     Opposition,
+    /// Start the scenario (id) this game unlocked (#442).
+    Scenario(String),
 }
 
 /// The game-over card: the ending's headline, a row of page tabs, one page
 /// and the way back to the title screen (or on, into opposition).
-pub(crate) fn game_over_card(ui: &mut egui::Ui, game: &Game, briefed: bool) -> OverChoice {
+pub(crate) fn game_over_card(
+    ui: &mut egui::Ui,
+    game: &Game,
+    portraits: &mut Portraits,
+    briefed: bool,
+    news: Option<&News>,
+) -> OverChoice {
     let mut choice = OverChoice::Stay;
     card(ui, |ui| {
         let (title, body) = ending_text(game);
@@ -113,7 +123,10 @@ pub(crate) fn game_over_card(ui: &mut egui::Ui, game: &Game, briefed: bool) -> O
         ui.data_mut(|d| d.insert_temp(id, page));
         ui.add_space(6.0);
         match page {
-            OverPage::Verdict => verdict(ui, game, &body),
+            OverPage::Verdict => {
+                leader_strip(ui, game, portraits);
+                verdict(ui, game, &body, news);
+            }
             OverPage::Truth => truth(ui, game),
             OverPage::History => history_books(ui, game),
             OverPage::Record => run_chart(ui, game),
@@ -138,9 +151,17 @@ pub(crate) fn game_over_card(ui: &mut egui::Ui, game: &Game, briefed: bool) -> O
             ui.add_space(4.0);
         }
         let enter = crate::pad::prompt(ui.ctx(), crate::pad::Prompt::Confirm);
-        if big_button(ui, &format!("Return to title ({enter})")).clicked() {
-            choice = OverChoice::Title;
-        }
+        ui.horizontal(|ui| {
+            if big_button(ui, &format!("Return to title ({enter})")).clicked() {
+                choice = OverChoice::Title;
+            }
+            let next = news.and_then(|n| game.content.scenario_def(n.unlocked.first()?));
+            if let Some(sc) = next
+                && big_button(ui, &format!("Play {}", sc.name)).clicked()
+            {
+                choice = OverChoice::Scenario(sc.id.clone());
+            }
+        });
     });
     choice
 }
@@ -202,14 +223,58 @@ fn ending_text(game: &Game) -> (String, String) {
                 ),
             )
         }
+        Some(Ending::Scenario { quarters, result }) => (
+            result.label().to_string(),
+            format!("Your {quarters} quarters are up, and you are still in office."),
+        ),
         None => ("…".into(), String::new()),
     }
 }
 
+/// The player's leader (#103): portrait, name, party and age.
+fn leader_strip(ui: &mut egui::Ui, game: &Game, portraits: &mut Portraits) {
+    let Some(l) = &game.content.leader else {
+        return;
+    };
+    let title = &game.content.world.game.leader_title;
+    let name = if l.name.is_empty() {
+        format!("The {title}")
+    } else {
+        format!("{title} {}", l.name)
+    };
+    ui.horizontal(|ui| {
+        portraits.show(ui, &l.portrait, &name, 64.0, false);
+        ui.add_space(4.0);
+        ui.vertical(|ui| {
+            ui.add_space(8.0);
+            ui.label(RichText::new(&name).ty(Type::Lead));
+            ui.label(
+                RichText::new(format!("{} · took office aged {}", l.party, l.age))
+                    .ty(Type::Small)
+                    .color(palette().muted),
+            );
+        });
+    });
+    ui.add_space(8.0);
+}
+
 /// The first page: how it ended, how long you lasted and how each
 /// election went.
-fn verdict(ui: &mut egui::Ui, game: &Game, body: &str) {
+fn verdict(ui: &mut egui::Ui, game: &Game, body: &str, news: Option<&News>) {
     ui.label(RichText::new(body).ty(Type::Body));
+    if let Some(news) = news {
+        ui.add_space(6.0);
+        let best = format!("New best: {}", news.best.label());
+        icons::icon_label(ui, icons::medal(news.best), RichText::new(best), Type::Lead);
+        for sc in news.unlocked.iter() {
+            if let Some(sc) = game.content.scenario_def(sc) {
+                let open = (Icon::Unlocked, palette().good);
+                let text = format!("Unlocked: {}", sc.name);
+                icons::icon_label(ui, open, RichText::new(text), Type::Lead);
+            }
+        }
+    }
+    goal_result(ui, game);
     ui.add_space(12.0);
     ui.label(
         RichText::new(format!(
@@ -232,6 +297,53 @@ fn verdict(ui: &mut egui::Ui, game: &Game, body: &str) {
             };
             icons::icon(ui, icon, color, 16.0).on_hover_text(word);
         });
+    }
+}
+
+/// A scenario's goal, which conditions held, and the gold target once the
+/// goal is met. Losing office early fails the goal whatever the figures
+/// say, so then only the goal itself is shown.
+fn goal_result(ui: &mut egui::Ui, game: &Game) {
+    let (Some(goal), Some(result)) = (game.content.goal(), game.scenario_result()) else {
+        return;
+    };
+    ui.add_space(10.0);
+    section(ui, "YOUR GOAL");
+    ui.label(RichText::new(goal.target.summary.trim()).ty(Type::Body));
+    if !matches!(game.state.ending, Some(Ending::Scenario { .. })) {
+        ui.label(
+            RichText::new(format!(
+                "{}: you had to stay in office for all {} quarters.",
+                result.label(),
+                game.content.last_turn()
+            ))
+            .ty(Type::Body)
+            .color(palette().bad),
+        );
+        return;
+    }
+    goal_checks(ui, game, false);
+    if let Some(gold) = goal
+        .gold
+        .as_ref()
+        .filter(|_| result != ScenarioResult::Failed)
+    {
+        ui.add_space(6.0);
+        section(ui, "FOR GOLD");
+        ui.label(RichText::new(gold.summary.trim()).ty(Type::Body));
+        goal_checks(ui, game, true);
+    }
+}
+
+/// The goal's conditions (or its gold target's), ticked or crossed.
+fn goal_checks(ui: &mut egui::Ui, game: &Game, gold: bool) {
+    for c in game.goal_checks().iter().filter(|c| c.gold == gold) {
+        let (icon, color) = if c.met {
+            (Icon::Tick, palette().good)
+        } else {
+            (Icon::Cross, palette().bad)
+        };
+        icons::icon_label(ui, (icon, color), RichText::new(&c.text), Type::Small);
     }
 }
 

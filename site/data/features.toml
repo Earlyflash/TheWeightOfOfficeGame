@@ -127,6 +127,22 @@ area = "Getting started"
 version = "0.0.3"
 
 [[feature]]
+title = "Scenarios with a goal"
+text = "Take over after a crash or at the head of a fragile coalition, with a goal to meet, a clock to beat and gold to aim for."
+shot = "scenario-goal-start.png"
+alt = "The Choose your start screen: the list of scenarios beside the goal for After the crash."
+area = "Getting started"
+version = "unreleased"
+
+[[feature]]
+title = "Beat one to open the next"
+text = "Meet a scenario's goal to unlock another, collect a medal for each, and go back for gold."
+shot = "scenario-unlocked.png"
+alt = "The end of After the crash: goal met, and A fragile coalition unlocked."
+area = "Getting started"
+version = "unreleased"
+
+[[feature]]
 title = "The red dispatch box"
 text = "Each quarter opens with the red box: the key turns, the lid lifts and the papers come out."
 shot = "red-box-opening.png"

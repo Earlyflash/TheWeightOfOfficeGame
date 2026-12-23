@@ -5,6 +5,7 @@ mod credits;
 mod game;
 mod game_over;
 mod guide;
+mod leader;
 mod office_scene;
 mod options;
 mod outside;
@@ -18,6 +19,7 @@ pub(crate) use cabinet_room::CabinetRoom;
 pub(crate) use credits::Credits;
 pub(crate) use game_over::OverPage;
 pub(crate) use guide::{Guide, GuideState};
+pub(crate) use leader::LeaderState;
 pub(crate) use office_scene::Still;
 pub(crate) use options::{OptionsState, Tab};
 pub(crate) use pause::{Leave, Page, PauseState};
@@ -34,6 +36,7 @@ pub(crate) struct TitleState {
     pub(crate) focus: usize,
     pub(crate) scenario: usize,
     pub(crate) choosing: bool,
+    pub(crate) leader: LeaderState,
     pub(crate) options: bool,
     pub(crate) how_to_play: bool,
     pub(crate) credits: bool,

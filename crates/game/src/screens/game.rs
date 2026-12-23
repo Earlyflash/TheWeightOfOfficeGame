@@ -182,7 +182,13 @@ impl LeaderApp {
                 } else {
                     party.clone()
                 };
-                let hover = format!("You lead the {party}.");
+                let hover = match content.leader.as_ref().filter(|l| !l.name.is_empty()) {
+                    Some(l) => format!(
+                        "You are {} {}. You lead the {party}.",
+                        content.world.game.leader_title, l.name
+                    ),
+                    None => format!("You lead the {party}."),
+                };
                 // Right to left: the label first puts the star before it.
                 ui.label(
                     RichText::new(text.to_uppercase())
@@ -223,24 +229,19 @@ impl LeaderApp {
                             .color(palette().accent),
                     );
                     ui.separator();
+                    // Before election night, the date must not give it away.
+                    let report = match &self.screen {
+                        Screen::Report(r) => Some(r.as_ref()),
+                        _ => None,
+                    };
+                    let (term, date) = crate::widgets::clock(game, report);
                     ui.label(
                         RichText::new(
-                            format!(
-                                "Term {} of {} · {}",
-                                game.term().min(cfg.terms),
-                                cfg.terms,
-                                game.date_label()
-                            )
-                            .to_uppercase(),
+                            format!("{} · {date}", clock_label(game, term)).to_uppercase(),
                         )
                         .chrome(Type::Label),
                     )
-                    .on_hover_text(format!(
-                        "{} {} of {} in this term",
-                        cfg.turn_label,
-                        game.turn_in_term(),
-                        cfg.turns_per_term
-                    ));
+                    .on_hover_text(clock_hint(game));
                     let layout = top_bar_layout(ui.available_width(), full_width, measured);
                     match layout {
                         TopBar::OneRow => draw_right(ui, false),
@@ -275,9 +276,15 @@ impl LeaderApp {
             paused: self.pause.open || self.view.phone || self.view.tray || self.view.ministries,
             ..self.view
         };
-        let mut meters = egui::Panel::left("meters").exact_size(250.0);
+        let mut meters = egui::Panel::left("meters");
         if dressed {
-            meters = meters.frame(scenery::blotter_frame(ui.style(), window_h, ppp));
+            let frame = scenery::blotter_frame(ui.style(), window_h, ppp);
+            // The edging grows with the window, so a tall one widens the
+            // column rather than squeezing its widest row.
+            let width = (METERS_ROOM + frame.inner_margin.sum().x).max(METERS);
+            meters = meters.exact_size(width).frame(frame);
+        } else {
+            meters = meters.exact_size(METERS);
         }
         let column = meters.show(ui, |ui| {
             let slot = (ui.layer_id(), ui.painter().add(egui::Shape::Noop));
@@ -311,8 +318,10 @@ impl LeaderApp {
         }
 
         let portraits = &mut self.portraits;
+        let news = self.news.as_ref();
         let shown_turn = &mut self.shown_turn;
         let mut next: Option<Screen> = None;
+        let mut play_next: Option<String> = None;
         let mut appointed = false;
         let mut phone = egui::Rect::NOTHING;
         let mut tray = egui::Rect::NOTHING;
@@ -324,10 +333,12 @@ impl LeaderApp {
             let view = View {
                 compact,
                 // Wide line spacing makes the briefing and speeches so tall
-                // that a short desk needs the tighter packing too (#289).
+                // that a short desk needs the tighter packing too (#289), as
+                // does a paper that recalls a lot of your past (#480).
                 narrow: compact
                     && (ui.available_width() < NARROW_BELOW
-                        || crate::style::line_spacing() == crate::style::LineSpacing::Wide),
+                        || crate::style::line_spacing() == crate::style::LineSpacing::Wide
+                        || crate::widgets::long_memory(game)),
                 ..view
             };
             // The dilemma card is wider than the report and game-over cards.
@@ -432,7 +443,8 @@ impl LeaderApp {
                             });
                         }
                     }
-                    Screen::Over => match game_over_card(ui, game, view.briefed) {
+                    Screen::Over => match game_over_card(ui, game, portraits, view.briefed, news) {
+                        OverChoice::Scenario(id) => play_next = Some(id),
                         OverChoice::Opposition if game.lead_opposition().is_ok() => {
                             next = Some(Screen::Playing);
                         }
@@ -553,6 +565,10 @@ impl LeaderApp {
         if (polled || moved || reshuffled || appointed) && next.is_none() {
             self.autosave();
         }
+        if let Some(id) = play_next {
+            self.play_scenario(&id);
+            return;
+        }
         if let Some(s) = next {
             // A choice was made (or the game ended): keep the save current.
             let to_title = matches!(s, Screen::Title);
@@ -625,6 +641,10 @@ const TOP_BAR_ONE_ROW: f32 = 1200.0;
 /// Below this desk height, in points, the dilemma paper uses its packed
 /// layout (#173). 1280x800 and 150% zoom are under it; 1920x1080 is not.
 const COMPACT_BELOW: f32 = 900.0;
+/// The nation panel's least width, and the room its widest row (the "Ring
+/// the pollsters" button) needs inside the blotter's edging.
+const METERS: f32 = 250.0;
+const METERS_ROOM: f32 = 222.0;
 /// The Chronicle's width, and its width on windows narrower than
 /// `NARROW_WINDOW` points.
 const CHRONICLE: f32 = 280.0;
@@ -673,6 +693,37 @@ fn top_bar_layout(room: f32, full: f32, measured: Option<TopBarWidths>) -> TopBa
         Some(_) => TopBar::TwoRows,
         None if full < TOP_BAR_ONE_ROW => TopBar::TwoRows,
         None => TopBar::OneRow,
+    }
+}
+
+/// Where you are in the game: "Term 1 of 2", or "Quarter 3 of 8" in a
+/// scenario with a goal. `term` is the one to show, from
+/// [`crate::widgets::clock`].
+fn clock_label(game: &sim::Game, term: u32) -> String {
+    let cfg = &game.content.world.game;
+    if game.content.goal().is_some() {
+        let last = game.content.last_turn();
+        let now = (game.state.turn + 1).min(last);
+        format!("Quarter {now} of {last}")
+    } else {
+        format!("Term {} of {}", term.min(cfg.terms), cfg.terms)
+    }
+}
+
+/// The clock's tooltip: the scenario's goal, or the quarter of the term.
+fn clock_hint(game: &sim::Game) -> String {
+    let cfg = &game.content.world.game;
+    match game.content.goal() {
+        Some(g) => match &g.gold {
+            Some(gold) => format!("Goal: {}\nGold: {}", g.target.summary, gold.summary),
+            None => format!("Goal: {}", g.target.summary),
+        },
+        None => format!(
+            "{} {} of {} in this term",
+            cfg.turn_label,
+            game.turn_in_term(),
+            cfg.turns_per_term
+        ),
     }
 }
 

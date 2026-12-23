@@ -10,6 +10,7 @@ use crate::election::{self, Count, RegionResult};
 use crate::newsroom::PressError;
 use crate::replay::Action;
 use crate::rng::Rng;
+use crate::scenario::ScenarioResult;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -28,11 +29,21 @@ pub enum Ending {
     /// opposition (#205). For now the story stops after the first decision
     /// on the opposition benches.
     Opposition { term: u32, seats: u32 },
+    /// Still in office when a scenario with a goal ran out of quarters
+    /// (see [`crate::scenario`]).
+    Scenario {
+        quarters: u32,
+        result: ScenarioResult,
+    },
 }
 
 impl Ending {
     pub fn is_win(&self) -> bool {
-        matches!(self, Ending::Retired { .. })
+        match self {
+            Ending::Retired { .. } => true,
+            Ending::Scenario { result, .. } => *result != ScenarioResult::Failed,
+            _ => false,
+        }
     }
 
     /// Short machine-friendly cause, used for balance reports.
@@ -43,6 +54,7 @@ impl Ending {
             Ending::CabinetCollapse { .. } => "cabinet_collapse".into(),
             Ending::Retired { .. } => "retired".into(),
             Ending::Opposition { .. } => "opposition".into(),
+            Ending::Scenario { result, .. } => format!("scenario:{}", result.as_str()),
         }
     }
 }
@@ -461,6 +473,10 @@ pub struct GameState {
     /// `world.toml` as written, as in saves made before scenarios.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scenario: Option<String>,
+    /// The player's leader (see [`crate::leader`]). Cosmetic; `None` in
+    /// games started without one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub leader: Option<crate::leader::Leader>,
     /// 0-based turn counter.
     pub turn: u32,
     pub values: BTreeMap<String, i32>,
@@ -572,6 +588,13 @@ impl Game {
             .collect();
         let agendas = draw_agendas(&content, seed);
         let flags = content.start_flags().iter().cloned().collect();
+        // A scenario's opening dilemma is a followup due at once.
+        let queued = content
+            .active_scenario()
+            .and_then(|s| s.opens_with.clone())
+            .map(|id| (0, id))
+            .into_iter()
+            .collect();
         let log = content
             .active_scenario()
             .filter(|s| !s.intro.trim().is_empty())
@@ -583,11 +606,13 @@ impl Game {
                 proven_right: Vec::new(),
             })
             .into_iter()
+            .chain(goal_entry(&content))
             .collect();
         let mut game = Self {
             state: GameState {
                 seed,
                 scenario: content.scenario.clone(),
+                leader: content.leader.clone(),
                 turn: 0,
                 values,
                 confidence,
@@ -620,7 +645,7 @@ impl Game {
                 appointing: BTreeSet::new(),
                 opposition: false,
                 scheduled: Vec::new(),
-                queued: Vec::new(),
+                queued,
                 rng: Rng::new(seed),
             },
             content,
@@ -1497,7 +1522,7 @@ impl Game {
         if self.is_over() || cfg.in_turns == 0 || !d.deferrable || self.is_returning() {
             return false;
         }
-        if self.state.turn + cfg.in_turns >= self.content.total_turns() {
+        if self.state.turn + cfg.in_turns >= self.content.last_turn() {
             return false;
         }
         cfg.cost.iter().all(|(id, delta)| {
@@ -1925,6 +1950,8 @@ impl Game {
         };
         matches!(self.state.ending, Some(Ending::LostElection { .. }))
             && !self.state.opposition
+            // A scenario with a goal is already lost: the run stops here.
+            && self.content.goal().is_none()
             && cfg.min_seats > 0
             && self.opposition_seats().1 >= cfg.min_seats
             && self.content.dilemma(&cfg.dilemma).is_some()
@@ -2569,6 +2596,7 @@ impl Game {
             return;
         }
         let cfg = self.content.world.game.clone();
+        let last_turn = self.content.last_turn();
         // Loop handles "quiet" turns where nothing is eligible.
         loop {
             self.state.turn += 1;
@@ -2630,6 +2658,7 @@ impl Game {
                 // A hung parliament: you choose how to govern, unless the
                 // game ends with this term anyway.
                 let hung = term < cfg.terms
+                    && turn < last_turn
                     && count.yours().seats < count.majority
                     && self.can_form_any(&count);
                 if hung {
@@ -2663,11 +2692,21 @@ impl Game {
                     self.end(Ending::LostElection { term, share }, report);
                     return;
                 }
-                if term >= cfg.terms {
+                if term >= cfg.terms && self.content.goal().is_none() {
                     self.end(Ending::Retired { terms: term }, report);
                     return;
                 }
-                self.take_office(&partners, report);
+                if turn < last_turn {
+                    self.take_office(&partners, report);
+                }
+            }
+
+            // A scenario's clock: judge its goal.
+            if turn >= last_turn {
+                let result = self.judge();
+                let quarters = turn;
+                self.end(Ending::Scenario { quarters, result }, report);
+                return;
             }
 
             if self.draw_next(&mut report.events) {
@@ -3337,6 +3376,26 @@ impl Game {
     pub fn meter_kind(&self, id: &str) -> Option<MeterRef> {
         self.content.meter_ref(id)
     }
+}
+
+/// The scenario's goal, opening the chronicle after its intro.
+fn goal_entry(content: &Content) -> Option<LogEntry> {
+    let goal = content.goal()?;
+    let mut text = format!(
+        "Your goal, after {} quarters: {}",
+        content.last_turn(),
+        goal.target.summary.trim()
+    );
+    if let Some(g) = &goal.gold {
+        text.push_str(&format!(" For gold: {}", g.summary.trim()));
+    }
+    Some(LogEntry {
+        turn: 0,
+        text,
+        changes: Effects::new(),
+        origin: None,
+        proven_right: Vec::new(),
+    })
 }
 
 /// Draw each minister's hidden agenda from `cabinet.agendas`. Uses its own

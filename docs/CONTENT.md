@@ -645,6 +645,62 @@ treasury = 25
 [confidence]                   # minister id -> starting confidence
 ```
 
+A scenario can also set its own clock and a goal:
+
+```toml
+quarters = 8                   # end after this many quarters, not terms
+[goal]                         # all must hold at the end
+summary = "Get the economy back to 45 and still have 20 in the treasury."
+economy = { at_least = 45 }    # meter id -> at_least and/or at_most
+treasury = { at_least = 20 }
+flags_all = []                 # flags that must be set
+max_resignations = 1           # at most this many ministers resigned
+seats = 60                     # at least this many seats for your own party
+                               # at the last election
+[goal.gold]                    # optional: on top of the goal, for gold
+summary = "Rebuild the treasury to 30 as well."
+treasury = { at_least = 30 }
+```
+
+- The clock is optional; without `quarters` the goal is judged after the
+  last term. `quarters` without a goal is an error.
+- Goals read the true values, not the briefed ones, once, when the clock
+  runs out. The result (failed, met or gold) is the game's ending
+  (`Ending::Scenario`), so saves and replays carry it.
+- Losing office first (a collapse, a cabinet walk-out, a lost election)
+  fails the goal. Elections keep their usual dates: a scenario shorter
+  than a term has none, and one that ends on election day has to win it
+  (as in the last term, a hung parliament that day goes to the willing
+  partners).
+  A lost goal scenario doesn't offer to lead the opposition.
+- `term = 4` makes a term four quarters long, so the election comes early
+  (and more terms fit in the same game).
+  With `quarters = 4` the clock runs out on election day. `seats` needs an
+  election before then.
+- `opens_with = "general_strike"` puts that dilemma on the desk in the first
+  quarter. It must be `followup_only`, so no other game draws it, and its
+  options can queue the rest of the scenario's story with `followup`. The
+  shipped ones are in `dilemmas/scenario_openings.toml`.
+- `polsim --scenario <id> balance` prints how often each bot meets the
+  goal and reaches gold. Aim for 25% to 60% for the greedy bot, which
+  doesn't know the goal. It isn't a `balance.toml` target.
+
+Scenarios with goals can form a ladder, each opened by beating another:
+
+```toml
+unlocked_by = "after_the_crash" # locked until this scenario's goal is met
+unlock = "gold"                 # optional: needs gold there (default "met")
+```
+
+- Without `unlocked_by` a scenario is always open. The scenario it names
+  must have a goal (and a `[goal.gold]` for `unlock = "gold"`), and the
+  chain can't loop.
+- The player's best results live in the game's `profile.json`, never in the
+  sim. `--unlock-all` opens everything in the GUI, and `--scenario <id>`
+  starts a locked one.
+- Neither field counts towards the content version, so re-ordering the
+  ladder doesn't turn away saved games.
+
 The scenario with the lowest `order` should have no overrides: it is the
 default game, and `balance.toml` targets apply to it. A game, save or replay
 in a scenario carries its id and its own content version.
@@ -672,20 +728,26 @@ byline = "An admiring biography of the {leader}"
 id = "dec_imf"
 part = "decision"             # opening | decision (default) | verdict
 weight = 8                    # higher = more consequential, told first
-endings = ["lost_election"]   # optional: retired | lost_election |
+endings = ["lost_election"]   # optional: retired | lost_election | scenario |
                               # collapse | cabinet_collapse, or an exact
-                              # cause like collapse:treasury, lost_election:term1
+                              # cause like collapse:treasury, lost_election:term1,
+                              # scenario:gold (or :met, :failed)
 requires = { flags = ["imf_program"], min = { treasury = 40 } }
 biographer = "..."
 opposition = "..."
 textbook = "..."
 ```
 
-Placeholders: `{country}`, `{leader}`, `{quarters}`, `{lean}`. Refer to the
-leader as "they". The validator wants three different texts per fragment,
-real flags, meters and endings, an unconditional opening for every ending
-kind and an unconditional verdict, so no account is ever empty. Reading a
-flag here doesn't stop it counting as dangling: a dilemma must still read it.
+Placeholders: `{country}`, `{leader}`, `{party}`, `{quarters}`, `{lean}`.
+Refer to the leader with the pronoun placeholders, which follow the player's
+choice: `{they}`, `{them}`, `{their}`, `{theirs}`, `{themselves}`, with
+`{They}`, `{Their}`, `{Theirs}` to open a sentence, and `{were}` / `{have}`
+for the verb after `{they}`. Write "the {leader}" in a sentence (see
+`leader.toml` below). The validator rejects any other placeholder, and
+wants three different texts per fragment, real flags, meters and endings, an
+unconditional opening for every ending kind and an unconditional verdict, so
+no account is ever empty. Reading a flag here doesn't stop it counting as
+dangling: a dilemma must still read it.
 
 ## `press.toml`
 
@@ -727,6 +789,29 @@ template for each tone, only known placeholders, and overrides of
 1..110 characters. Once there are any `[[opening]]`s, every paper needs one
 for each tone written for its own side (so rivals never print the same
 article), each of two or more sentences and at most 320 characters.
+
+## `leader.toml`
+
+What "Your leader" offers before a new game (`sim::leader`): the player's
+name, their party's name and a portrait. Cosmetic only, so it isn't part of
+the content version. The first of each list is the default.
+
+```toml
+names = ["Rowan Hale", "Maren Keane"]        # at most 24 characters
+parties = ["Civic Union", "Reform League"]   # at most 20; reads well after "the"
+portraits = ["leader_1", "leader_2"]         # content/portraits/<id>.png
+```
+
+The leader and party then appear in the words of the game. Nothing special
+is needed in a dilemma: the party's name from `world.toml` ("the Civic
+Union") becomes the player's, and the first "the President" in a text
+becomes "President Hale" (later ones stay). In `press.toml` and
+`history.toml`, "the {leader}" works the same way, and a bare `{leader}`, as
+in a headline, is the surname alone. Without a leader (bots, `polsim`,
+autoplay) all of them read "the President", known as "they".
+
+The validator wants plain names within the limits, no repeats, the first
+party to match `world.toml`, no rival's name and art for every portrait.
 
 ## Validator checks (`polsim validate`)
 

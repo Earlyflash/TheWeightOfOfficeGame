@@ -1,7 +1,9 @@
 //! Static checks over content. This is the first gate for any automated
 //! change: errors block merging, warnings are surfaced in the PR.
 
-use crate::content::{Content, Delayed, Difficulty, Requirements, Stance, Temperament};
+use crate::content::{
+    Content, Delayed, Difficulty, GoalTarget, Requirements, Scenario, Stance, Temperament, UnlockAt,
+};
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
@@ -842,7 +844,7 @@ pub fn validate(c: &Content) -> Vec<Issue> {
             .flat_map(|d| d.options.iter())
             .flat_map(|o| o.breaks.iter().cloned()),
     );
-    check_scenarios(c, &read, &mut err);
+    check_scenarios(c, &read, &settable, &mut err);
     let settable_ref: BTreeSet<&str> = settable.iter().map(String::as_str).collect();
     let settable = settable_ref;
     let referenced: BTreeSet<&str> = c
@@ -850,6 +852,7 @@ pub fn validate(c: &Content) -> Vec<Issue> {
         .iter()
         .flat_map(|d| d.options.iter())
         .filter_map(|o| o.followup.as_deref())
+        .chain(c.scenarios.iter().filter_map(|s| s.opens_with.as_deref()))
         .chain(
             c.world
                 .newsroom
@@ -1178,6 +1181,7 @@ pub fn validate(c: &Content) -> Vec<Issue> {
     }
     check_history(c, &settable, &mut err, &mut warnings);
     check_press(c, &mut err);
+    check_leader(c, &mut err);
     check_voices(c, &mut err);
     for d in &c.dilemmas {
         for (a, b) in pareto_dominated(c, d) {
@@ -1311,6 +1315,15 @@ fn check_history(
                 "the three voices must tell it differently".into(),
             );
         }
+        for t in &texts {
+            let known = ["{country}", "{quarters}", "{lean}"];
+            let left = known
+                .iter()
+                .fold(c.leader_text(t, false), |s, tag| s.replace(tag, ""));
+            if left.contains(['{', '}']) {
+                err(loc.clone(), format!("unknown placeholder in '{t}'"));
+            }
+        }
         if texts.iter().any(|t| t.chars().count() > 400) {
             warnings.push(Issue {
                 severity: Severity::Warning,
@@ -1326,7 +1339,11 @@ fn check_history(
                 })
                 || e.strip_prefix("lost_election:term")
                     .and_then(|n| n.parse::<u32>().ok())
-                    .is_some_and(|n| n >= 1 && n <= c.world.game.terms);
+                    .is_some_and(|n| n >= 1 && n <= c.world.game.terms)
+                || matches!(
+                    e.as_str(),
+                    "scenario:failed" | "scenario:met" | "scenario:gold"
+                );
             if !ok {
                 err(loc.clone(), format!("unknown ending '{e}'"));
             }
@@ -1571,6 +1588,70 @@ fn check_press(c: &Content, err: &mut impl FnMut(String, String)) {
     }
 }
 
+/// `leader.toml`: every suggestion is a name the player could have typed,
+/// no two alike; the first party is the one in `world.toml` and none is a
+/// rival's; and every portrait has art.
+fn check_leader(c: &Content, err: &mut impl FnMut(String, String)) {
+    use crate::leader::{Leader, Pronouns};
+    let l = &c.leader_choices;
+    let lists = [
+        ("names", &l.names),
+        ("parties", &l.parties),
+        ("portraits", &l.portraits),
+    ];
+    if lists.iter().all(|(_, v)| v.is_empty()) {
+        return;
+    }
+    for (what, list) in lists {
+        let loc = format!("leader {what}");
+        if list.is_empty() {
+            err(loc.clone(), "needs at least one".into());
+        }
+        let mut seen = BTreeSet::new();
+        for s in list {
+            if !seen.insert(s.to_lowercase()) {
+                err(loc.clone(), format!("'{s}' is listed twice"));
+            }
+            let tidied = Leader {
+                name: s.clone(),
+                pronouns: Pronouns::They,
+                age: 50,
+                portrait: String::new(),
+                party: s.clone(),
+            }
+            .tidy();
+            let same = match what {
+                "names" => tidied.name == *s,
+                "parties" => tidied.party == *s,
+                _ => is_ident(s),
+            };
+            if !same {
+                err(
+                    loc.clone(),
+                    format!("'{s}' is too long or has odd characters"),
+                );
+            }
+        }
+    }
+    let ours = &c.world.election.party;
+    if c.leader.is_none() && l.parties.first().is_some_and(|p| p != ours) {
+        err(
+            "leader parties".into(),
+            format!("the first must be '{ours}'"),
+        );
+    }
+    for p in l.parties.iter().filter(|p| c.is_rival(p)) {
+        err("leader parties".into(), format!("'{p}' is a rival's name"));
+    }
+    if let Some(root) = &c.root {
+        for p in &l.portraits {
+            if !root.join(format!("portraits/{p}.png")).is_file() {
+                err("leader portraits".into(), format!("no art for '{p}'"));
+            }
+        }
+    }
+}
+
 /// `voices.toml`: real factions, dilemmas and options, a name, job, place
 /// and line for everyone, and (once there are any lines) a pool line for
 /// every faction in every mood, so any decision can be heard in the street.
@@ -1634,7 +1715,12 @@ fn check_voices(c: &Content, err: &mut impl FnMut(String, String)) {
 
 /// Starting scenarios: unique ids, overrides that name real meters and
 /// ministers and stay in range, and flags some dilemma actually reads.
-fn check_scenarios(c: &Content, read: &BTreeSet<String>, err: &mut impl FnMut(String, String)) {
+fn check_scenarios(
+    c: &Content,
+    read: &BTreeSet<String>,
+    settable: &BTreeSet<String>,
+    err: &mut impl FnMut(String, String),
+) {
     let mut ids = BTreeSet::new();
     for sc in &c.scenarios {
         let loc = format!("scenario '{}'", sc.id);
@@ -1657,7 +1743,9 @@ fn check_scenarios(c: &Content, read: &BTreeSet<String>, err: &mut impl FnMut(St
             && sc.per_turn.is_empty()
             && sc.fail_below.is_empty()
             && sc.confidence.is_empty()
-            && sc.flags.is_empty();
+            && sc.flags.is_empty()
+            && sc.term.is_none()
+            && sc.opens_with.is_none();
         if changes_nothing && sc.difficulty != Difficulty::Normal {
             err(
                 loc.clone(),
@@ -1714,6 +1802,148 @@ fn check_scenarios(c: &Content, read: &BTreeSet<String>, err: &mut impl FnMut(St
                 );
             }
         }
+        if sc.term == Some(0) {
+            err(loc.clone(), "term must be > 0".into());
+        }
+        let term = sc.term.unwrap_or(c.world.game.turns_per_term);
+        let total = c.total_turns();
+        if let Some(id) = &sc.opens_with {
+            match c.dilemma(id) {
+                None => err(loc.clone(), format!("opens_with: unknown dilemma '{id}'")),
+                Some(d) if !d.followup_only || d.campaign || d.speech => err(
+                    loc.clone(),
+                    format!(
+                        "opens_with: '{id}' must be followup_only, so other games never draw it"
+                    ),
+                ),
+                Some(_) => {}
+            }
+        }
+        let wants_seats = |t: &GoalTarget| t.seats.is_some();
+        if let Some(g) = &sc.goal
+            && (wants_seats(&g.target) || g.gold.as_ref().is_some_and(wants_seats))
+            && sc.quarters.unwrap_or(total) < term
+        {
+            err(
+                loc.clone(),
+                "seats needs an election before the clock runs out".into(),
+            );
+        }
+        if let Some(q) = sc.quarters {
+            if !(1..=total).contains(&q) {
+                err(
+                    loc.clone(),
+                    format!("quarters = {q} is outside 1..={total}"),
+                );
+            }
+            if sc.goal.is_none() {
+                err(
+                    loc.clone(),
+                    "quarters needs a [goal] to judge at the end".into(),
+                );
+            }
+        }
+        if let Some(g) = &sc.goal {
+            check_target(c, &g.target, "goal", settable, &loc, err);
+            if let Some(gold) = &g.gold {
+                check_target(c, gold, "goal.gold", settable, &loc, err);
+            }
+        }
+        check_unlock(c, sc, &loc, err);
+    }
+}
+
+/// A scenario's place on the ladder: the one it waits for exists, can be
+/// beaten that well, and doesn't wait for this one in turn.
+fn check_unlock(c: &Content, sc: &Scenario, loc: &str, err: &mut impl FnMut(String, String)) {
+    let mut fail = |m: String| err(loc.to_string(), m);
+    let Some(by) = &sc.unlocked_by else {
+        if sc.unlock == UnlockAt::Gold {
+            fail("unlock = \"gold\" needs unlocked_by".into());
+        }
+        return;
+    };
+    match c.scenario_def(by).map(|s| s.goal.as_ref()) {
+        None => fail(format!("unlocked_by: unknown scenario '{by}'")),
+        Some(None) => fail(format!("unlocked_by: '{by}' has no goal to beat")),
+        Some(Some(g)) if sc.unlock == UnlockAt::Gold && g.gold.is_none() => {
+            fail(format!("unlock = \"gold\", but '{by}' has no [goal.gold]"));
+        }
+        Some(Some(_)) => {}
+    }
+    // At most one step per scenario: longer than that is a cycle, reported
+    // on every scenario that can never open because of it.
+    let mut at = Some(by.as_str());
+    for _ in 0..c.scenarios.len() {
+        at = at
+            .and_then(|id| c.scenario_def(id))
+            .and_then(|s| s.unlocked_by.as_deref());
+    }
+    if at.is_some() {
+        fail(format!("unlocked_by: '{by}' can never open: a cycle"));
+    }
+}
+
+/// Longest goal summary: it opens the chronicle and sits in a tooltip.
+const MAX_GOAL_CHARS: usize = 160;
+
+/// A scenario's goal or gold target: a summary, at least one condition,
+/// real meters with reachable bounds and flags something can set.
+fn check_target(
+    c: &Content,
+    t: &GoalTarget,
+    field: &str,
+    settable: &BTreeSet<String>,
+    loc: &str,
+    err: &mut impl FnMut(String, String),
+) {
+    let mut fail = |m: String| err(loc.to_string(), format!("{field}: {m}"));
+    let chars = t.summary.chars().count();
+    if t.summary.trim().is_empty() {
+        fail("summary is required".into());
+    } else if chars > MAX_GOAL_CHARS {
+        fail(format!(
+            "summary is {chars} chars; keep it under {MAX_GOAL_CHARS}"
+        ));
+    }
+    if t.meters.is_empty()
+        && t.flags_all.is_empty()
+        && t.max_resignations.is_none()
+        && t.seats.is_none()
+    {
+        fail("sets no condition".into());
+    }
+    for (id, b) in &t.meters {
+        let Some(m) = c.meter(id) else {
+            fail(format!("unknown meter '{id}'"));
+            continue;
+        };
+        if b.at_least.is_none() && b.at_most.is_none() {
+            fail(format!("{id} needs at_least or at_most"));
+        }
+        for v in [b.at_least, b.at_most].into_iter().flatten() {
+            if !(m.min..=m.max).contains(&v) {
+                fail(format!("{id} = {v} is outside {}..={}", m.min, m.max));
+            }
+        }
+        if let (Some(lo), Some(hi)) = (b.at_least, b.at_most)
+            && lo > hi
+        {
+            fail(format!("{id} can't be at least {lo} and at most {hi}"));
+        }
+    }
+    let most = c.world.cabinet.max_resignations;
+    if let Some(n) = t.max_resignations.filter(|n| most > 0 && *n >= most) {
+        fail(format!(
+            "max_resignations = {n} always holds: {most} resignations end the game"
+        ));
+    }
+    let house = c.world.election.seats;
+    if let Some(n) = t.seats.filter(|n| !(1..=house).contains(n)) {
+        fail(format!("seats = {n} is outside 1..={house}"));
+    }
+    for f in t.flags_all.iter().filter(|f| !settable.contains(*f)) {
+        fail(format!("flag '{f}' is never set by anything"));
     }
 }
 

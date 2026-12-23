@@ -66,6 +66,7 @@ pub struct Replay {
     /// The starting scenario, if any (see [`Content::with_scenario`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scenario: Option<String>,
+    // The player's leader is left out on purpose: see `crate::leader`.
     pub actions: Vec<Action>,
 }
 

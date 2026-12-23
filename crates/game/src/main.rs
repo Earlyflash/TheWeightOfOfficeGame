@@ -9,10 +9,12 @@ mod crash;
 mod daylight;
 mod fit;
 mod keys;
+mod music;
 mod pad;
 mod palette_css;
 mod pictures;
 mod portraits;
+mod profile;
 mod replay;
 mod save;
 mod screens;
@@ -87,8 +89,16 @@ struct Args {
     line_spacing: Option<style::LineSpacing>,
     /// Start new games in this scenario (an id from content/scenarios).
     scenario: Option<String>,
+    /// Every scenario can be picked, whatever the profile says
+    /// (`--unlock-all`), for testing and screenshots.
+    unlock_all: bool,
     /// Open on the "Choose your start" screen (for screenshots).
     choose_start: bool,
+    /// Open on the "Your leader" screen (for screenshots).
+    your_leader: bool,
+    /// Play as the leader the "Your leader" screen starts with, even in
+    /// an automated run (`--leader`), for screenshots.
+    leader: bool,
     /// Start with the pollsters' window open (the phone picked up).
     phone: bool,
     /// Start with the in-tray open (the dilemmas you put off).
@@ -256,7 +266,10 @@ impl Args {
                 "--form-default" => a.form_default = true,
                 "--expect-over" => a.expect_over = true,
                 "--seats" => a.seats = it.next().and_then(|v| v.parse().ok()),
+                "--unlock-all" => a.unlock_all = true,
                 "--choose-start" => a.choose_start = true,
+                "--your-leader" => a.your_leader = true,
+                "--leader" => a.leader = true,
                 "--cabinet-room" => a.cabinet_room = true,
                 "--scene-time" => a.scene_time = it.next().and_then(|v| v.parse().ok()),
                 "--screenshot" => a.screenshot = it.next().map(Into::into),
@@ -275,7 +288,7 @@ impl Args {
                 },
                 "--help" | "-h" => {
                     println!(
-                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N] [--chronicle] [--classic] [--no-timers] [--phone] [--tray] [--ministries] [--sleep N] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--choose-start] [--guide [N]] [--how-to-play] [--credits] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--to-election] [--form-default] [--expect-over] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
+                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N] [--chronicle] [--classic] [--no-timers] [--phone] [--tray] [--ministries] [--sleep N] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--unlock-all] [--choose-start] [--your-leader] [--leader] [--guide [N]] [--how-to-play] [--credits] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--to-election] [--form-default] [--expect-over] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
                     );
                     println!(
                         "Hidden stats are on by default; --show-stats starts with exact numbers."
@@ -371,6 +384,10 @@ struct LeaderApp {
     /// from it once the clock has moved.
     shown_turn: u32,
     save_slot: SaveSlot,
+    /// Best results across games, which unlock scenarios (#442).
+    profile: profile::Profile,
+    /// What the game that just ended added to the profile.
+    news: Option<profile::News>,
     seed: u64,
     view: View,
     args: Args,
@@ -466,11 +483,15 @@ impl LeaderApp {
             }
         }
         app.title.choosing = app.args.choose_start;
+        if app.args.your_leader {
+            app.open_leader();
+        }
         app.title.how_to_play = app.args.how_to_play;
         app.title.credits = app.args.credits;
         app.crashed = settings::settings_dir(app.args.automated()).and_then(|d| crash::pending(&d));
         app.settings.guide_seen = settings.guide_seen;
         app.refresh_save_slot();
+        app.load_profile();
         let over_page = match app.args.over_page {
             Some(p) => Some(p),
             None if app.args.decision_map => Some(screens::OverPage::Road),
@@ -500,7 +521,12 @@ impl LeaderApp {
             app.play_replay(&path);
         } else if app.args.autoplay > 0 && app.content.is_some() {
             if app.game.is_none() {
-                app.new_game();
+                let leader = app
+                    .content
+                    .as_ref()
+                    .filter(|_| app.args.leader)
+                    .map(|c| c.leader_choices.default_leader());
+                app.new_game(leader.as_ref());
             }
             app.autoplay();
             app.autosave();
@@ -784,6 +810,8 @@ impl LeaderApp {
                 screen: Screen::Title,
                 shown_turn: 0,
                 save_slot: SaveSlot::Empty,
+                profile: Default::default(),
+                news: None,
                 seed: seed_from_time(),
                 view: View::default(),
                 args,
@@ -813,6 +841,8 @@ impl LeaderApp {
                 screen: Screen::Error(e),
                 shown_turn: 0,
                 save_slot: SaveSlot::Empty,
+                profile: Default::default(),
+                news: None,
                 seed: 0,
                 view: View::default(),
                 args,
@@ -855,7 +885,9 @@ impl LeaderApp {
         }
     }
 
-    fn new_game(&mut self) {
+    /// Start a game in the picked scenario, with `leader` in office
+    /// (`None` = an unnamed President, as automated runs play).
+    fn new_game(&mut self, leader: Option<&sim::Leader>) {
         if let Some(c) = &self.content {
             // The picked scenario, applied to the content this game runs on.
             let content = c
@@ -864,9 +896,14 @@ impl LeaderApp {
                 .and_then(|s| c.with_scenario(&s.id))
                 .map(Arc::new)
                 .unwrap_or_else(|| Arc::clone(c));
+            let content = match leader {
+                Some(l) => Arc::new(content.with_leader(l)),
+                None => content,
+            };
             let game = Game::new(content, self.seed);
             self.telemetry.game_start(&game);
             self.game = Some(game);
+            self.news = None;
             self.start_guide();
             self.seed = self.seed.wrapping_mul(6364136223846793005).wrapping_add(1);
             self.screen = Screen::Playing;
@@ -963,8 +1000,10 @@ impl eframe::App for LeaderApp {
         self.privacy_overlays(ui.ctx(), privacy_escape);
         widgets::motion::fade_in(ui.ctx(), t);
         let clicked = ui.input(|i| i.pointer.primary_clicked());
+        let verdict = widgets::verdict_shown(ui.ctx());
+        let game = self.game.as_ref();
         self.audio
-            .update(&self.settings, &self.screen, self.game.as_ref(), clicked);
+            .update(&self.settings, &self.screen, game, verdict, clicked);
         self.handle_screenshot(ui.ctx());
     }
 }

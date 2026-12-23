@@ -49,6 +49,7 @@ cap="600,770,680,30"
 screens=(
   "title||$cap"
   "choose-start|--choose-start|$cap"
+  "your-leader|--your-leader|$cap"
   "how-to-play|--how-to-play|$cap"
   "credits|--credits|$cap;540,575,200,24"
   "options|--options|$cap"

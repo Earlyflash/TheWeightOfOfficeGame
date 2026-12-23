@@ -302,6 +302,12 @@ pub(crate) fn seat_chart(
     resp.clicked()
 }
 
+/// Whether the player's own name for their party (#103) is too long to sit
+/// beside other words on election night with large text on.
+pub(super) fn long_name(party: &str) -> bool {
+    party.chars().count() > 12
+}
+
 /// One row per party: colour, name, votes, seats and change since the last
 /// election.
 fn legend(
@@ -325,7 +331,11 @@ fn legend(
                 let (rect, _) = ui.allocate_exact_size(Vec2::splat(14.0), Sense::hover());
                 ui.painter()
                     .rect_filled(rect.shrink(1.0), 2.0, party_colour(i));
-                let name = if yours {
+                // A long name of the player's own (#103) goes without the
+                // words: the star says it, and the votes and seats still fit.
+                let name = if yours && long_name(&p.name) {
+                    p.name.clone()
+                } else if yours {
                     format!("{} (your party)", p.name)
                 } else if partner && done {
                     format!("{} (partner)", p.name)
@@ -352,7 +362,14 @@ fn legend(
                 } else {
                     ui.label(cell(name));
                 }
-                ui.label(cell(format!("{:.1}%", p.votes)));
+                // The final share waits for the verdict: it would give the
+                // result away before a seat is declared (#479).
+                let votes = if done {
+                    format!("{:.1}%", p.votes)
+                } else {
+                    String::new()
+                };
+                ui.label(cell(votes));
                 let lit = seats.get(i).copied().unwrap_or(0);
                 ui.label(cell(format!("{lit} seats")));
                 let change = before
