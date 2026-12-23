@@ -4,7 +4,8 @@ name: Mark issues in test on next
 # batch merge carries the work to `main` (close-issues-on-main.yml closes them
 # then). Meanwhile they are marked "in test": the `in-test` label, and Stage
 # "In test" when the field has that option. Both make build pickers skip
-# them. "Part of #N" deliberately marks nothing.
+# them. GitHub's built-in Status (the badge by the title) has no "In test", so
+# it is set to "In review". "Part of #N" deliberately marks nothing.
 on:
   pull_request:
     branches: [next]
@@ -44,6 +45,8 @@ jobs:
                 | gh api -X POST "repos/$REPO/issues/$n/issue-field-values" --input - >/dev/null 2>&1 \
                 || echo "  could not set Stage to In test (add the option to the Stage field)"
             fi
+            gh api -X PATCH "repos/$REPO/issues/$n" -f status="In review" >/dev/null 2>&1 \
+              || echo "  could not set the built-in Status to In review"
             gh issue comment "$n" -R "$REPO" \
               -b "Merged into \`next\` in #$PR, so this is now in test. It closes when \`next\` is merged into \`main\`." || true
           done

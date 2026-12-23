@@ -52,7 +52,7 @@ def claimed(i, f):
     stage = str(f.get("stage") or "todo").lower()
     status = ((i.get("status") or {}).get("category") or "").lower()
     labels = {l["name"] for l in i.get("labels") or []}
-    return stage != "todo" or labels & {"in-progress", "in-test"} or status in {"in_progress", "done", "completed"}
+    return stage != "todo" or labels & {"in-progress", "in-test"} or status in {"started", "in_progress", "done", "completed"}
 
 ok = []
 for i in issues:
