@@ -115,12 +115,13 @@ pub struct Account {
 }
 
 /// The ending kinds a fragment may name.
-pub const ENDING_KINDS: [&str; 5] = [
+pub const ENDING_KINDS: [&str; 6] = [
     "retired",
     "lost_election",
     "collapse",
     "cabinet_collapse",
     "opposition",
+    "scenario",
 ];
 
 fn kind(e: &Ending) -> &'static str {
@@ -130,6 +131,7 @@ fn kind(e: &Ending) -> &'static str {
         Ending::Collapse { .. } => "collapse",
         Ending::CabinetCollapse { .. } => "cabinet_collapse",
         Ending::Opposition { .. } => "opposition",
+        Ending::Scenario { .. } => "scenario",
     }
 }
 
@@ -171,9 +173,10 @@ pub fn legacy(game: &Game) -> Vec<Account> {
         return Vec::new();
     }
     let cfg = &game.content.world.game;
-    let fill = |s: &str| {
-        s.replace("{country}", &cfg.country)
-            .replace("{leader}", &cfg.leader_title)
+    let fill = |s: &str, again: bool| {
+        game.content
+            .leader_text(s, again)
+            .replace("{country}", &cfg.country)
             .replace("{quarters}", &game.state.turn.to_string())
             .replace("{lean}", &game.lean_label().to_lowercase())
     };
@@ -181,11 +184,19 @@ pub fn legacy(game: &Game) -> Vec<Account> {
         .iter()
         .map(|&voice| {
             let def = game.content.history.voice(voice);
+            // Named the first time an account mentions them.
+            let first = picked
+                .iter()
+                .position(|f| f.text(voice).contains("{leader}"));
             Account {
                 voice,
-                title: fill(&def.title),
-                byline: fill(&def.byline),
-                paragraphs: picked.iter().map(|f| fill(f.text(voice))).collect(),
+                title: fill(&def.title, false),
+                byline: fill(&def.byline, false),
+                paragraphs: picked
+                    .iter()
+                    .enumerate()
+                    .map(|(i, f)| fill(f.text(voice), Some(i) != first))
+                    .collect(),
             }
         })
         .collect()

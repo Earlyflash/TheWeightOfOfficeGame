@@ -6,15 +6,12 @@
 //! rather than a necessity.
 
 use crate::keys::{self, Action};
-use crate::style::{Palette, palette};
+use crate::style::palette;
 use crate::style::{Type, TypeExt};
 use crate::widgets::{Kind, Pixel, plaque};
 use crate::{LeaderApp, Screen};
-use eframe::egui::{self, Align2, Color32, Key, Modifiers, Sense, Vec2, pos2, vec2};
+use eframe::egui::{self, Align2, Key, Modifiers, Sense, Vec2, pos2, vec2};
 
-const GOLD: Color32 = Palette::STANDARD.gold;
-const PARCHMENT: Color32 = Palette::STANDARD.parchment;
-const NIGHT: Color32 = Palette::STANDARD.night;
 const WIDTH: f32 = 340.0;
 
 /// Pause-menu state. Closed by default.
@@ -154,7 +151,7 @@ impl LeaderApp {
         });
 
         let (title, blurb) = self.pause_heading();
-        let px = Pixel::new(Kind::Panel).fill(NIGHT).margin(20);
+        let px = Pixel::new(Kind::Panel).fill(palette().night).margin(20);
         let frame = px.frame();
         let modal = egui::Modal::new(egui::Id::unique("pause-menu"))
             .backdrop_color(crate::style::scrim())
@@ -184,7 +181,11 @@ impl LeaderApp {
                 if let Some(note) = &self.pause.note {
                     ui.add_space(4.0);
                     ui.vertical_centered(|ui| {
-                        ui.label(egui::RichText::new(note).ty(Type::Small).color(PARCHMENT));
+                        ui.label(
+                            egui::RichText::new(note)
+                                .ty(Type::Small)
+                                .color(palette().parchment),
+                        );
                     });
                 }
                 ui.add_space(4.0);
@@ -309,7 +310,11 @@ fn menu_button(ui: &mut egui::Ui, text: &str, focused: bool) -> egui::Response {
     );
     if on {
         let m = pos2(rect.left() + 14.0, rect.center().y);
-        p.rect_filled(egui::Rect::from_center_size(m, Vec2::splat(8.0)), 0.0, GOLD);
+        p.rect_filled(
+            egui::Rect::from_center_size(m, Vec2::splat(8.0)),
+            0.0,
+            palette().gold,
+        );
     }
     p.text(
         pos2(rect.left() + 30.0, rect.center().y),

@@ -80,7 +80,7 @@ fn placeholder(ui: &egui::Ui, rect: Rect, id: &str, name: &str, faded: bool) {
         (h ^ b as u64).wrapping_mul(0x0100_0000_01b3)
     });
     let hue = (h % 360) as f32 / 360.0;
-    let mut fill: Color32 = egui::ecolor::Hsva::new(hue, 0.45, 0.55, 1.0).into();
+    let mut fill = crate::style::initials_tile(hue);
     if faded {
         fill = fill.gamma_multiply(0.4);
     }
@@ -123,7 +123,8 @@ mod tests {
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content")
     }
 
-    /// The portrait id of everyone who can ever hold a cabinet seat: each
+    /// The portrait id of everyone who can ever hold a cabinet seat (or be
+    /// the player's leader): each
     /// seat's original minister and every successor in line for it, keyed
     /// the way the game looks them up.
     fn appointable() -> Vec<String> {
@@ -137,6 +138,8 @@ mod tests {
                 ids.push(game.candidate_portrait_id(&a.id, i));
             }
         }
+        // And the heads offered for the player's own leader (#103).
+        ids.extend(content.leader_choices.portraits.iter().cloned());
         ids
     }
 

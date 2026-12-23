@@ -68,7 +68,11 @@ impl LeaderApp {
             None => SaveSlot::Empty,
             Some(Ok(g)) if g.is_over() => SaveSlot::Empty,
             Some(Ok(g)) => SaveSlot::Ready(format!(
-                "Term {}, {} {} · {} decisions taken",
+                "{}Term {}, {} {} · {} decisions taken",
+                match g.content.leader.as_ref().and_then(|l| l.surname()) {
+                    Some(_) => format!("{} · ", g.content.leader_address()),
+                    None => String::new(),
+                },
                 g.term(),
                 g.content.world.game.turn_label,
                 g.turn_in_term(),
@@ -87,6 +91,7 @@ impl LeaderApp {
             Some(Ok(g)) if !g.is_over() => {
                 self.telemetry.game_resumed(&g);
                 self.game = Some(g);
+                self.news = None;
                 self.screen = crate::Screen::Playing;
                 self.start_guide();
                 true
@@ -112,6 +117,7 @@ impl LeaderApp {
                 crate::replay::write_last_game(game, dir);
             }
             let _ = std::fs::remove_file(&path);
+            self.record_result();
             return;
         }
         let result = (|| {

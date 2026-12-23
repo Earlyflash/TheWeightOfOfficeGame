@@ -7,7 +7,7 @@
 
 use crate::style::{Type, TypeExt, palette};
 use crate::widgets::icons::{ICON, Icon, icon_px, paint_icon};
-use crate::widgets::{changes_row_in, when};
+use crate::widgets::{bullet, changes_row_in, when};
 use eframe::egui::{self, Align2, CornerRadius, Pos2, Rect, RichText, Sense, Stroke, Vec2};
 use sim::Game;
 use sim::path::{DecisionGraph, Link, NodeKind, decision_graph};
@@ -91,7 +91,7 @@ pub(crate) fn decision_map(ui: &mut egui::Ui, game: &Game) {
 
     let (area, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), room), Sense::hover());
     let painter = ui.painter_at(area);
-    painter.rect_filled(area, CornerRadius::same(4), pal.bubble);
+    painter.rect_filled(area, CornerRadius::ZERO, pal.bubble);
     let spine_x = area.left() + DATE_W + 14.0;
     let text_x = spine_x + 14.0;
     let row_top = |k: usize| area.top() + 8.0 + k as f32 * row_h;
@@ -242,7 +242,11 @@ pub(crate) fn decision_map(ui: &mut egui::Ui, game: &Game) {
                 ui.add_space(4.0);
                 ui.label(RichText::new(head).ty(Type::Caption).color(pal.muted));
                 for l in lines {
-                    ui.label(RichText::new(format!("• {l}")).ty(Type::Caption));
+                    bullet(
+                        ui,
+                        RichText::new("•").ty(Type::Caption),
+                        RichText::new(l).ty(Type::Caption),
+                    );
                 }
             };
             section(

@@ -20,8 +20,19 @@ OUTCOME="/tmp/outcome-$ISSUE.md"
 git fetch -q origin next main 2>/dev/null || true
 BASE="$(git rev-parse --verify -q origin/next || git rev-parse --verify -q origin/main || git rev-parse main)"
 git worktree add -q -b "$BRANCH" "$WT" "$BASE"
-# Claim the issue so parallel runs skip it (see ideas/README.md). Set the
-# Stage field to In progress by hand if the repo has one; gh can only label.
+# The badge by an issue's title is GitHub's built-in Status, separate from the
+# Stage field (ideas/README.md), so set both. Best effort, like the label.
+progress() { # <Stage> <Status>
+  local repo id
+  repo="$(gh repo view --json nameWithOwner --jq .nameWithOwner)" || return 0
+  gh api -X PATCH "repos/$repo/issues/$ISSUE" -f status="$2" >/dev/null || true
+  id="$(gh api "repos/$repo/issues/$ISSUE/issue-field-values" \
+    --jq '.[] | select(.issue_field_name == "Stage") | .issue_field_id' || true)"
+  [[ -z "$id" ]] || printf '{"issue_field_values":[{"field_id":%s,"value":"%s"}]}' "$id" "$1" \
+    | gh api -X POST "repos/$repo/issues/$ISSUE/issue-field-values" --input - >/dev/null || true
+}
+# Claim the issue so parallel runs skip it (see ideas/README.md).
+progress "In progress" "In progress"
 gh issue edit "$ISSUE" --add-label in-progress >/dev/null || true
 gh issue comment "$ISSUE" --body "Working on this in \`$BRANCH\` (scripts/auto/implement.sh)." >/dev/null || true
 cd "$WT"
@@ -41,9 +52,9 @@ $IDEA_TEXT
 When done: write a short "## Outcome" section to $OUTCOME describing what
 you changed and the before/after balance numbers; it goes into the PR body.
 If players would notice the change, describe it in a new file
-\`changes/${SLUG}.md\` (format: changes/README.md); never
-edit CHANGELOG.md. Don't edit balance.toml or docs/DECISION_TREE.md: both
-are updated at release, and PRs that touch them conflict with each other.
+\`changes/${SLUG}.md\` (format: changes/README.md), ending every
+bullet with (#$ISSUE); never edit CHANGELOG.md. Don't edit balance.toml or
+docs/DECISION_TREE.md: both are updated at release, and PRs that touch them conflict with each other.
 Iterate until ./scripts/check.sh passes. Do not commit.
 PROMPT
 )"
@@ -51,6 +62,7 @@ PROMPT
 if ! ./scripts/check.sh; then
   echo "checks failed; leaving worktree for inspection: $WT" >&2
   gh issue edit "$ISSUE" --remove-label in-progress >/dev/null || true
+  progress "Todo" "Backlog"
   exit 1
 fi
 
@@ -92,5 +104,6 @@ All gates in \`scripts/check.sh\` passed locally.
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 BODY
 )"
+progress "In review" "In review"
 # Squash-merge into next by itself once CI is green. Never for PRs into main.
 gh pr merge "$BRANCH" --auto --squash || echo "could not enable auto-merge; merge into next by hand" >&2

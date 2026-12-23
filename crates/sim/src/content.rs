@@ -1077,6 +1077,78 @@ pub struct Scenario {
     /// Flags already set when the game starts.
     #[serde(default)]
     pub flags: Vec<String>,
+    /// The game ends after this many quarters instead of every term.
+    /// Needs a `goal`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quarters: Option<u32>,
+    /// Quarters in a term, so an election can come early. Overrides
+    /// `turns_per_term`, with enough `terms` to keep the game as long.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub term: Option<u32>,
+    /// The dilemma on your desk in the first quarter.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub opens_with: Option<String>,
+    /// What to achieve by the end (see [`crate::scenario`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub goal: Option<Goal>,
+    /// The scenario to beat before this one can be picked; `None` = always
+    /// open. Left out of the content version, like `unlock`: the ladder
+    /// decides what can be started, not how it plays, so re-ordering it
+    /// must not turn away anyone's save.
+    #[serde(default, skip_serializing)]
+    pub unlocked_by: Option<String>,
+    /// How well `unlocked_by` must be beaten.
+    #[serde(default, skip_serializing)]
+    pub unlock: UnlockAt,
+}
+
+/// The result that opens the next scenario on the ladder.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum UnlockAt {
+    #[default]
+    Met,
+    Gold,
+}
+
+/// A scenario's goal, and an optional harder target worth a gold result.
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+pub struct Goal {
+    /// Judged on top of the goal itself.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gold: Option<GoalTarget>,
+    #[serde(flatten)]
+    pub target: GoalTarget,
+}
+
+/// Conditions that must all hold when the scenario ends, on true values.
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+pub struct GoalTarget {
+    /// The target in a sentence, for the player.
+    pub summary: String,
+    /// Flags that must be set.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub flags_all: Vec<String>,
+    /// At most this many ministers may have resigned.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_resignations: Option<u32>,
+    /// Your own party must have won at least this many seats at the last
+    /// election.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub seats: Option<u32>,
+    /// meter id -> where it must end up. Any other key lands here, so the
+    /// validator reports a misspelt field as an unknown meter.
+    #[serde(flatten)]
+    pub meters: BTreeMap<String, GoalBound>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct GoalBound {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub at_least: Option<i32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub at_most: Option<i32>,
 }
 
 /// How hard a starting scenario is, for the player choosing one. A label
@@ -1142,6 +1214,12 @@ pub struct Content {
     /// `voices.toml`: what people in the street say after a decision
     /// (see [`crate::voices`]). Text only, so not part of the version.
     pub voices: crate::voices::Voices,
+    /// `leader.toml`: names, parties and portraits offered to the player
+    /// (see [`crate::leader`]). Text only, so not part of the version.
+    pub leader_choices: crate::leader::LeaderChoices,
+    /// The player's leader, once [`Content::with_leader`] has written them
+    /// in. `None` = an unnamed one.
+    pub leader: Option<crate::leader::Leader>,
     /// The folder this content was loaded from (`None` for in-memory
     /// content). The validator checks referenced art exists under it.
     pub root: Option<PathBuf>,
@@ -1206,6 +1284,10 @@ impl Content {
         if voices_path.is_file() {
             content.voices = parse_file(&voices_path)?;
         }
+        let leader_path = dir.join("leader.toml");
+        if leader_path.is_file() {
+            content.leader_choices = parse_file(&leader_path)?;
+        }
         Ok(content)
     }
 
@@ -1229,13 +1311,18 @@ impl Content {
     }
 
     /// This content with scenario `id` applied: its starting values, drift,
-    /// fail lines and minister confidence written into `world`. The result
+    /// fail lines, term and minister confidence written into `world`. The result
     /// has its own [`Content::version`], so saves and replays of a scenario
     /// game only load into the same scenario. Overrides naming unknown
     /// meters or ministers are ignored here; the validator reports them.
     pub fn with_scenario(&self, id: &str) -> Option<Content> {
         let sc = self.scenario_def(id)?.clone();
         let mut world = self.world.clone();
+        if let Some(t) = sc.term.filter(|t| *t > 0) {
+            // More terms, not a shorter game.
+            world.game.terms = self.total_turns().div_ceil(t);
+            world.game.turns_per_term = t;
+        }
         for m in world.stats.iter_mut().chain(world.factions.iter_mut()) {
             if let Some(&v) = sc.start.get(&m.id) {
                 m.start = v;
@@ -1257,6 +1344,8 @@ impl Content {
         out.history = self.history.clone();
         out.press = self.press.clone();
         out.voices = self.voices.clone();
+        out.leader_choices = self.leader_choices.clone();
+        out.leader = self.leader.clone();
         out.root = self.root.clone();
         out.scenario = Some(sc.id);
         out.refresh_version();
@@ -1330,6 +1419,8 @@ impl Content {
             history: Default::default(),
             press: Default::default(),
             voices: Default::default(),
+            leader_choices: Default::default(),
+            leader: None,
             root: None,
             dilemma_index,
             meter_index,

@@ -36,8 +36,8 @@ pub(crate) use cabinet::note_spare;
 pub(crate) use calendar::{calendar, fix_calendar_time};
 pub(crate) use coalition::coalition_card;
 pub(crate) use decision_map::decision_map;
-pub(crate) use dilemma::{Decision, dilemma_card, select_option};
-pub(crate) use election_night::election_night;
+pub(crate) use dilemma::{Decision, dilemma_card, long_memory, select_option};
+pub(crate) use election_night::{election_night, verdict_shown};
 pub(crate) use frame::{Kind, Pixel, plaque};
 pub(crate) use hemicycle::{fix_seat_progress, set_reduced_motion};
 pub(crate) use log::{log_panel, notebook_frame};
@@ -46,22 +46,35 @@ pub(crate) use ministries::{ministries_section, request_ministries, take_ministr
 pub(crate) use polls::polls_section;
 pub(crate) use press_office::press_section;
 pub(crate) use red_box::{fix_red_box_time, red_box};
-pub(crate) use report::{ReportPage, ReportView, report_card, take_appoint_request};
+pub(crate) use report::{ReportPage, ReportView, clock, report_card, take_appoint_request};
 pub(crate) use reshuffle::{ReshuffleAsk, preselect_sacking, reshuffle_section};
 pub(crate) use run_chart::run_chart;
 pub(crate) use swingometer::{Outlook, SWING, swingometer};
 pub(crate) use timeline::timeline;
 
-use crate::style::{ACCENT, palette};
+use crate::style::palette;
 use crate::style::{Type, TypeExt};
 use eframe::egui::{self, RichText, Vec2};
 use sim::MeterDef;
 use sim::content::{Effects, MeterRef, band_index};
 use sim::{Content, Game};
 
+/// Space between a bullet's mark and its text.
+const BULLET_GAP: f32 = 6.0;
+
 pub(crate) fn section(ui: &mut egui::Ui, title: &str) {
     ui.label(crate::style::section_text(title));
     ui.add_space(4.0);
+}
+
+/// One bullet point. The text sits in its own column beside the mark, so
+/// the lines it wraps onto start under its first word.
+pub(crate) fn bullet(ui: &mut egui::Ui, mark: RichText, text: RichText) {
+    ui.horizontal_top(|ui| {
+        ui.spacing_mut().item_spacing.x = BULLET_GAP;
+        ui.label(mark);
+        ui.add(egui::Label::new(text).wrap());
+    });
 }
 
 pub(crate) fn short_role(role: &str) -> &str {
@@ -172,7 +185,7 @@ fn meter_reading(
             } else if b.index + 1 == b.count {
                 palette().good
             } else {
-                ACCENT
+                palette().accent
             };
             let frac = (b.index + 1) as f32 / b.count.max(1) as f32;
             (frac, b.word.to_string(), color)
@@ -184,7 +197,7 @@ fn meter_reading(
             } else if value >= 60 {
                 palette().good
             } else {
-                ACCENT
+                palette().accent
             };
             let frac = (value as f32 / max.max(1) as f32).clamp(0.0, 1.0);
             (frac, value.to_string(), color)

@@ -3,7 +3,7 @@
 
 use super::{View, changes_row_in};
 use crate::keys::Keys;
-use crate::style::{ACCENT, palette};
+use crate::style::palette;
 use crate::style::{Type, TypeExt};
 use eframe::egui::{self, RichText, Stroke, Vec2};
 use sim::{Game, Government};
@@ -65,11 +65,12 @@ pub(crate) fn coalition_card(
     let party = &content.world.election.party;
     let mut chosen = None;
 
-    super::card_sized(ui, super::DILEMMA_WIDTH, 28.0, |ui| {
+    let margin = if view.compact { 14.0 } else { 28.0 };
+    super::card_sized(ui, super::DILEMMA_WIDTH, margin, |ui| {
         ui.label(
             RichText::new("Form a government")
                 .ty(Type::Heading)
-                .color(ACCENT),
+                .color(palette().accent),
         );
         ui.add_space(4.0);
         ui.label(
@@ -84,12 +85,15 @@ pub(crate) fn coalition_card(
         seat_bar(ui, mine, seats, count.majority, count.total_seats);
         ui.add_space(8.0);
 
-        for (n, o) in offers.iter().enumerate() {
+        // Short windows set the offers two abreast, so the buttons under
+        // them stay on screen (#480).
+        let abreast = if view.compact { 2 } else { 1 };
+        let mut offer = |ui: &mut egui::Ui, n: usize, o: &sim::Offer| {
             let on = picked.contains(&o.party);
             let stroke = if row == Some(Row::Offer(n)) {
                 Stroke::new(3.0, palette().text)
             } else if on {
-                Stroke::new(2.0, ACCENT)
+                Stroke::new(2.0, palette().accent)
             } else {
                 Stroke::new(1.0, palette().muted.gamma_multiply(0.5))
             };
@@ -98,7 +102,7 @@ pub(crate) fn coalition_card(
                 .inner_margin(8)
                 .show(ui, |ui| {
                     ui.set_width(ui.available_width());
-                    ui.horizontal(|ui| {
+                    ui.horizontal_wrapped(|ui| {
                         let mut tick = on;
                         if crate::widgets::icons::checkbox(ui, &mut tick, "").changed() {
                             toggle(&mut picked, &o.party);
@@ -110,10 +114,11 @@ pub(crate) fn coalition_card(
                         );
                         if !o.willing {
                             ui.label(
-                                RichText::new("courted: its voters are wary, so it costs more")
+                                RichText::new("costs more")
                                     .ty(Type::Small)
                                     .color(palette().bad),
-                            );
+                            )
+                            .on_hover_text("Its voters are wary of you, so its price is higher.");
                         }
                     });
                     // A seat in the deal names who would sit at your table (#385).
@@ -134,6 +139,17 @@ pub(crate) fn coalition_card(
                 });
             if row.response.interact(egui::Sense::click()).clicked() {
                 toggle(&mut picked, &o.party);
+            }
+        };
+        for (r, pair) in offers.chunks(abreast).enumerate() {
+            if abreast == 1 {
+                offer(ui, r, &pair[0]);
+            } else {
+                ui.columns(abreast, |cols| {
+                    for (i, o) in pair.iter().enumerate() {
+                        offer(&mut cols[i], r * abreast + i, o);
+                    }
+                });
             }
             ui.add_space(4.0);
         }
@@ -157,8 +173,12 @@ pub(crate) fn coalition_card(
                 )
             };
             let button = egui::Button::new(RichText::new(label).ty(Type::Label).strong())
-                .fill(ACCENT.gamma_multiply(if ready { 0.35 } else { 0.1 }))
-                .stroke(Stroke::new(1.5, ACCENT))
+                .fill(
+                    palette()
+                        .accent
+                        .gamma_multiply(if ready { 0.35 } else { 0.1 }),
+                )
+                .stroke(Stroke::new(1.5, palette().accent))
                 .selected(row == Some(Row::Sign));
             if ui.add_enabled(ready, button).clicked() || (ready && confirm_on(Row::Sign)) {
                 chosen = Some(Government::Coalition {
@@ -185,13 +205,15 @@ pub(crate) fn coalition_card(
                         .ty(Type::Small)
                         .color(palette().muted),
                 );
-                changes_row_in(
-                    ui,
-                    content,
-                    &f.minority.effects,
-                    view.hidden_stats,
-                    (palette().good, palette().bad),
-                );
+                centred(ui, key.with("minority-effects"), |ui| {
+                    changes_row_in(
+                        ui,
+                        content,
+                        &f.minority.effects,
+                        view.hidden_stats,
+                        (palette().good, palette().bad),
+                    );
+                });
             }
             ui.add_space(8.0);
             let sure_key = key.with("refuse");
@@ -228,6 +250,22 @@ pub(crate) fn coalition_card(
 
     ui.data_mut(|m| m.insert_temp(key, picked));
     chosen
+}
+
+/// Centres a row of small widgets, by its width on the last frame.
+fn centred(ui: &mut egui::Ui, id: egui::Id, add: impl FnOnce(&mut egui::Ui)) {
+    let last: f32 = ui.data(|d| d.get_temp(id)).unwrap_or(0.0);
+    let room = ui.available_width();
+    let used = ui
+        .horizontal(|ui| {
+            ui.add_space(((room - last) / 2.0).max(0.0));
+            ui.scope(add).response.rect.width()
+        })
+        .inner;
+    if (used - last).abs() > 0.5 {
+        ui.data_mut(|d| d.insert_temp(id, used));
+        ui.ctx().request_repaint();
+    }
 }
 
 /// What the cursor can rest on, top to bottom.
@@ -270,12 +308,12 @@ fn seat_bar(ui: &mut egui::Ui, mine: u32, with: u32, majority: u32, total: u32) 
     let x = |s: u32| rect.left() + rect.width() * s as f32 / total.max(1) as f32;
     p.rect_filled(rect, 0.0, palette().muted.gamma_multiply(0.25));
     let ours = egui::Rect::from_min_max(rect.min, egui::pos2(x(mine), rect.bottom()));
-    p.rect_filled(ours, 0.0, ACCENT);
+    p.rect_filled(ours, 0.0, palette().accent);
     let theirs = egui::Rect::from_min_max(
         egui::pos2(x(mine), rect.top()),
         egui::pos2(x(with.min(total)), rect.bottom()),
     );
-    p.rect_filled(theirs, 0.0, ACCENT.gamma_multiply(0.5));
+    p.rect_filled(theirs, 0.0, palette().accent.gamma_multiply(0.5));
     let m = x(majority);
     let line_color = if with >= majority {
         palette().good

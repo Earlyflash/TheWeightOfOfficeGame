@@ -49,7 +49,7 @@ pub(super) fn who_left(game: &Game, r: &TurnReport, advisor: &str) -> (String, S
 
 /// Everyone who resigned in this report, in the order they went.
 pub(super) fn departures(game: &Game, r: &TurnReport) -> Vec<Departure> {
-    let leader = &game.content.world.game.leader_title;
+    let leader = &game.content.leader_address();
     r.cabinet
         .iter()
         .filter(|c| c.resigned)

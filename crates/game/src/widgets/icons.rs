@@ -7,7 +7,7 @@
 
 use crate::assets;
 use crate::style::{Type, TypeExt, palette};
-use eframe::egui::{self, Color32, Painter, Pos2, Rect, Sense, vec2};
+use eframe::egui::{self, Color32, Painter, Pos2, Rect, Sense, Vec2, vec2};
 
 /// Icon size in art pixels (square).
 pub(crate) const ICON: usize = 8;
@@ -36,11 +36,26 @@ pub(crate) enum Icon {
     Echo,
     /// Danger: a warning triangle with a white exclamation mark.
     Warn,
+    /// A scenario's goal met, and the starred medal for gold.
+    Medal,
+    MedalStar,
+    /// A scenario still to be unlocked, and one just opened.
+    Locked,
+    Unlocked,
+}
+
+/// The medal for a scenario result: silver for met, gold with a star for
+/// gold, so the two differ by more than colour.
+pub(crate) fn medal(result: sim::ScenarioResult) -> (Icon, Color32) {
+    match result {
+        sim::ScenarioResult::Gold => (Icon::MedalStar, palette().gold),
+        _ => (Icon::Medal, palette().muted),
+    }
 }
 
 impl Icon {
     #[cfg(test)]
-    pub(crate) const ALL: [Icon; 12] = [
+    pub(crate) const ALL: [Icon; 16] = [
         Icon::Up,
         Icon::Down,
         Icon::Level,
@@ -53,6 +68,10 @@ impl Icon {
         Icon::Dot,
         Icon::Echo,
         Icon::Warn,
+        Icon::Medal,
+        Icon::MedalStar,
+        Icon::Locked,
+        Icon::Unlocked,
     ];
 
     fn grid(self) -> &'static Grid {
@@ -69,6 +88,10 @@ impl Icon {
             Icon::Dot => &DOT,
             Icon::Echo => &ECHO,
             Icon::Warn => &WARN,
+            Icon::Medal => &MEDAL,
+            Icon::MedalStar => &MEDAL_STAR,
+            Icon::Locked => &LOCKED,
+            Icon::Unlocked => &UNLOCKED,
         }
     }
 }
@@ -113,6 +136,19 @@ const WARN: Grid = [
     "...##...", "...##...", "..#ww#..", "..#ww#..", ".##ww##.", ".######.", "###ww###", "########",
 ];
 
+const MEDAL: Grid = [
+    "..oooo..", ".o####o.", "o######o", "o######o", ".o####o.", "..oooo..", ".##oo##.", ".##..##.",
+];
+const MEDAL_STAR: Grid = [
+    "..oooo..", ".o#ww#o.", "o#wwww#o", "o##ww##o", ".o####o.", "..oooo..", ".##oo##.", ".##..##.",
+];
+const LOCKED: Grid = [
+    "..####..", ".#....#.", ".#....#.", "oooooooo", "o######o", "o##oo##o", "o######o", "oooooooo",
+];
+const UNLOCKED: Grid = [
+    "..####..", ".#....#.", ".#......", "oooooooo", "o######o", "o##oo##o", "o######o", "oooooooo",
+];
+
 /// Marks too small for the 8x8 sheet, for charts with little room such as
 /// the term's timeline: `#` pixels take the caller's colour.
 pub(crate) type Mark = &'static [&'static str];
@@ -120,6 +156,12 @@ pub(crate) type Mark = &'static [&'static str];
 pub(crate) const MARK_DIAMOND: Mark = &["..#..", ".###.", "#####", ".###.", "..#.."];
 /// A minister who left.
 pub(crate) const MARK_CROSS: Mark = &["#...#", ".#.#.", "..#..", ".#.#.", "#...#"];
+/// The latest point on a trend line.
+pub(crate) const MARK_POINT: Mark = &[".##.", "####", "####", ".##."];
+/// A section that is folded shut, and one that is open. The open one also
+/// marks a drop-down list.
+pub(crate) const MARK_SHUT: Mark = &["#...", "##..", "###.", "####", "###.", "##..", "#..."];
+pub(crate) const MARK_OPEN: Mark = &["#######", ".#####.", "..###..", "...#..."];
 /// An election: a ballot box with its slot.
 pub(crate) const MARK_BALLOT: Mark = &[
     "..####..", "########", "#......#", "#......#", "#......#", "########",
@@ -132,6 +174,26 @@ pub(crate) fn paint_mark(painter: &Painter, mark: Mark, color: Color32, centre: 
     let size = vec2(mark[0].len() as f32, mark.len() as f32) * px;
     let at = assets::snap(centre - size / 2.0, ppp);
     paint_grid(painter, mark, at, px, |c| (c == b'#').then_some(color));
+}
+
+/// The fold mark of a collapsing header, in place of egui's smooth triangle.
+pub(crate) fn fold_icon(ui: &mut egui::Ui, openness: f32, response: &egui::Response) {
+    let mark = if openness > 0.5 { MARK_OPEN } else { MARK_SHUT };
+    let color = ui.style().interact(response).fg_stroke.color;
+    let ppp = ui.ctx().pixels_per_point();
+    paint_mark(ui.painter(), mark, color, response.rect.center(), ppp);
+}
+
+/// The arrow of a drop-down list, in place of egui's smooth triangle.
+pub(crate) fn drop_icon(
+    ui: &egui::Ui,
+    rect: Rect,
+    visuals: &egui::style::WidgetVisuals,
+    _open: bool,
+) {
+    let ppp = ui.ctx().pixels_per_point();
+    let color = visuals.fg_stroke.color;
+    paint_mark(ui.painter(), MARK_OPEN, color, rect.center(), ppp);
 }
 
 /// Physical pixels per art pixel for an icon about `points` tall.
@@ -195,6 +257,82 @@ fn paint_grid(
         }
     }
     painter.add(mesh);
+}
+
+/// Shapes worked out cell by cell rather than drawn as a grid, such as the
+/// dials, the voters ring and the seats of the chamber: every art pixel in
+/// `rows` within `reach` of `centre` takes the colour `cell` gives for its
+/// offset from the centre (y up is negative; `None` leaves it empty). `px`
+/// is points per art pixel, as from [`cell_px`]; `centre` should be snapped.
+pub(crate) fn cells(
+    centre: Pos2,
+    reach: f32,
+    rows: Rows,
+    px: f32,
+    cell: impl Fn(Vec2) -> Option<Color32>,
+) -> egui::Shape {
+    let n = (reach / px).ceil() as i32;
+    let last = match rows {
+        Rows::Upper => 0,
+        Rows::All => n,
+    };
+    let mut mesh = egui::Mesh::default();
+    for gy in -n..last {
+        // Runs of one colour along a row are one quad.
+        let mut run: Option<(i32, Color32)> = None;
+        for gx in -n..=n {
+            let c = (gx < n)
+                .then(|| cell(vec2(gx as f32 + 0.5, gy as f32 + 0.5) * px))
+                .flatten();
+            if run.map(|r| r.1) != c {
+                if let Some((x0, col)) = run {
+                    let min = centre + vec2(x0 as f32, gy as f32) * px;
+                    let size = vec2((gx - x0) as f32, 1.0) * px;
+                    mesh.add_colored_rect(Rect::from_min_size(min, size), col);
+                }
+                run = c.map(|c| (gx, c));
+            }
+        }
+    }
+    egui::Shape::mesh(mesh)
+}
+
+/// Which half of the grid [`cells`] fills.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Rows {
+    /// Only above the centre, for half-round dials.
+    Upper,
+    All,
+}
+
+/// Points per art pixel for cells about `art_px` points square, a whole
+/// number of physical pixels.
+pub(crate) fn cell_px(art_px: f32, ppp: f32) -> f32 {
+    assets::whole_scale(1.0, art_px, ppp) / ppp
+}
+
+/// A pixel disc about `radius` points round, with a rim one art pixel wide
+/// and `fill` inside it (`None` leaves it hollow), about eight art pixels
+/// across like the icons.
+pub(crate) fn disc(
+    centre: Pos2,
+    radius: f32,
+    fill: Option<Color32>,
+    rim: Color32,
+    ppp: f32,
+) -> egui::Shape {
+    let px = icon_px(radius * 2.0, ppp);
+    let r = (radius / px).round().max(2.0) * px;
+    cells(assets::snap(centre, ppp), r, Rows::All, px, |off| {
+        let d = off.length();
+        if d > r {
+            None
+        } else if d > r - px {
+            Some(rim)
+        } else {
+            fill
+        }
+    })
 }
 
 /// An icon laid out inline, about `points` tall, e.g. beside a label.
@@ -350,10 +488,44 @@ mod tests {
 
     #[test]
     fn marks_are_rectangles_of_known_pixels() {
-        for mark in [MARK_DIAMOND, MARK_CROSS, MARK_BALLOT] {
+        for mark in [
+            MARK_DIAMOND,
+            MARK_CROSS,
+            MARK_POINT,
+            MARK_SHUT,
+            MARK_OPEN,
+            MARK_BALLOT,
+        ] {
             for row in mark {
                 assert_eq!(row.len(), mark[0].len(), "{mark:?}");
                 assert!(row.bytes().all(|c| matches!(c, b'.' | b'#')));
+            }
+        }
+    }
+
+    #[test]
+    fn cells_stay_on_the_grid_and_in_their_half() {
+        let c = Pos2::new(50.0, 50.0);
+        let all = |_: Vec2| Some(Color32::WHITE); // style-ok: test colour
+        let bounds = |rows| cells(c, 9.0, rows, 2.0, all).visual_bounding_rect();
+        assert_eq!(
+            bounds(Rows::Upper),
+            Rect::from_min_max(c - vec2(10.0, 10.0), c + vec2(10.0, 0.0))
+        );
+        assert_eq!(
+            bounds(Rows::All),
+            Rect::from_center_size(c, Vec2::splat(20.0))
+        );
+    }
+
+    #[test]
+    fn discs_are_symmetric_and_near_the_size_asked_for() {
+        let c = Pos2::new(50.0, 50.0);
+        for ppp in [1.0, 1.5, 2.0] {
+            for r in [2.0, 3.5, 5.0, 8.0] {
+                let b = disc(c, r, None, palette().muted, ppp).visual_bounding_rect();
+                assert!((b.center() - c).length() < 0.01, "{r} at {ppp}: {b:?}");
+                assert!((b.width() / 2.0 - r).abs() <= 1.0, "{r} at {ppp}: {b:?}");
             }
         }
     }

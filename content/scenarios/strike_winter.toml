@@ -1,0 +1,24 @@
+# Two sides that both have to be standing at the end.
+id = "strike_winter"
+name = "Strike winter"
+description = "A general strike begins the night you take office. Workers and employers must both still be speaking to you at the end."
+order = 6
+difficulty = "hard"
+quarters = 8
+opens_with = "general_strike"
+unlocked_by = "fragile_coalition"
+intro = "You were sworn in at eleven at night, in a hall lit by a generator. The strike began at midnight. By the time you reached your new office the lifts had stopped, and someone had left a candle on every other stair."
+
+[start]
+workers = 44
+business = 59
+economy = 48
+
+[goal]
+summary = "End with Workers and Business both at 45 or better."
+workers = { at_least = 45 }
+business = { at_least = 45 }
+
+[goal.gold]
+summary = "Bring the economy through it too, at 48 or better."
+economy = { at_least = 48 }

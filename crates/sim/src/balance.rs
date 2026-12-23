@@ -6,6 +6,7 @@
 use crate::content::{Choice, Content, Effects, MeterRef};
 use crate::game::Game;
 use crate::rng::Rng;
+use crate::scenario::ScenarioResult;
 use serde::Serialize;
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -48,6 +49,12 @@ pub struct BalanceReport {
     pub policy: Policy,
     pub runs: u64,
     pub win_rate: f64,
+    /// Share of games that met the scenario's goal (gold included), and
+    /// that met it at gold. Only for scenarios with a goal.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub goal_met_rate: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gold_rate: Option<f64>,
     pub mean_turns: f64,
     /// Mean "Sleep on it" deferrals per game.
     pub mean_defers: f64,
@@ -66,6 +73,7 @@ pub const DOMINANT_THRESHOLD: f64 = 0.97;
 
 pub fn run(content: Arc<Content>, policy: Policy, runs: u64, seed: u64) -> BalanceReport {
     let mut wins = 0u64;
+    let (mut met, mut gold) = (0u64, 0u64);
     let mut turns = 0u64;
     let mut endings: BTreeMap<String, u64> = BTreeMap::new();
     let mut final_sum: BTreeMap<String, f64> = BTreeMap::new();
@@ -120,6 +128,14 @@ pub fn run(content: Arc<Content>, policy: Policy, runs: u64, seed: u64) -> Balan
             }
         }
         turns += game.state.turn as u64;
+        match game.scenario_result() {
+            Some(ScenarioResult::Gold) => {
+                met += 1;
+                gold += 1;
+            }
+            Some(ScenarioResult::Met) => met += 1,
+            _ => {}
+        }
         match &game.state.ending {
             Some(e) => {
                 if e.is_win() {
@@ -183,6 +199,11 @@ pub fn run(content: Arc<Content>, policy: Policy, runs: u64, seed: u64) -> Balan
         policy,
         runs,
         win_rate: wins as f64 / n,
+        goal_met_rate: content.goal().map(|_| met as f64 / n),
+        gold_rate: content
+            .goal()
+            .and_then(|g| g.gold.as_ref())
+            .map(|_| gold as f64 / n),
         mean_turns: turns as f64 / n,
         mean_defers: defers.values().sum::<u64>() as f64 / n,
         endings,

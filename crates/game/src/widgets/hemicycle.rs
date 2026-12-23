@@ -2,9 +2,10 @@
 //! seat, filling in as results declare, with the majority line through the
 //! top of the arc and a legend of seats underneath.
 
+use super::icons;
 use super::your_mark;
+use crate::style::Type;
 use crate::style::palette;
-use crate::style::{Type, TypeExt};
 use eframe::egui::{self, Color32, Pos2, RichText, Sense, Stroke, Vec2};
 use sim::Game;
 use sim::election::{Count, PartyResult, YOUR_PARTY};
@@ -198,11 +199,9 @@ pub(crate) fn seat_chart(
     let place = country
         .trim_start_matches("the ")
         .trim_start_matches("Republic of ");
-    ui.label(
-        RichText::new(format!("{place} general election: result"))
-            .ty(Type::Label)
-            .strong(),
-    );
+    ui.label(crate::style::section_text(&format!(
+        "{place} general election: result"
+    )));
     ui.label(
         RichText::new(format!(
             "{} seats, {} for a majority",
@@ -230,6 +229,7 @@ pub(crate) fn seat_chart(
     let rows = rows_for(count.total_seats).max(2);
     let dot = (radius * (1.0 - INNER) / (rows - 1) as f32 * 0.36).clamp(2.0, 8.0);
     let painter = ui.painter_at(rect);
+    let ppp = ui.ctx().pixels_per_point();
 
     // Majority line: straight up through the top of the arc.
     let top = Pos2::new(centre.x, centre.y - radius - dot - 14.0);
@@ -251,19 +251,15 @@ pub(crate) fn seat_chart(
         };
         let pos = Pos2::new(centre.x + x * radius, centre.y - y * radius);
         if let Some(pi) = who {
-            painter.circle_filled(pos, dot, party_colour(pi));
             let rim = if on_side(count, &count.parties[pi], done) {
-                Stroke::new(1.5, palette().icon_white)
+                palette().icon_white
             } else {
-                Stroke::new(1.0, palette().outline)
+                palette().outline
             };
-            painter.circle_stroke(pos, dot, rim);
+            painter.add(icons::disc(pos, dot, Some(party_colour(pi)), rim, ppp));
         } else {
-            painter.circle_stroke(
-                pos,
-                dot,
-                Stroke::new(1.0, palette().muted.gamma_multiply(0.35)),
-            );
+            let rim = palette().muted.gamma_multiply(0.35);
+            painter.add(icons::disc(pos, dot, None, rim, ppp));
         }
     }
 
@@ -306,6 +302,12 @@ pub(crate) fn seat_chart(
     resp.clicked()
 }
 
+/// Whether the player's own name for their party (#103) is too long to sit
+/// beside other words on election night with large text on.
+pub(super) fn long_name(party: &str) -> bool {
+    party.chars().count() > 12
+}
+
 /// One row per party: colour, name, votes, seats and change since the last
 /// election.
 fn legend(
@@ -329,7 +331,11 @@ fn legend(
                 let (rect, _) = ui.allocate_exact_size(Vec2::splat(14.0), Sense::hover());
                 ui.painter()
                     .rect_filled(rect.shrink(1.0), 2.0, party_colour(i));
-                let name = if yours {
+                // A long name of the player's own (#103) goes without the
+                // words: the star says it, and the votes and seats still fit.
+                let name = if yours && long_name(&p.name) {
+                    p.name.clone()
+                } else if yours {
                     format!("{} (your party)", p.name)
                 } else if partner && done {
                     format!("{} (partner)", p.name)
@@ -356,7 +362,14 @@ fn legend(
                 } else {
                     ui.label(cell(name));
                 }
-                ui.label(cell(format!("{:.1}%", p.votes)));
+                // The final share waits for the verdict: it would give the
+                // result away before a seat is declared (#479).
+                let votes = if done {
+                    format!("{:.1}%", p.votes)
+                } else {
+                    String::new()
+                };
+                ui.label(cell(votes));
                 let lit = seats.get(i).copied().unwrap_or(0);
                 ui.label(cell(format!("{lit} seats")));
                 let change = before

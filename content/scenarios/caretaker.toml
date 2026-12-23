@@ -1,0 +1,25 @@
+# A government nobody chose: calm is the whole job.
+id = "caretaker"
+name = "The caretaker"
+description = "Nobody won, so you are minding the shop until the parties agree. You are asked to start nothing and break nothing."
+order = 5
+difficulty = "normal"
+quarters = 6
+opens_with = "caretaker_contract"
+unlocked_by = "snap_election"
+intro = "Three months after the vote there is still no government, only you. The parties have agreed on one thing: somebody dull should hold the keys for eighteen months while they argue. You have no majority and no mandate, and the Cabinet Secretary has left a page of customs on your desk, underlined."
+# Read by the budget and other votes: you govern without a majority.
+flags = ["minority_government"]
+
+[start]
+stability = 62
+press = 53
+
+[goal]
+summary = "Hand over with stability at 55 or better and no minister resigned."
+stability = { at_least = 55 }
+max_resignations = 0
+
+[goal.gold]
+summary = "Keep the papers even-handed too: Press at 50 or better."
+press = { at_least = 50 }

@@ -1,0 +1,26 @@
+# A war next door: order at home and a steady army, on a budget.
+id = "the_border"
+name = "The border"
+description = "The country next door is falling apart, and its people and its soldiers are on the road to yours."
+order = 7
+difficulty = "hard"
+quarters = 8
+opens_with = "border_exodus"
+unlocked_by = "strike_winter"
+intro = "The first shells fell on Ostrel's capital the week you took office. Your generals have pinned a map of the northern passes to the cabinet room wall, over the painting. From Kessel, on a clear night, they say you can see the glow."
+
+[start]
+treasury = 50
+stability = 58
+military = 56
+rural = 50
+
+[goal]
+summary = "Hold stability and the Military at 50 or better, with 30 in the treasury."
+stability = { at_least = 50 }
+military = { at_least = 50 }
+treasury = { at_least = 30 }
+
+[goal.gold]
+summary = "Come out of it with Calder's Standing at 55 or better."
+standing = { at_least = 55 }

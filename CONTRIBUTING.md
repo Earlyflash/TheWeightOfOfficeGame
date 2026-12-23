@@ -40,18 +40,19 @@ format, because it becomes the squash-merge commit message. CI checks it.
 - Ideas are GitHub issues of type **Idea** with the fields Priority, Effort,
   Area and Overnight-Safe, and an optional `Depends on: #N` line (format in
   `ideas/README.md`). Adding or re-ranking an idea needs no PR.
-- Before starting an idea, set its Stage to In progress (or label it
-  `in-progress`) and comment with your branch. Never start an issue that is
+- Before starting an idea, set its Stage and built-in Status to In progress
+  (commands in `ideas/README.md`) and comment with your branch. Never start an issue that is
   already claimed or linked to an open PR.
 - A `feat:` or `fix:` PR must link its issue: `Closes #N` in the body (or
   `Part of #N` for one step of a bigger idea). CI checks it. Idea PRs also
   have an `## Outcome` section. Merging into `next` marks it in test, and it closes when it reaches `main`; if a PR is closed
-  unmerged, set its issue back to Todo (or remove `in-progress`).
+  unmerged, set its issue back to Stage Todo and Status Backlog.
 - Fill in the PR template: what changed, before/after
   `polsim balance --json` numbers, and a screenshot for UI changes.
 - `./scripts/check.sh` must pass, locally and in CI.
 - Describe user-facing changes in a new fragment, `changes/<feature>.md`
-  (see `changes/README.md`). Don't edit `CHANGELOG.md`.
+  (see `changes/README.md`), each bullet ending with its issue, `(#N)`.
+  Don't edit `CHANGELOG.md`.
 - A PR that adds a feature players can see also adds its card to the
   website's Features page: a `[[feature]]` in `site/data/features.toml`
   with `version = "unreleased"` and a screenshot from `docs/screenshots/`.

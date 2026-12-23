@@ -5,6 +5,8 @@ name = "A fragile coalition"
 description = "Hard on your nerves: you won by a whisker, your partners are restless and your Finance Minister wanted the job."
 order = 3
 difficulty = "hard"
+quarters = 12
+unlocked_by = "after_the_crash"
 intro = "The count took four days and the coalition talks took six weeks. Ines Moravec ran against you for the party leadership and lost by eleven votes; you gave her the Treasury to keep the party together. She has not yet forgiven you, and the press already knows it."
 
 flags = ["disloyal_finance"]
@@ -17,3 +19,13 @@ progressives = 50
 [confidence]
 finance = 30
 labour = 45
+
+[goal]
+summary = "Win the election with stability at 45 or better and no more than one resignation."
+stability = { at_least = 45 }
+max_resignations = 1
+
+[goal.gold]
+summary = "Lose no minister at all and reach stability 50."
+stability = { at_least = 50 }
+max_resignations = 0
