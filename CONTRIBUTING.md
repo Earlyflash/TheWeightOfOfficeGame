@@ -51,7 +51,8 @@ format, because it becomes the squash-merge commit message. CI checks it.
   `polsim balance --json` numbers, and a screenshot for UI changes.
 - `./scripts/check.sh` must pass, locally and in CI.
 - Describe user-facing changes in a new fragment, `changes/<feature>.md`
-  (see `changes/README.md`). Don't edit `CHANGELOG.md`.
+  (see `changes/README.md`), each bullet ending with its issue, `(#N)`.
+  Don't edit `CHANGELOG.md`.
 - A PR that adds a feature players can see also adds its card to the
   website's Features page: a `[[feature]]` in `site/data/features.toml`
   with `version = "unreleased"` and a screenshot from `docs/screenshots/`.
