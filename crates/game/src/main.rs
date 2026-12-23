@@ -9,6 +9,7 @@ mod crash;
 mod daylight;
 mod fit;
 mod keys;
+mod music;
 mod pad;
 mod palette_css;
 mod pictures;
