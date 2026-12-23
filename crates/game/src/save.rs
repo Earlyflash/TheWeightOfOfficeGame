@@ -68,7 +68,11 @@ impl LeaderApp {
             None => SaveSlot::Empty,
             Some(Ok(g)) if g.is_over() => SaveSlot::Empty,
             Some(Ok(g)) => SaveSlot::Ready(format!(
-                "Term {}, {} {} · {} decisions taken",
+                "{}Term {}, {} {} · {} decisions taken",
+                match g.content.leader.as_ref().and_then(|l| l.surname()) {
+                    Some(_) => format!("{} · ", g.content.leader_address()),
+                    None => String::new(),
+                },
                 g.term(),
                 g.content.world.game.turn_label,
                 g.turn_in_term(),

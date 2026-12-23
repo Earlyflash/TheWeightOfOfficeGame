@@ -473,6 +473,10 @@ pub struct GameState {
     /// `world.toml` as written, as in saves made before scenarios.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scenario: Option<String>,
+    /// The player's leader (see [`crate::leader`]). Cosmetic; `None` in
+    /// games started without one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub leader: Option<crate::leader::Leader>,
     /// 0-based turn counter.
     pub turn: u32,
     pub values: BTreeMap<String, i32>,
@@ -601,6 +605,7 @@ impl Game {
             state: GameState {
                 seed,
                 scenario: content.scenario.clone(),
+                leader: content.leader.clone(),
                 turn: 0,
                 values,
                 confidence,

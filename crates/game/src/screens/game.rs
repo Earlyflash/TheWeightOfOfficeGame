@@ -182,7 +182,13 @@ impl LeaderApp {
                 } else {
                     party.clone()
                 };
-                let hover = format!("You lead the {party}.");
+                let hover = match content.leader.as_ref().filter(|l| !l.name.is_empty()) {
+                    Some(l) => format!(
+                        "You are {} {}. You lead the {party}.",
+                        content.world.game.leader_title, l.name
+                    ),
+                    None => format!("You lead the {party}."),
+                };
                 // Right to left: the label first puts the star before it.
                 ui.label(
                     RichText::new(text.to_uppercase())
@@ -435,7 +441,7 @@ impl LeaderApp {
                             });
                         }
                     }
-                    Screen::Over => match game_over_card(ui, game, view.briefed) {
+                    Screen::Over => match game_over_card(ui, game, portraits, view.briefed) {
                         OverChoice::Opposition if game.lead_opposition().is_ok() => {
                             next = Some(Screen::Playing);
                         }

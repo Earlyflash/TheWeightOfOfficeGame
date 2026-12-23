@@ -1,5 +1,6 @@
 //! The game-over card: how your time in office ended.
 
+use crate::portraits::Portraits;
 use crate::style::palette;
 use crate::style::{Type, TypeExt};
 use crate::widgets::icons::{self, Icon};
@@ -87,7 +88,12 @@ pub(crate) enum OverChoice {
 
 /// The game-over card: the ending's headline, a row of page tabs, one page
 /// and the way back to the title screen (or on, into opposition).
-pub(crate) fn game_over_card(ui: &mut egui::Ui, game: &Game, briefed: bool) -> OverChoice {
+pub(crate) fn game_over_card(
+    ui: &mut egui::Ui,
+    game: &Game,
+    portraits: &mut Portraits,
+    briefed: bool,
+) -> OverChoice {
     let mut choice = OverChoice::Stay;
     card(ui, |ui| {
         let (title, body) = ending_text(game);
@@ -113,7 +119,10 @@ pub(crate) fn game_over_card(ui: &mut egui::Ui, game: &Game, briefed: bool) -> O
         ui.data_mut(|d| d.insert_temp(id, page));
         ui.add_space(6.0);
         match page {
-            OverPage::Verdict => verdict(ui, game, &body),
+            OverPage::Verdict => {
+                leader_strip(ui, game, portraits);
+                verdict(ui, game, &body);
+            }
             OverPage::Truth => truth(ui, game),
             OverPage::History => history_books(ui, game),
             OverPage::Record => run_chart(ui, game),
@@ -208,6 +217,33 @@ fn ending_text(game: &Game) -> (String, String) {
         ),
         None => ("…".into(), String::new()),
     }
+}
+
+/// The player's leader (#103): portrait, name, party and age.
+fn leader_strip(ui: &mut egui::Ui, game: &Game, portraits: &mut Portraits) {
+    let Some(l) = &game.content.leader else {
+        return;
+    };
+    let title = &game.content.world.game.leader_title;
+    let name = if l.name.is_empty() {
+        format!("The {title}")
+    } else {
+        format!("{title} {}", l.name)
+    };
+    ui.horizontal(|ui| {
+        portraits.show(ui, &l.portrait, &name, 64.0, false);
+        ui.add_space(4.0);
+        ui.vertical(|ui| {
+            ui.add_space(8.0);
+            ui.label(RichText::new(&name).ty(Type::Lead));
+            ui.label(
+                RichText::new(format!("{} · took office aged {}", l.party, l.age))
+                    .ty(Type::Small)
+                    .color(palette().muted),
+            );
+        });
+    });
+    ui.add_space(8.0);
 }
 
 /// The first page: how it ended, how long you lasted and how each

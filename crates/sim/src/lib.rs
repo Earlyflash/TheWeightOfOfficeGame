@@ -9,6 +9,7 @@ pub mod content;
 pub mod election;
 pub mod forming;
 pub mod game;
+pub mod leader;
 pub mod legacy;
 pub mod newsroom;
 pub mod path;
@@ -29,6 +30,7 @@ pub use game::{
     AppointError, DeputyMemo, Ending, Game, GameError, Poll, PollError, PollReading, QuarterChange,
     ReshuffleError, Sacking, Seated, Snapshot, Swap, TurnReport, Upcoming,
 };
+pub use leader::{Leader, LeaderChoices, Pronouns};
 pub use replay::{Action, REPLAY_FORMAT, Replay, ReplayError, Step};
 pub use save::{SAVE_FORMAT, SaveError, SaveGame};
 pub use scenario::{GoalCheck, ScenarioResult};

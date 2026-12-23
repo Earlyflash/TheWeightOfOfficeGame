@@ -311,8 +311,12 @@ pub(super) fn tally(
             let (sw, _) = ui.allocate_exact_size(Vec2::splat(10.0), Sense::hover());
             ui.painter().rect_filled(sw, 1.0, party_colour(p));
             let ours = p == 0 || on_side(count, &count.parties[p], false);
+            let mut carried = party_name(game, p);
+            if p == 0 && super::hemicycle::long_name(&carried) {
+                carried = "your party".into();
+            }
             ui.label(
-                RichText::new(format!("{}: {}", defs[i].name, party_name(game, p)))
+                RichText::new(format!("{}: {carried}", defs[i].name))
                     .ty(Type::Small)
                     .color(if ours { palette().good } else { palette().text }),
             );

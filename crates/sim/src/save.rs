@@ -98,10 +98,14 @@ impl Game {
 
     /// Resume a saved game. Refuses saves made against other content.
     /// `content` may be the plain content: a save from a scenario game
-    /// re-applies its scenario.
+    /// re-applies its scenario, and one with a leader their names.
     pub fn from_save(content: Arc<Content>, save: SaveGame) -> Result<Game, SaveError> {
         let content = for_scenario(content, save.state.scenario.as_deref())
             .ok_or_else(|| SaveError::Inconsistent("unknown scenario".into()))?;
+        let content = match &save.state.leader {
+            Some(l) if content.leader.is_none() => Arc::new(content.with_leader(l)),
+            _ => content,
+        };
         if save.format != SAVE_FORMAT {
             return Err(SaveError::UnknownFormat { found: save.format });
         }
