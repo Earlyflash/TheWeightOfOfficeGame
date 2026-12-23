@@ -50,11 +50,18 @@ impl Effect {
     ];
 }
 
-/// Whether things are going badly, which changes the music at the desk.
+/// What is going on, which changes the music on some screens.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Mood {
     Calm,
+    /// A meter is one bad call from its fail line, or an election is close.
     Tense,
+    /// The paper on the desk is a scandal.
+    Scandal,
+    /// A hung parliament is waiting for you to form a government.
+    Talks,
+    /// You won the election, or served every term.
+    Won,
 }
 
 /// How loud one part plays, 0 to 1: master times its own level, or nothing
@@ -66,15 +73,41 @@ pub(crate) fn gain(master: u8, part: u8, muted: bool) -> f32 {
     (master.min(100) as f32 / 100.0) * (part.min(100) as f32 / 100.0)
 }
 
-/// The mood for this moment: tense when a meter is one bad call from its
-/// fail line or the election is at most two papers away.
-pub(crate) fn mood(game: Option<&sim::Game>) -> Mood {
-    let Some(g) = game.filter(|g| !g.is_over()) else {
+/// The mood for this moment. A meter in danger outranks a scandal, because
+/// that warning matters more; a scandal outranks an election coming up.
+/// `verdict` is whether election night has shown its result: until then the
+/// music must not give it away.
+pub(crate) fn mood(game: Option<&sim::Game>, screen: Kind, verdict: bool) -> Mood {
+    let Some(g) = game else {
         return Mood::Calm;
     };
+    if screen == Kind::Election && !verdict {
+        return Mood::Calm;
+    }
+    if g.forming_government().is_some() {
+        return Mood::Talks;
+    }
+    let won = match screen {
+        Kind::Election => g.state.elections.last().is_some_and(|e| e.won),
+        Kind::Over => g.state.ending.as_ref().is_some_and(|e| e.is_win()),
+        _ => false,
+    };
+    if won {
+        return Mood::Won;
+    }
+    if g.is_over() {
+        return Mood::Calm;
+    }
     let per_term = g.content.world.game.turns_per_term.max(1);
     let papers_left = per_term.saturating_sub(g.turn_in_term()) + 1;
-    if papers_left <= 2 || !g.meters_in_danger().is_empty() {
+    let scandal = g
+        .current_dilemma()
+        .is_some_and(|d| d.tags.iter().any(|t| t == "scandal"));
+    if !g.meters_in_danger().is_empty() {
+        Mood::Tense
+    } else if scandal {
+        Mood::Scandal
+    } else if papers_left <= 2 {
         Mood::Tense
     } else {
         Mood::Calm
@@ -110,9 +143,12 @@ pub(crate) fn kind(screen: &Screen) -> Kind {
 pub(crate) fn track(screen: Kind, mood: Mood) -> Track {
     match (screen, mood) {
         (Kind::Title | Kind::Error, _) => Track::Title,
-        (Kind::Playing | Kind::Calendar, Mood::Calm) => Track::Desk,
         (Kind::Playing | Kind::Calendar, Mood::Tense) => Track::Tense,
+        (Kind::Playing | Kind::Calendar, Mood::Scandal) => Track::Scandal,
+        (Kind::Playing | Kind::Calendar | Kind::Election, Mood::Talks) => Track::Talks,
+        (Kind::Playing | Kind::Calendar, _) => Track::Desk,
         (Kind::Report, _) => Track::Courier,
+        (Kind::Election | Kind::Over, Mood::Won) => Track::Win,
         (Kind::Election, _) => Track::Election,
         (Kind::Over, _) => Track::Over,
     }
@@ -187,12 +223,14 @@ impl Audio {
         audio
     }
 
-    /// Once a frame: follow the volumes, the mood and the screen.
+    /// Once a frame: follow the volumes, the mood and the screen. `verdict`
+    /// is whether election night is showing its result.
     pub(crate) fn update(
         &mut self,
         settings: &Settings,
         screen: &Screen,
         game: Option<&sim::Game>,
+        verdict: bool,
         clicked: bool,
     ) {
         let cues = cues(self.screen, screen);
@@ -201,8 +239,8 @@ impl Audio {
             return;
         };
         let music = gain(settings.master, settings.music, settings.muted);
-        out.music
-            .set(track(self.screen, mood(game)), music * MUSIC_LEVEL);
+        let mood = mood(game, self.screen, verdict);
+        out.music.set(track(self.screen, mood), music * MUSIC_LEVEL);
         let fx = gain(settings.master, settings.effects, settings.muted);
         if fx <= 0.0 {
             return;
@@ -404,26 +442,103 @@ mod tests {
     }
 
     #[test]
-    fn each_screen_has_its_own_music() {
-        let screens = [
+    fn each_screen_and_mood_has_its_own_music() {
+        let moments = [
             (Kind::Title, Mood::Calm),
             (Kind::Playing, Mood::Calm),
             (Kind::Playing, Mood::Tense),
             (Kind::Report, Mood::Calm),
             (Kind::Election, Mood::Calm),
             (Kind::Over, Mood::Calm),
+            (Kind::Over, Mood::Won),
+            (Kind::Playing, Mood::Scandal),
+            (Kind::Playing, Mood::Talks),
         ];
-        assert_eq!(screens.map(|(k, m)| track(k, m)), Track::ALL);
-        for m in [Mood::Calm, Mood::Tense] {
+        assert_eq!(moments.map(|(k, m)| track(k, m)), Track::ALL);
+        for m in [Mood::Calm, Mood::Tense, Mood::Scandal, Mood::Talks] {
             assert_eq!(track(Kind::Calendar, m), track(Kind::Playing, m));
         }
+        // The verdict's music carries on to the screen that follows it.
+        assert_eq!(track(Kind::Election, Mood::Won), Track::Win);
+        assert_eq!(track(Kind::Election, Mood::Talks), Track::Talks);
+    }
+
+    fn new_game() -> sim::Game {
+        let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../content");
+        let content = sim::Content::load_dir(root).expect("content loads");
+        sim::Game::new(Arc::new(content), 3)
+    }
+
+    /// Put the first dilemma with (or without) the scandal tag on the desk.
+    fn desk(g: &mut sim::Game, scandal: bool) {
+        let d = g
+            .content
+            .dilemmas
+            .iter()
+            .find(|d| d.tags.iter().any(|t| t == "scandal") == scandal);
+        g.state.current = Some(d.expect("one exists").id.clone());
+    }
+
+    #[test]
+    fn a_scandal_changes_the_desk_unless_a_meter_is_in_danger() {
+        let mut g = new_game();
+        desk(&mut g, false);
+        assert_eq!(mood(Some(&g), Kind::Playing, false), Mood::Calm);
+        desk(&mut g, true);
+        assert_eq!(mood(Some(&g), Kind::Playing, false), Mood::Scandal);
+        let meter = g.content.meters().find(|m| m.fail_below.is_some());
+        let meter = meter.expect("a meter that can fail").id.clone();
+        g.state.values.insert(meter, 1);
+        assert_eq!(mood(Some(&g), Kind::Playing, false), Mood::Tense);
+    }
+
+    #[test]
+    fn election_night_keeps_its_result_until_the_verdict() {
+        let mut g = new_game();
+        let mut result = sim::game::ElectionResult {
+            term: 1,
+            share: 50.0,
+            won: true,
+            breakdown: Default::default(),
+            count: Some(g.projected_election(0.0)),
+            regions: Vec::new(),
+            hung: false,
+        };
+        g.state.elections.push(result.clone());
+        assert_eq!(mood(Some(&g), Kind::Election, false), Mood::Calm);
+        assert_eq!(mood(Some(&g), Kind::Election, true), Mood::Won);
+        assert_ne!(mood(Some(&g), Kind::Playing, false), Mood::Won);
+
+        // A hung parliament: talks from the verdict until there's a deal.
+        result.won = false;
+        result.hung = true;
+        g.state.elections.push(result);
+        g.state.forming = true;
+        assert_eq!(mood(Some(&g), Kind::Election, false), Mood::Calm);
+        assert_eq!(mood(Some(&g), Kind::Election, true), Mood::Talks);
+        assert_eq!(mood(Some(&g), Kind::Playing, false), Mood::Talks);
+        g.state.forming = false;
+        assert_ne!(mood(Some(&g), Kind::Playing, false), Mood::Talks);
+    }
+
+    #[test]
+    fn only_serving_every_term_ends_on_the_win() {
+        let mut g = new_game();
+        g.state.ending = Some(sim::game::Ending::Retired { terms: 2 });
+        assert_eq!(mood(Some(&g), Kind::Over, false), Mood::Won);
+        let lost = sim::game::Ending::LostElection {
+            term: 1,
+            share: 30.0,
+        };
+        g.state.ending = Some(lost);
+        assert_eq!(mood(Some(&g), Kind::Over, false), Mood::Calm);
     }
 
     #[test]
     fn no_game_is_calm_and_silent_audio_runs() {
-        assert_eq!(mood(None), Mood::Calm);
+        assert_eq!(mood(None, Kind::Playing, false), Mood::Calm);
         let mut a = Audio::silent();
-        a.update(&Settings::default(), &Screen::Playing, None, true);
+        a.update(&Settings::default(), &Screen::Playing, None, false, true);
         assert_eq!(a.screen, Kind::Playing);
     }
 }
