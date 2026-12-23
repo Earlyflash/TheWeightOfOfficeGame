@@ -96,6 +96,8 @@ screens=(
   "election-paper|--seed 3 --autoplay 60 --to-election --report"
   "election-night|--seed 3 --autoplay 60 --to-election --report --election-night --seats 0.5"
   "election-verdict|--seed 3 --autoplay 60 --to-election --report --election-night --seats 1"
+  "form-government|--seed 3 --autoplay 300"
+  "election-speech|--seed 3 --autoplay 13 --form-default"
   "game-over|--seed 3 --autoplay 30 --report --form-default"
 )
 # label | arguments: a laptop, a full HD monitor, and full HD at 150% zoom
