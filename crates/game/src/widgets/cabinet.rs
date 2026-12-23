@@ -6,7 +6,7 @@
 //! simulation.
 
 use super::frame::{self, Kind, Pixel};
-use super::icons::{self, Icon};
+use super::icons::{self, Icon, Rows};
 use super::ministry::{self, ICON};
 use super::mood::{MOOD, mood, mood_tip, paint_mood};
 use crate::assets;
@@ -14,7 +14,7 @@ use crate::daylight::{self, Light};
 use crate::portraits::{FIGURE, NATIVE, Portraits};
 use crate::style::palette;
 use crate::style::{Type, TypeExt};
-use eframe::egui::{self, Color32, Rect, RichText, Shape, Stroke, pos2, vec2};
+use eframe::egui::{self, Color32, Rect, RichText, Shape, Stroke, Vec2, pos2, vec2};
 use sim::Game;
 
 /// One minister's contribution: a header (name, role, stance) and what they
@@ -193,11 +193,6 @@ pub(crate) fn cabinet_room(
         }
     }
     let bubbles_bottom = y0 + reserve;
-    eprintln!(
-        "DBG slack={slack} reserve={reserve} wide={wide} y0={} spare={}",
-        y0 - origin.y,
-        room.spare
-    );
 
     // The bubbles themselves, hanging down to just above the heads.
     let (spoken, bw, xs) = speakers(lines, wide);
@@ -448,10 +443,15 @@ pub(crate) fn cabinet_room(
     }
     if matches!(light, Light::Dusk | Light::Night) {
         let glow = light.lamplight();
+        let ppp = ui.ctx().pixels_per_point();
+        let px = icons::cell_px(2.0, ppp);
         for i in 1..advisors.len() {
             let at = pos2(origin.x + seat_w * i as f32, origin.y + 26.0);
-            wall.push(Shape::circle_filled(at, 22.0, glow));
-            wall.push(Shape::circle_filled(at, 12.0, glow));
+            for reach in [22.0, 12.0] {
+                let halo = |off: Vec2| (off.length() <= reach).then_some(glow);
+                let centre = crate::assets::snap(at, ppp);
+                wall.push(icons::cells(centre, reach, Rows::All, px, halo));
+            }
             wall.push(Shape::rect_filled(
                 Rect::from_center_size(at, vec2(6.0, 8.0)),
                 1.0,

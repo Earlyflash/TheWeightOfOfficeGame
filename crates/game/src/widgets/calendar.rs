@@ -29,7 +29,7 @@ const HOLD: f64 = 2.6;
 
 /// The art, in art pixels; scaled up by a whole number to fit the window.
 const W: f32 = 250.0;
-const H: f32 = 210.0;
+const H: f32 = 218.0;
 
 #[cfg(test)]
 use sim::calendar::date_label;

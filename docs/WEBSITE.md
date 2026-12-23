@@ -29,16 +29,18 @@ newest first, with its Added/Changed/Fixed counts. Each release page has
 its date, its downloads, its screenshots and its changelog section, and
 links to the older and newer release.
 
-Screenshots and downloads come from the GitHub Releases API (public,
-unauthenticated, one request). `release.yml` attaches the README
-screenshots of every tagged build as `screenshot-<name>.png` (#263); the
-script downloads each one once into `site/.cache/releases/<tag>/` (or
-`$SITE_RELEASE_CACHE`) and copies them to the git-ignored
+Downloads come from the GitHub Releases API (public, unauthenticated, one
+request). Screenshots come from the repo: the README pictures
+(`docs/images/readme/*.png`, #263) as they were at each release's tag. The
+script fetches the tags into a small bare repo in
+`site/.cache/releases/tags.git` (no history, only the pictures' contents),
+saves each picture as `site/.cache/releases/<tag>/screenshot-<name>.png`
+(or under `$SITE_RELEASE_CACHE`) and copies them to the git-ignored
 `site/static/releases/`, so the site never hot-links GitHub images. Without
 network, or with `SITE_OFFLINE=1`, it uses whatever the cache holds and
 otherwise builds from the changelog alone: no images, and the download
-button links to the release's GitHub page. Releases before v0.0.6 have no
-screenshots.
+button links to the release's GitHub page. Tags before v0.0.6 have no
+pictures.
 
 The Compare page (`/releases/compare/`) lists the versions that have
 screenshots and shows the screens two versions share, side by side or
@@ -47,8 +49,7 @@ move it; reduced motion turns off its easing). `?b=0.0.6` preselects a
 version, which each release page links to. Until two releases have
 screenshots it says so instead.
 
-To preview it with images before any release has them, fill a cache by
-hand: `mkdir -p /tmp/rc/v0.0.5 && cp docs/images/readme/desk.png
+To preview it offline or with other images, fill a cache by hand: `mkdir -p /tmp/rc/v0.0.5 && cp docs/images/readme/desk.png
 /tmp/rc/v0.0.5/screenshot-desk.png` (and the same for another version),
 then `SITE_OFFLINE=1 SITE_RELEASE_CACHE=/tmp/rc scripts/build-site.sh`.
 
@@ -89,7 +90,7 @@ scripts:
   Run it by hand after changing the palette or the scenery, and in the
   release commit next to the release screenshots (#263).
 - **`scripts/build-site.sh`** is the Cloudflare build. It needs only bash,
-  coreutils and zola. It copies the Markdown sources, the self-hosted fonts
+  coreutils, curl, git and zola. It copies the Markdown sources, the self-hosted fonts
   (`crates/game/assets/fonts/`, OFL), the minister portraits and
   `docs/screenshots/` into the site (these copies are git-ignored), zips the
   press kit, runs `zola build` into `site/public`, and then fails if any
