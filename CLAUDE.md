@@ -63,6 +63,8 @@ to be done by automated agents; this file is their contract.
    every screen at three sizes and fails if a panel needs scrolling. CI runs
    it on every PR and nightly. Fix new overflows; never add them to
    `scripts/ui-walk-known.txt` (#173 is emptying it).
+   To play the real game with clicks and keys, use `scripts/playtest.sh`
+   (`docs/PLAYTEST.md`): it finds what opening screens directly can't.
    **Golden screenshots** (`scripts/golden.sh`, same `xvfb-run`): 15 key
    screens compared with `tests/golden/`; CI's "Golden screenshots" job runs
    it on PRs touching `crates/game`, `crates/sim` or `content`. If you change
@@ -99,8 +101,9 @@ to be done by automated agents; this file is their contract.
    added). Pick the next one with the rule in `ideas/README.md` (unclaimed and not
    in test, its `Depends on:` issues closed or in test, no open PR for it or its Area, highest
    Priority, then lowest number); `scripts/auto/next-idea.sh --all` prints
-   the queue. When you pick one up, set Stage to In progress (or add the
-   `in-progress` label) and comment with your branch; the PR body says
+   the queue. When you pick one up, set Stage **and** the built-in Status
+   (the badge Paul sees; commands in `ideas/README.md`) to In progress and
+   comment with your branch; set both to In review when the PR opens; the PR body says
    `Closes #N` (`Part of #N` for one step), so it closes once it reaches `main`. New ideas
    are new issues (Idea form or the MCP `issue_write` tool), never files.
    In a cloud session without an authenticated `gh`, use the GitHub MCP
@@ -115,7 +118,7 @@ accounts) and later `codex`. Paul talks to one coordinator, which routes work.
   `agent:claude-b` or `agent:codex`. A worker builds issues labelled for it
   first, then unlabelled ones; it never builds an issue labelled for another
   agent. Remove or change the label to re-route.
-- **Claims:** set Stage to In progress (or add `in-progress`) and comment
+- **Claims:** set Stage and the built-in Status to In progress and comment
   with the branch and your agent name, e.g. "Working on this in
   `feat/x` (claude-b)". If another agent's claim comment is earlier, release
   yours and stop.

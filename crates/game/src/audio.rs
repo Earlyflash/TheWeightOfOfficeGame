@@ -1,7 +1,7 @@
 //! Music and sound effects (#61).
 //!
-//! Every sound is synthesised here from a handful of notes when the game
-//! starts, so there are no audio files to license or ship. With no audio
+//! Every sound is synthesised in code, the effects here and the music in
+//! `music`, so there are no audio files to license or ship. With no audio
 //! device (CI, a headless box) or in an automated run the game is simply
 //! silent: nothing here can stop it running.
 //!
@@ -9,18 +9,18 @@
 //! "Mute all" silences everything.
 
 use crate::Screen;
+use crate::music::{Band, Control, Track, hz};
 use crate::settings::Settings;
 use rodio::buffer::SamplesBuffer;
-use rodio::{DeviceSinkBuilder, MixerDeviceSink, Player, Source};
+use rodio::{DeviceSinkBuilder, MixerDeviceSink, Source};
 use std::f32::consts::TAU;
 use std::num::NonZero;
+use std::sync::Arc;
 
 /// Samples per second. Low, because every sound here is soft and simple.
-const RATE: u32 = 22_050;
-/// Seconds per beat of the theme (80 beats a minute).
-const BEAT: f32 = 0.75;
-/// Beats in one loop of the theme: four chords of four beats.
-const LOOP_BEATS: usize = 16;
+pub(crate) const RATE: u32 = 22_050;
+/// How loud the music is at full volume, next to the effects.
+const MUSIC_LEVEL: f32 = 0.9;
 
 /// A one-off sound.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -50,11 +50,18 @@ impl Effect {
     ];
 }
 
-/// Which version of the theme plays.
+/// What is going on, which changes the music on some screens.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Mood {
     Calm,
+    /// A meter is one bad call from its fail line, or an election is close.
     Tense,
+    /// The paper on the desk is a scandal.
+    Scandal,
+    /// A hung parliament is waiting for you to form a government.
+    Talks,
+    /// You won the election, or served every term.
+    Won,
 }
 
 /// How loud one part plays, 0 to 1: master times its own level, or nothing
@@ -66,15 +73,41 @@ pub(crate) fn gain(master: u8, part: u8, muted: bool) -> f32 {
     (master.min(100) as f32 / 100.0) * (part.min(100) as f32 / 100.0)
 }
 
-/// The mood for this moment: tense when a meter is one bad call from its
-/// fail line or the election is at most two papers away.
-pub(crate) fn mood(game: Option<&sim::Game>) -> Mood {
-    let Some(g) = game.filter(|g| !g.is_over()) else {
+/// The mood for this moment. A meter in danger outranks a scandal, because
+/// that warning matters more; a scandal outranks an election coming up.
+/// `verdict` is whether election night has shown its result: until then the
+/// music must not give it away.
+pub(crate) fn mood(game: Option<&sim::Game>, screen: Kind, verdict: bool) -> Mood {
+    let Some(g) = game else {
         return Mood::Calm;
     };
+    if screen == Kind::Election && !verdict {
+        return Mood::Calm;
+    }
+    if g.forming_government().is_some() {
+        return Mood::Talks;
+    }
+    let won = match screen {
+        Kind::Election => g.state.elections.last().is_some_and(|e| e.won),
+        Kind::Over => g.state.ending.as_ref().is_some_and(|e| e.is_win()),
+        _ => false,
+    };
+    if won {
+        return Mood::Won;
+    }
+    if g.is_over() {
+        return Mood::Calm;
+    }
     let per_term = g.content.world.game.turns_per_term.max(1);
     let papers_left = per_term.saturating_sub(g.turn_in_term()) + 1;
-    if papers_left <= 2 || !g.meters_in_danger().is_empty() {
+    let scandal = g
+        .current_dilemma()
+        .is_some_and(|d| d.tags.iter().any(|t| t == "scandal"));
+    if !g.meters_in_danger().is_empty() {
+        Mood::Tense
+    } else if scandal {
+        Mood::Scandal
+    } else if papers_left <= 2 {
         Mood::Tense
     } else {
         Mood::Calm
@@ -105,6 +138,22 @@ pub(crate) fn kind(screen: &Screen) -> Kind {
     }
 }
 
+/// The music for a screen. The calendar between turns keeps the desk's, so a
+/// quick visit doesn't cut it off.
+pub(crate) fn track(screen: Kind, mood: Mood) -> Track {
+    match (screen, mood) {
+        (Kind::Title | Kind::Error, _) => Track::Title,
+        (Kind::Playing | Kind::Calendar, Mood::Tense) => Track::Tense,
+        (Kind::Playing | Kind::Calendar, Mood::Scandal) => Track::Scandal,
+        (Kind::Playing | Kind::Calendar | Kind::Election, Mood::Talks) => Track::Talks,
+        (Kind::Playing | Kind::Calendar, _) => Track::Desk,
+        (Kind::Report, _) => Track::Courier,
+        (Kind::Election | Kind::Over, Mood::Won) => Track::Win,
+        (Kind::Election, _) => Track::Election,
+        (Kind::Over, _) => Track::Over,
+    }
+}
+
 /// The sounds that mark arriving on `next` from a screen of kind `prev`.
 pub(crate) fn cues(prev: Kind, next: &Screen) -> Vec<Effect> {
     if kind(next) == prev {
@@ -128,15 +177,13 @@ pub(crate) fn cues(prev: Kind, next: &Screen) -> Vec<Effect> {
 /// The open audio device and what plays on it.
 struct Out {
     sink: MixerDeviceSink,
-    calm: Player,
-    tense: Player,
+    music: Arc<Control>,
     effects: Vec<(Effect, SamplesBuffer)>,
 }
 
 /// The game's sound. Silent when there is no device.
 pub(crate) struct Audio {
     out: Option<Out>,
-    mood: Mood,
     screen: Kind,
 }
 
@@ -145,12 +192,11 @@ impl Audio {
     pub(crate) fn silent() -> Self {
         Self {
             out: None,
-            mood: Mood::Calm,
             screen: Kind::Title,
         }
     }
 
-    /// Open the default device and start the theme, or stay silent.
+    /// Open the default device and start the music, or stay silent.
     pub(crate) fn open() -> Self {
         let mut audio = Self::silent();
         let mut sink = match DeviceSinkBuilder::open_default_sink() {
@@ -161,47 +207,40 @@ impl Audio {
             }
         };
         sink.log_on_drop(false);
-        let calm = Player::connect_new(sink.mixer());
-        let tense = Player::connect_new(sink.mixer());
-        // Both loops run together so a change of mood keeps the beat.
-        calm.append(buffer(theme(Mood::Calm)).repeat_infinite());
-        tense.append(buffer(theme(Mood::Tense)).repeat_infinite());
-        calm.set_volume(0.0);
-        tense.set_volume(0.0);
+        let music = Arc::new(Control::new());
+        // Seeded from the clock, so each sitting hears new passages.
+        let band = Band::new(music.clone(), crate::seed_from_time());
+        sink.mixer().add(band);
         let effects = Effect::ALL
             .iter()
             .map(|&e| (e, buffer(effect(e))))
             .collect();
         audio.out = Some(Out {
             sink,
-            calm,
-            tense,
+            music,
             effects,
         });
         audio
     }
 
-    /// Once a frame: follow the volumes, the mood and the screen.
+    /// Once a frame: follow the volumes, the mood and the screen. `verdict`
+    /// is whether election night is showing its result.
     pub(crate) fn update(
         &mut self,
         settings: &Settings,
         screen: &Screen,
         game: Option<&sim::Game>,
+        verdict: bool,
         clicked: bool,
     ) {
         let cues = cues(self.screen, screen);
         self.screen = kind(screen);
-        self.mood = mood(game);
         let Some(out) = &self.out else {
             return;
         };
-        let music = gain(settings.master, settings.music, settings.muted) * 0.5;
-        let (calm, tense) = match self.mood {
-            Mood::Calm => (music, 0.0),
-            Mood::Tense => (0.0, music),
-        };
-        out.calm.set_volume(calm);
-        out.tense.set_volume(tense);
+        let music = gain(settings.master, settings.music, settings.muted);
+        let mood = mood(game, self.screen, verdict);
+        out.music.set(track(self.screen, mood), music * MUSIC_LEVEL);
         let fx = gain(settings.master, settings.effects, settings.muted);
         if fx <= 0.0 {
             return;
@@ -221,11 +260,6 @@ fn buffer(samples: Vec<f32>) -> SamplesBuffer {
 }
 
 // --- Synthesis -------------------------------------------------------------
-
-/// Equal-tempered frequency of a MIDI note (69 = A4 = 440 Hz).
-fn hz(note: i32) -> f32 {
-    440.0 * 2f32.powf((note - 69) as f32 / 12.0)
-}
 
 fn silence(seconds: f32) -> Vec<f32> {
     vec![0.0; (seconds * RATE as f32) as usize]
@@ -274,42 +308,6 @@ fn noise(n: usize, seed: u32) -> impl Iterator<Item = f32> {
         x = x.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
         (x >> 8) as f32 / (1u32 << 23) as f32 - 1.0
     })
-}
-
-/// One loop of the theme. Calm: a slow major progression with a gentle
-/// arpeggio. Tense: the same shape in a minor key, with a low heartbeat on
-/// every beat and a busier arpeggio.
-fn theme(mood: Mood) -> Vec<f32> {
-    let mut out = silence(LOOP_BEATS as f32 * BEAT);
-    // Root chords (MIDI notes) and their arpeggio patterns.
-    let chords: [[i32; 3]; 4] = match mood {
-        Mood::Calm => [[60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62]],
-        Mood::Tense => [[57, 60, 64], [53, 57, 60], [50, 53, 57], [52, 56, 59]],
-    };
-    let beats_per_chord = LOOP_BEATS / chords.len();
-    for (c, chord) in chords.iter().enumerate() {
-        let at = (c * beats_per_chord) as f32 * BEAT;
-        let len = beats_per_chord as f32 * BEAT;
-        pad(&mut out, at, len, chord, 0.18);
-        // The arpeggio, an octave up: one note a beat, or two when tense.
-        let steps = match mood {
-            Mood::Calm => beats_per_chord,
-            Mood::Tense => beats_per_chord * 2,
-        };
-        let step = len / steps as f32;
-        for k in 0..steps {
-            let note = chord[k % 3] + 12;
-            tone(&mut out, at + k as f32 * step, step * 1.8, hz(note), 0.14);
-        }
-        if mood == Mood::Tense {
-            for b in 0..beats_per_chord {
-                let t = at + b as f32 * BEAT;
-                tone(&mut out, t, 0.25, hz(chord[0] - 24), 0.35);
-                tone(&mut out, t + 0.22, 0.2, hz(chord[0] - 24), 0.22);
-            }
-        }
-    }
-    finish(out, 0.8)
 }
 
 /// The samples of one effect.
@@ -417,11 +415,6 @@ mod tests {
             assert!(a.iter().all(|s| s.is_finite()));
             assert_eq!(a, effect(e), "{e:?} is not deterministic");
         }
-        let calm = theme(Mood::Calm);
-        let tense = theme(Mood::Tense);
-        assert_eq!(calm.len(), tense.len(), "the loops keep the same beat");
-        assert_ne!(calm, tense);
-        assert!(calm.iter().chain(&tense).all(|s| s.abs() <= 1.0));
     }
 
     #[test]
@@ -449,10 +442,103 @@ mod tests {
     }
 
     #[test]
+    fn each_screen_and_mood_has_its_own_music() {
+        let moments = [
+            (Kind::Title, Mood::Calm),
+            (Kind::Playing, Mood::Calm),
+            (Kind::Playing, Mood::Tense),
+            (Kind::Report, Mood::Calm),
+            (Kind::Election, Mood::Calm),
+            (Kind::Over, Mood::Calm),
+            (Kind::Over, Mood::Won),
+            (Kind::Playing, Mood::Scandal),
+            (Kind::Playing, Mood::Talks),
+        ];
+        assert_eq!(moments.map(|(k, m)| track(k, m)), Track::ALL);
+        for m in [Mood::Calm, Mood::Tense, Mood::Scandal, Mood::Talks] {
+            assert_eq!(track(Kind::Calendar, m), track(Kind::Playing, m));
+        }
+        // The verdict's music carries on to the screen that follows it.
+        assert_eq!(track(Kind::Election, Mood::Won), Track::Win);
+        assert_eq!(track(Kind::Election, Mood::Talks), Track::Talks);
+    }
+
+    fn new_game() -> sim::Game {
+        let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../content");
+        let content = sim::Content::load_dir(root).expect("content loads");
+        sim::Game::new(Arc::new(content), 3)
+    }
+
+    /// Put the first dilemma with (or without) the scandal tag on the desk.
+    fn desk(g: &mut sim::Game, scandal: bool) {
+        let d = g
+            .content
+            .dilemmas
+            .iter()
+            .find(|d| d.tags.iter().any(|t| t == "scandal") == scandal);
+        g.state.current = Some(d.expect("one exists").id.clone());
+    }
+
+    #[test]
+    fn a_scandal_changes_the_desk_unless_a_meter_is_in_danger() {
+        let mut g = new_game();
+        desk(&mut g, false);
+        assert_eq!(mood(Some(&g), Kind::Playing, false), Mood::Calm);
+        desk(&mut g, true);
+        assert_eq!(mood(Some(&g), Kind::Playing, false), Mood::Scandal);
+        let meter = g.content.meters().find(|m| m.fail_below.is_some());
+        let meter = meter.expect("a meter that can fail").id.clone();
+        g.state.values.insert(meter, 1);
+        assert_eq!(mood(Some(&g), Kind::Playing, false), Mood::Tense);
+    }
+
+    #[test]
+    fn election_night_keeps_its_result_until_the_verdict() {
+        let mut g = new_game();
+        let mut result = sim::game::ElectionResult {
+            term: 1,
+            share: 50.0,
+            won: true,
+            breakdown: Default::default(),
+            count: Some(g.projected_election(0.0)),
+            regions: Vec::new(),
+            hung: false,
+        };
+        g.state.elections.push(result.clone());
+        assert_eq!(mood(Some(&g), Kind::Election, false), Mood::Calm);
+        assert_eq!(mood(Some(&g), Kind::Election, true), Mood::Won);
+        assert_ne!(mood(Some(&g), Kind::Playing, false), Mood::Won);
+
+        // A hung parliament: talks from the verdict until there's a deal.
+        result.won = false;
+        result.hung = true;
+        g.state.elections.push(result);
+        g.state.forming = true;
+        assert_eq!(mood(Some(&g), Kind::Election, false), Mood::Calm);
+        assert_eq!(mood(Some(&g), Kind::Election, true), Mood::Talks);
+        assert_eq!(mood(Some(&g), Kind::Playing, false), Mood::Talks);
+        g.state.forming = false;
+        assert_ne!(mood(Some(&g), Kind::Playing, false), Mood::Talks);
+    }
+
+    #[test]
+    fn only_serving_every_term_ends_on_the_win() {
+        let mut g = new_game();
+        g.state.ending = Some(sim::game::Ending::Retired { terms: 2 });
+        assert_eq!(mood(Some(&g), Kind::Over, false), Mood::Won);
+        let lost = sim::game::Ending::LostElection {
+            term: 1,
+            share: 30.0,
+        };
+        g.state.ending = Some(lost);
+        assert_eq!(mood(Some(&g), Kind::Over, false), Mood::Calm);
+    }
+
+    #[test]
     fn no_game_is_calm_and_silent_audio_runs() {
-        assert_eq!(mood(None), Mood::Calm);
+        assert_eq!(mood(None, Kind::Playing, false), Mood::Calm);
         let mut a = Audio::silent();
-        a.update(&Settings::default(), &Screen::Playing, None, true);
+        a.update(&Settings::default(), &Screen::Playing, None, false, true);
         assert_eq!(a.screen, Kind::Playing);
     }
 }

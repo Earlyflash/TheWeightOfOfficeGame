@@ -197,7 +197,8 @@ impl LeaderApp {
                                         MenuItem::Quit => "Quit",
                                     };
                                     let w = ui.available_width();
-                                    let r = menu_button(ui, label, w, self.title.focus == n, t);
+                                    let r =
+                                        menu_button(ui, label, w, self.title.focus == n, true, t);
                                     if r.hovered() {
                                         self.title.focus = n;
                                     }
@@ -351,10 +352,13 @@ impl LeaderApp {
                         }
                         ui.add_space(6.0);
                         ui.horizontal(|ui| {
+                            // Side by side under the cards: no slide, so the
+                            // pair keeps to the cards' edges (#461).
                             let w = (ui.available_width() - 12.0) / 2.0;
-                            back |= menu_button(ui, "Back", w, false, t).clicked();
+                            back |= menu_button(ui, "Back", w, false, false, t).clicked();
                             ui.add_space(4.0);
-                            begin |= menu_button(ui, "Begin your term", w, true, t).clicked();
+                            begin |=
+                                menu_button(ui, "Begin your term", w, true, false, t).clicked();
                         });
                         ui.label(
                             RichText::new({
@@ -578,10 +582,17 @@ fn shadowed(
 }
 
 /// A pixel-styled menu button that lifts and lights up when focused.
-fn menu_button(ui: &mut egui::Ui, text: &str, width: f32, focused: bool, t: f32) -> egui::Response {
+fn menu_button(
+    ui: &mut egui::Ui,
+    text: &str,
+    width: f32,
+    focused: bool,
+    slides: bool,
+    t: f32,
+) -> egui::Response {
     let (rect, resp) = ui.allocate_exact_size(vec2(width, 44.0), Sense::click());
     let on = focused || resp.hovered();
-    let rect = if on {
+    let rect = if on && slides {
         rect.translate(vec2(6.0, -1.0))
     } else {
         rect

@@ -223,15 +223,16 @@ impl LeaderApp {
                             .color(palette().accent),
                     );
                     ui.separator();
+                    // Before election night, the date must not give it away.
+                    let report = match &self.screen {
+                        Screen::Report(r) => Some(r.as_ref()),
+                        _ => None,
+                    };
+                    let (term, date) = crate::widgets::clock(game, report);
                     ui.label(
                         RichText::new(
-                            format!(
-                                "Term {} of {} · {}",
-                                game.term().min(cfg.terms),
-                                cfg.terms,
-                                game.date_label()
-                            )
-                            .to_uppercase(),
+                            format!("Term {} of {} · {date}", term.min(cfg.terms), cfg.terms,)
+                                .to_uppercase(),
                         )
                         .chrome(Type::Label),
                     )
@@ -275,9 +276,15 @@ impl LeaderApp {
             paused: self.pause.open || self.view.phone || self.view.tray || self.view.ministries,
             ..self.view
         };
-        let mut meters = egui::Panel::left("meters").exact_size(250.0);
+        let mut meters = egui::Panel::left("meters");
         if dressed {
-            meters = meters.frame(scenery::blotter_frame(ui.style(), window_h, ppp));
+            let frame = scenery::blotter_frame(ui.style(), window_h, ppp);
+            // The edging grows with the window, so a tall one widens the
+            // column rather than squeezing its widest row.
+            let width = (METERS_ROOM + frame.inner_margin.sum().x).max(METERS);
+            meters = meters.exact_size(width).frame(frame);
+        } else {
+            meters = meters.exact_size(METERS);
         }
         let column = meters.show(ui, |ui| {
             let slot = (ui.layer_id(), ui.painter().add(egui::Shape::Noop));
@@ -324,10 +331,12 @@ impl LeaderApp {
             let view = View {
                 compact,
                 // Wide line spacing makes the briefing and speeches so tall
-                // that a short desk needs the tighter packing too (#289).
+                // that a short desk needs the tighter packing too (#289), as
+                // does a paper that recalls a lot of your past (#480).
                 narrow: compact
                     && (ui.available_width() < NARROW_BELOW
-                        || crate::style::line_spacing() == crate::style::LineSpacing::Wide),
+                        || crate::style::line_spacing() == crate::style::LineSpacing::Wide
+                        || crate::widgets::long_memory(game)),
                 ..view
             };
             // The dilemma card is wider than the report and game-over cards.
@@ -625,6 +634,10 @@ const TOP_BAR_ONE_ROW: f32 = 1200.0;
 /// Below this desk height, in points, the dilemma paper uses its packed
 /// layout (#173). 1280x800 and 150% zoom are under it; 1920x1080 is not.
 const COMPACT_BELOW: f32 = 900.0;
+/// The nation panel's least width, and the room its widest row (the "Ring
+/// the pollsters" button) needs inside the blotter's edging.
+const METERS: f32 = 250.0;
+const METERS_ROOM: f32 = 222.0;
 /// The Chronicle's width, and its width on windows narrower than
 /// `NARROW_WINDOW` points.
 const CHRONICLE: f32 = 280.0;
