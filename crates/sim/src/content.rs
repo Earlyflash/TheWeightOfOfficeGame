@@ -1081,6 +1081,13 @@ pub struct Scenario {
     /// Needs a `goal`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub quarters: Option<u32>,
+    /// Quarters in a term, so an election can come early. Overrides
+    /// `turns_per_term`, with enough `terms` to keep the game as long.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub term: Option<u32>,
+    /// The dilemma on your desk in the first quarter.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub opens_with: Option<String>,
     /// What to achieve by the end (see [`crate::scenario`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub goal: Option<Goal>,
@@ -1125,6 +1132,10 @@ pub struct GoalTarget {
     /// At most this many ministers may have resigned.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_resignations: Option<u32>,
+    /// Your own party must have won at least this many seats at the last
+    /// election.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub seats: Option<u32>,
     /// meter id -> where it must end up. Any other key lands here, so the
     /// validator reports a misspelt field as an unknown meter.
     #[serde(flatten)]
@@ -1300,13 +1311,18 @@ impl Content {
     }
 
     /// This content with scenario `id` applied: its starting values, drift,
-    /// fail lines and minister confidence written into `world`. The result
+    /// fail lines, term and minister confidence written into `world`. The result
     /// has its own [`Content::version`], so saves and replays of a scenario
     /// game only load into the same scenario. Overrides naming unknown
     /// meters or ministers are ignored here; the validator reports them.
     pub fn with_scenario(&self, id: &str) -> Option<Content> {
         let sc = self.scenario_def(id)?.clone();
         let mut world = self.world.clone();
+        if let Some(t) = sc.term.filter(|t| *t > 0) {
+            // More terms, not a shorter game.
+            world.game.terms = self.total_turns().div_ceil(t);
+            world.game.turns_per_term = t;
+        }
         for m in world.stats.iter_mut().chain(world.factions.iter_mut()) {
             if let Some(&v) = sc.start.get(&m.id) {
                 m.start = v;

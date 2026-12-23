@@ -852,6 +852,7 @@ pub fn validate(c: &Content) -> Vec<Issue> {
         .iter()
         .flat_map(|d| d.options.iter())
         .filter_map(|o| o.followup.as_deref())
+        .chain(c.scenarios.iter().filter_map(|s| s.opens_with.as_deref()))
         .chain(
             c.world
                 .newsroom
@@ -1742,7 +1743,9 @@ fn check_scenarios(
             && sc.per_turn.is_empty()
             && sc.fail_below.is_empty()
             && sc.confidence.is_empty()
-            && sc.flags.is_empty();
+            && sc.flags.is_empty()
+            && sc.term.is_none()
+            && sc.opens_with.is_none();
         if changes_nothing && sc.difficulty != Difficulty::Normal {
             err(
                 loc.clone(),
@@ -1799,11 +1802,38 @@ fn check_scenarios(
                 );
             }
         }
+        if sc.term == Some(0) {
+            err(loc.clone(), "term must be > 0".into());
+        }
+        let term = sc.term.unwrap_or(c.world.game.turns_per_term);
+        let total = c.total_turns();
+        if let Some(id) = &sc.opens_with {
+            match c.dilemma(id) {
+                None => err(loc.clone(), format!("opens_with: unknown dilemma '{id}'")),
+                Some(d) if !d.followup_only || d.campaign || d.speech => err(
+                    loc.clone(),
+                    format!(
+                        "opens_with: '{id}' must be followup_only, so other games never draw it"
+                    ),
+                ),
+                Some(_) => {}
+            }
+        }
+        let wants_seats = |t: &GoalTarget| t.seats.is_some();
+        if let Some(g) = &sc.goal
+            && (wants_seats(&g.target) || g.gold.as_ref().is_some_and(wants_seats))
+            && sc.quarters.unwrap_or(total) < term
+        {
+            err(
+                loc.clone(),
+                "seats needs an election before the clock runs out".into(),
+            );
+        }
         if let Some(q) = sc.quarters {
-            if !(1..=c.total_turns()).contains(&q) {
+            if !(1..=total).contains(&q) {
                 err(
                     loc.clone(),
-                    format!("quarters = {q} is outside 1..={}", c.total_turns()),
+                    format!("quarters = {q} is outside 1..={total}"),
                 );
             }
             if sc.goal.is_none() {
@@ -1876,7 +1906,11 @@ fn check_target(
             "summary is {chars} chars; keep it under {MAX_GOAL_CHARS}"
         ));
     }
-    if t.meters.is_empty() && t.flags_all.is_empty() && t.max_resignations.is_none() {
+    if t.meters.is_empty()
+        && t.flags_all.is_empty()
+        && t.max_resignations.is_none()
+        && t.seats.is_none()
+    {
         fail("sets no condition".into());
     }
     for (id, b) in &t.meters {
@@ -1903,6 +1937,10 @@ fn check_target(
         fail(format!(
             "max_resignations = {n} always holds: {most} resignations end the game"
         ));
+    }
+    let house = c.world.election.seats;
+    if let Some(n) = t.seats.filter(|n| !(1..=house).contains(n)) {
+        fail(format!("seats = {n} is outside 1..={house}"));
     }
     for f in t.flags_all.iter().filter(|f| !settable.contains(*f)) {
         fail(format!("flag '{f}' is never set by anything"));
