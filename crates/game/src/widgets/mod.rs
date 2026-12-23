@@ -59,9 +59,22 @@ use sim::MeterDef;
 use sim::content::{Effects, MeterRef, band_index};
 use sim::{Content, Game};
 
+/// Space between a bullet's mark and its text.
+const BULLET_GAP: f32 = 6.0;
+
 pub(crate) fn section(ui: &mut egui::Ui, title: &str) {
     ui.label(crate::style::section_text(title));
     ui.add_space(4.0);
+}
+
+/// One bullet point. The text sits in its own column beside the mark, so
+/// the lines it wraps onto start under its first word.
+pub(crate) fn bullet(ui: &mut egui::Ui, mark: RichText, text: RichText) {
+    ui.horizontal_top(|ui| {
+        ui.spacing_mut().item_spacing.x = BULLET_GAP;
+        ui.label(mark);
+        ui.add(egui::Label::new(text).wrap());
+    });
 }
 
 pub(crate) fn short_role(role: &str) -> &str {
