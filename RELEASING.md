@@ -80,9 +80,10 @@ get past `main`'s ruleset and a tag it pushes doesn't start other workflows.
    autoplay run with a screenshot, a player's launch that stays up with no
    crash log), then walks its screens (`scripts/ui-walk.sh --quick`). If any
    of it fails, nothing is published. Screenshots are kept as artifacts.
-4. **publish**: creates the GitHub Release with both archives,
-   `SHA256SUMS.txt` and the README screenshots as `screenshot-<name>.png`,
-   so every version keeps its own look. The notes are the version's `CHANGELOG.md` section
+4. **publish**: creates the GitHub Release with both archives
+   and `SHA256SUMS.txt`, nothing else. The website shows each version's
+   screenshots, read from `docs/images/readme/` at its tag
+   (`docs/WEBSITE.md`). The notes are the version's `CHANGELOG.md` section
    (`scripts/release-notes.sh`) plus a short note for testers. A tag with a
    suffix such as `v0.2.0-rc.1` is marked as a pre-release.
 
