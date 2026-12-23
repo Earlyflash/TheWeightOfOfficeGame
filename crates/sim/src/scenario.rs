@@ -148,6 +148,15 @@ impl Game {
                 gold,
             });
         }
+        if let Some(n) = t.seats {
+            let count = self.state.elections.last().and_then(|e| e.count.as_ref());
+            let won = count.map_or(0, |c| c.yours().seats);
+            out.push(GoalCheck {
+                text: format!("Seats your party won: {won}, needed at least {n}"),
+                met: won >= n,
+                gold,
+            });
+        }
         if !t.flags_all.is_empty() {
             let set = |f: &String| self.state.flags.contains(f);
             let done = t.flags_all.iter().filter(|f| set(f)).count();

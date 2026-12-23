@@ -588,6 +588,13 @@ impl Game {
             .collect();
         let agendas = draw_agendas(&content, seed);
         let flags = content.start_flags().iter().cloned().collect();
+        // A scenario's opening dilemma is a followup due at once.
+        let queued = content
+            .active_scenario()
+            .and_then(|s| s.opens_with.clone())
+            .map(|id| (0, id))
+            .into_iter()
+            .collect();
         let log = content
             .active_scenario()
             .filter(|s| !s.intro.trim().is_empty())
@@ -638,7 +645,7 @@ impl Game {
                 appointing: BTreeSet::new(),
                 opposition: false,
                 scheduled: Vec::new(),
-                queued: Vec::new(),
+                queued,
                 rng: Rng::new(seed),
             },
             content,

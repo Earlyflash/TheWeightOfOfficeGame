@@ -159,7 +159,8 @@ fn a_decision_cannot_be_put_off_past_the_clock() {
 #[test]
 fn saves_and_replays_keep_the_result() {
     let base = Arc::new(content());
-    for id in ["after_the_crash", "fragile_coalition"] {
+    let goals = base.scenarios.iter().filter(|s| s.goal.is_some());
+    for id in goals.map(|s| s.id.as_str()) {
         let mut g = Game::new(Arc::new(base.with_scenario(id).unwrap()), 5);
         assert!(g.state.log.last().unwrap().text.starts_with("Your goal"));
         play(&mut g, 4);
@@ -341,4 +342,101 @@ fn the_validator_rejects_a_broken_ladder() {
         assert!(looped.contains(&format!("scenario '{id}': unlocked_by")));
     }
     assert!(errors(vec![rung("a", Some("a"), UnlockAt::Met)]).contains("a cycle"));
+}
+
+#[test]
+fn a_scenario_opens_with_its_own_dilemma() {
+    let base = content();
+    for sc in base.scenarios.iter().filter(|s| s.opens_with.is_some()) {
+        let c = Arc::new(base.with_scenario(&sc.id).unwrap());
+        for seed in 0..20 {
+            let g = Game::new(Arc::clone(&c), seed);
+            assert_eq!(g.state.current, sc.opens_with, "{} seed {seed}", sc.id);
+        }
+    }
+}
+
+/// A scenario whose term, clock and goal are one year.
+fn snap(goal: Goal) -> Scenario {
+    Scenario {
+        id: "snap".into(),
+        name: "Snap".into(),
+        description: "A vote in a year.".into(),
+        quarters: Some(4),
+        term: Some(4),
+        goal: Some(goal),
+        ..Scenario::default()
+    }
+}
+
+#[test]
+fn a_short_term_brings_the_election_forward_and_counts_seats() {
+    let seats = |n| GoalTarget {
+        summary: "Win seats.".into(),
+        seats: Some(n),
+        ..GoalTarget::default()
+    };
+    let mut c = content();
+    c.set_scenarios(vec![snap(goal(seats(1), Some(seats(151))))]);
+    let c = Arc::new(c.with_scenario("snap").unwrap());
+    let mut met = 0;
+    for seed in 0..20 {
+        let mut g = Game::new(Arc::clone(&c), seed);
+        assert!(g.goal_checks().iter().all(|c| !c.met), "no vote held yet");
+        play(&mut g, 100);
+        assert_eq!(g.state.turn, 4);
+        assert_eq!(g.state.elections.len(), 1);
+        if g.state.elections[0].won {
+            assert_eq!(g.scenario_result(), Some(ScenarioResult::Met));
+            met += 1;
+        } else {
+            assert_eq!(g.scenario_result(), Some(ScenarioResult::Failed));
+        }
+    }
+    assert!(met > 0);
+}
+
+#[test]
+fn the_validator_rejects_bad_terms_openings_and_seats() {
+    let errors = |sc: Scenario| -> String {
+        let mut c = content();
+        c.set_scenarios(vec![sc]);
+        validate(&c)
+            .into_iter()
+            .filter(|i| i.severity == Severity::Error && i.location == "scenario 'snap'")
+            .map(|i| i.message + "\n")
+            .collect()
+    };
+    let seats = |n| {
+        let t = GoalTarget {
+            summary: "Win seats.".into(),
+            seats: Some(n),
+            ..GoalTarget::default()
+        };
+        snap(goal(t, None))
+    };
+    let opens = |id: &str| Scenario {
+        opens_with: Some(id.into()),
+        ..seats(60)
+    };
+    assert_eq!(errors(opens("general_strike")), "");
+    assert!(errors(opens("nothing")).contains("unknown dilemma"));
+    assert!(errors(opens("port_strike")).contains("must be followup_only"));
+    assert!(errors(seats(0)).contains("seats = 0"));
+    assert!(errors(seats(152)).contains("seats = 152"));
+    let zero = Scenario {
+        term: Some(0),
+        ..seats(60)
+    };
+    assert!(errors(zero).contains("term must be > 0"));
+    let no_vote = Scenario {
+        term: None,
+        ..seats(60)
+    };
+    assert!(errors(no_vote).contains("needs an election"));
+    let too_long = Scenario {
+        quarters: Some(25),
+        ..seats(60)
+    };
+    assert!(errors(too_long).contains("quarters = 25"));
 }

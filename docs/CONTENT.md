@@ -655,6 +655,8 @@ economy = { at_least = 45 }    # meter id -> at_least and/or at_most
 treasury = { at_least = 20 }
 flags_all = []                 # flags that must be set
 max_resignations = 1           # at most this many ministers resigned
+seats = 60                     # at least this many seats for your own party
+                               # at the last election
 [goal.gold]                    # optional: on top of the goal, for gold
 summary = "Rebuild the treasury to 30 as well."
 treasury = { at_least = 30 }
@@ -671,6 +673,14 @@ treasury = { at_least = 30 }
   (as in the last term, a hung parliament that day goes to the willing
   partners).
   A lost goal scenario doesn't offer to lead the opposition.
+- `term = 4` makes a term four quarters long, so the election comes early
+  (and more terms fit in the same game).
+  With `quarters = 4` the clock runs out on election day. `seats` needs an
+  election before then.
+- `opens_with = "general_strike"` puts that dilemma on the desk in the first
+  quarter. It must be `followup_only`, so no other game draws it, and its
+  options can queue the rest of the scenario's story with `followup`. The
+  shipped ones are in `dilemmas/scenario_openings.toml`.
 - `polsim --scenario <id> balance` prints how often each bot meets the
   goal and reaches gold. Aim for 25% to 60% for the greedy bot, which
   doesn't know the goal. It isn't a `balance.toml` target.
