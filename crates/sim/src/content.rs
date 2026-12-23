@@ -1077,6 +1077,49 @@ pub struct Scenario {
     /// Flags already set when the game starts.
     #[serde(default)]
     pub flags: Vec<String>,
+    /// The game ends after this many quarters instead of every term.
+    /// Needs a `goal`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quarters: Option<u32>,
+    /// What to achieve by the end (see [`crate::scenario`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub goal: Option<Goal>,
+}
+
+/// A scenario's goal, and an optional harder target worth a gold result.
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+pub struct Goal {
+    /// Judged on top of the goal itself.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gold: Option<GoalTarget>,
+    #[serde(flatten)]
+    pub target: GoalTarget,
+}
+
+/// Conditions that must all hold when the scenario ends, on true values.
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+pub struct GoalTarget {
+    /// The target in a sentence, for the player.
+    pub summary: String,
+    /// Flags that must be set.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub flags_all: Vec<String>,
+    /// At most this many ministers may have resigned.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_resignations: Option<u32>,
+    /// meter id -> where it must end up. Any other key lands here, so the
+    /// validator reports a misspelt field as an unknown meter.
+    #[serde(flatten)]
+    pub meters: BTreeMap<String, GoalBound>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct GoalBound {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub at_least: Option<i32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub at_most: Option<i32>,
 }
 
 /// How hard a starting scenario is, for the player choosing one. A label

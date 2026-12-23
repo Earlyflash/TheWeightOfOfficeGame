@@ -1,7 +1,7 @@
 //! Static checks over content. This is the first gate for any automated
 //! change: errors block merging, warnings are surfaced in the PR.
 
-use crate::content::{Content, Delayed, Difficulty, Requirements, Stance, Temperament};
+use crate::content::{Content, Delayed, Difficulty, GoalTarget, Requirements, Stance, Temperament};
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
@@ -842,7 +842,7 @@ pub fn validate(c: &Content) -> Vec<Issue> {
             .flat_map(|d| d.options.iter())
             .flat_map(|o| o.breaks.iter().cloned()),
     );
-    check_scenarios(c, &read, &mut err);
+    check_scenarios(c, &read, &settable, &mut err);
     let settable_ref: BTreeSet<&str> = settable.iter().map(String::as_str).collect();
     let settable = settable_ref;
     let referenced: BTreeSet<&str> = c
@@ -1326,7 +1326,11 @@ fn check_history(
                 })
                 || e.strip_prefix("lost_election:term")
                     .and_then(|n| n.parse::<u32>().ok())
-                    .is_some_and(|n| n >= 1 && n <= c.world.game.terms);
+                    .is_some_and(|n| n >= 1 && n <= c.world.game.terms)
+                || matches!(
+                    e.as_str(),
+                    "scenario:failed" | "scenario:met" | "scenario:gold"
+                );
             if !ok {
                 err(loc.clone(), format!("unknown ending '{e}'"));
             }
@@ -1634,7 +1638,12 @@ fn check_voices(c: &Content, err: &mut impl FnMut(String, String)) {
 
 /// Starting scenarios: unique ids, overrides that name real meters and
 /// ministers and stay in range, and flags some dilemma actually reads.
-fn check_scenarios(c: &Content, read: &BTreeSet<String>, err: &mut impl FnMut(String, String)) {
+fn check_scenarios(
+    c: &Content,
+    read: &BTreeSet<String>,
+    settable: &BTreeSet<String>,
+    err: &mut impl FnMut(String, String),
+) {
     let mut ids = BTreeSet::new();
     for sc in &c.scenarios {
         let loc = format!("scenario '{}'", sc.id);
@@ -1714,6 +1723,81 @@ fn check_scenarios(c: &Content, read: &BTreeSet<String>, err: &mut impl FnMut(St
                 );
             }
         }
+        if let Some(q) = sc.quarters {
+            if !(1..=c.total_turns()).contains(&q) {
+                err(
+                    loc.clone(),
+                    format!("quarters = {q} is outside 1..={}", c.total_turns()),
+                );
+            }
+            if sc.goal.is_none() {
+                err(
+                    loc.clone(),
+                    "quarters needs a [goal] to judge at the end".into(),
+                );
+            }
+        }
+        if let Some(g) = &sc.goal {
+            check_target(c, &g.target, "goal", settable, &loc, err);
+            if let Some(gold) = &g.gold {
+                check_target(c, gold, "goal.gold", settable, &loc, err);
+            }
+        }
+    }
+}
+
+/// Longest goal summary: it opens the chronicle and sits in a tooltip.
+const MAX_GOAL_CHARS: usize = 160;
+
+/// A scenario's goal or gold target: a summary, at least one condition,
+/// real meters with reachable bounds and flags something can set.
+fn check_target(
+    c: &Content,
+    t: &GoalTarget,
+    field: &str,
+    settable: &BTreeSet<String>,
+    loc: &str,
+    err: &mut impl FnMut(String, String),
+) {
+    let mut fail = |m: String| err(loc.to_string(), format!("{field}: {m}"));
+    let chars = t.summary.chars().count();
+    if t.summary.trim().is_empty() {
+        fail("summary is required".into());
+    } else if chars > MAX_GOAL_CHARS {
+        fail(format!(
+            "summary is {chars} chars; keep it under {MAX_GOAL_CHARS}"
+        ));
+    }
+    if t.meters.is_empty() && t.flags_all.is_empty() && t.max_resignations.is_none() {
+        fail("sets no condition".into());
+    }
+    for (id, b) in &t.meters {
+        let Some(m) = c.meter(id) else {
+            fail(format!("unknown meter '{id}'"));
+            continue;
+        };
+        if b.at_least.is_none() && b.at_most.is_none() {
+            fail(format!("{id} needs at_least or at_most"));
+        }
+        for v in [b.at_least, b.at_most].into_iter().flatten() {
+            if !(m.min..=m.max).contains(&v) {
+                fail(format!("{id} = {v} is outside {}..={}", m.min, m.max));
+            }
+        }
+        if let (Some(lo), Some(hi)) = (b.at_least, b.at_most)
+            && lo > hi
+        {
+            fail(format!("{id} can't be at least {lo} and at most {hi}"));
+        }
+    }
+    let most = c.world.cabinet.max_resignations;
+    if let Some(n) = t.max_resignations.filter(|n| most > 0 && *n >= most) {
+        fail(format!(
+            "max_resignations = {n} always holds: {most} resignations end the game"
+        ));
+    }
+    for f in t.flags_all.iter().filter(|f| !settable.contains(*f)) {
+        fail(format!("flag '{f}' is never set by anything"));
     }
 }
 
