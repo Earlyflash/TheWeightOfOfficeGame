@@ -10,7 +10,7 @@
 //! `sim::press`): friendly, neutral or harsh by their slant and the Press.
 
 use super::frame::EDGE;
-use super::{CARD_WIDTH, advisor_name, big_button, delta_text};
+use super::{CARD_WIDTH, advisor_name, big_button, bullet, delta_text};
 use crate::portraits::Portraits;
 use crate::style::palette;
 use crate::style::{Type, TypeExt};
@@ -1142,7 +1142,11 @@ fn follow_ups(ui: &mut egui::Ui, game: &Game, r: &TurnReport, hidden: bool) {
         ui.add_space(6.0);
         kicker(ui, "In brief", palette().ink);
         for e in other {
-            ui.label(RichText::new(format!("• {}", e.text)).ty(Type::Small));
+            bullet(
+                ui,
+                RichText::new("•").ty(Type::Small),
+                RichText::new(&e.text).ty(Type::Small),
+            );
             tally(ui, content, &e.changes, hidden);
         }
     }

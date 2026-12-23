@@ -106,7 +106,7 @@ impl Default for Settings {
             vsync: true,
             ui_scale: 100,
             master: 80,
-            music: 70,
+            music: 50,
             effects: 80,
             voice: 100,
             muted: false,
