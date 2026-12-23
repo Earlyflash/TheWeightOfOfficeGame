@@ -130,7 +130,15 @@ version = "0.0.3"
 title = "Scenarios with a goal"
 text = "Take over after a crash or at the head of a fragile coalition, with a goal to meet, a clock to beat and gold to aim for."
 shot = "scenario-goal-start.png"
-alt = "The Choose your start screen showing the goal for After the crash."
+alt = "The Choose your start screen: the list of scenarios beside the goal for After the crash."
+area = "Getting started"
+version = "unreleased"
+
+[[feature]]
+title = "Beat one to open the next"
+text = "Meet a scenario's goal to unlock another, collect a medal for each, and go back for gold."
+shot = "scenario-unlocked.png"
+alt = "The end of After the crash: goal met, and A fragile coalition unlocked."
 area = "Getting started"
 version = "unreleased"
 

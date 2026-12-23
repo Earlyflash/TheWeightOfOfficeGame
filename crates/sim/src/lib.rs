@@ -23,7 +23,7 @@ pub mod validate;
 pub mod voices;
 
 pub use content::{
-    Choice, Content, ContentError, Difficulty, Dilemma, MeterDef, Scenario, Temperament,
+    Choice, Content, ContentError, Difficulty, Dilemma, MeterDef, Scenario, Temperament, UnlockAt,
 };
 pub use forming::{Government, Offer};
 pub use game::{

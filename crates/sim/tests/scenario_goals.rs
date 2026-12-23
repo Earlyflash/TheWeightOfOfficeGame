@@ -3,7 +3,7 @@
 
 use sim::content::{Goal, GoalBound, GoalTarget};
 use sim::validate::{Severity, validate};
-use sim::{Content, Ending, Game, SaveGame, Scenario, ScenarioResult};
+use sim::{Content, Ending, Game, SaveGame, Scenario, ScenarioResult, UnlockAt};
 use std::sync::Arc;
 
 fn content() -> Content {
@@ -257,4 +257,88 @@ fn the_validator_rejects_bad_goals() {
         let found = errors(Some(8), Some(goal(ok.clone(), Some(t))));
         assert!(found.contains("goal.gold: "), "{expected}: {found}");
     }
+}
+
+/// A scenario with a goal (and gold), waiting for `by` if given.
+fn rung(id: &str, by: Option<&str>, unlock: UnlockAt) -> Scenario {
+    let t = target("treasury", at_least(50));
+    Scenario {
+        id: id.into(),
+        name: id.into(),
+        description: "A rung.".into(),
+        goal: Some(goal(t.clone(), Some(t))),
+        unlocked_by: by.map(str::to_string),
+        unlock,
+        ..Scenario::default()
+    }
+}
+
+#[test]
+fn beating_a_scenario_opens_the_next() {
+    use ScenarioResult::{Failed, Gold, Met};
+    let open = rung("a", None, UnlockAt::Met);
+    let met = rung("b", Some("a"), UnlockAt::Met);
+    let gold = rung("c", Some("a"), UnlockAt::Gold);
+    for (best, expected) in [
+        (None, [true, false, false]),
+        (Some(Failed), [true, false, false]),
+        (Some(Met), [true, true, false]),
+        (Some(Gold), [true, true, true]),
+    ] {
+        let of = |id: &str| best.filter(|_| id == "a");
+        let got = [&open, &met, &gold].map(|s| s.unlocked(of));
+        assert_eq!(got, expected, "{best:?}");
+    }
+}
+
+#[test]
+fn the_ladder_reads_from_toml_and_leaves_saves_alone() {
+    let text =
+        "id = \"b\"\nname = \"B\"\ndescription = \"b\"\nunlocked_by = \"a\"\nunlock = \"gold\"";
+    let s: Scenario = toml::from_str(text).unwrap();
+    assert_eq!(s.unlocked_by.as_deref(), Some("a"));
+    assert_eq!(s.unlock, UnlockAt::Gold);
+    assert!(toml::from_str::<Scenario>(&text.replace("gold", "failed")).is_err());
+
+    let version = |by: Option<&str>| {
+        let mut c = content();
+        c.set_scenarios(vec![
+            rung("a", None, UnlockAt::Met),
+            rung("b", by, UnlockAt::Met),
+        ]);
+        c.version().to_string()
+    };
+    assert_eq!(version(None), version(Some("a")));
+}
+
+#[test]
+fn the_validator_rejects_a_broken_ladder() {
+    let errors = |scenarios: Vec<Scenario>| -> String {
+        let mut c = content();
+        c.set_scenarios(scenarios);
+        validate(&c)
+            .into_iter()
+            .filter(|i| i.severity == Severity::Error)
+            .map(|i| format!("{}: {}\n", i.location, i.message))
+            .collect()
+    };
+    let a = rung("a", None, UnlockAt::Met);
+    let b = rung("b", Some("a"), UnlockAt::Gold);
+    let c = rung("c", Some("b"), UnlockAt::Met);
+    assert_eq!(errors(vec![a.clone(), b.clone(), c.clone()]), "");
+    assert!(errors(vec![b.clone()]).contains("unknown scenario 'a'"));
+    assert!(errors(vec![rung("a", None, UnlockAt::Gold)]).contains("needs unlocked_by"));
+
+    let mut no_gold = a.clone();
+    no_gold.goal.as_mut().unwrap().gold = None;
+    assert!(errors(vec![no_gold, b.clone()]).contains("no [goal.gold]"));
+    let mut no_goal = a;
+    no_goal.goal = None;
+    assert!(errors(vec![no_goal, b.clone()]).contains("no goal to beat"));
+
+    let looped = errors(vec![rung("a", Some("c"), UnlockAt::Met), b, c]);
+    for id in ["a", "b", "c"] {
+        assert!(looped.contains(&format!("scenario '{id}': unlocked_by")));
+    }
+    assert!(errors(vec![rung("a", Some("a"), UnlockAt::Met)]).contains("a cycle"));
 }

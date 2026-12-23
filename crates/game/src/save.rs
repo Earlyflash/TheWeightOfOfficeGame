@@ -91,6 +91,7 @@ impl LeaderApp {
             Some(Ok(g)) if !g.is_over() => {
                 self.telemetry.game_resumed(&g);
                 self.game = Some(g);
+                self.news = None;
                 self.screen = crate::Screen::Playing;
                 self.start_guide();
                 true
@@ -116,6 +117,7 @@ impl LeaderApp {
                 crate::replay::write_last_game(game, dir);
             }
             let _ = std::fs::remove_file(&path);
+            self.record_result();
             return;
         }
         let result = (|| {

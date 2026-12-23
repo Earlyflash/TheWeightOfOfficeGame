@@ -1,6 +1,7 @@
 //! The game-over card: how your time in office ended.
 
 use crate::portraits::Portraits;
+use crate::profile::News;
 use crate::style::palette;
 use crate::style::{Type, TypeExt};
 use crate::widgets::icons::{self, Icon};
@@ -78,12 +79,14 @@ impl OverPage {
 }
 
 /// What the player asked for on the game-over card.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum OverChoice {
     Stay,
     Title,
     /// Lead the opposition after a lost election (#205).
     Opposition,
+    /// Start the scenario (id) this game unlocked (#442).
+    Scenario(String),
 }
 
 /// The game-over card: the ending's headline, a row of page tabs, one page
@@ -93,6 +96,7 @@ pub(crate) fn game_over_card(
     game: &Game,
     portraits: &mut Portraits,
     briefed: bool,
+    news: Option<&News>,
 ) -> OverChoice {
     let mut choice = OverChoice::Stay;
     card(ui, |ui| {
@@ -121,7 +125,7 @@ pub(crate) fn game_over_card(
         match page {
             OverPage::Verdict => {
                 leader_strip(ui, game, portraits);
-                verdict(ui, game, &body);
+                verdict(ui, game, &body, news);
             }
             OverPage::Truth => truth(ui, game),
             OverPage::History => history_books(ui, game),
@@ -147,9 +151,17 @@ pub(crate) fn game_over_card(
             ui.add_space(4.0);
         }
         let enter = crate::pad::prompt(ui.ctx(), crate::pad::Prompt::Confirm);
-        if big_button(ui, &format!("Return to title ({enter})")).clicked() {
-            choice = OverChoice::Title;
-        }
+        ui.horizontal(|ui| {
+            if big_button(ui, &format!("Return to title ({enter})")).clicked() {
+                choice = OverChoice::Title;
+            }
+            let next = news.and_then(|n| game.content.scenario_def(n.unlocked.first()?));
+            if let Some(sc) = next
+                && big_button(ui, &format!("Play {}", sc.name)).clicked()
+            {
+                choice = OverChoice::Scenario(sc.id.clone());
+            }
+        });
     });
     choice
 }
@@ -248,8 +260,20 @@ fn leader_strip(ui: &mut egui::Ui, game: &Game, portraits: &mut Portraits) {
 
 /// The first page: how it ended, how long you lasted and how each
 /// election went.
-fn verdict(ui: &mut egui::Ui, game: &Game, body: &str) {
+fn verdict(ui: &mut egui::Ui, game: &Game, body: &str, news: Option<&News>) {
     ui.label(RichText::new(body).ty(Type::Body));
+    if let Some(news) = news {
+        ui.add_space(6.0);
+        let best = format!("New best: {}", news.best.label());
+        icons::icon_label(ui, icons::medal(news.best), RichText::new(best), Type::Lead);
+        for sc in news.unlocked.iter() {
+            if let Some(sc) = game.content.scenario_def(sc) {
+                let open = (Icon::Unlocked, palette().good);
+                let text = format!("Unlocked: {}", sc.name);
+                icons::icon_label(ui, open, RichText::new(text), Type::Lead);
+            }
+        }
+    }
     goal_result(ui, game);
     ui.add_space(12.0);
     ui.label(

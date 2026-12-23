@@ -6,6 +6,7 @@ description = "Hard on your nerves: you won by a whisker, your partners are rest
 order = 3
 difficulty = "hard"
 quarters = 12
+unlocked_by = "after_the_crash"
 intro = "The count took four days and the coalition talks took six weeks. Ines Moravec ran against you for the party leadership and lost by eleven votes; you gave her the Treasury to keep the party together. She has not yet forgiven you, and the press already knows it."
 
 flags = ["disloyal_finance"]
