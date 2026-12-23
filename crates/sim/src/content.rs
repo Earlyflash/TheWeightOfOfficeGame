@@ -1084,6 +1084,24 @@ pub struct Scenario {
     /// What to achieve by the end (see [`crate::scenario`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub goal: Option<Goal>,
+    /// The scenario to beat before this one can be picked; `None` = always
+    /// open. Left out of the content version, like `unlock`: the ladder
+    /// decides what can be started, not how it plays, so re-ordering it
+    /// must not turn away anyone's save.
+    #[serde(default, skip_serializing)]
+    pub unlocked_by: Option<String>,
+    /// How well `unlocked_by` must be beaten.
+    #[serde(default, skip_serializing)]
+    pub unlock: UnlockAt,
+}
+
+/// The result that opens the next scenario on the ladder.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum UnlockAt {
+    #[default]
+    Met,
+    Gold,
 }
 
 /// A scenario's goal, and an optional harder target worth a gold result.

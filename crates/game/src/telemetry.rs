@@ -901,7 +901,7 @@ fn unix_secs() -> u64 {
 }
 
 /// Today's UTC date, `YYYY-MM-DD`: the day only, never the time.
-fn today() -> String {
+pub(crate) fn today() -> String {
     date_of(unix_secs())
 }
 

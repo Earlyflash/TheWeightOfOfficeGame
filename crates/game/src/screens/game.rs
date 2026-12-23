@@ -318,8 +318,10 @@ impl LeaderApp {
         }
 
         let portraits = &mut self.portraits;
+        let news = self.news.as_ref();
         let shown_turn = &mut self.shown_turn;
         let mut next: Option<Screen> = None;
+        let mut play_next: Option<String> = None;
         let mut appointed = false;
         let mut phone = egui::Rect::NOTHING;
         let mut tray = egui::Rect::NOTHING;
@@ -441,7 +443,8 @@ impl LeaderApp {
                             });
                         }
                     }
-                    Screen::Over => match game_over_card(ui, game, portraits, view.briefed) {
+                    Screen::Over => match game_over_card(ui, game, portraits, view.briefed, news) {
+                        OverChoice::Scenario(id) => play_next = Some(id),
                         OverChoice::Opposition if game.lead_opposition().is_ok() => {
                             next = Some(Screen::Playing);
                         }
@@ -561,6 +564,10 @@ impl LeaderApp {
         });
         if (polled || moved || reshuffled || appointed) && next.is_none() {
             self.autosave();
+        }
+        if let Some(id) = play_next {
+            self.play_scenario(&id);
+            return;
         }
         if let Some(s) = next {
             // A choice was made (or the game ended): keep the save current.

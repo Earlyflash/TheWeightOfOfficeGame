@@ -36,11 +36,26 @@ pub(crate) enum Icon {
     Echo,
     /// Danger: a warning triangle with a white exclamation mark.
     Warn,
+    /// A scenario's goal met, and the starred medal for gold.
+    Medal,
+    MedalStar,
+    /// A scenario still to be unlocked, and one just opened.
+    Locked,
+    Unlocked,
+}
+
+/// The medal for a scenario result: silver for met, gold with a star for
+/// gold, so the two differ by more than colour.
+pub(crate) fn medal(result: sim::ScenarioResult) -> (Icon, Color32) {
+    match result {
+        sim::ScenarioResult::Gold => (Icon::MedalStar, palette().gold),
+        _ => (Icon::Medal, palette().muted),
+    }
 }
 
 impl Icon {
     #[cfg(test)]
-    pub(crate) const ALL: [Icon; 12] = [
+    pub(crate) const ALL: [Icon; 16] = [
         Icon::Up,
         Icon::Down,
         Icon::Level,
@@ -53,6 +68,10 @@ impl Icon {
         Icon::Dot,
         Icon::Echo,
         Icon::Warn,
+        Icon::Medal,
+        Icon::MedalStar,
+        Icon::Locked,
+        Icon::Unlocked,
     ];
 
     fn grid(self) -> &'static Grid {
@@ -69,6 +88,10 @@ impl Icon {
             Icon::Dot => &DOT,
             Icon::Echo => &ECHO,
             Icon::Warn => &WARN,
+            Icon::Medal => &MEDAL,
+            Icon::MedalStar => &MEDAL_STAR,
+            Icon::Locked => &LOCKED,
+            Icon::Unlocked => &UNLOCKED,
         }
     }
 }
@@ -111,6 +134,19 @@ const ECHO: Grid = [
 ];
 const WARN: Grid = [
     "...##...", "...##...", "..#ww#..", "..#ww#..", ".##ww##.", ".######.", "###ww###", "########",
+];
+
+const MEDAL: Grid = [
+    "..oooo..", ".o####o.", "o######o", "o######o", ".o####o.", "..oooo..", ".##oo##.", ".##..##.",
+];
+const MEDAL_STAR: Grid = [
+    "..oooo..", ".o#ww#o.", "o#wwww#o", "o##ww##o", ".o####o.", "..oooo..", ".##oo##.", ".##..##.",
+];
+const LOCKED: Grid = [
+    "..####..", ".#....#.", ".#....#.", "oooooooo", "o######o", "o##oo##o", "o######o", "oooooooo",
+];
+const UNLOCKED: Grid = [
+    "..####..", ".#....#.", ".#......", "oooooooo", "o######o", "o##oo##o", "o######o", "oooooooo",
 ];
 
 /// Marks too small for the 8x8 sheet, for charts with little room such as

@@ -3,8 +3,11 @@
 //!
 //! The judgement reads true values, not briefed ones, and is made once: the
 //! result is kept in [`Ending::Scenario`], so saves and replays carry it.
+//!
+//! Scenarios can form a ladder (`unlocked_by`). The rule for what is open
+//! lives here; the player's best results are the front-end's to keep.
 
-use crate::content::{Content, Goal, GoalTarget};
+use crate::content::{Content, Goal, GoalTarget, Scenario, UnlockAt};
 use crate::game::{Ending, Game};
 use serde::{Deserialize, Serialize};
 
@@ -34,6 +37,20 @@ impl ScenarioResult {
             ScenarioResult::Met => "Goal met",
             ScenarioResult::Gold => "Gold",
         }
+    }
+}
+
+impl Scenario {
+    /// Whether this scenario can be picked, given the player's `best`
+    /// result in each scenario by id.
+    pub fn unlocked(&self, best: impl Fn(&str) -> Option<ScenarioResult>) -> bool {
+        let needed = match self.unlock {
+            UnlockAt::Met => ScenarioResult::Met,
+            UnlockAt::Gold => ScenarioResult::Gold,
+        };
+        self.unlocked_by
+            .as_deref()
+            .is_none_or(|id| best(id).is_some_and(|b| b >= needed))
     }
 }
 

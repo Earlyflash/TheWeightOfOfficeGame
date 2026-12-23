@@ -675,6 +675,22 @@ treasury = { at_least = 30 }
   goal and reaches gold. Aim for 25% to 60% for the greedy bot, which
   doesn't know the goal. It isn't a `balance.toml` target.
 
+Scenarios with goals can form a ladder, each opened by beating another:
+
+```toml
+unlocked_by = "after_the_crash" # locked until this scenario's goal is met
+unlock = "gold"                 # optional: needs gold there (default "met")
+```
+
+- Without `unlocked_by` a scenario is always open. The scenario it names
+  must have a goal (and a `[goal.gold]` for `unlock = "gold"`), and the
+  chain can't loop.
+- The player's best results live in the game's `profile.json`, never in the
+  sim. `--unlock-all` opens everything in the GUI, and `--scenario <id>`
+  starts a locked one.
+- Neither field counts towards the content version, so re-ordering the
+  ladder doesn't turn away saved games.
+
 The scenario with the lowest `order` should have no overrides: it is the
 default game, and `balance.toml` targets apply to it. A game, save or replay
 in a scenario carries its id and its own content version.

@@ -1,7 +1,9 @@
 //! Static checks over content. This is the first gate for any automated
 //! change: errors block merging, warnings are surfaced in the PR.
 
-use crate::content::{Content, Delayed, Difficulty, GoalTarget, Requirements, Stance, Temperament};
+use crate::content::{
+    Content, Delayed, Difficulty, GoalTarget, Requirements, Scenario, Stance, Temperament, UnlockAt,
+};
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
@@ -1817,6 +1819,38 @@ fn check_scenarios(
                 check_target(c, gold, "goal.gold", settable, &loc, err);
             }
         }
+        check_unlock(c, sc, &loc, err);
+    }
+}
+
+/// A scenario's place on the ladder: the one it waits for exists, can be
+/// beaten that well, and doesn't wait for this one in turn.
+fn check_unlock(c: &Content, sc: &Scenario, loc: &str, err: &mut impl FnMut(String, String)) {
+    let mut fail = |m: String| err(loc.to_string(), m);
+    let Some(by) = &sc.unlocked_by else {
+        if sc.unlock == UnlockAt::Gold {
+            fail("unlock = \"gold\" needs unlocked_by".into());
+        }
+        return;
+    };
+    match c.scenario_def(by).map(|s| s.goal.as_ref()) {
+        None => fail(format!("unlocked_by: unknown scenario '{by}'")),
+        Some(None) => fail(format!("unlocked_by: '{by}' has no goal to beat")),
+        Some(Some(g)) if sc.unlock == UnlockAt::Gold && g.gold.is_none() => {
+            fail(format!("unlock = \"gold\", but '{by}' has no [goal.gold]"));
+        }
+        Some(Some(_)) => {}
+    }
+    // At most one step per scenario: longer than that is a cycle, reported
+    // on every scenario that can never open because of it.
+    let mut at = Some(by.as_str());
+    for _ in 0..c.scenarios.len() {
+        at = at
+            .and_then(|id| c.scenario_def(id))
+            .and_then(|s| s.unlocked_by.as_deref());
+    }
+    if at.is_some() {
+        fail(format!("unlocked_by: '{by}' can never open: a cycle"));
     }
 }
 

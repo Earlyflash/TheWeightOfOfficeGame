@@ -73,6 +73,7 @@ known="scripts/ui-walk-known.txt"
 screens=(
   "title|"
   "choose-start|--choose-start"
+  "choose-start-locked|--choose-start --scenario fragile_coalition"
   "your-leader|--your-leader"
   "how-to-play|--how-to-play"
   "credits|--credits"
@@ -100,6 +101,7 @@ screens=(
   "form-government|--seed 3 --autoplay 300"
   "election-speech|--seed 3 --autoplay 13 --form-default"
   "game-over|--seed 3 --autoplay 30 --report --form-default"
+  "game-over-unlock|--seed 4 --autoplay 30 --form-default --scenario after_the_crash"
   "game-over-leader|--seed 3 --autoplay 30 --report --form-default --leader"
 )
 # label | arguments: a laptop, a full HD monitor, and full HD at 150% zoom
@@ -123,7 +125,8 @@ for s in "${screens[@]}"; do
     size="${z%%|*}" extra="${z#*|}"
     shot="$out/$name-$size.png"
     log="$out/$name-$size.log"
-    rm -f "$shot"
+    # A profile left by an earlier shot would hide what a win unlocks.
+    rm -f "$shot" "$save/profile.json"
     # shellcheck disable=SC2086 # word-splitting the argument lists is the point
     timeout 180 "$exe" $args $extra $flags --screenshot "$shot" > "$log" 2>&1
     code=$?
