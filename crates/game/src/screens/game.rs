@@ -231,17 +231,11 @@ impl LeaderApp {
                     let (term, date) = crate::widgets::clock(game, report);
                     ui.label(
                         RichText::new(
-                            format!("Term {} of {} · {date}", term.min(cfg.terms), cfg.terms,)
-                                .to_uppercase(),
+                            format!("{} · {date}", clock_label(game, term)).to_uppercase(),
                         )
                         .chrome(Type::Label),
                     )
-                    .on_hover_text(format!(
-                        "{} {} of {} in this term",
-                        cfg.turn_label,
-                        game.turn_in_term(),
-                        cfg.turns_per_term
-                    ));
+                    .on_hover_text(clock_hint(game));
                     let layout = top_bar_layout(ui.available_width(), full_width, measured);
                     match layout {
                         TopBar::OneRow => draw_right(ui, false),
@@ -686,6 +680,37 @@ fn top_bar_layout(room: f32, full: f32, measured: Option<TopBarWidths>) -> TopBa
         Some(_) => TopBar::TwoRows,
         None if full < TOP_BAR_ONE_ROW => TopBar::TwoRows,
         None => TopBar::OneRow,
+    }
+}
+
+/// Where you are in the game: "Term 1 of 2", or "Quarter 3 of 8" in a
+/// scenario with a goal. `term` is the one to show, from
+/// [`crate::widgets::clock`].
+fn clock_label(game: &sim::Game, term: u32) -> String {
+    let cfg = &game.content.world.game;
+    if game.content.goal().is_some() {
+        let last = game.content.last_turn();
+        let now = (game.state.turn + 1).min(last);
+        format!("Quarter {now} of {last}")
+    } else {
+        format!("Term {} of {}", term.min(cfg.terms), cfg.terms)
+    }
+}
+
+/// The clock's tooltip: the scenario's goal, or the quarter of the term.
+fn clock_hint(game: &sim::Game) -> String {
+    let cfg = &game.content.world.game;
+    match game.content.goal() {
+        Some(g) => match &g.gold {
+            Some(gold) => format!("Goal: {}\nGold: {}", g.target.summary, gold.summary),
+            None => format!("Goal: {}", g.target.summary),
+        },
+        None => format!(
+            "{} {} of {} in this term",
+            cfg.turn_label,
+            game.turn_in_term(),
+            cfg.turns_per_term
+        ),
     }
 }
 

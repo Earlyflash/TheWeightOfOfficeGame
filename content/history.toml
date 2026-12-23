@@ -49,6 +49,14 @@ opposition = "After {quarters} quarters the public said no, and the {leader} dec
 textbook = "After {quarters} quarters in office the {leader}'s government lost its majority. Unusually, the {leader} stayed on to lead the party in opposition."
 
 [[fragment]]
+id = "open_scenario"
+part = "opening"
+endings = ["scenario"]
+biographer = "The {leader} had set a date, {quarters} quarters off, and asked to be judged on it. Most leaders avoid that kind of promise. This one was still in office when the day came round."
+opposition = "They gave themselves {quarters} quarters and a target of their own choosing, and then expected applause for turning up on the last day. The country had other things to count."
+textbook = "The {leader}'s first {quarters} quarters are usually studied as a period of their own, measured against the aim the government had set at the outset."
+
+[[fragment]]
 id = "open_lost_first_term"
 part = "opening"
 weight = 1

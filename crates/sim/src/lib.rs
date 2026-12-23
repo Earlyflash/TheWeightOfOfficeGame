@@ -17,6 +17,7 @@ pub mod recap;
 pub mod replay;
 pub mod rng;
 pub mod save;
+pub mod scenario;
 pub mod validate;
 pub mod voices;
 
@@ -30,6 +31,7 @@ pub use game::{
 };
 pub use replay::{Action, REPLAY_FORMAT, Replay, ReplayError, Step};
 pub use save::{SAVE_FORMAT, SaveError, SaveGame};
+pub use scenario::{GoalCheck, ScenarioResult};
 
 use std::path::PathBuf;
 

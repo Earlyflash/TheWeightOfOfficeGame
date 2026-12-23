@@ -5,6 +5,7 @@ name = "After the crash"
 description = "Little room for error: the banks wobbled, the factories laid off and the treasury is nearly bare."
 order = 2
 difficulty = "hard"
+quarters = 8
 intro = "You take office six weeks after the Marrow Savings Bank failed. Two shipyards have laid off their night shifts, the treasury spent its reserves on the rescue, and the workers who paid for it are in no mood to wait."
 
 [start]
@@ -13,3 +14,12 @@ economy = 40
 stability = 52
 workers = 50
 business = 49
+
+[goal]
+summary = "Get the economy back to 45 and still have 20 in the treasury."
+economy = { at_least = 45 }
+treasury = { at_least = 20 }
+
+[goal.gold]
+summary = "Rebuild the treasury to 30 as well."
+treasury = { at_least = 30 }

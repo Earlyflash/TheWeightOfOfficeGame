@@ -331,14 +331,7 @@ impl LeaderApp {
                         ui.set_width(width - 40.0);
                         // Full-width and centred, like every other menu card (#414).
                         ui.vertical_centered(|ui| plaque(ui, "CHOOSE YOUR START"));
-                        ui.label(
-                            RichText::new(
-                                "How hard should your first term be? This sets the Calder you inherit: \
-                                 the money in the bank, the mood on the streets and how far your \
-                                 cabinet trusts you. The rules stay the same.",
-                            )
-                            .color(palette().parchment),
-                        );
+                        start_blurb(ui, shown.get(at).map(|&i| &c.scenarios[i]));
                         ui.add_space(12.0);
                         for (n, &i) in shown.iter().enumerate() {
                             let r = start_card(ui, &c.scenarios[i], at == n, t);
@@ -371,8 +364,8 @@ impl LeaderApp {
                                     prompt(c, Prompt::Back)
                                 )
                             })
-                                .ty(Type::Caption)
-                                .color(palette().muted),
+                            .ty(Type::Caption)
+                            .color(palette().muted),
                         );
                     });
                 });
@@ -430,6 +423,34 @@ fn panel_frame() -> Pixel {
     Pixel::new(Kind::Panel)
         .fill(crate::style::veil(palette().night, 230))
         .margin(16)
+}
+
+/// The words above the cards: what choosing a start means or, for a
+/// scenario with a goal, the goal. Both take the same height, so the cards
+/// stay put as you move between them.
+fn start_blurb(ui: &mut egui::Ui, picked: Option<&sim::Scenario>) {
+    const HOW_HARD: &str = "How hard should your first term be? This sets the Calder you inherit: \
+         the money in the bank, the mood on the streets and how far your \
+         cabinet trusts you. The rules stay the same.";
+    let goal = picked.and_then(|sc| {
+        let summary = sc.goal.as_ref()?.target.summary.trim();
+        Some(match sc.quarters {
+            Some(q) => format!("Your goal, in {q} quarters: {summary}"),
+            None => format!("Your goal: {summary}"),
+        })
+    });
+    let top = ui.cursor().top();
+    let Some(goal) = goal else {
+        ui.label(RichText::new(HOW_HARD).color(palette().parchment));
+        return;
+    };
+    let usual = egui::WidgetText::from(HOW_HARD)
+        .into_galley(ui, None, ui.available_width(), egui::FontSelection::Default)
+        .size()
+        .y;
+    ui.label(RichText::new(goal).color(palette().gold));
+    let used = ui.cursor().top() - top - ui.spacing().item_spacing.y;
+    ui.add_space((usual - used).max(0.0));
 }
 
 /// One starting scenario: its name, a difficulty badge ("Hard" with three

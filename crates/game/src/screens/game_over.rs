@@ -5,7 +5,7 @@ use crate::style::{Type, TypeExt};
 use crate::widgets::icons::{self, Icon};
 use crate::widgets::{big_button, card, changes_row_in, decision_map, run_chart, section, when};
 use eframe::egui::{self, RichText};
-use sim::{Ending, Game};
+use sim::{Ending, Game, ScenarioResult};
 
 /// One page of the game-over card. The card shows one page at a time so it
 /// fits the window without scrolling (#173).
@@ -202,6 +202,10 @@ fn ending_text(game: &Game) -> (String, String) {
                 ),
             )
         }
+        Some(Ending::Scenario { quarters, result }) => (
+            result.label().to_string(),
+            format!("Your {quarters} quarters are up, and you are still in office."),
+        ),
         None => ("…".into(), String::new()),
     }
 }
@@ -210,6 +214,7 @@ fn ending_text(game: &Game) -> (String, String) {
 /// election went.
 fn verdict(ui: &mut egui::Ui, game: &Game, body: &str) {
     ui.label(RichText::new(body).ty(Type::Body));
+    goal_result(ui, game);
     ui.add_space(12.0);
     ui.label(
         RichText::new(format!(
@@ -232,6 +237,53 @@ fn verdict(ui: &mut egui::Ui, game: &Game, body: &str) {
             };
             icons::icon(ui, icon, color, 16.0).on_hover_text(word);
         });
+    }
+}
+
+/// A scenario's goal, which conditions held, and the gold target once the
+/// goal is met. Losing office early fails the goal whatever the figures
+/// say, so then only the goal itself is shown.
+fn goal_result(ui: &mut egui::Ui, game: &Game) {
+    let (Some(goal), Some(result)) = (game.content.goal(), game.scenario_result()) else {
+        return;
+    };
+    ui.add_space(10.0);
+    section(ui, "YOUR GOAL");
+    ui.label(RichText::new(goal.target.summary.trim()).ty(Type::Body));
+    if !matches!(game.state.ending, Some(Ending::Scenario { .. })) {
+        ui.label(
+            RichText::new(format!(
+                "{}: you had to stay in office for all {} quarters.",
+                result.label(),
+                game.content.last_turn()
+            ))
+            .ty(Type::Body)
+            .color(palette().bad),
+        );
+        return;
+    }
+    goal_checks(ui, game, false);
+    if let Some(gold) = goal
+        .gold
+        .as_ref()
+        .filter(|_| result != ScenarioResult::Failed)
+    {
+        ui.add_space(6.0);
+        section(ui, "FOR GOLD");
+        ui.label(RichText::new(gold.summary.trim()).ty(Type::Body));
+        goal_checks(ui, game, true);
+    }
+}
+
+/// The goal's conditions (or its gold target's), ticked or crossed.
+fn goal_checks(ui: &mut egui::Ui, game: &Game, gold: bool) {
+    for c in game.goal_checks().iter().filter(|c| c.gold == gold) {
+        let (icon, color) = if c.met {
+            (Icon::Tick, palette().good)
+        } else {
+            (Icon::Cross, palette().bad)
+        };
+        icons::icon_label(ui, (icon, color), RichText::new(&c.text), Type::Small);
     }
 }
 

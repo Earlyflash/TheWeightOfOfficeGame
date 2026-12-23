@@ -645,6 +645,36 @@ treasury = 25
 [confidence]                   # minister id -> starting confidence
 ```
 
+A scenario can also set its own clock and a goal:
+
+```toml
+quarters = 8                   # end after this many quarters, not terms
+[goal]                         # all must hold at the end
+summary = "Get the economy back to 45 and still have 20 in the treasury."
+economy = { at_least = 45 }    # meter id -> at_least and/or at_most
+treasury = { at_least = 20 }
+flags_all = []                 # flags that must be set
+max_resignations = 1           # at most this many ministers resigned
+[goal.gold]                    # optional: on top of the goal, for gold
+summary = "Rebuild the treasury to 30 as well."
+treasury = { at_least = 30 }
+```
+
+- The clock is optional; without `quarters` the goal is judged after the
+  last term. `quarters` without a goal is an error.
+- Goals read the true values, not the briefed ones, once, when the clock
+  runs out. The result (failed, met or gold) is the game's ending
+  (`Ending::Scenario`), so saves and replays carry it.
+- Losing office first (a collapse, a cabinet walk-out, a lost election)
+  fails the goal. Elections keep their usual dates: a scenario shorter
+  than a term has none, and one that ends on election day has to win it
+  (as in the last term, a hung parliament that day goes to the willing
+  partners).
+  A lost goal scenario doesn't offer to lead the opposition.
+- `polsim --scenario <id> balance` prints how often each bot meets the
+  goal and reaches gold. Aim for 25% to 60% for the greedy bot, which
+  doesn't know the goal. It isn't a `balance.toml` target.
+
 The scenario with the lowest `order` should have no overrides: it is the
 default game, and `balance.toml` targets apply to it. A game, save or replay
 in a scenario carries its id and its own content version.
@@ -672,9 +702,10 @@ byline = "An admiring biography of the {leader}"
 id = "dec_imf"
 part = "decision"             # opening | decision (default) | verdict
 weight = 8                    # higher = more consequential, told first
-endings = ["lost_election"]   # optional: retired | lost_election |
+endings = ["lost_election"]   # optional: retired | lost_election | scenario |
                               # collapse | cabinet_collapse, or an exact
-                              # cause like collapse:treasury, lost_election:term1
+                              # cause like collapse:treasury, lost_election:term1,
+                              # scenario:gold (or :met, :failed)
 requires = { flags = ["imf_program"], min = { treasury = 40 } }
 biographer = "..."
 opposition = "..."
