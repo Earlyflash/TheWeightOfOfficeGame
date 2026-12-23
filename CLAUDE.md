@@ -85,7 +85,8 @@ to be done by automated agents; this file is their contract.
    `refactor:`, `test:`, `admin:`); one small PR per idea using
    `.github/pull_request_template.md`, whose body says `Closes #N` for the
    idea issue it builds; put user-facing changes in a new
-   `changes/<feature>.md` fragment (format: `changes/README.md`), never in
+   `changes/<feature>.md` fragment (format: `changes/README.md`), every bullet
+   ending with its issue, `(#N)`, never in
    `CHANGELOG.md` itself. Never commit secrets or build output.
    **Build PRs target `next`, not `main`:** branch from and rebase on `next`,
    open the PR into `next`, and enable auto-merge (squash); it merges itself
