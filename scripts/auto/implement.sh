@@ -52,9 +52,9 @@ $IDEA_TEXT
 When done: write a short "## Outcome" section to $OUTCOME describing what
 you changed and the before/after balance numbers; it goes into the PR body.
 If players would notice the change, describe it in a new file
-\`changes/${SLUG}.md\` (format: changes/README.md); never
-edit CHANGELOG.md. Don't edit balance.toml or docs/DECISION_TREE.md: both
-are updated at release, and PRs that touch them conflict with each other.
+\`changes/${SLUG}.md\` (format: changes/README.md), ending every
+bullet with (#$ISSUE); never edit CHANGELOG.md. Don't edit balance.toml or
+docs/DECISION_TREE.md: both are updated at release, and PRs that touch them conflict with each other.
 Iterate until ./scripts/check.sh passes. Do not commit.
 PROMPT
 )"
