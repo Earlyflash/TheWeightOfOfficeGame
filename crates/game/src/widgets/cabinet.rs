@@ -306,8 +306,11 @@ pub(crate) fn cabinet_room(
             let party = game.minister_party(&a.id).map_or(String::new(), |(_, p)| {
                 format!("\n{}, your coalition partner", p.name)
             });
+            let note = game.dossier_note(&a.id).map_or(String::new(), |n| {
+                format!("\n\nHandover file: \"{}\"", n.text)
+            });
             ui.interact(face, ui.scope_id().with(("seat", i)), egui::Sense::hover())
-                .on_hover_text(format!("{name} · {}{party}\n\n{tip}{right}", a.role));
+                .on_hover_text(format!("{name} · {}{party}\n\n{tip}{right}{note}", a.role));
             // The mood badge sits on the chair's top corner, clear of the
             // bubble tail that comes down to the middle of the head.
             let badge = MOOD as f32 * mood_px;

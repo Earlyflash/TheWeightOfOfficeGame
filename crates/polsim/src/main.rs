@@ -741,6 +741,13 @@ fn play_loop(content: &Arc<Content>, game: &mut Game, reveal: bool) -> ExitCode 
         }
         println!();
     }
+    if let Some(d) = &content.world.dossier {
+        println!("Handover file. {}", d.intro);
+        for n in game.dossier() {
+            println!("  {} ({}): {}", n.name, n.department, n.text);
+        }
+        println!("  {}\n", d.signed);
+    }
     let stdin = std::io::stdin();
     let mut lines = stdin.lock().lines();
     while !game.is_over() {
@@ -955,6 +962,19 @@ fn play_loop(content: &Arc<Content>, game: &mut Game, reveal: bool) -> ExitCode 
         println!("\nWhat your ministers really wanted:");
         for line in game.agenda_reveal() {
             println!("  {line}");
+        }
+        let notes = game.dossier();
+        if !notes.is_empty() {
+            println!("\nThe handover file, and the truth:");
+            for n in notes {
+                println!(
+                    "  [{}] {} (honesty {}, {})",
+                    if n.right { "right" } else { "wrong" },
+                    n.text,
+                    n.honesty,
+                    n.agenda.label().to_lowercase()
+                );
+            }
         }
         let told = game.briefing_reveal();
         if !told.is_empty() {

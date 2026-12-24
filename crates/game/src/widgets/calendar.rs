@@ -97,12 +97,14 @@ pub(crate) fn fix_calendar_time(ctx: &egui::Context, t: f32) {
 }
 
 /// Seconds into the show: a fixed time for screenshots, the new page
-/// straight away with reduced motion, otherwise the clock.
-fn show_time(ctx: &egui::Context, from: u32, total: f64, calm: bool) -> f64 {
+/// straight away with reduced motion, otherwise the clock. The start is
+/// remembered per game (its seed), so a second game in the same sitting
+/// flips from the first page (#500).
+fn show_time(ctx: &egui::Context, game: &Game, from: u32, total: f64, calm: bool) -> f64 {
     if let Some(t) = ctx.data(|m| m.get_temp::<f32>(fixed_key())) {
         return f64::from(t);
     }
-    let key = egui::Id::unique(("calendar_start", from));
+    let key = egui::Id::unique(("calendar_start", game.state.seed, from));
     let now = ctx.input(|i| i.time);
     let start = ctx.data_mut(|m| *m.get_temp_mut_or(key, now));
     // Reduced motion: no flipping, only the hold on the new page.
@@ -128,7 +130,7 @@ pub(crate) fn calendar(
     let (m0, m1) = (game.month_at(from), game.month_at(to));
     let flips = m1 - m0;
     let total = length(flips);
-    let t = show_time(ui.ctx(), from, total, calm);
+    let t = show_time(ui.ctx(), game, from, total, calm);
     let now = moment(t, flips);
 
     let full = ui.available_rect_before_wrap();
@@ -434,5 +436,32 @@ mod tests {
         assert!(last >= 1 && last <= game.content.world.game.month_gap[1]);
         // The second term counts down afresh.
         assert_eq!(left(tpt), tpt * per);
+    }
+    #[test]
+    fn a_second_game_flips_its_calendar_from_the_start() {
+        let ctx = egui::Context::default();
+        let at = |time: f64, game: &Game, from: u32| {
+            let input = egui::RawInput {
+                time: Some(time),
+                ..Default::default()
+            };
+            let mut t = None;
+            let mut out = ctx.run_ui(input, |ui| {
+                t = Some(show_time(ui.ctx(), game, from, 5.0, false));
+            });
+            out.textures_delta.clear();
+            t.expect("the frame ran")
+        };
+        let dir = sim::find_content_dir().expect("content");
+        let content = std::sync::Arc::new(sim::Content::load_dir(dir).expect("loads"));
+        let first = Game::new(content.clone(), 1);
+        assert_eq!(at(100.0, &first, 0), 0.0);
+        assert_eq!(at(104.0, &first, 0), 4.0);
+        // Same sitting, same turn, another game: from the first page again.
+        let second = Game::new(content, 2);
+        assert_eq!(at(500.0, &second, 0), 0.0);
+        assert_eq!(at(502.0, &second, 0), 2.0);
+        // So does the next turn in that game.
+        assert_eq!(at(600.0, &second, 1), 0.0);
     }
 }

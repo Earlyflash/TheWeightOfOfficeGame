@@ -273,7 +273,11 @@ impl LeaderApp {
         let view = View {
             // Countdowns stop while the game is paused, the phone is up or
             // you are leafing through the in-tray.
-            paused: self.pause.open || self.view.phone || self.view.tray || self.view.ministries,
+            paused: self.pause.open
+                || self.view.phone
+                || self.view.tray
+                || self.view.ministries
+                || self.view.handover,
             ..self.view
         };
         let mut meters = egui::Panel::left("meters");
@@ -320,6 +324,7 @@ impl LeaderApp {
         let portraits = &mut self.portraits;
         let news = self.news.as_ref();
         let shown_turn = &mut self.shown_turn;
+        let handover = &mut self.handover;
         let mut next: Option<Screen> = None;
         let mut play_next: Option<String> = None;
         let mut appointed = false;
@@ -387,6 +392,10 @@ impl LeaderApp {
                                 view.still,
                                 view.reduced_motion,
                             ) => {}
+                    // The first box holds the notes on your ministers (#446).
+                    Screen::Playing if handover.due(game) => {
+                        crate::widgets::handover_card(ui, game, portraits, keys.confirm, handover);
+                    }
                     Screen::Playing => {
                         *shown_turn = game.state.turn;
                         // On the classic desk, with no red box, a new paper
@@ -555,6 +564,32 @@ impl LeaderApp {
             .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
             .show(ui.ctx(), |ui| crate::widgets::ministries_section(ui, game));
         self.view.ministries = open;
+        // The handover file again (#446), from the Ministries window, which
+        // it replaces.
+        if crate::widgets::take_handover_request(ui.ctx()) {
+            self.view.ministries = false;
+            self.view.handover = true;
+        }
+        let mut open = self.view.handover;
+        let portraits = &mut self.portraits;
+        egui::Window::new("The handover file")
+            .open(&mut open)
+            .collapsible(false)
+            .resizable(false)
+            .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
+            .show(ui.ctx(), |ui| {
+                let room = ui.ctx().content_rect().size() - egui::vec2(80.0, 80.0);
+                ui.set_width(room.x.min(FILE_WIDTH));
+                egui::ScrollArea::vertical()
+                    .max_height(room.y)
+                    .min_scrolled_height(room.y)
+                    .show_fit(ui, "handover file", |ui| {
+                        ui.vertical_centered(|ui| {
+                            crate::widgets::handover_file(ui, game, portraits, None, |_| {});
+                        });
+                    });
+            });
+        self.view.handover = open;
         // Polls take no turn; save straight away so a reload can't reroll.
         let polled = asked.is_some_and(|tier| game.commission_poll(&tier).is_ok());
         let moved = pressed.is_some_and(|(m, p)| game.press_move(&m, &p).is_ok());
@@ -645,6 +680,8 @@ const COMPACT_BELOW: f32 = 900.0;
 /// the pollsters" button) needs inside the blotter's edging.
 const METERS: f32 = 250.0;
 const METERS_ROOM: f32 = 222.0;
+/// Widest the handover file's window gets.
+const FILE_WIDTH: f32 = 950.0;
 /// The Chronicle's width, and its width on windows narrower than
 /// `NARROW_WINDOW` points.
 const CHRONICLE: f32 = 280.0;

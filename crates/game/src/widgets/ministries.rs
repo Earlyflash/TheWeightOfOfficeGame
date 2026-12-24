@@ -37,11 +37,23 @@ pub(crate) fn take_ministries_request(ctx: &egui::Context) -> bool {
 
 /// The window's contents: the ministries in columns, in seat order.
 pub(crate) fn ministries_section(ui: &mut egui::Ui, game: &Game) {
-    ui.label(
-        RichText::new("Who runs what, and what each department watches.")
-            .ty(Type::Small)
-            .color(palette().muted),
-    );
+    ui.horizontal(|ui| {
+        // As tall as the button, so the words sit on its middle.
+        ui.set_min_height(Type::Label.size() + 2.0 * ui.spacing().button_padding.y);
+        ui.label(
+            RichText::new("Who runs what, and what each department watches.")
+                .ty(Type::Small)
+                .color(palette().muted),
+        );
+        if game.content.world.dossier.is_some()
+            && ui
+                .add(crate::style::button("Handover file"))
+                .on_hover_text("What the last Cabinet Secretary wrote about your ministers")
+                .clicked()
+        {
+            super::handover::request_handover(ui.ctx());
+        }
+    });
     ui.add_space(6.0);
     let screen = ui.ctx().content_rect();
     let max = (screen.height() - 120.0).max(200.0);

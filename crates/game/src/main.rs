@@ -105,6 +105,9 @@ struct Args {
     tray: bool,
     /// Start with the Ministries overview open (#97).
     ministries: bool,
+    /// Open on a new game's handover file, or with `--autoplay` its window
+    /// (`--handover`, #446), for screenshots.
+    handover: bool,
     /// Autoplay sleeps on the first N dilemmas it may put off (screenshots
     /// of the in-tray and returning dilemmas).
     sleep: u32,
@@ -144,6 +147,9 @@ struct Args {
     /// Open the game-over card on this page (`verdict`, `history`,
     /// `record`, `legacy` or `road`), for screenshots.
     over_page: Option<screens::OverPage>,
+    /// Open this list in the left panel (`--meters factions|cabinet`), for
+    /// screenshots.
+    meters: Option<widgets::MeterList>,
     /// Open the turn report on this page (`resignation`, `front`, `memo`,
     /// `papers`, `inside`, `cabinet` or `street`), for screenshots.
     report_page: Option<widgets::ReportPage>,
@@ -212,9 +218,11 @@ impl Args {
                     a.report_page = it.next().and_then(|p| widgets::ReportPage::parse(&p))
                 }
                 "--over-page" => a.over_page = it.next().and_then(|p| screens::OverPage::parse(&p)),
+                "--meters" => a.meters = it.next().and_then(|v| widgets::MeterList::parse(&v)),
                 "--phone" => a.phone = true,
                 "--tray" => a.tray = true,
                 "--ministries" => a.ministries = true,
+                "--handover" => a.handover = true,
                 "--sleep" => a.sleep = it.next().and_then(|v| v.parse().ok()).unwrap_or(0),
                 "--pause" => a.pause = Some(screens::Page::Main),
                 "--pause-options" => a.pause = Some(screens::Page::Options),
@@ -288,7 +296,7 @@ impl Args {
                 },
                 "--help" | "-h" => {
                     println!(
-                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N] [--chronicle] [--classic] [--no-timers] [--phone] [--tray] [--ministries] [--sleep N] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--unlock-all] [--choose-start] [--your-leader] [--leader] [--guide [N]] [--how-to-play] [--credits] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--to-election] [--form-default] [--expect-over] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
+                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N] [--chronicle] [--classic] [--no-timers] [--meters factions|cabinet] [--phone] [--tray] [--ministries] [--handover] [--sleep N] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--unlock-all] [--choose-start] [--your-leader] [--leader] [--guide [N]] [--how-to-play] [--credits] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--to-election] [--form-default] [--expect-over] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
                     );
                     println!(
                         "Hidden stats are on by default; --show-stats starts with exact numbers."
@@ -383,6 +391,8 @@ struct LeaderApp {
     /// The turn whose dilemma was last on screen: the calendar flips on
     /// from it once the clock has moved.
     shown_turn: u32,
+    /// The handover file at the start of a game (#446).
+    handover: widgets::Handover,
     save_slot: SaveSlot,
     /// Best results across games, which unlock scenarios (#442).
     profile: profile::Profile,
@@ -462,6 +472,7 @@ impl LeaderApp {
             phone: app.args.phone,
             tray: app.args.tray,
             ministries: app.args.ministries,
+            handover: app.args.handover && app.args.autoplay > 0,
             classic: app.args.classic || s.classic,
             briefed: app.args.briefed || s.briefed,
             no_timers: app.args.no_timers || !s.timers,
@@ -473,6 +484,7 @@ impl LeaderApp {
         };
         widgets::set_reduced_motion(&cc.egui_ctx, s.reduced_motion);
         widgets::motion::set_still(&cc.egui_ctx, app.args.screenshot.is_some());
+        widgets::MeterList::set_open(&cc.egui_ctx, app.args.meters);
         if let Some(seed) = app.args.seed {
             app.seed = seed;
         }
@@ -519,7 +531,7 @@ impl LeaderApp {
         }
         if let Some(path) = app.args.replay.clone() {
             app.play_replay(&path);
-        } else if app.args.autoplay > 0 && app.content.is_some() {
+        } else if (app.args.autoplay > 0 || app.args.handover) && app.content.is_some() {
             if app.game.is_none() {
                 let leader = app
                     .content
@@ -638,7 +650,10 @@ impl LeaderApp {
         let in_game = !matches!(self.screen, Screen::Title | Screen::Error(_));
         if let (true, Some(game)) = (in_game, self.game.as_ref()) {
             let focused = ctx.input(|i| i.viewport().focused.unwrap_or(true));
-            self.telemetry.tick(game, dt, focused && !self.pause.open);
+            // Reading the handover file is not time spent on the dilemma.
+            let reading = self.handover.due(game);
+            self.telemetry
+                .tick(game, dt, focused && !self.pause.open && !reading);
         }
     }
 
@@ -809,6 +824,7 @@ impl LeaderApp {
                 game: None,
                 screen: Screen::Title,
                 shown_turn: 0,
+                handover: Default::default(),
                 save_slot: SaveSlot::Empty,
                 profile: Default::default(),
                 news: None,
@@ -840,6 +856,7 @@ impl LeaderApp {
                 game: None,
                 screen: Screen::Error(e),
                 shown_turn: 0,
+                handover: Default::default(),
                 save_slot: SaveSlot::Empty,
                 profile: Default::default(),
                 news: None,
@@ -885,6 +902,16 @@ impl LeaderApp {
         }
     }
 
+    /// Put the handover file in the first red box (automated runs only with
+    /// `--handover`).
+    fn open_handover(&mut self) {
+        self.handover = if self.args.handover || !self.args.automated() {
+            widgets::Handover::Unread
+        } else {
+            widgets::Handover::Read
+        };
+    }
+
     /// Start a game in the picked scenario, with `leader` in office
     /// (`None` = an unnamed President, as automated runs play).
     fn new_game(&mut self, leader: Option<&sim::Leader>) {
@@ -905,6 +932,7 @@ impl LeaderApp {
             self.game = Some(game);
             self.news = None;
             self.start_guide();
+            self.open_handover();
             self.seed = self.seed.wrapping_mul(6364136223846793005).wrapping_add(1);
             self.screen = Screen::Playing;
             self.autosave();
