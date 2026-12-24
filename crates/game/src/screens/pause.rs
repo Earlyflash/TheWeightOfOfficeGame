@@ -111,10 +111,11 @@ impl LeaderApp {
             if !self.pause.open {
                 // The phone, in-tray and ministries windows are the inner
                 // layer: close them first.
-                if self.view.phone || self.view.tray || self.view.ministries {
+                if self.view.phone || self.view.tray || self.view.ministries || self.view.handover {
                     self.view.phone = false;
                     self.view.tray = false;
                     self.view.ministries = false;
+                    self.view.handover = false;
                 } else {
                     self.pause.open_at(Page::Main);
                 }
@@ -273,6 +274,7 @@ impl LeaderApp {
                 self.view.phone = false;
                 self.view.tray = false;
                 self.view.ministries = false;
+                self.view.handover = false;
                 self.screen = Screen::Title;
                 self.refresh_save_slot();
                 // Straight to the menu, not the "press any key" splash.

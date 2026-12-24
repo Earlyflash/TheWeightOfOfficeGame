@@ -31,6 +31,14 @@ area = "Cabinet"
 version = "0.0.3"
 
 [[feature]]
+title = "The handover file"
+text = "On your first morning the outgoing Cabinet Secretary leaves you a note on each minister. About three in four are right. The game tells you which once it is over."
+shot = "handover-file.png"
+alt = "The handover file: eight ministers' portraits, each with a one-line note."
+area = "Cabinet"
+version = "unreleased"
+
+[[feature]]
 title = "Reshuffle the cabinet"
 text = "Sack a minister who has turned on you and pick their replacement, knowing the rest of the table is watching."
 shot = "cabinet-reshuffle.png"

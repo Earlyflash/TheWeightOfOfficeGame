@@ -2,7 +2,6 @@
 //! cards. Icons are tiny pixel-art grids drawn straight to the painter, so
 //! they stay crisp at any scale and need no image files. Presentation only.
 
-use super::short_role;
 use crate::assets;
 use crate::style::palette;
 use eframe::egui::{Color32, Mesh, Painter, Pos2, Rect, vec2};
@@ -202,12 +201,7 @@ pub(crate) fn paint_icon_crisp(painter: &Painter, advisor: &str, at: Pos2, px: f
 /// The ministry as it reads on a name card: "Minister of Agriculture and
 /// the Regions" becomes "Agriculture", "Foreign Minister" "Foreign Affairs".
 pub(crate) fn card_name(role: &str) -> String {
-    let role = short_role(role);
-    let role = role.split(" and ").next().unwrap_or(role);
-    match role.strip_suffix(" Minister") {
-        Some(dept) => format!("{dept} Affairs"),
-        None => role.to_string(),
-    }
+    sim::dossier::department(role)
 }
 
 #[cfg(test)]

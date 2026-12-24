@@ -225,6 +225,100 @@ loyalist = 0.5
 careerist = 1.0
 plotter = 1.5
 
+# -------------------------------------------------------- handover file ---
+# The outgoing Cabinet Secretary's notes on the ministers you start with
+# (#446), read on the first turn: one line each, about either their honesty or
+# their hidden agenda. A note comes from `right` with chance `accuracy`, else
+# from `wrong`, which points the wrong way. Every wrong note is also somebody
+# else's right one, so the wording never tells you which it is. View only:
+# nothing in the simulation reads it, and the truth comes out at the end.
+
+[dossier]
+accuracy = 0.75
+low_below = 60    # honesty under this is "low"...
+high_from = 75    # ...and from this up "high"; between them, "middling"
+intro = "I retire on Friday, so you may take this as disinterested. It is what I would want to know about the people round your table. I have been wrong about people before."
+signed = "Edric Sorley, Cabinet Secretary (outgoing)"
+
+[dossier.honesty.high]
+right = [
+  "I never had to correct the {department} papers, and I did try.",
+  "{name} will tell you the number you asked for, including when you wish you had not asked.",
+  "If {name} says it is bad, it is exactly that bad.",
+  "The {department} papers can be taken as read. I stopped checking them years ago.",
+]
+wrong = [
+  "Have someone outside the department add up the {department} figures.",
+  "I kept my own copy of the {department} figures. I advise you to do the same.",
+  "{name} does not mislead. {name} selects.",
+]
+
+[dossier.honesty.middling]
+right = [
+  "The {department} papers are sound in outline. Ask how the figures were rounded.",
+  "{name} does not mislead. {name} selects.",
+  "Read the {department} summary, then the annex. They are not always the same document.",
+  "{name} will answer the question you put, and let you find the one you did not.",
+]
+wrong = [
+  "I never had to correct the {department} papers, and I did try.",
+  "The {department} papers can be taken as read. I stopped checking them years ago.",
+  "{name} will tell you what you want to hear, and bring a chart to go with it.",
+]
+
+[dossier.honesty.low]
+right = [
+  "Have someone outside the department add up the {department} figures.",
+  "{name} will tell you what you want to hear, and bring a chart to go with it.",
+  "I kept my own copy of the {department} figures. I advise you to do the same.",
+  "A briefing from {name} is a negotiating position. Treat it as one.",
+]
+wrong = [
+  "I never had to correct the {department} papers, and I did try.",
+  "{name} will tell you the number you asked for, including when you wish you had not asked.",
+  "If {name} says it is bad, it is exactly that bad.",
+]
+
+[dossier.agenda.loyalist]
+right = [
+  "{name} will still be at this table when the polls are poor.",
+  "If {name} disagrees with you, you will be the first to hear it, not the papers.",
+  "{name} has tied a career to yours, and seems content with the arrangement.",
+  "When {name} warns you off something, it is for your sake.",
+  "I have never known {name} count votes before speaking.",
+]
+wrong = [
+  "{name} reads the polls before the papers. Notice when the warnings stop.",
+  "{name} is fond of this government, and will be fond of the next one.",
+  "{name} keeps a list of your mistakes. I believe it is a long-term project.",
+]
+
+[dossier.agenda.careerist]
+right = [
+  "{name} reads the polls before the papers. Notice when the warnings stop.",
+  "{name} agrees with whatever is popular, and remembers having said so first.",
+  "Expect good advice from {name}, except on the day it would be unwelcome.",
+  "{name} is fond of this government, and will be fond of the next one.",
+]
+wrong = [
+  "{name} will still be at this table when the polls are poor.",
+  "I have never known {name} count votes before speaking.",
+  "When {name} has no objection, ask who gains if it goes wrong.",
+]
+
+[dossier.agenda.plotter]
+right = [
+  "{name} has measured your office for curtains.",
+  "When {name} has no objection, ask who gains if it goes wrong.",
+  "{name} keeps a list of your mistakes. I believe it is a long-term project.",
+  "{name} would make a capable leader, and has mentioned it to several people.",
+]
+wrong = [
+  "If {name} disagrees with you, you will be the first to hear it, not the papers.",
+  "{name} has tied a career to yours, and seems content with the arrangement.",
+  "When {name} warns you off something, it is for your sake.",
+]
+
 # Every option carries a hidden lean (-3 left .. +3 right). This models a
 # press that is structurally harsher on left-leaning governments: being
 # 'nice' slowly costs you Press. DESIGN EXPERIMENT — set press_bias_left = 0

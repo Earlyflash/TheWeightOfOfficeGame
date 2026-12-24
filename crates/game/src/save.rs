@@ -94,6 +94,7 @@ impl LeaderApp {
                 self.news = None;
                 self.screen = crate::Screen::Playing;
                 self.start_guide();
+                self.open_handover();
                 true
             }
             _ => {

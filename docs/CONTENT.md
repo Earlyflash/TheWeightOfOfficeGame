@@ -326,6 +326,42 @@ vacant the truth is reported. The truth itself never changes: bots and
 0-100, a brief on an unknown meter or a meter on two briefs, and (once any
 advisor briefs) a meter claimed by no minister.
 
+### Handover file (`[dossier]`)
+
+On the first turn the red box holds the outgoing Cabinet Secretary's notes
+on the ministers you start with (#446): one line each, about either their
+honesty or their hidden agenda.
+
+```toml
+[dossier]
+accuracy = 0.75    # chance that a note is right
+low_below = 60     # honesty under this is "low"...
+high_from = 75     # ...and from this up "high"; between them, "middling"
+intro = "I retire on Friday..."
+signed = "Edric Sorley, Cabinet Secretary (outgoing)"
+
+[dossier.honesty.low]        # and .middling, .high
+right = ["Have someone outside the department add up the {department} figures."]
+wrong = ["If {name} says it is bad, it is exactly that bad."]
+
+[dossier.agenda.plotter]     # and .loyalist, .careerist
+right = ["{name} has measured your office for curtains."]
+wrong = ["When {name} warns you off something, it is for your sake."]
+```
+
+`Game::dossier()` picks each minister's topic, whether the note is right and
+the line from an Rng of its own seeded by the game seed, so the same seed
+gives the same file and the game's random stream never moves. Nothing in the
+simulation reads the notes: bots and balance are unaffected. A note follows
+its minister through a swap (`Game::dossier_note`), successors have none, and
+the game-over card shows which notes were right.
+
+The validator wants at least one right and one wrong note for every band and
+agenda, notes of at most 120 characters, no placeholders but `{name}` and
+`{department}`, and every wrong note to be a right note of another band (or
+agenda): a sentence used only as a wrong note would give itself away to
+anyone who has played twice. Leave the whole block out for no file.
+
 ## `world.toml` — polls
 
 Polls give a noisy reading of every faction and of the vote, each within

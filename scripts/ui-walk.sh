@@ -80,6 +80,8 @@ screens=(
   "options|--options"
   "consent|--consent"
   "privacy|--privacy"
+  "handover|--seed 3 --handover"
+  "handover-window|--seed 3 --autoplay 2 --handover"
   "first-guide|--seed 3 --autoplay 1 --guide 0"
   "desk|--seed 3 --autoplay 2"
   "desk-picked|--seed 3 --autoplay 1 --select 0"
@@ -101,6 +103,7 @@ screens=(
   "form-government|--seed 3 --autoplay 300"
   "election-speech|--seed 3 --autoplay 13 --form-default"
   "game-over|--seed 3 --autoplay 30 --report --form-default"
+  "game-over-truth|--seed 3 --autoplay 30 --report --form-default --over-page truth --briefed"
   "game-over-unlock|--seed 4 --autoplay 30 --form-default --scenario after_the_crash"
   "game-over-leader|--seed 3 --autoplay 30 --report --form-default --leader"
 )
