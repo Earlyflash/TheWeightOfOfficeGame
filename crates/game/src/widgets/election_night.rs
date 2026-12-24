@@ -340,15 +340,16 @@ impl Night {
 
 /// How far into the night the screen is, in seconds: the fixed point for
 /// screenshots, the end with reduced motion, otherwise the clock (a skip
-/// moves the clock to the end).
-fn night_time(ctx: &egui::Context, el: &ElectionResult, total: f64, skip: bool) -> f64 {
+/// moves the clock to the end). The start is remembered per game (`seed`) and
+/// term, so a second game in the same sitting counts from the top (#475).
+fn night_time(ctx: &egui::Context, seed: u64, term: u32, total: f64, skip: bool) -> f64 {
     if let Some(p) = ctx.data(|m| m.get_temp::<f32>(fixed_key())) {
         return f64::from(p) * total;
     }
     if ctx.data(|m| m.get_temp::<bool>(calm_key())) == Some(true) {
         return total;
     }
-    let key = egui::Id::unique(("election_night_start", el.term));
+    let key = egui::Id::unique(("election_night_start", seed, term));
     let now = ctx.input(|i| i.time);
     let start = ctx.data_mut(|m| *m.get_temp_mut_or(key, now));
     if skip {
@@ -386,10 +387,11 @@ pub(crate) fn election_night(
     };
     let steps = steps(game, el);
     let total = length(&steps);
-    let t = night_time(ui.ctx(), el, total, false);
+    let (seed, term) = (game.state.seed, el.term);
+    let t = night_time(ui.ctx(), seed, term, total, false);
     let night = Night::at(t, el, count, &steps);
     if confirm && !night.done() {
-        night_time(ui.ctx(), el, total, true);
+        night_time(ui.ctx(), seed, term, total, true);
         return false;
     }
     if night.done() {
@@ -467,7 +469,7 @@ pub(crate) fn election_night(
     }
 
     if skip && !night.done() {
-        night_time(ui.ctx(), el, total, true);
+        night_time(ui.ctx(), seed, term, total, true);
     }
     go_on && night.done()
 }
@@ -688,6 +690,33 @@ mod tests {
         assert_eq!(n(0.0).clock(), "10:00 pm");
         assert_eq!(n(20.0).clock(), "12:00 am");
         assert_eq!(n(60.0).clock(), "4:00 am");
+    }
+
+    #[test]
+    fn a_second_game_plays_its_election_night_from_the_start() {
+        let ctx = egui::Context::default();
+        let at = |time: f64, seed: u64, term: u32, skip: bool| {
+            let input = egui::RawInput {
+                time: Some(time),
+                ..Default::default()
+            };
+            let mut t = None;
+            let mut out = ctx.run_ui(input, |ui| {
+                t = Some(night_time(ui.ctx(), seed, term, 60.0, skip));
+            });
+            out.textures_delta.clear();
+            t.expect("the frame ran")
+        };
+        // The first game's night runs on the clock and ends on the verdict.
+        assert_eq!(at(100.0, 1, 1, false), 0.0);
+        assert_eq!(at(110.0, 1, 1, false), 10.0);
+        assert_eq!(at(111.0, 1, 1, true), 60.0);
+        assert_eq!(at(112.0, 1, 1, false), 60.0);
+        // Same sitting, same term, another game: the count starts again.
+        assert_eq!(at(500.0, 2, 1, false), 0.0);
+        assert_eq!(at(505.0, 2, 1, false), 5.0);
+        // So does the next election in that game.
+        assert_eq!(at(900.0, 2, 2, false), 0.0);
     }
 
     #[test]
