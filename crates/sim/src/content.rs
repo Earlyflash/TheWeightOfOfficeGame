@@ -519,6 +519,10 @@ pub struct World {
     /// How ministers shade the figures they brief (see [`crate::briefing`]).
     #[serde(default)]
     pub briefings: crate::briefing::BriefingConfig,
+    /// The outgoing Cabinet Secretary's notes on the ministers you start
+    /// with (see [`crate::dossier`]). None = no handover file.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dossier: Option<crate::dossier::DossierConfig>,
     /// Memos from your deputy after a summit (see [`Choice::away`]).
     #[serde(default, skip_serializing_if = "DeputyConfig::is_empty")]
     pub deputy: DeputyConfig,

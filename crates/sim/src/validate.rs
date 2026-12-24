@@ -439,6 +439,9 @@ pub fn validate(c: &Content) -> Vec<Issue> {
             }
         }
     }
+    if let Some(d) = &c.world.dossier {
+        check_dossier(d, &mut |m| err("world.dossier".into(), m));
+    }
     // Ministries overview (#97): a short remit, cares on real meters, and
     // once any ministry has a remit, every one does.
     let any_remit = c.world.advisors.iter().any(|a| !a.remit.trim().is_empty());
@@ -1885,6 +1888,70 @@ fn check_unlock(c: &Content, sc: &Scenario, loc: &str, err: &mut impl FnMut(Stri
 }
 
 /// Longest goal summary: it opens the chronicle and sits in a tooltip.
+/// The longest a handover note may be: three lines in the file.
+const MAX_NOTE_CHARS: usize = 120;
+
+/// The handover file (#446): every honesty band and agenda has at least one
+/// right and one wrong note, notes are short and use known placeholders, and
+/// each wrong note is a right one elsewhere, so its wording never gives it
+/// away.
+fn check_dossier(d: &crate::dossier::DossierConfig, err: &mut dyn FnMut(String)) {
+    use crate::content::Agenda;
+    use crate::dossier::{Band, Lines, PLACEHOLDERS};
+    if !(0.0..=1.0).contains(&d.accuracy) {
+        err(format!("accuracy {} must be 0 to 1", d.accuracy));
+    }
+    if !(0 < d.low_below && d.low_below <= d.high_from && d.high_from <= 100) {
+        err("low_below and high_from must be in order within 1..=100".into());
+    }
+    if d.intro.trim().is_empty() || d.signed.trim().is_empty() {
+        err("needs an intro and a signed line".into());
+    }
+    let honesty = Band::ALL.map(|b| (format!("honesty.{b:?}"), d.honesty.get(&b)));
+    let agenda = [Agenda::Loyalist, Agenda::Careerist, Agenda::Plotter]
+        .map(|a| (format!("agenda.{a:?}"), d.agenda.get(&a)));
+    for group in [&honesty, &agenda] {
+        for (key, lines) in group {
+            let key = key.to_lowercase();
+            let empty = Lines::default();
+            let lines = lines.unwrap_or(&empty);
+            for (kind, list) in [("right", &lines.right), ("wrong", &lines.wrong)] {
+                if list.is_empty() {
+                    err(format!("{key} needs at least one {kind} note"));
+                }
+                for note in list {
+                    let n = note.chars().count();
+                    if note.trim().is_empty() || n > MAX_NOTE_CHARS {
+                        err(format!(
+                            "{key}: \"{note}\" is {n} chars; notes are 1 to {MAX_NOTE_CHARS}"
+                        ));
+                    }
+                    let rest = (PLACEHOLDERS.iter()).fold(note.clone(), |s, p| s.replace(p, ""));
+                    if rest.contains(['{', '}']) {
+                        err(format!(
+                            "{key}: \"{note}\" has an unknown placeholder (known: {})",
+                            PLACEHOLDERS.join(", ")
+                        ));
+                    }
+                }
+            }
+            for note in &lines.wrong {
+                if lines.right.contains(note) {
+                    err(format!("{key}: \"{note}\" is both right and wrong"));
+                }
+                let elsewhere = (group.iter())
+                    .filter_map(|(_, l)| *l)
+                    .any(|l| l.right.contains(note));
+                if !elsewhere {
+                    err(format!(
+                        "{key}: wrong note \"{note}\" is nobody's right note, so it gives itself away"
+                    ));
+                }
+            }
+        }
+    }
+}
+
 const MAX_GOAL_CHARS: usize = 160;
 
 /// A scenario's goal or gold target: a summary, at least one condition,

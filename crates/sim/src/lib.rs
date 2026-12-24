@@ -6,6 +6,7 @@ pub mod balance;
 pub mod briefing;
 pub mod calendar;
 pub mod content;
+pub mod dossier;
 pub mod election;
 pub mod forming;
 pub mod game;
@@ -25,6 +26,7 @@ pub mod voices;
 pub use content::{
     Choice, Content, ContentError, Difficulty, Dilemma, MeterDef, Scenario, Temperament, UnlockAt,
 };
+pub use dossier::DossierNote;
 pub use forming::{Government, Offer};
 pub use game::{
     AppointError, DeputyMemo, Ending, Game, GameError, Poll, PollError, PollReading, QuarterChange,

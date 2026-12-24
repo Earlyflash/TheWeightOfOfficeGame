@@ -130,6 +130,10 @@ impl LeaderApp {
         let Some(game) = &self.game else {
             return;
         };
+        // The notes point at the desk, so they wait for the handover file.
+        if self.handover.due(game) {
+            return;
+        }
         let turn = game.state.turn;
         let total = self.guide.step.len();
         // Past the first three quarters (say, a continued game): done.
@@ -222,6 +226,7 @@ impl LeaderApp {
         let turn = game.state.turn;
         self.guide_state.on
             && matches!(self.screen, Screen::Playing)
+            && !self.handover.due(game)
             && turn <= LAST_TURN
             && self
                 .guide

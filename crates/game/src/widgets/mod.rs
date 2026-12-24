@@ -10,6 +10,7 @@ mod dilemma;
 mod election_night;
 pub(crate) mod frame;
 mod gauges;
+mod handover;
 mod hemicycle;
 pub(crate) mod icons;
 mod log;
@@ -39,6 +40,9 @@ pub(crate) use decision_map::decision_map;
 pub(crate) use dilemma::{Decision, dilemma_card, long_memory, select_option};
 pub(crate) use election_night::{election_night, verdict_shown};
 pub(crate) use frame::{Kind, Pixel, plaque};
+pub(crate) use handover::{
+    Handover, handover_card, handover_file, handover_verdict, take_handover_request, truth_page,
+};
 pub(crate) use hemicycle::{fix_seat_progress, set_reduced_motion};
 pub(crate) use log::{log_panel, notebook_frame};
 pub(crate) use meters::meters_panel;
@@ -100,6 +104,8 @@ pub(crate) struct View {
     pub tray: bool,
     /// The Ministries overview is open (#97): a name card was clicked.
     pub ministries: bool,
+    /// The handover file is open again (#446), from the Ministries window.
+    pub handover: bool,
     /// The classic layout: plain panels and cards instead of the pixel-art
     /// office, folder, notebook and gauges. Easier to read for some players.
     pub classic: bool,

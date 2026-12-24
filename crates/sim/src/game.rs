@@ -3401,7 +3401,7 @@ fn goal_entry(content: &Content) -> Option<LogEntry> {
 /// Draw each minister's hidden agenda from `cabinet.agendas`. Uses its own
 /// RNG stream (derived from the seed) so adding agendas doesn't reshuffle
 /// the rest of a seeded game.
-fn draw_agendas(content: &Content, seed: u64) -> BTreeMap<String, Agenda> {
+pub(crate) fn draw_agendas(content: &Content, seed: u64) -> BTreeMap<String, Agenda> {
     let cab = &content.world.cabinet;
     let total: u64 = cab.agendas.values().map(|w| *w as u64).sum();
     let mut rng = Rng::new(seed ^ 0xA6E1_DA5E_ED00_0001);

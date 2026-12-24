@@ -5,7 +5,10 @@ use crate::profile::News;
 use crate::style::palette;
 use crate::style::{Type, TypeExt};
 use crate::widgets::icons::{self, Icon};
-use crate::widgets::{big_button, card, changes_row_in, decision_map, run_chart, section, when};
+use crate::widgets::{
+    big_button, card, changes_row_in, decision_map, handover_verdict, run_chart, section,
+    truth_page, when,
+};
 use eframe::egui::{self, RichText};
 use sim::{Ending, Game, ScenarioResult};
 
@@ -60,10 +63,11 @@ impl OverPage {
         })
     }
 
-    /// The pages this run has something to show on. "What you were told"
-    /// only appears once the briefing is lifted and someone shaded a figure.
+    /// The pages this run has something to show on. "The truth" holds what
+    /// you were told (once the briefing is lifted and someone shaded a
+    /// figure) and which of the handover file's notes were right.
     fn shown(game: &Game, briefed: bool) -> Vec<OverPage> {
-        let has_truth = briefed && !game.briefing_reveal().is_empty();
+        let has_truth = !Truth::shown(game, briefed, (1, 1)).is_empty();
         let has_history = !sim::legacy::legacy(game).is_empty();
         let has_record = game.state.trend.len() > 1;
         Self::ALL
@@ -127,7 +131,7 @@ pub(crate) fn game_over_card(
                 leader_strip(ui, game, portraits);
                 verdict(ui, game, &body, news);
             }
-            OverPage::Truth => truth(ui, game),
+            OverPage::Truth => truth(ui, game, briefed),
             OverPage::History => history_books(ui, game),
             OverPage::Record => run_chart(ui, game),
             OverPage::Legacy => defining(ui, game),
@@ -349,10 +353,67 @@ fn goal_checks(ui: &mut egui::Ui, game: &Game, gold: bool) {
     }
 }
 
-/// With `briefed` on, the truth about your ministers' figures comes out.
-fn truth(ui: &mut egui::Ui, game: &Game) {
-    for line in game.briefing_reveal() {
-        ui.label(RichText::new(line).ty(Type::Body));
+/// The parts of the truth page.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Truth {
+    /// The handover file's notes against the ministers as they were (#446):
+    /// a page of them, counted from 0.
+    Handover(usize),
+    /// With `briefed` on, the truth about your ministers' figures, in pages
+    /// like the notes.
+    Figures(usize),
+}
+
+impl Truth {
+    /// The parts this run has, with room for `(notes, figures)`
+    /// lines on a page.
+    fn shown(game: &Game, briefed: bool, (notes, figures): (usize, usize)) -> Vec<Truth> {
+        let pages = game.dossier().len().div_ceil(notes);
+        let mut out: Vec<Truth> = (0..pages).map(Truth::Handover).collect();
+        if briefed {
+            let pages = game.briefing_reveal().len().div_ceil(figures);
+            out.extend((0..pages).map(Truth::Figures));
+        }
+        out
+    }
+
+    fn label(self) -> String {
+        let (name, page) = match self {
+            Truth::Handover(page) => ("Ministers", page),
+            Truth::Figures(page) => ("Figures", page),
+        };
+        match page {
+            0 => name.to_string(),
+            _ => format!("{name} {}", page + 1),
+        }
+    }
+}
+
+/// What was really going on: the handover file's verdict and the shaded
+/// figures, one tab each, or two where the text is large.
+fn truth(ui: &mut egui::Ui, game: &Game, briefed: bool) {
+    let room = truth_page(ui);
+    let each = room.1;
+    let parts = Truth::shown(game, briefed, room);
+    let id = ui.scope_id().with("truth_tab");
+    let mut tab = ui.data(|d| d.get_temp::<usize>(id)).unwrap_or(0);
+    if parts.len() > 1 {
+        let labels: Vec<String> = parts.iter().map(|p| p.label()).collect();
+        let labels: Vec<&str> = labels.iter().map(String::as_str).collect();
+        if let Some(n) = crate::style::tab_strip(ui, &labels, tab) {
+            tab = n;
+        }
+        ui.data_mut(|d| d.insert_temp(id, tab));
+        ui.add_space(6.0);
+    }
+    match parts.get(tab).or(parts.first()) {
+        Some(Truth::Handover(page)) => handover_verdict(ui, game, *page),
+        Some(Truth::Figures(page)) => {
+            for line in game.briefing_reveal().iter().skip(page * each).take(each) {
+                ui.label(RichText::new(line).ty(Type::Body));
+            }
+        }
+        None => {}
     }
 }
 
