@@ -2,13 +2,16 @@
 
 use super::danger::{danger_note, danger_outline};
 use super::gauges::{GAUGE, gauge};
+use super::icons::{self, Icon};
 use super::trend::trend_row;
 use super::voters::{Slice, voter_donut};
-use super::{Band, in_danger, meter_bar, meter_tip, section, short_role};
+use super::{
+    Band, in_danger, meter_bar, meter_fill, meter_reading, meter_tip, section, short_role,
+};
 use crate::fit::ShowFit;
 use crate::style::palette;
 use crate::style::{Type, TypeExt};
-use eframe::egui::{self, RichText};
+use eframe::egui::{self, Align, Align2, Layout, Pos2, Rect, RichText, Sense, Vec2};
 use sim::Game;
 use sim::content::{CABINET_BANDS, FACTION_BANDS, STAT_BANDS, band_index};
 
@@ -24,6 +27,56 @@ const PACKED_SPACING: f32 = 0.0;
 /// is empty below the meter's name.
 const PACKED_TUCK: f32 = 4.0;
 
+/// Height of one slim row, at the least: the voters' legend rows match it.
+const SLIM_ROW: f32 = 16.0;
+/// Width of the trend mark beside a faction's name in the open list.
+const TREND: f32 = 64.0;
+
+/// The two lists in this panel that open and close. Only one is open at a
+/// time, and while it is the dials and the voter ring fold to slim rows, so
+/// the whole list fits without scrolling (#481).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum MeterList {
+    Factions,
+    Cabinet,
+}
+
+impl MeterList {
+    /// `--meters factions|cabinet`, for screenshots.
+    pub(crate) fn parse(s: &str) -> Option<MeterList> {
+        match s {
+            "factions" => Some(MeterList::Factions),
+            "cabinet" => Some(MeterList::Cabinet),
+            _ => None,
+        }
+    }
+
+    fn title(self) -> &'static str {
+        match self {
+            MeterList::Factions => "FACTION APPROVAL",
+            MeterList::Cabinet => "CABINET CONFIDENCE",
+        }
+    }
+
+    /// What is open after a click on this list's heading.
+    fn toggled(self, open: Option<MeterList>) -> Option<MeterList> {
+        (open != Some(self)).then_some(self)
+    }
+
+    fn id() -> egui::Id {
+        egui::Id::unique("meter_list_open")
+    }
+
+    /// Opens this list (or with `None` shuts both) from the next frame.
+    pub(crate) fn set_open(ctx: &egui::Context, open: Option<MeterList>) {
+        ctx.data_mut(|d| d.insert_temp(Self::id(), open));
+    }
+
+    fn open(ctx: &egui::Context) -> Option<MeterList> {
+        ctx.data(|d| d.get_temp(Self::id())).flatten()
+    }
+}
+
 /// Returns true when the player asked to ring the pollsters.
 ///
 /// Kept short on purpose (playtesters found the sides overwhelming): the
@@ -32,7 +85,8 @@ const PACKED_TUCK: f32 = 4.0;
 /// to trouble. Every bar's tooltip says what it does to the game, and under
 /// each nation and faction meter a trend row shows where it is heading. Outside
 /// the classic layout the nation's stats are dial gauges, two to a row, and
-/// the factions are a donut sliced by share of the vote (#71).
+/// the factions are a donut sliced by share of the vote (#71). While a
+/// section is open, the stats are one slim row each.
 pub(crate) fn meters_panel(
     ui: &mut egui::Ui,
     game: &Game,
@@ -66,13 +120,31 @@ pub(crate) fn meters_panel(
     let packed = !classic && ui.available_height() < PACK_BELOW;
     let snug = !classic && ui.available_height() < SNUG_BELOW;
     let loose = crate::style::line_spacing() != crate::style::LineSpacing::Normal;
+    // An open list's rows close up on a short panel or with spaced-out
+    // text, and further with both.
+    let short = ui.available_height() < PACK_BELOW;
+    let row_gap = match (short, loose) {
+        (false, false) => 8.0,
+        (true, true) => 0.0,
+        _ => 3.0,
+    };
     egui::ScrollArea::vertical().show_fit(ui, "nation panel", |ui| {
         // The blotter's frame already keeps the heading off its edging.
         if classic {
             ui.add_space(4.0);
         }
         section(ui, "THE NATION");
-        if classic {
+        let open = MeterList::open(ui.ctx());
+        if open.is_some() {
+            ui.scope(|ui| {
+                ui.spacing_mut().item_spacing.y = if short { 0.0 } else { 4.0 };
+                for m in &content.world.stats {
+                    let v = shown(&m.id);
+                    let band = hidden.then(|| Band::of(m, v, &STAT_BANDS));
+                    slim_row(ui, game, m, v, band, &meter_tip(m, &told_by(&m.id)));
+                }
+            });
+        } else if classic {
             for m in &content.world.stats {
                 let bar = ui.vertical(|ui| {
                     meter_bar(
@@ -142,8 +214,9 @@ pub(crate) fn meters_panel(
             ui.spacing_mut().item_spacing.y = spacing;
         }
         // A minister warns about each meter one bad decision from the line.
+        // With a list open, its slim row carries the warning sign instead.
         let danger = game.meters_in_danger();
-        if !danger.is_empty() {
+        if open.is_none() && !danger.is_empty() {
             ui.add_space(4.0);
             for m in danger {
                 danger_note(ui, game, m);
@@ -151,6 +224,17 @@ pub(crate) fn meters_panel(
         }
         ui.add_space(if packed { 2.0 } else { 8.0 });
         let total: f32 = content.world.factions.iter().map(|f| f.weight).sum();
+        let faction_tip = |f: &sim::MeterDef| {
+            let share = f.weight / total * 100.0;
+            meter_tip(
+                f,
+                format!(
+                    "Their approval decides how {share:.0}% of voters lean at the election. {}",
+                    told_by(&f.id)
+                )
+                .trim_end(),
+            )
+        };
         let faction = |ui: &mut egui::Ui, f: &sim::MeterDef| {
             let share = f.weight / total * 100.0;
             let bar = ui.vertical(|ui| meter_bar(
@@ -159,14 +243,7 @@ pub(crate) fn meters_panel(
                 shown(&f.id),
                 f.max,
                 f.fail_below,
-                &meter_tip(
-                    f,
-                    format!(
-                        "Their approval decides how {share:.0}% of voters lean at the election. {}",
-                        told_by(&f.id)
-                    )
-                    .trim_end(),
-                ),
+                &faction_tip(f),
                 hidden.then(|| Band::of(f, shown(&f.id), &FACTION_BANDS)),
             ));
             if game.in_danger(&f.id) {
@@ -177,7 +254,7 @@ pub(crate) fn meters_panel(
         };
         // Outside the classic layout, who your voters are and how each
         // faction feels, at a glance: a donut sliced by share of the vote.
-        if !classic {
+        if !classic && open.is_none() {
             section(ui, "YOUR VOTERS");
             let slices: Vec<Slice> = content
                 .world
@@ -206,14 +283,44 @@ pub(crate) fn meters_panel(
             voter_donut(ui, &slices);
             ui.add_space(if packed { 0.0 } else { 6.0 });
         }
-        let open = collapsible(ui, "FACTION APPROVAL", |ui| {
+        collapsible(ui, MeterList::Factions, open, |ui| {
             for f in &content.world.factions {
-                faction(ui, f);
+                let share = f.weight / total * 100.0;
+                let row = ui.vertical(|ui| {
+                    ui.horizontal(|ui| {
+                        let names = [format!("{} ({share:.0}%)", f.name)];
+                        let room = ui.available_width() - TREND - ui.spacing().item_spacing.x;
+                        list_name(ui, &names, &f.name, room);
+                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                            trend_row(ui, game, f, hidden, TREND);
+                        });
+                    });
+                    meter_fill(
+                        ui,
+                        &f.name,
+                        shown(&f.id),
+                        f.max,
+                        f.fail_below,
+                        &faction_tip(f),
+                        hidden.then(|| Band::of(f, shown(&f.id), &FACTION_BANDS)),
+                    );
+                });
+                if game.in_danger(&f.id) {
+                    danger_outline(ui, row.response.rect);
+                }
+                ui.add_space(row_gap);
             }
         });
-        if !open {
+        if open != Some(MeterList::Factions) {
             for f in &content.world.factions {
-                if in_danger(game.value(&f.id), f.fail_below) || game.in_danger(&f.id) {
+                if !in_danger(game.value(&f.id), f.fail_below) && !game.in_danger(&f.id) {
+                    continue;
+                }
+                if open.is_some() {
+                    let v = shown(&f.id);
+                    let band = hidden.then(|| Band::of(f, v, &FACTION_BANDS));
+                    slim_row(ui, game, f, v, band, &faction_tip(f));
+                } else {
                     faction(ui, f);
                 }
             }
@@ -229,7 +336,7 @@ pub(crate) fn meters_panel(
             })
             .map(|a| game.minister_name(&a.id))
             .collect();
-        if snug && !shaky.is_empty() {
+        if snug && !shaky.is_empty() && open != Some(MeterList::Cabinet) {
             ui.spacing_mut().item_spacing.y = 2.0;
         }
         // The polls live on the phone on your desk; this is the same line
@@ -237,7 +344,10 @@ pub(crate) fn meters_panel(
         // layout, which has no desk.
         // Not once the game is over: there is no next decision to poll for,
         // and the panel needs the line for its last rows (#289).
-        if (hidden || classic) && !content.world.polls.tiers.is_empty() && !game.is_over() {
+        // Nor with the cabinet open, which needs the room: polls are about
+        // the factions, and the phone is still on the desk.
+        let polls = classic || (hidden && open != Some(MeterList::Cabinet));
+        if polls && !content.world.polls.tiers.is_empty() && !game.is_over() {
             // A short panel needs every point when a resignation warning
             // joins the last rows, or with relaxed or wide line spacing.
             let full = packed && (loose || !shaky.is_empty());
@@ -250,9 +360,16 @@ pub(crate) fn meters_panel(
                 .clicked();
         }
         let minister = |ui: &mut egui::Ui, a: &sim::content::AdvisorDef| {
-            meter_bar(
+            let name = game.minister_name(&a.id);
+            let role = short_role(&a.role);
+            let names = [
+                format!("{name} · {role}"),
+                format!("{} · {role}", surname(name)),
+            ];
+            list_name(ui, &names, name, ui.available_width());
+            meter_fill(
                 ui,
-                &format!("{} · {}", game.minister_name(&a.id), short_role(&a.role)),
+                &a.id,
                 game.confidence(&a.id),
                 100,
                 Some(cab.resign_below),
@@ -275,13 +392,15 @@ pub(crate) fn meters_panel(
                 }),
             );
         };
-        let open = collapsible(ui, "CABINET CONFIDENCE", |ui| {
+        collapsible(ui, MeterList::Cabinet, open, |ui| {
             for a in &content.world.advisors {
                 if game.in_cabinet(&a.id) {
                     minister(ui, a);
+                    ui.add_space(row_gap);
                 } else {
                     ui.label(
                         RichText::new(format!("{} — resigned", game.minister_name(&a.id)))
+                            .ty(Type::Small)
                             .strikethrough()
                             .color(palette().muted),
                     );
@@ -289,7 +408,7 @@ pub(crate) fn meters_panel(
                 }
             }
         });
-        if !open {
+        if open != Some(MeterList::Cabinet) {
             // Folded away, the ministers near resigning share one warning
             // line rather than a full bar each, so the panel still fits (#173).
             if let Some((last, rest)) = shaky.split_last() {
@@ -362,30 +481,123 @@ fn resign_limit(most: u32, so_far: usize, fits: impl Fn(&str) -> bool) -> String
     .unwrap_or_else(|| format!("Resignations: {so_far} of {most}"))
 }
 
+fn surname(name: &str) -> &str {
+    name.rsplit(' ').next().unwrap_or(name)
+}
+
+/// The name over a bar in an open list, in the longest of `wordings` that
+/// stays on one line `room` wide, or else `shortest`. The bar's tooltip
+/// always has the rest.
+fn list_name(ui: &mut egui::Ui, wordings: &[String], shortest: &str, room: f32) {
+    let text = wordings
+        .iter()
+        .map(String::as_str)
+        .find(|s| {
+            let (font, color) = (Type::Small.font(), palette().text);
+            let line = ui.painter().layout_no_wrap((*s).to_owned(), font, color);
+            line.size().x <= room
+        })
+        .unwrap_or(shortest);
+    ui.add(egui::Label::new(RichText::new(text).ty(Type::Small)).extend());
+}
+
 /// The folded cabinet panel's one-line warning, in capitals for the pixel
 /// font: one minister by surname, several by count, so it never wraps.
 fn resign_warning(names: &[&str]) -> String {
     match names {
-        [one] => format!("{} may resign", one.rsplit(' ').next().unwrap_or(one)),
+        [one] => format!("{} may resign", surname(one)),
         many => format!("{} may resign", many.len()),
     }
     .to_uppercase()
 }
 
-/// A section heading that opens and closes (closed at first). Returns
-/// whether it is open.
-fn collapsible(ui: &mut egui::Ui, title: &str, add: impl FnOnce(&mut egui::Ui)) -> bool {
-    egui::CollapsingHeader::new(crate::style::section_text(title))
-        .default_open(false)
-        .icon(super::icons::fold_icon)
-        .show(ui, add)
-        .body_returned
-        .is_some()
+/// A list's heading, which opens and closes it (closed at first). Opening
+/// one shuts the other.
+fn collapsible(
+    ui: &mut egui::Ui,
+    list: MeterList,
+    open: Option<MeterList>,
+    add: impl FnOnce(&mut egui::Ui),
+) {
+    // The heading can be a little wider than the panel's room; the list
+    // under it keeps to the room.
+    let width = ui.available_width();
+    let header = egui::CollapsingHeader::new(crate::style::section_text(list.title()))
+        .open(Some(open == Some(list)))
+        .icon(icons::fold_icon)
+        .show_unindented(ui, |ui| {
+            ui.set_width(width);
+            // A name sits close on its bar; the gap goes between rows.
+            ui.spacing_mut().item_spacing.y = 2.0;
+            add(ui);
+        })
+        .header_response;
+    if header.clicked() {
+        MeterList::set_open(ui.ctx(), list.toggled(open));
+        ui.ctx().request_repaint();
+    }
+}
+
+/// One meter on one line while a list is open: a swatch in its reading's
+/// colour (a warning sign when one bad decision could end you), its name,
+/// and its reading on the right.
+fn slim_row(
+    ui: &mut egui::Ui,
+    game: &Game,
+    m: &sim::MeterDef,
+    value: i32,
+    band: Option<Band>,
+    tip: &str,
+) {
+    let (_, reading, color) = meter_reading(value, m.max, m.fail_below, band.as_ref());
+    let danger = game.in_danger(&m.id);
+    let size = Vec2::new(ui.available_width(), SLIM_ROW);
+    let (rect, response) = ui.allocate_exact_size(size, Sense::hover());
+    let line = format!("{}: {reading}", m.name);
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, &line));
+    if ui.is_rect_visible(rect) {
+        let painter = ui.painter();
+        let mid = rect.center().y;
+        let mark = Rect::from_center_size(Pos2::new(rect.min.x + 6.0, mid), Vec2::splat(8.0));
+        if danger {
+            let ppp = ui.ctx().pixels_per_point();
+            let px = icons::icon_px(12.0, ppp);
+            let half = icons::ICON as f32 * px / 2.0;
+            let at = mark.center() - Vec2::splat(half);
+            icons::paint_icon(painter, Icon::Warn, palette().bad, at, px, ppp);
+        } else {
+            painter.rect_filled(mark, 0.0, color);
+        }
+        let font = Type::Caption.font();
+        let left = Pos2::new(rect.min.x + 16.0, mid);
+        painter.text(
+            left,
+            Align2::LEFT_CENTER,
+            &m.name,
+            font.clone(),
+            palette().text,
+        );
+        let right = Pos2::new(rect.max.x - 2.0, mid);
+        painter.text(right, Align2::RIGHT_CENTER, reading, font, color);
+    }
+    response.on_hover_text(if danger {
+        format!("{tip}\n\nOne more typical blow could cross the line.")
+    } else {
+        tip.to_owned()
+    });
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{resign_limit, resign_warning};
+    use super::{MeterList, resign_limit, resign_warning};
+
+    #[test]
+    fn opening_one_list_shuts_the_other() {
+        use MeterList::{Cabinet, Factions};
+        assert_eq!(Factions.toggled(None), Some(Factions));
+        assert_eq!(Factions.toggled(Some(Factions)), None);
+        assert_eq!(Cabinet.toggled(Some(Factions)), Some(Cabinet));
+    }
 
     #[test]
     fn the_resign_limit_takes_the_longest_wording_that_fits() {

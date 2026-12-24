@@ -147,6 +147,9 @@ struct Args {
     /// Open the game-over card on this page (`verdict`, `history`,
     /// `record`, `legacy` or `road`), for screenshots.
     over_page: Option<screens::OverPage>,
+    /// Open this list in the left panel (`--meters factions|cabinet`), for
+    /// screenshots.
+    meters: Option<widgets::MeterList>,
     /// Open the turn report on this page (`resignation`, `front`, `memo`,
     /// `papers`, `inside`, `cabinet` or `street`), for screenshots.
     report_page: Option<widgets::ReportPage>,
@@ -215,6 +218,7 @@ impl Args {
                     a.report_page = it.next().and_then(|p| widgets::ReportPage::parse(&p))
                 }
                 "--over-page" => a.over_page = it.next().and_then(|p| screens::OverPage::parse(&p)),
+                "--meters" => a.meters = it.next().and_then(|v| widgets::MeterList::parse(&v)),
                 "--phone" => a.phone = true,
                 "--tray" => a.tray = true,
                 "--ministries" => a.ministries = true,
@@ -292,7 +296,7 @@ impl Args {
                 },
                 "--help" | "-h" => {
                     println!(
-                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N] [--chronicle] [--classic] [--no-timers] [--phone] [--tray] [--ministries] [--handover] [--sleep N] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--unlock-all] [--choose-start] [--your-leader] [--leader] [--guide [N]] [--how-to-play] [--credits] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--to-election] [--form-default] [--expect-over] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
+                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N] [--chronicle] [--classic] [--no-timers] [--meters factions|cabinet] [--phone] [--tray] [--ministries] [--handover] [--sleep N] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--unlock-all] [--choose-start] [--your-leader] [--leader] [--guide [N]] [--how-to-play] [--credits] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--to-election] [--form-default] [--expect-over] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
                     );
                     println!(
                         "Hidden stats are on by default; --show-stats starts with exact numbers."
@@ -480,6 +484,7 @@ impl LeaderApp {
         };
         widgets::set_reduced_motion(&cc.egui_ctx, s.reduced_motion);
         widgets::motion::set_still(&cc.egui_ctx, app.args.screenshot.is_some());
+        widgets::MeterList::set_open(&cc.egui_ctx, app.args.meters);
         if let Some(seed) = app.args.seed {
             app.seed = seed;
         }

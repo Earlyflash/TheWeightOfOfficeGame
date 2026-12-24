@@ -45,7 +45,7 @@ pub(crate) use handover::{
 };
 pub(crate) use hemicycle::{fix_seat_progress, set_reduced_motion};
 pub(crate) use log::{log_panel, notebook_frame};
-pub(crate) use meters::meters_panel;
+pub(crate) use meters::{MeterList, meters_panel};
 pub(crate) use ministries::{ministries_section, request_ministries, take_ministries_request};
 pub(crate) use polls::polls_section;
 pub(crate) use press_office::press_section;
@@ -220,17 +220,35 @@ pub(crate) fn meter_bar(
     desc: &str,
     band: Option<Band>,
 ) {
-    let (frac, text, color) = meter_reading(value, max, fail, band.as_ref());
     ui.label(name);
+    meter_fill(ui, name, value, max, fail, desc, band);
+    ui.add_space(3.0);
+}
+
+/// The bar of a [`meter_bar`] on its own. `name` tells its animation from
+/// the other bars'.
+pub(crate) fn meter_fill(
+    ui: &mut egui::Ui,
+    name: &str,
+    value: i32,
+    max: i32,
+    fail: Option<i32>,
+    desc: &str,
+    band: Option<Band>,
+) {
+    let (frac, text, color) = meter_reading(value, max, fail, band.as_ref());
     // The bar glides to its new length and flashes the change (#62).
     let id = egui::Id::unique(("meter_bar", name));
     let frac = motion::glide(ui.ctx(), id, frac);
+    // Tall enough for the word inside, whatever the reading font (#481).
+    let font = Type::Caption.font();
+    let word = ui.painter().layout_no_wrap(text.clone(), font, color);
     let bar = ui
         .add(
             egui::ProgressBar::new(frac)
-                .text(text)
+                .text(RichText::new(text).ty(Type::Caption))
                 .fill(color.gamma_multiply(0.8))
-                .desired_height(12.0),
+                .desired_height(word.size().y.max(12.0)),
         )
         .on_hover_text(desc);
     if let Some((change, age)) = motion::change(ui.ctx(), id, value)
@@ -238,7 +256,6 @@ pub(crate) fn meter_bar(
     {
         motion::paint_change(ui, bar.rect, change, age, band.is_some());
     }
-    ui.add_space(3.0);
 }
 
 /// "Mar Y2": the month a turn fell in, short.
