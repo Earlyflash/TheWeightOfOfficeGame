@@ -86,6 +86,8 @@ screens=(
   "desk|--seed 3 --autoplay 2"
   "desk-picked|--seed 3 --autoplay 1 --select 0"
   "desk-all-panels|--seed 3 --autoplay 6 --estimates --show-stats --chronicle"
+  "desk-factions|--seed 3 --autoplay 2 --meters factions"
+  "desk-cabinet|--seed 3 --autoplay 2 --meters cabinet"
   "report|--seed 3 --autoplay 2 --report"
   "report-papers|--seed 3 --autoplay 2 --report --report-page papers"
   "report-street|--seed 3 --autoplay 2 --report --report-page street"
