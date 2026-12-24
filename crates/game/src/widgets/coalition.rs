@@ -18,7 +18,9 @@ pub(crate) fn coalition_card(
     let count = game.forming_government()?;
     let content = &game.content;
     let offers = game.coalition_offers();
-    let key = egui::Id::unique(("forming", game.state.turn));
+    // Kept per game (its seed): a second game in the same sitting starts
+    // with nobody picked and the cursor unset (#500).
+    let key = egui::Id::unique(("forming", game.state.seed, game.state.turn));
     let mut picked: Vec<String> = ui.data(|m| m.get_temp(key)).unwrap_or_default();
     let toggle = |picked: &mut Vec<String>, id: &str| {
         if let Some(i) = picked.iter().position(|p| p == id) {
@@ -357,5 +359,70 @@ mod tests {
         };
         assert_eq!(r.len(), 3);
         assert_eq!(r.row(2), Row::Refuse);
+    }
+    #[test]
+    fn a_second_game_forms_its_government_from_a_clean_card() {
+        let ctx = egui::Context::default();
+        crate::style::setup_style(&ctx);
+        let press = |game: &Game, keys: Keys| {
+            let mut chosen = None;
+            let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+                chosen = coalition_card(ui, game, View::default(), keys);
+            });
+            out.textures_delta.clear();
+            chosen
+        };
+        let number = |n: usize| Keys {
+            number: Some(n),
+            ..Keys::default()
+        };
+        let up = Keys {
+            step: -1,
+            ..Keys::default()
+        };
+        let confirm = Keys {
+            confirm: true,
+            ..Keys::default()
+        };
+        let dir = sim::find_content_dir().expect("content");
+        let content = std::sync::Arc::new(sim::Content::load_dir(dir).expect("loads"));
+        let hung = |seed: u64| {
+            let mut g = Game::new(content.clone(), seed);
+            while !g.is_over() && g.forming_government().is_none() && g.state.turn < 13 {
+                g.choose(0).expect("choice");
+            }
+            g.forming_government().is_some().then_some(g)
+        };
+        let (seed, first) = (0..40)
+            .find_map(|seed| Some((seed, hung(seed)?)))
+            .expect("a seed reaches a hung parliament");
+        // The same hung parliament on the same turn, in other games.
+        let another = |n: u64| {
+            let mut g = hung(seed).expect("the same path again");
+            g.state.seed = seed + n;
+            g
+        };
+
+        // Every partner picked: Enter signs.
+        for n in 1..=first.coalition_offers().len() {
+            assert_eq!(press(&first, number(n)), None);
+        }
+        assert!(matches!(
+            press(&first, confirm),
+            Some(Government::Coalition { .. })
+        ));
+        // The next game has nobody picked, so Enter has nothing to sign.
+        let second = another(1);
+        assert_eq!(press(&second, confirm), None);
+
+        // Up from the top lands on Refuse, which asks twice.
+        press(&second, up);
+        assert_eq!(press(&second, confirm), None);
+        assert_eq!(press(&second, confirm), Some(Government::Opposition));
+        // The cursor and the first ask don't carry over either.
+        let third = another(2);
+        assert_eq!(press(&third, confirm), None);
+        press(&third, up);
+        assert_eq!(press(&third, confirm), None);
     }
 }

@@ -27,7 +27,10 @@ pub(crate) fn breaking_news(ui: &mut egui::Ui, game: &Game, view: View) -> bool 
     let (Some(d), Some(u)) = (game.current_dilemma(), game.urgent()) else {
         return false;
     };
-    let key = egui::Id::unique(("urgent-clock", d.id.as_str(), game.state.turn));
+    // Kept per game (its seed): a second game in the same sitting gets the
+    // full time (#500).
+    let state = &game.state;
+    let key = egui::Id::unique(("urgent-clock", state.seed, d.id.as_str(), state.turn));
     let dt = ui.ctx().input(|i| i.stable_dt).min(0.1);
     // Screenshots and reduced motion skip the spin: the paper has landed.
     let start = if view.still || view.reduced_motion {
@@ -230,4 +233,42 @@ fn bar(ui: &mut egui::Ui, frac: f32) {
         Stroke::new(1.5, palette().ink),
         egui::StrokeKind::Inside,
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_second_game_gets_the_full_countdown() {
+        let ctx = egui::Context::default();
+        crate::style::setup_style(&ctx);
+        // Plays `frames` frames of the desk; true once time has run out.
+        let play = |game: &Game, frames: usize| {
+            (0..frames).any(|_| {
+                let mut out_of_time = false;
+                let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+                    out_of_time = breaking_news(ui, game, View::default());
+                });
+                out.textures_delta.clear();
+                out_of_time
+            })
+        };
+        let dir = sim::find_content_dir().expect("content");
+        let content = std::sync::Arc::new(sim::Content::load_dir(dir).expect("loads"));
+        let urgent = |seed: u64| {
+            let mut g = Game::new(content.clone(), seed);
+            let d = content.dilemmas.iter().find(|d| d.urgent.is_some());
+            g.state.current = Some(d.expect("an urgent dilemma").id.clone());
+            g
+        };
+        let first = urgent(1);
+        let seconds = first.urgent().expect("urgent").seconds as usize;
+        // A frame counts for 0.1 seconds at most, so this many can't run
+        // the clock out, and at 60 a second twice the time surely does.
+        assert!(!play(&first, seconds * 10));
+        assert!(play(&first, seconds * 60 * 2));
+        // Same sitting, same turn, same dilemma, another game: a full clock.
+        assert!(!play(&urgent(2), seconds * 10));
+    }
 }
