@@ -503,6 +503,8 @@ The game's side, in `crates/game` (`src/telemetry.rs` and
 - **Game ID:** a random UUID per new game. It is kept beside the save in
   `telemetry-game.json` (with the game's seed and its decision timings), so
   a continued game keeps its ID without changing the sim's save format.
+  Save slots 2 and 3 have their own, `telemetry-game-2.json` and
+  `telemetry-game-3.json`.
 - `seq` counts up per install. A session starts from the highest `seq` in
   the queue or `unix seconds × 1000`, whichever is larger, so seqs never
   repeat without storing a counter.
@@ -546,8 +548,8 @@ reproduced. The consent card and `docs/PRIVACY.md` say so.
   if the marker names a log that `crash-sent.txt` doesn't, it queues:
   - a `crash` event: `turn` (null with no game in play) and `panic`, the
     panic's first line, scrubbed and cut to 200 characters. Its `game_id`
-    is the game's telemetry ID (from `telemetry-game.json` when the seed
-    matches, otherwise a fresh one), or none with no game in play. The
+    is the game's telemetry ID (from the `telemetry-game` file whose
+    seed matches, otherwise a fresh one), or none with no game in play. The
     build is the upload's `game_version`;
   - a `crash_log` file with a fresh ID: the log without its `Time:` line,
     scrubbed and cut to 120 KB;

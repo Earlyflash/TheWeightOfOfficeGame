@@ -48,7 +48,10 @@ macOS is not supported yet.
 ## Saves
 
 The game autosaves after every decision; **Continue** on the title screen
-resumes. Saves live in:
+resumes the career you played last. Three careers can be kept side by side:
+**Careers** on the title screen lists them, to resume or delete one. When all
+three slots are taken, a new game asks which career it may replace. Saves
+(`slot1.json` to `slot3.json`; `autosave.json` in earlier versions) live in:
 
 - Windows: `%APPDATA%\the-weight-of-office\`
 - Linux: `~/.local/share/the-weight-of-office/`
@@ -82,7 +85,7 @@ Please include:
 
 - the version (it is in the archive name, e.g. `v0.1.0`) and your OS;
 - what you did, what you expected, and what happened;
-- a screenshot if it's visual, your save file (`autosave.json`) if the bug
+- a screenshot if it's visual, your save file (`slot1.json` for slot 1) if the bug
   is about a game in progress, or `last-game.replay.json` if the game had
   ended;
 - on Linux, any text the terminal printed.

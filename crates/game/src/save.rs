@@ -1,4 +1,5 @@
-//! Autosave: one save slot in the platform's data folder.
+//! Autosave: three slots, each holding one career (#357), in the platform's
+//! data folder as `slot1.json` to `slot3.json`.
 //!
 //! - Linux: `$XDG_DATA_HOME/the-weight-of-office/` (default `~/.local/share/...`)
 //! - Windows: `%APPDATA%\the-weight-of-office\`
@@ -8,19 +9,116 @@
 
 use crate::LeaderApp;
 use sim::{Content, Game, SaveGame};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::time::SystemTime;
 
 const APP_DIR: &str = "the-weight-of-office";
-const FILE: &str = "autosave.json";
+/// The only save there was before the slots.
+const OLD_FILE: &str = "autosave.json";
+/// How many careers can be kept side by side.
+pub(crate) const SLOTS: usize = 3;
 
-/// What the title screen should offer.
+/// What one slot holds.
+#[derive(Debug, Default, PartialEq)]
 pub(crate) enum SaveSlot {
+    #[default]
     Empty,
-    /// A save that can be resumed, with a one-line summary.
-    Ready(String),
-    /// A save exists but can't be used; the reason is shown on the title.
+    /// A save that can be resumed.
+    Ready(Career),
+    /// A save exists but can't be used, and why.
     Unusable(String),
+}
+
+/// A saved career in words, for the title menu and the Careers card.
+#[derive(Debug, PartialEq)]
+pub(crate) struct Career {
+    /// The leader's full name, or "The President" for one without.
+    pub(crate) name: String,
+    /// The lines under it: party and date, then term and start.
+    pub(crate) lines: [String; 2],
+    /// One line for under "Continue".
+    pub(crate) summary: String,
+}
+
+/// Every slot, and the one played last.
+#[derive(Debug, Default, PartialEq)]
+pub(crate) struct Careers {
+    pub(crate) slots: [SaveSlot; SLOTS],
+    /// The slot "Continue" resumes: the last played that can be resumed.
+    pub(crate) latest: Option<usize>,
+}
+
+impl Careers {
+    fn load(dir: &Path, content: &Arc<Content>) -> Careers {
+        let slots = std::array::from_fn(|i| match read(&slot_path(dir, i), content) {
+            None => SaveSlot::Empty,
+            Some(Ok(g)) if g.is_over() => SaveSlot::Empty,
+            Some(Ok(g)) => SaveSlot::Ready(Career::of(&g)),
+            Some(Err(e)) => SaveSlot::Unusable(e),
+        });
+        let latest = (0..SLOTS)
+            .filter(|&i| matches!(slots[i], SaveSlot::Ready(_)))
+            .max_by_key(|&i| played_at(&slot_path(dir, i)));
+        Careers { slots, latest }
+    }
+
+    pub(crate) fn first_empty(&self) -> Option<usize> {
+        self.slots.iter().position(|s| *s == SaveSlot::Empty)
+    }
+
+    pub(crate) fn any(&self) -> bool {
+        self.slots.iter().any(|s| *s != SaveSlot::Empty)
+    }
+
+    /// The career "Continue" resumes.
+    pub(crate) fn last_played(&self) -> Option<&Career> {
+        match self.slots.get(self.latest?)? {
+            SaveSlot::Ready(career) => Some(career),
+            _ => None,
+        }
+    }
+
+    /// Why no career can be resumed, when saves exist but none can.
+    pub(crate) fn trouble(&self) -> Option<&str> {
+        if self.latest.is_some() {
+            return None;
+        }
+        self.slots.iter().find_map(|s| match s {
+            SaveSlot::Unusable(why) => Some(why.as_str()),
+            _ => None,
+        })
+    }
+}
+
+impl Career {
+    fn of(g: &Game) -> Career {
+        let leader = g.content.leader.as_ref();
+        let named = leader.filter(|l| l.surname().is_some());
+        let world = &g.content.world;
+        let term = format!(
+            "Term {}, {} {}",
+            g.term(),
+            world.game.turn_label,
+            g.turn_in_term()
+        );
+        let start = g.content.active_scenario().map_or(String::new(), |s| {
+            format!(" · {} ({})", s.name, s.difficulty.label())
+        });
+        let who = named.map_or(String::new(), |_| {
+            format!("{} · ", g.content.leader_address())
+        });
+        Career {
+            name: named.map_or(format!("The {}", world.game.leader_title), |l| {
+                l.name.clone()
+            }),
+            lines: [
+                format!("{} · {}", world.election.party, g.date_label()),
+                format!("{term}{start}"),
+            ],
+            summary: format!("{who}{term} · {} decisions taken", g.state.history.len()),
+        }
+    }
 }
 
 pub(crate) fn save_dir() -> Option<PathBuf> {
@@ -38,17 +136,39 @@ pub(crate) fn save_dir() -> Option<PathBuf> {
     base.map(|b| b.join(APP_DIR))
 }
 
-fn save_path() -> Option<PathBuf> {
-    save_dir().map(|d| d.join(FILE))
+fn slot_path(dir: &Path, slot: usize) -> PathBuf {
+    dir.join(format!("slot{}.json", slot + 1))
 }
 
-fn read(content: &Arc<Content>) -> Option<Result<Game, String>> {
-    let text = std::fs::read_to_string(save_path()?).ok()?;
+/// When a save was last written; the oldest time there is if unknown.
+fn played_at(path: &Path) -> SystemTime {
+    std::fs::metadata(path)
+        .and_then(|m| m.modified())
+        .unwrap_or(SystemTime::UNIX_EPOCH)
+}
+
+fn read(path: &Path, content: &Arc<Content>) -> Option<Result<Game, String>> {
+    let text = std::fs::read_to_string(path).ok()?;
     Some(
         SaveGame::from_json(&text)
             .and_then(|s| Game::from_save(Arc::clone(content), s))
             .map_err(|e| e.to_string()),
     )
+}
+
+/// Move the single save of earlier versions into the first free slot. With
+/// every slot taken it stays where it is: no career is ever written over.
+fn migrate(dir: &Path) {
+    let old = dir.join(OLD_FILE);
+    if !old.exists() {
+        return;
+    }
+    let free = (0..SLOTS).map(|i| slot_path(dir, i)).find(|p| !p.exists());
+    if let Some(slot) = free
+        && let Err(e) = std::fs::rename(&old, &slot)
+    {
+        eprintln!("moving {} to {} failed: {e}", old.display(), slot.display());
+    }
 }
 
 impl LeaderApp {
@@ -58,37 +178,35 @@ impl LeaderApp {
         !self.args.automated() || std::env::var_os("LEADER_SAVE_DIR").is_some()
     }
 
-    /// Look at the save slot (for the title screen).
-    pub(crate) fn refresh_save_slot(&mut self) {
-        let Some(content) = &self.content else {
-            self.save_slot = SaveSlot::Empty;
-            return;
-        };
-        self.save_slot = match read(content) {
-            None => SaveSlot::Empty,
-            Some(Ok(g)) if g.is_over() => SaveSlot::Empty,
-            Some(Ok(g)) => SaveSlot::Ready(format!(
-                "{}Term {}, {} {} · {} decisions taken",
-                match g.content.leader.as_ref().and_then(|l| l.surname()) {
-                    Some(_) => format!("{} · ", g.content.leader_address()),
-                    None => String::new(),
-                },
-                g.term(),
-                g.content.world.game.turn_label,
-                g.turn_in_term(),
-                g.state.history.len()
-            )),
-            Some(Err(e)) => SaveSlot::Unusable(format!("Your saved game can't be continued: {e}.")),
+    /// Bring a save from before the slots along, once at startup.
+    pub(crate) fn migrate_save(&self) {
+        if self.saving_enabled()
+            && let Some(dir) = save_dir()
+        {
+            migrate(&dir);
+        }
+    }
+
+    /// Look at the save slots (for the title screen).
+    pub(crate) fn refresh_careers(&mut self) {
+        self.careers = match (&self.content, save_dir()) {
+            (Some(content), Some(dir)) => Careers::load(&dir, content),
+            _ => Careers::default(),
         };
     }
 
-    /// Resume the saved game, if it can be.
-    pub(crate) fn continue_game(&mut self) -> bool {
-        let Some(content) = &self.content else {
+    /// Resume the career in `slot`, if it can be.
+    pub(crate) fn continue_game(&mut self, slot: usize) -> bool {
+        let (Some(content), Some(dir)) = (&self.content, save_dir()) else {
             return false;
         };
-        match read(content) {
+        match read(&slot_path(&dir, slot), content) {
             Some(Ok(g)) if !g.is_over() => {
+                self.slot = slot;
+                // A new game begun and backed out of leaves nothing behind.
+                self.title.slot = None;
+                self.title.pick = None;
+                self.telemetry.use_slot(slot);
                 self.telemetry.game_resumed(&g);
                 self.game = Some(g);
                 self.news = None;
@@ -99,33 +217,58 @@ impl LeaderApp {
                 true
             }
             _ => {
-                self.refresh_save_slot();
+                self.refresh_careers();
                 false
             }
         }
     }
 
-    /// Write the current game to the slot, or clear the slot if it's over.
+    /// Delete the career in `slot`, for good.
+    pub(crate) fn delete_career(&mut self, slot: usize) {
+        if self.saving_enabled()
+            && let Some(dir) = save_dir()
+        {
+            let path = slot_path(&dir, slot);
+            if let Err(e) = std::fs::remove_file(&path) {
+                eprintln!("deleting {} failed: {e}", path.display());
+            }
+        }
+        self.refresh_careers();
+    }
+
+    /// The slot a new game saves to: the one the player gave up for it,
+    /// or else the first empty one. Automated runs always use the same.
+    pub(crate) fn take_slot(&mut self) -> usize {
+        if self.args.automated() {
+            return self.args.slot.unwrap_or(0);
+        }
+        self.refresh_careers();
+        // With none free the title screen has asked, so what is left is
+        // the slot of the game that just ended.
+        let picked = self.title.slot.take();
+        picked
+            .or_else(|| self.careers.first_empty())
+            .unwrap_or(self.slot)
+    }
+
+    /// Write the current game to its slot, or clear the slot if it's over.
     /// Failures are reported on stderr but never interrupt play.
     pub(crate) fn autosave(&mut self) {
         if !self.saving_enabled() {
             return;
         }
-        let (Some(game), Some(path)) = (&self.game, save_path()) else {
+        let (Some(game), Some(dir)) = (&self.game, save_dir()) else {
             return;
         };
+        let path = slot_path(&dir, self.slot);
         if game.is_over() {
-            if let Some(dir) = path.parent() {
-                crate::replay::write_last_game(game, dir);
-            }
+            crate::replay::write_last_game(game, &dir);
             let _ = std::fs::remove_file(&path);
             self.record_result();
             return;
         }
         let result = (|| {
-            if let Some(dir) = path.parent() {
-                std::fs::create_dir_all(dir)?;
-            }
+            std::fs::create_dir_all(&dir)?;
             // Write then rename, so a crash mid-write never leaves a
             // half-written save behind.
             let tmp = path.with_extension("json.tmp");
@@ -135,5 +278,101 @@ impl LeaderApp {
         if let Err(e) = result {
             eprintln!("autosave to {} failed: {e}", path.display());
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::Duration;
+
+    fn content() -> Arc<Content> {
+        let dir = sim::find_content_dir().expect("content");
+        Arc::new(Content::load_dir(dir).expect("loads"))
+    }
+
+    fn folder(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("leader-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    fn json(c: &Arc<Content>, seed: u64) -> String {
+        Game::new(Arc::clone(c), seed).to_save().to_json()
+    }
+
+    fn seed_in(dir: &Path, slot: usize, c: &Arc<Content>) -> u64 {
+        let game = read(&slot_path(dir, slot), c).expect("a save");
+        game.expect("resumes").state.seed
+    }
+
+    #[test]
+    fn an_old_autosave_becomes_slot_one() {
+        let (c, dir) = (content(), folder("migrate"));
+        std::fs::write(dir.join(OLD_FILE), json(&c, 7)).unwrap();
+        migrate(&dir);
+        assert!(!dir.join(OLD_FILE).exists());
+        let careers = Careers::load(&dir, &c);
+        assert_eq!(careers.latest, Some(0));
+        assert_eq!(careers.first_empty(), Some(1));
+        assert_eq!(seed_in(&dir, 0, &c), 7);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn migrating_never_writes_over_a_career() {
+        let (c, dir) = (content(), folder("migrate-full"));
+        for i in 0..SLOTS {
+            std::fs::write(slot_path(&dir, i), json(&c, i as u64 + 1)).unwrap();
+        }
+        std::fs::write(dir.join(OLD_FILE), json(&c, 9)).unwrap();
+        migrate(&dir);
+        assert!(dir.join(OLD_FILE).exists());
+        for i in 0..SLOTS {
+            assert_eq!(seed_in(&dir, i, &c), i as u64 + 1);
+        }
+        // Once a slot is free, the old save moves in there.
+        std::fs::remove_file(slot_path(&dir, 1)).unwrap();
+        migrate(&dir);
+        assert_eq!(seed_in(&dir, 1, &c), 9);
+        assert!(!dir.join(OLD_FILE).exists());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn continue_resumes_the_career_played_last() {
+        let (c, dir) = (content(), folder("latest"));
+        let now = SystemTime::now();
+        for (slot, ago) in [(0, 30), (1, 10), (2, 20)] {
+            let path = slot_path(&dir, slot);
+            std::fs::write(&path, json(&c, slot as u64)).unwrap();
+            let file = std::fs::File::options().write(true).open(&path).unwrap();
+            file.set_modified(now - Duration::from_secs(ago)).unwrap();
+        }
+        assert_eq!(Careers::load(&dir, &c).latest, Some(1));
+        // A save that can't be read keeps its slot, but isn't continued.
+        std::fs::write(slot_path(&dir, 1), "{").unwrap();
+        let careers = Careers::load(&dir, &c);
+        assert_eq!(careers.latest, Some(2));
+        assert_eq!(careers.first_empty(), None);
+        assert!(matches!(careers.slots[1], SaveSlot::Unusable(_)));
+        assert_eq!(careers.trouble(), None);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_career_names_its_leader_party_date_and_start() {
+        let c = content();
+        let sc = c.scenarios.first().expect("a scenario").clone();
+        let leader = c.leader_choices.default_leader();
+        let c = c.with_scenario(&sc.id).unwrap().with_leader(&leader);
+        let g = Game::new(Arc::new(c), 3);
+        let career = Career::of(&g);
+        assert_eq!(career.name, leader.name);
+        assert!(career.lines[0].contains(&leader.party));
+        assert!(career.lines[0].contains(&g.date_label()));
+        assert!(career.lines[1].contains(&sc.name));
+        assert!(career.lines[1].contains(sc.difficulty.label()));
     }
 }
