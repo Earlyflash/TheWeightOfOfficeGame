@@ -57,7 +57,7 @@ pub(crate) struct Career {
 impl Career {
     /// Your average lean per decision, once you have taken one.
     pub(crate) fn average_lean(&self) -> Option<f32> {
-        (self.decisions > 0).then(|| self.lean as f32 / self.decisions as f32)
+        (self.decisions > 0).then_some(self.lean as f32 / self.decisions as f32)
     }
 
     /// Who has walked out most often; the first by name when tied.
