@@ -28,6 +28,7 @@ enum MenuItem {
     Continue,
     NewGame,
     HowToPlay,
+    Record,
     Options,
     Credits,
     Quit,
@@ -82,6 +83,7 @@ impl LeaderApp {
         items.extend([
             MenuItem::NewGame,
             MenuItem::HowToPlay,
+            MenuItem::Record,
             MenuItem::Options,
             MenuItem::Credits,
             MenuItem::Quit,
@@ -119,8 +121,11 @@ impl LeaderApp {
 
         let mut chosen = None;
         let mut crashed = None;
-        let menu_live =
-            menu_live && !self.title.options && !self.title.how_to_play && !self.title.credits;
+        let menu_live = menu_live
+            && !self.title.options
+            && !self.title.how_to_play
+            && !self.title.credits
+            && self.title.record.is_none();
         if menu_live {
             let keys = keys::bindings(ui.ctx());
             ui.input(|i| {
@@ -198,6 +203,7 @@ impl LeaderApp {
                                         }
                                         MenuItem::NewGame => "Take the oath",
                                         MenuItem::HowToPlay => "How to play",
+                                        MenuItem::Record => "Your record",
                                         MenuItem::Options => "Options",
                                         MenuItem::Credits => "Credits",
                                         MenuItem::Quit => "Quit",
@@ -271,6 +277,11 @@ impl LeaderApp {
             self.title.focus = position(&items, MenuItem::Credits);
         }
 
+        if self.title.record.is_some() && self.record_window(ui.ctx()) {
+            self.title.record = None;
+            self.title.focus = position(&items, MenuItem::Record);
+        }
+
         if self.title.how_to_play && self.how_to_play_window(ui.ctx()) {
             self.title.how_to_play = false;
         }
@@ -282,6 +293,7 @@ impl LeaderApp {
             Some(MenuItem::NewGame) if c.scenarios.is_empty() => self.open_leader(),
             Some(MenuItem::NewGame) => self.title.choosing = true,
             Some(MenuItem::HowToPlay) => self.title.how_to_play = true,
+            Some(MenuItem::Record) => self.title.record = Some(Default::default()),
             Some(MenuItem::Credits) => self.title.credits = true,
             Some(MenuItem::Options) => {
                 self.options = Default::default();

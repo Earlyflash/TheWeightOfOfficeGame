@@ -92,6 +92,7 @@ impl LeaderApp {
                 self.telemetry.game_resumed(&g);
                 self.game = Some(g);
                 self.news = None;
+                self.recorded = None;
                 self.screen = crate::Screen::Playing;
                 self.start_guide();
                 self.open_handover();
