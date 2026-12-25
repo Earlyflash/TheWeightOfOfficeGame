@@ -7,6 +7,7 @@
 //! them somewhere harmless, like the settings.
 
 use crate::LeaderApp;
+use crate::seeds::{self, Score};
 use serde::{Deserialize, Serialize};
 use sim::{Content, Game, Scenario, ScenarioResult};
 use std::collections::{BTreeMap, BTreeSet};
@@ -26,6 +27,9 @@ pub(crate) struct Profile {
     /// Dilemma id -> what became of it.
     pub(crate) dilemmas: BTreeMap<String, Met>,
     pub(crate) career: Career,
+    /// Daily challenges started, by date (`YYYY-MM-DD`) -> the best score,
+    /// once one was finished (#83).
+    pub(crate) daily: BTreeMap<String, Option<u32>>,
 }
 
 /// One dilemma, across every finished game.
@@ -177,6 +181,15 @@ impl Profile {
         }
     }
 
+    /// Keep a finished daily challenge's score if it is that day's best.
+    pub(crate) fn finish_daily(&mut self, game: &Game) {
+        let date = seeds::daily_of(self, game).map(str::to_string);
+        if let (Some(date), Some(score)) = (date, Score::of(game)) {
+            let best = self.daily.entry(date).or_default();
+            *best = (*best).max(Some(score.points()));
+        }
+    }
+
     /// Note how scenario `id` went. Returns what's new when that beats the
     /// player's best; a missed goal is remembered but is never news.
     pub(crate) fn finish(
@@ -236,6 +249,7 @@ impl LeaderApp {
         let cause = game.state.ending.as_ref().map(|e| e.cause());
         if self.recorded != cause {
             self.profile.add_game(game, content);
+            self.profile.finish_daily(game);
             self.recorded = cause;
         }
         if let (Some(result), Some(sc)) = (game.scenario_result(), game.content.active_scenario()) {
@@ -248,6 +262,17 @@ impl LeaderApp {
             }
         }
         if self.profile != before {
+            self.profile.save_to(&dir);
+        }
+    }
+
+    /// Remember that the challenge for `date` was started, so its game is
+    /// known for one when it ends, even after a restart.
+    pub(crate) fn start_daily(&mut self, date: String) {
+        self.profile.daily.entry(date).or_default();
+        if self.saving_enabled()
+            && let Some(dir) = crate::save::save_dir()
+        {
             self.profile.save_to(&dir);
         }
     }
@@ -266,7 +291,7 @@ impl LeaderApp {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use ScenarioResult::{Failed, Gold, Met};
     use sim::UnlockAt;
@@ -332,7 +357,7 @@ mod tests {
     }
 
     /// Play `seed` to its end like `--autoplay --form-default`.
-    fn finished(content: &Arc<Content>, seed: u64) -> Game {
+    pub(crate) fn finished(content: &Arc<Content>, seed: u64) -> Game {
         let mut g = Game::new(Arc::clone(content), seed);
         for step in 0..200 {
             if g.is_over() {
@@ -418,6 +443,28 @@ mod tests {
         assert_eq!(p.endings.get("opposition"), Some(&1));
         assert_eq!(p.dilemmas.len(), met.len() + 1);
         assert!(met.iter().all(|(id, m)| p.dilemmas[id] == *m));
+    }
+
+    #[test]
+    fn a_daily_challenge_keeps_its_best_score() {
+        let c = shipped();
+        let start = &c.scenarios[seeds::daily_start(&c)].id;
+        let c = Arc::new(c.with_scenario(start).unwrap());
+        let date = "2026-12-25".to_string();
+        let g = finished(&c, seeds::daily_seed(&date));
+        let points = Score::of(&g).unwrap().points();
+
+        let mut p = Profile::default();
+        p.finish_daily(&g);
+        assert!(p.daily.is_empty(), "never started as a challenge");
+        p.daily.insert(date.clone(), None);
+        p.finish_daily(&g);
+        assert_eq!(p.daily[&date], Some(points));
+        p.daily.insert(date.clone(), Some(points + 1));
+        p.finish_daily(&g);
+        assert_eq!(p.daily[&date], Some(points + 1));
+        let text = serde_json::to_string(&p).unwrap();
+        assert_eq!(serde_json::from_str::<Profile>(&text).unwrap(), p);
     }
 
     #[test]

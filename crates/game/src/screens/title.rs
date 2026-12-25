@@ -3,6 +3,7 @@
 //! "Take the oath" leads to "Choose your start", where the player picks a
 //! starting scenario by how hard it is, and on to "Your leader" (`leader.rs`).
 
+use super::seeds::SeedsChoice;
 use super::title_scene;
 use crate::LeaderApp;
 use crate::crash;
@@ -27,6 +28,7 @@ const SHOT_TIME: f64 = 6.0;
 enum MenuItem {
     Continue,
     NewGame,
+    Seeds,
     HowToPlay,
     Record,
     Options,
@@ -82,6 +84,7 @@ impl LeaderApp {
         }
         items.extend([
             MenuItem::NewGame,
+            MenuItem::Seeds,
             MenuItem::HowToPlay,
             MenuItem::Record,
             MenuItem::Options,
@@ -125,7 +128,8 @@ impl LeaderApp {
             && !self.title.options
             && !self.title.how_to_play
             && !self.title.credits
-            && self.title.record.is_none();
+            && self.title.record.is_none()
+            && self.title.seeds.is_none();
         if menu_live {
             let keys = keys::bindings(ui.ctx());
             ui.input(|i| {
@@ -187,9 +191,15 @@ impl LeaderApp {
                     let slide = (1.0 - menu) * -24.0;
                     let width = 320.0;
                     let left = screen.left() + (screen.width() * 0.06).max(24.0) + slide;
-                    let top = screen.top() + screen.height() * 0.38;
+                    // Higher when a long menu (a save, a crash note) needs
+                    // the room, but never over the logo.
+                    let tall = egui::Id::unique("title_menu_height");
+                    let height = ui.data(|d| d.get_temp::<f32>(tall)).unwrap_or(0.0);
+                    let top = (screen.top() + screen.height() * 0.38)
+                        .min(screen.bottom() - height - 16.0)
+                        .max(screen.top() + screen.height() * 0.25);
                     let panel = egui::Rect::from_min_size(pos2(left, top), vec2(width, 10.0));
-                    ui.scope_builder(egui::UiBuilder::new().max_rect(panel), |ui| {
+                    let menu = ui.scope_builder(egui::UiBuilder::new().max_rect(panel), |ui| {
                         Pixel::new(Kind::Panel)
                             .fill(crate::style::veil(palette().night, 215))
                             .margin(12)
@@ -202,6 +212,7 @@ impl LeaderApp {
                                             "Take the oath (new game)"
                                         }
                                         MenuItem::NewGame => "Take the oath",
+                                        MenuItem::Seeds => "Daily challenge, seeds",
                                         MenuItem::HowToPlay => "How to play",
                                         MenuItem::Record => "Your record",
                                         MenuItem::Options => "Options",
@@ -238,6 +249,10 @@ impl LeaderApp {
                                 }
                             });
                     });
+                    let menu = menu.response.rect;
+                    ui.data_mut(|d| d.insert_temp(tall, menu.height()));
+                    // No scroll area here, so tell the UI walk if it spills.
+                    crate::fit::note("title menu", menu.bottom() - screen.bottom());
                 }
 
                 painter.text(
@@ -282,6 +297,18 @@ impl LeaderApp {
             self.title.focus = position(&items, MenuItem::Record);
         }
 
+        if self.title.seeds.is_some() {
+            match self.seeds_window(ui.ctx(), scene_time as f32) {
+                SeedsChoice::Stay => {}
+                SeedsChoice::Close => {
+                    self.title.seeds = None;
+                    self.title.focus = position(&items, MenuItem::Seeds);
+                }
+                SeedsChoice::Play(_) if shot => {}
+                SeedsChoice::Play(pick) => self.play_seed(pick),
+            }
+        }
+
         if self.title.how_to_play && self.how_to_play_window(ui.ctx()) {
             self.title.how_to_play = false;
         }
@@ -290,8 +317,15 @@ impl LeaderApp {
             Some(MenuItem::Continue) => {
                 self.continue_game();
             }
-            Some(MenuItem::NewGame) if c.scenarios.is_empty() => self.open_leader(),
-            Some(MenuItem::NewGame) => self.title.choosing = true,
+            Some(MenuItem::NewGame) => {
+                self.title.pick = None;
+                if c.scenarios.is_empty() {
+                    self.open_leader();
+                } else {
+                    self.title.choosing = true;
+                }
+            }
+            Some(MenuItem::Seeds) => self.title.seeds = Some(Default::default()),
             Some(MenuItem::HowToPlay) => self.title.how_to_play = true,
             Some(MenuItem::Record) => self.title.record = Some(Default::default()),
             Some(MenuItem::Credits) => self.title.credits = true,
@@ -574,7 +608,7 @@ impl Start<'_> {
 }
 
 /// `2026-12-23` as "23 December 2026".
-fn long_date(date: &str) -> Option<String> {
+pub(super) fn long_date(date: &str) -> Option<String> {
     const MONTHS: [&str; 12] = [
         "January",
         "February",
