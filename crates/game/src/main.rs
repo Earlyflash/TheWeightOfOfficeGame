@@ -19,6 +19,7 @@ mod replay;
 mod save;
 mod screens;
 mod screenshot;
+mod seeds;
 mod settings;
 mod style;
 #[cfg(test)]
@@ -144,7 +145,7 @@ struct Args {
     /// Open the game-over card on the decision map, scrolled to it, with
     /// the busiest decision's tooltip showing, for screenshots.
     decision_map: bool,
-    /// Open the game-over card on this page (`verdict`, `history`,
+    /// Open the game-over card on this page (`verdict`, `score`, `history`,
     /// `record`, `legacy` or `road`), for screenshots.
     over_page: Option<screens::OverPage>,
     /// Open this list in the left panel (`--meters factions|cabinet`), for
@@ -168,6 +169,8 @@ struct Args {
     /// Open "Your record" on this tab (`--record [endings|dilemmas|career]`)
     /// on the title screen, after any `--autoplay`, for screenshots.
     record: Option<screens::RecordTab>,
+    /// Open "Play a seed" on the title screen (`--seeds`), for screenshots.
+    seeds: bool,
     /// Panic on the first frame, to test the crash log.
     crash: bool,
     /// Show the telemetry consent card (`--consent`), with these answers
@@ -256,6 +259,7 @@ impl Args {
                     }
                     a.record = Some(tab.unwrap_or_default());
                 }
+                "--seeds" => a.seeds = true,
                 "--crash" => a.crash = true,
                 "--consent" => {
                     let picked = it.peek().filter(|t| !t.starts_with("--")).cloned();
@@ -306,7 +310,7 @@ impl Args {
                 },
                 "--help" | "-h" => {
                     println!(
-                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N] [--chronicle] [--classic] [--no-timers] [--meters factions|cabinet] [--phone] [--tray] [--ministries] [--handover] [--sleep N] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--unlock-all] [--choose-start] [--your-leader] [--leader] [--guide [N]] [--how-to-play] [--credits] [--record [endings|dilemmas|career]] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--to-election] [--form-default] [--expect-over] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
+                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N] [--chronicle] [--classic] [--no-timers] [--meters factions|cabinet] [--phone] [--tray] [--ministries] [--handover] [--sleep N] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--unlock-all] [--choose-start] [--your-leader] [--leader] [--guide [N]] [--how-to-play] [--credits] [--record [endings|dilemmas|career]] [--seeds] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--to-election] [--form-default] [--expect-over] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
                     );
                     println!(
                         "Hidden stats are on by default; --show-stats starts with exact numbers."
@@ -512,6 +516,7 @@ impl LeaderApp {
         }
         app.title.how_to_play = app.args.how_to_play;
         app.title.credits = app.args.credits;
+        app.title.seeds = app.args.seeds.then(Default::default);
         app.crashed = settings::settings_dir(app.args.automated()).and_then(|d| crash::pending(&d));
         app.settings.guide_seen = settings.guide_seen;
         app.refresh_save_slot();
@@ -845,7 +850,7 @@ impl LeaderApp {
                 profile: Default::default(),
                 news: None,
                 recorded: None,
-                seed: seed_from_time(),
+                seed: seeds::short(seed_from_time()),
                 view: View::default(),
                 args,
                 frames: 0,
@@ -945,15 +950,22 @@ impl LeaderApp {
                 Some(l) => Arc::new(content.with_leader(l)),
                 None => content,
             };
-            let game = Game::new(content, self.seed);
+            let pick = self.title.pick.take();
+            let seed = pick.as_ref().map_or(self.seed, |p| p.seed);
+            let game = Game::new(content, seed);
             self.telemetry.game_start(&game);
             self.game = Some(game);
             self.news = None;
             self.recorded = None;
             self.start_guide();
             self.open_handover();
-            self.seed = self.seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+            if pick.is_none() {
+                self.seed = seeds::short(self.seed.wrapping_add(1));
+            }
             self.screen = Screen::Playing;
+            if let Some(date) = pick.and_then(|p| p.daily) {
+                self.start_daily(date);
+            }
             self.autosave();
         }
     }

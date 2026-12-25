@@ -1,7 +1,8 @@
 //! The game-over card: how your time in office ended.
 
 use crate::portraits::Portraits;
-use crate::profile::News;
+use crate::profile::{News, Profile};
+use crate::seeds::{self, Score};
 use crate::style::palette;
 use crate::style::{Type, TypeExt};
 use crate::widgets::icons::{self, Icon};
@@ -17,6 +18,7 @@ use sim::{Ending, Game, ScenarioResult};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum OverPage {
     Verdict,
+    Score,
     Truth,
     History,
     Record,
@@ -26,8 +28,9 @@ pub(crate) enum OverPage {
 }
 
 impl OverPage {
-    pub(crate) const ALL: [OverPage; 7] = [
+    pub(crate) const ALL: [OverPage; 8] = [
         OverPage::Verdict,
+        OverPage::Score,
         OverPage::Truth,
         OverPage::History,
         OverPage::Record,
@@ -39,6 +42,7 @@ impl OverPage {
     fn label(self) -> &'static str {
         match self {
             OverPage::Verdict => "Verdict",
+            OverPage::Score => "Score",
             OverPage::Truth => "The truth",
             OverPage::History => "History",
             OverPage::Record => "Record",
@@ -48,11 +52,12 @@ impl OverPage {
         }
     }
 
-    /// `--over-page verdict|truth|history|record|legacy|politics|road`, for
+    /// `--over-page verdict|score|truth|history|record|legacy|politics|road`, for
     /// screenshots.
     pub(crate) fn parse(s: &str) -> Option<OverPage> {
         Some(match s {
             "verdict" => OverPage::Verdict,
+            "score" => OverPage::Score,
             "truth" => OverPage::Truth,
             "history" => OverPage::History,
             "record" => OverPage::Record,
@@ -99,8 +104,7 @@ pub(crate) fn game_over_card(
     ui: &mut egui::Ui,
     game: &Game,
     portraits: &mut Portraits,
-    briefed: bool,
-    news: Option<&News>,
+    (briefed, news, profile): (bool, Option<&News>, &Profile),
 ) -> OverChoice {
     let mut choice = OverChoice::Stay;
     card(ui, |ui| {
@@ -131,6 +135,7 @@ pub(crate) fn game_over_card(
                 leader_strip(ui, game, portraits);
                 verdict(ui, game, &body, news);
             }
+            OverPage::Score => seed_and_score(ui, game, profile),
             OverPage::Truth => truth(ui, game, briefed),
             OverPage::History => history_books(ui, game),
             OverPage::Record => run_chart(ui, game),
@@ -284,8 +289,9 @@ fn verdict(ui: &mut egui::Ui, game: &Game, body: &str, news: Option<&News>) {
     ui.add_space(12.0);
     ui.label(
         RichText::new(format!(
-            "Months served: {} · Remembered as: {}",
+            "Months served: {} · Score: {} · Remembered as: {}",
             game.month(),
+            Score::of(game).map_or(0, Score::points),
             game.lean_label()
         ))
         .color(palette().muted),
@@ -304,6 +310,63 @@ fn verdict(ui: &mut egui::Ui, game: &Game, body: &str, news: Option<&News>) {
             icons::icon(ui, icon, color, 16.0).on_hover_text(word);
         });
     }
+}
+
+/// The second page (#83): the score and where it came from, a daily
+/// challenge's best, and the seed to pass on.
+fn seed_and_score(ui: &mut egui::Ui, game: &Game, profile: &Profile) {
+    let Some(score) = Score::of(game) else { return };
+    let body = |ui: &mut egui::Ui, text: String| {
+        ui.label(RichText::new(text).ty(Type::Body));
+    };
+    section(ui, "YOUR SCORE");
+    ui.label(
+        RichText::new(score.points().to_string())
+            .ty(Type::Heading)
+            .color(palette().gold),
+    );
+    let share = match game.state.elections.last() {
+        Some(_) => "of the vote",
+        None => "in the polls",
+    };
+    let terms = (score.terms * 100.0).round() / 100.0;
+    body(
+        ui,
+        format!("{terms} terms × {:.1}% {share} × 10", score.share),
+    );
+    if let Some(date) = seeds::daily_of(profile, game) {
+        let day = super::title::long_date(date).unwrap_or_else(|| date.to_string());
+        let best = profile.daily.get(date).copied().flatten();
+        let best = best.map_or(String::new(), |n| format!(". Your best: {n}"));
+        body(ui, format!("Daily challenge, {day}{best}"));
+    }
+
+    ui.add_space(12.0);
+    section(ui, "THE SEED");
+    let seed = game.state.seed.to_string();
+    // As tall as the button, so the number sits level with it.
+    let row = egui::vec2(ui.available_width(), 36.0);
+    let level = egui::Layout::left_to_right(egui::Align::Center);
+    ui.allocate_ui_with_layout(row, level, |ui| {
+        ui.label(RichText::new(&seed).ty(Type::Lead).color(palette().gold));
+        ui.add_space(8.0);
+        // The button says so for a moment after a copy.
+        let copied = egui::Id::unique("seed_copied");
+        let now = ui.input(|i| i.time);
+        let until = ui.data(|d| d.get_temp::<f64>(copied)).unwrap_or(0.0);
+        let label = if now < until { "Copied" } else { "Copy seed" };
+        if ui.add(crate::style::button(label)).clicked() {
+            ui.ctx().copy_text(seed.clone());
+            ui.data_mut(|d| d.insert_temp(copied, now + 2.0));
+            ui.ctx().request_repaint_after_secs(2.0);
+        }
+    });
+    let start = game.content.active_scenario();
+    let start = start.map_or(String::new(), |s| format!(", with \"{}\"", s.name));
+    body(
+        ui,
+        format!("Others can play it from the title menu{start}."),
+    );
 }
 
 /// A scenario's goal, which conditions held, and the gold target once the

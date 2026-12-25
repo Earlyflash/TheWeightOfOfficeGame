@@ -322,7 +322,7 @@ impl LeaderApp {
         }
 
         let portraits = &mut self.portraits;
-        let news = self.news.as_ref();
+        let seen = (self.view.briefed, self.news.as_ref(), &self.profile);
         let shown_turn = &mut self.shown_turn;
         let handover = &mut self.handover;
         let mut next: Option<Screen> = None;
@@ -452,7 +452,7 @@ impl LeaderApp {
                             });
                         }
                     }
-                    Screen::Over => match game_over_card(ui, game, portraits, view.briefed, news) {
+                    Screen::Over => match game_over_card(ui, game, portraits, seen) {
                         OverChoice::Scenario(id) => play_next = Some(id),
                         OverChoice::Opposition if game.lead_opposition().is_ok() => {
                             next = Some(Screen::Playing);
