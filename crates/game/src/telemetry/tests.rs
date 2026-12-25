@@ -631,6 +631,28 @@ fn a_continued_game_keeps_its_id() {
 }
 
 #[test]
+fn each_save_slot_keeps_its_own_id() {
+    let mock = Mock::start(503);
+    let dir = temp_dir("slots");
+    let mut t = Telemetry::start(Some(dir.clone()), Some(mock.config()), yes(), identity());
+    // The same seed in two slots, as with a daily challenge.
+    let g = game();
+    let mut ids = Vec::new();
+    for slot in [0, 1] {
+        t.use_slot(slot);
+        t.game_start(&g);
+        ids.push(t.track.as_ref().unwrap().game_id.clone());
+    }
+    assert_ne!(ids[0], ids[1]);
+    for slot in [0, 1] {
+        t.use_slot(slot);
+        t.game_resumed(&g);
+        assert_eq!(t.track.as_ref().unwrap().game_id, ids[slot]);
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn identities_are_random_and_well_formed() {
     let a = Identity::fresh();
     let b = Identity::fresh();

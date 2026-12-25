@@ -610,7 +610,7 @@ impl LeaderApp {
             self.screen = s;
             self.autosave();
             if to_title {
-                self.refresh_save_slot();
+                self.refresh_careers();
             }
         }
     }

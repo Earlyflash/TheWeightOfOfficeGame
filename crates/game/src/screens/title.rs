@@ -3,13 +3,13 @@
 //! "Take the oath" leads to "Choose your start", where the player picks a
 //! starting scenario by how hard it is, and on to "Your leader" (`leader.rs`).
 
+use super::careers::{CareersChoice, CareersState, Next};
 use super::seeds::SeedsChoice;
 use super::title_scene;
 use crate::LeaderApp;
 use crate::crash;
 use crate::keys::{self, Action};
 use crate::profile::Record;
-use crate::save::SaveSlot;
 use crate::style::palette;
 use crate::style::{Type, TypeExt, pixel_font, section_text};
 use crate::widgets::icons::{self, Icon};
@@ -28,6 +28,7 @@ const SHOT_TIME: f64 = 6.0;
 enum MenuItem {
     Continue,
     NewGame,
+    Careers,
     Seeds,
     HowToPlay,
     Record,
@@ -79,11 +80,14 @@ impl LeaderApp {
         let menu_live = self.title.menu_at.is_some_and(|at| at < now);
 
         let mut items = Vec::new();
-        if matches!(self.save_slot, SaveSlot::Ready(_)) {
+        if self.careers.last_played().is_some() {
             items.push(MenuItem::Continue);
         }
+        items.push(MenuItem::NewGame);
+        if self.careers.any() {
+            items.push(MenuItem::Careers);
+        }
         items.extend([
-            MenuItem::NewGame,
             MenuItem::Seeds,
             MenuItem::HowToPlay,
             MenuItem::Record,
@@ -129,7 +133,8 @@ impl LeaderApp {
             && !self.title.how_to_play
             && !self.title.credits
             && self.title.record.is_none()
-            && self.title.seeds.is_none();
+            && self.title.seeds.is_none()
+            && self.title.careers.is_none();
         if menu_live {
             let keys = keys::bindings(ui.ctx());
             ui.input(|i| {
@@ -205,13 +210,16 @@ impl LeaderApp {
                             .margin(12)
                             .show(ui, |ui| {
                                 ui.set_width(width - 32.0);
-                                for (n, item) in items.iter().enumerate() {
+                                let focus = &mut self.title.focus;
+                                let mut row = |ui: &mut egui::Ui, n: usize, w: f32| {
+                                    let item = items[n];
                                     let label = match item {
                                         MenuItem::Continue => "Continue",
                                         MenuItem::NewGame if items[0] == MenuItem::Continue => {
                                             "Take the oath (new game)"
                                         }
                                         MenuItem::NewGame => "Take the oath",
+                                        MenuItem::Careers => "Careers",
                                         MenuItem::Seeds => "Daily challenge, seeds",
                                         MenuItem::HowToPlay => "How to play",
                                         MenuItem::Record => "Your record",
@@ -219,28 +227,40 @@ impl LeaderApp {
                                         MenuItem::Credits => "Credits",
                                         MenuItem::Quit => "Quit",
                                     };
-                                    let w = ui.available_width();
-                                    let r =
-                                        menu_button(ui, label, w, self.title.focus == n, true, t);
+                                    let r = menu_button(ui, label, w, *focus == n, true, t);
                                     if r.hovered() {
-                                        self.title.focus = n;
+                                        *focus = n;
                                     }
                                     if r.clicked() && menu_live {
-                                        chosen = Some(*item);
+                                        chosen = Some(item);
                                     }
-                                    if let (MenuItem::Continue, SaveSlot::Ready(summary)) =
-                                        (item, &self.save_slot)
+                                };
+                                let full = ui.available_width();
+                                // Credits and Quit share the last row, so the
+                                // menu fits a small window with careers saved.
+                                let last = items.len() - 2;
+                                for (n, item) in items[..last].iter().enumerate() {
+                                    row(ui, n, full);
+                                    if let (MenuItem::Continue, Some(career)) =
+                                        (item, self.careers.last_played())
                                     {
                                         ui.label(
-                                            RichText::new(summary)
+                                            RichText::new(&career.summary)
                                                 .ty(Type::Caption)
                                                 .color(palette().muted),
                                         );
                                     }
                                     ui.add_space(4.0);
                                 }
-                                if let SaveSlot::Unusable(why) = &self.save_slot {
+                                ui.horizontal(|ui| {
+                                    ui.spacing_mut().item_spacing.x = 12.0;
+                                    row(ui, last, (full - 12.0) / 2.0);
+                                    row(ui, last + 1, (full - 12.0) / 2.0);
+                                });
+                                ui.add_space(4.0);
+                                if let Some(why) = self.careers.trouble() {
                                     ui.add_space(8.0);
+                                    let why = format!("Your saved game can't be continued: {why}.");
                                     ui.label(RichText::new(why).color(palette().bad));
                                 }
                                 if let Some(log) = self.crashed.clone() {
@@ -297,6 +317,27 @@ impl LeaderApp {
             self.title.focus = position(&items, MenuItem::Record);
         }
 
+        if self.title.careers.is_some() {
+            match self.careers_window(ui.ctx(), scene_time as f32) {
+                CareersChoice::Stay => {}
+                _ if shot => {}
+                CareersChoice::Close => {
+                    self.title.careers = None;
+                    self.title.focus = position(&items, MenuItem::Careers);
+                }
+                CareersChoice::Continue(slot) => {
+                    self.title.careers = None;
+                    self.continue_game(slot);
+                }
+                CareersChoice::Begin(slot, next) => {
+                    self.title.careers = None;
+                    self.title.slot = Some(slot);
+                    self.go_on(next);
+                }
+                CareersChoice::Delete(slot) => self.delete_career(slot),
+            }
+        }
+
         if self.title.seeds.is_some() {
             match self.seeds_window(ui.ctx(), scene_time as f32) {
                 SeedsChoice::Stay => {}
@@ -305,7 +346,10 @@ impl LeaderApp {
                     self.title.focus = position(&items, MenuItem::Seeds);
                 }
                 SeedsChoice::Play(_) if shot => {}
-                SeedsChoice::Play(pick) => self.play_seed(pick),
+                SeedsChoice::Play(pick) => {
+                    self.title.seeds = None;
+                    self.begin(Next::Seed(pick));
+                }
             }
         }
 
@@ -315,16 +359,12 @@ impl LeaderApp {
 
         match chosen {
             Some(MenuItem::Continue) => {
-                self.continue_game();
-            }
-            Some(MenuItem::NewGame) => {
-                self.title.pick = None;
-                if c.scenarios.is_empty() {
-                    self.open_leader();
-                } else {
-                    self.title.choosing = true;
+                if let Some(slot) = self.careers.latest {
+                    self.continue_game(slot);
                 }
             }
+            Some(MenuItem::NewGame) => self.begin(Next::Office),
+            Some(MenuItem::Careers) => self.title.careers = Some(Default::default()),
             Some(MenuItem::Seeds) => self.title.seeds = Some(Default::default()),
             Some(MenuItem::HowToPlay) => self.title.how_to_play = true,
             Some(MenuItem::Record) => self.title.record = Some(Default::default()),
@@ -340,6 +380,29 @@ impl LeaderApp {
 }
 
 impl LeaderApp {
+    /// Towards a new game: straight on while a save slot is free, or by way
+    /// of the Careers card to choose which career makes room.
+    fn begin(&mut self, next: Next) {
+        self.title.slot = None;
+        if self.careers.first_empty().is_some() {
+            self.go_on(next);
+        } else {
+            self.title.careers = Some(CareersState::make_room(next));
+        }
+    }
+
+    /// The screens before a new game, once it has a slot to go in.
+    fn go_on(&mut self, next: Next) {
+        self.title.pick = None;
+        match next {
+            Next::Seed(pick) => self.play_seed(pick),
+            Next::Office => match &self.content {
+                Some(c) if !c.scenarios.is_empty() => self.title.choosing = true,
+                _ => self.open_leader(),
+            },
+        }
+    }
+
     /// "Choose your start": the screen after "Take the oath". A list of the
     /// starting scenarios beside what the picked one asks of you. Up/down picks, Enter goes on,
     /// Escape goes back to the menu.

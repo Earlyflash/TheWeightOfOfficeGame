@@ -35,6 +35,14 @@ const QUEUE_FILE: &str = "telemetry-queue.jsonl";
 /// The game ID and decision timings of the game in the save slot, so a
 /// continued game keeps its ID. It sits beside `autosave.json`.
 const GAME_FILE: &str = "telemetry-game.json";
+
+/// Each save slot's file; the first keeps the name from before the slots.
+fn game_file(slot: usize) -> String {
+    match slot {
+        0 => GAME_FILE.into(),
+        n => format!("telemetry-game-{}.json", n + 1),
+    }
+}
 /// The queue's size limit; the oldest items go first.
 const QUEUE_CAP: usize = 2 * 1024 * 1024;
 const SEND_EVERY: Duration = Duration::from_secs(10 * 60);
@@ -383,6 +391,8 @@ pub(crate) struct Telemetry {
     tx: Option<mpsc::Sender<Msg>>,
     seq: u64,
     track: Option<Track>,
+    /// The save slot the current game is in.
+    slot: usize,
     /// Seconds on the current decision so far.
     clock: f32,
     session_started: bool,
@@ -416,6 +426,7 @@ impl Telemetry {
             tx: None,
             seq: 0,
             track: None,
+            slot: 0,
             clock: 0.0,
             session_started: false,
             session_began: Instant::now(),
@@ -474,10 +485,17 @@ impl Telemetry {
             return;
         };
         let game_id = c.facts.seed.map(|seed| {
-            std::fs::read_to_string(dir.join(GAME_FILE))
-                .ok()
-                .and_then(|t| serde_json::from_str::<Track>(&t).ok())
-                .filter(|t| t.seed == seed)
+            // The slot written last, if two careers share a seed.
+            (0..crate::save::SLOTS)
+                .map(|slot| dir.join(game_file(slot)))
+                .filter_map(|p| {
+                    let track: Track =
+                        serde_json::from_str(&std::fs::read_to_string(&p).ok()?).ok()?;
+                    let written = std::fs::metadata(&p).and_then(|m| m.modified()).ok();
+                    (track.seed == seed).then_some((written, track))
+                })
+                .max_by_key(|(written, _)| *written)
+                .map(|(_, t)| t)
                 .map(|t| t.game_id)
                 .unwrap_or_else(|| uuid::Uuid::new_v4().to_string())
         });
@@ -712,6 +730,11 @@ impl Telemetry {
         self.flush();
     }
 
+    /// The next game started or resumed is in this save slot.
+    pub(crate) fn use_slot(&mut self, slot: usize) {
+        self.slot = slot;
+    }
+
     /// A new game began.
     pub(crate) fn game_start(&mut self, game: &sim::Game) {
         self.track = Some(Track {
@@ -740,7 +763,7 @@ impl Telemetry {
         let saved = self
             .dir
             .as_ref()
-            .and_then(|d| std::fs::read_to_string(d.join(GAME_FILE)).ok())
+            .and_then(|d| std::fs::read_to_string(d.join(game_file(self.slot))).ok())
             .and_then(|t| serde_json::from_str::<Track>(&t).ok())
             .filter(|t| t.seed == game.state.seed && t.timings.len() <= game.state.actions.len());
         let mut track = saved.unwrap_or_else(|| Track {
@@ -870,7 +893,7 @@ impl Telemetry {
         };
         let _ = std::fs::create_dir_all(dir);
         if let Ok(text) = serde_json::to_string(track) {
-            let _ = std::fs::write(dir.join(GAME_FILE), text);
+            let _ = std::fs::write(dir.join(game_file(self.slot)), text);
         }
     }
 }
