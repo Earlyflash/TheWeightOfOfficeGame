@@ -151,6 +151,14 @@ area = "Getting started"
 version = "unreleased"
 
 [[feature]]
+title = "Your record"
+text = "Every game you finish adds to a collection of endings, a codex of the dilemmas you have met and how you decided them, and your career in figures."
+shot = "your-record-endings.png"
+alt = "The endings page: tiles for the endings reached, and locked ones marked with question marks."
+area = "Getting started"
+version = "unreleased"
+
+[[feature]]
 title = "The red dispatch box"
 text = "Each quarter opens with the red box: the key turns, the lid lifts and the papers come out."
 shot = "red-box-opening.png"

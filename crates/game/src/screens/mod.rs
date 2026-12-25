@@ -11,6 +11,7 @@ mod options;
 mod outside;
 mod pause;
 mod privacy;
+mod record;
 mod scenery;
 mod title;
 mod title_scene;
@@ -24,6 +25,7 @@ pub(crate) use office_scene::Still;
 pub(crate) use options::{OptionsState, Tab};
 pub(crate) use pause::{Leave, Page, PauseState};
 pub(crate) use privacy::{PrivacyState, paginate, take_escape};
+pub(crate) use record::{RecordState, RecordTab};
 
 /// Title-screen state: when the splash gave way to the menu (seconds of UI
 /// time; `None` while the splash shows), which menu item has focus and the
@@ -40,4 +42,6 @@ pub(crate) struct TitleState {
     pub(crate) options: bool,
     pub(crate) how_to_play: bool,
     pub(crate) credits: bool,
+    /// "Your record" (#80), while it is open.
+    pub(crate) record: Option<RecordState>,
 }

@@ -165,6 +165,9 @@ struct Args {
     scene_time: Option<f32>,
     /// Open the credits page on the title screen.
     credits: bool,
+    /// Open "Your record" on this tab (`--record [endings|dilemmas|career]`)
+    /// on the title screen, after any `--autoplay`, for screenshots.
+    record: Option<screens::RecordTab>,
     /// Panic on the first frame, to test the crash log.
     crash: bool,
     /// Show the telemetry consent card (`--consent`), with these answers
@@ -246,6 +249,13 @@ impl Args {
                 }
                 "--how-to-play" => a.how_to_play = true,
                 "--credits" => a.credits = true,
+                "--record" => {
+                    let tab = it.peek().and_then(|t| screens::RecordTab::parse(t));
+                    if tab.is_some() {
+                        it.next();
+                    }
+                    a.record = Some(tab.unwrap_or_default());
+                }
                 "--crash" => a.crash = true,
                 "--consent" => {
                     let picked = it.peek().filter(|t| !t.starts_with("--")).cloned();
@@ -296,7 +306,7 @@ impl Args {
                 },
                 "--help" | "-h" => {
                     println!(
-                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N] [--chronicle] [--classic] [--no-timers] [--meters factions|cabinet] [--phone] [--tray] [--ministries] [--handover] [--sleep N] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--unlock-all] [--choose-start] [--your-leader] [--leader] [--guide [N]] [--how-to-play] [--credits] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--to-election] [--form-default] [--expect-over] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
+                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N] [--chronicle] [--classic] [--no-timers] [--meters factions|cabinet] [--phone] [--tray] [--ministries] [--handover] [--sleep N] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--unlock-all] [--choose-start] [--your-leader] [--leader] [--guide [N]] [--how-to-play] [--credits] [--record [endings|dilemmas|career]] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--to-election] [--form-default] [--expect-over] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
                     );
                     println!(
                         "Hidden stats are on by default; --show-stats starts with exact numbers."
@@ -398,6 +408,8 @@ struct LeaderApp {
     profile: profile::Profile,
     /// What the game that just ended added to the profile.
     news: Option<profile::News>,
+    /// How this game ended (`Ending::cause`), once that is in the profile.
+    recorded: Option<String>,
     seed: u64,
     view: View,
     args: Args,
@@ -545,6 +557,10 @@ impl LeaderApp {
         }
         if app.args.expect_over {
             app.check_over();
+        }
+        if let Some(tab) = app.args.record {
+            app.title.record = Some(screens::RecordState::on(tab));
+            app.screen = Screen::Title;
         }
         if app.args.election_night
             && let Screen::Report(r) = &app.screen
@@ -828,6 +844,7 @@ impl LeaderApp {
                 save_slot: SaveSlot::Empty,
                 profile: Default::default(),
                 news: None,
+                recorded: None,
                 seed: seed_from_time(),
                 view: View::default(),
                 args,
@@ -860,6 +877,7 @@ impl LeaderApp {
                 save_slot: SaveSlot::Empty,
                 profile: Default::default(),
                 news: None,
+                recorded: None,
                 seed: 0,
                 view: View::default(),
                 args,
@@ -931,6 +949,7 @@ impl LeaderApp {
             self.telemetry.game_start(&game);
             self.game = Some(game);
             self.news = None;
+            self.recorded = None;
             self.start_guide();
             self.open_handover();
             self.seed = self.seed.wrapping_mul(6364136223846793005).wrapping_add(1);

@@ -59,6 +59,17 @@ impl Ending {
     }
 }
 
+/// The word for an average lean (-3 left .. +3 right).
+pub fn lean_label(lean: f32) -> &'static str {
+    match lean {
+        l if l <= -1.5 => "Left",
+        l if l <= -0.5 => "Centre-left",
+        l if l < 0.5 => "Centrist",
+        l if l < 1.5 => "Centre-right",
+        _ => "Right",
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ElectionResult {
     pub term: u32,
@@ -936,13 +947,7 @@ impl Game {
 
     /// Human label for the current lean.
     pub fn lean_label(&self) -> &'static str {
-        match self.lean() {
-            l if l <= -1.5 => "Left",
-            l if l <= -0.5 => "Centre-left",
-            l if l < 0.5 => "Centrist",
-            l if l < 1.5 => "Centre-right",
-            _ => "Right",
-        }
+        lean_label(self.lean())
     }
 
     /// 1-based term number.
