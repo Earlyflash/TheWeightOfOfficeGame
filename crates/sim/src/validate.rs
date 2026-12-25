@@ -517,6 +517,13 @@ pub fn validate(c: &Content) -> Vec<Issue> {
                     "a leaning needs a bias to show the player".into(),
                 );
             }
+            if let Some(k) = &s.unlock {
+                check_key(c, k, &loc, &mut err);
+                // They'd be missing from the deal that names the seat.
+                if !s.party.is_empty() {
+                    err(loc.clone(), "a coalition minister can't be locked".into());
+                }
+            }
             if !s.party.is_empty()
                 && !c
                     .world
@@ -850,12 +857,11 @@ pub fn validate(c: &Content) -> Vec<Issue> {
     check_scenarios(c, &read, &settable, &mut err);
     let settable_ref: BTreeSet<&str> = settable.iter().map(String::as_str).collect();
     let settable = settable_ref;
-    let referenced: BTreeSet<&str> = c
-        .dilemmas
+    // Put on the desk by something other than an option.
+    let summoned: BTreeSet<&str> = c
+        .scenarios
         .iter()
-        .flat_map(|d| d.options.iter())
-        .filter_map(|o| o.followup.as_deref())
-        .chain(c.scenarios.iter().filter_map(|s| s.opens_with.as_deref()))
+        .filter_map(|s| s.opens_with.as_deref())
         .chain(
             c.world
                 .newsroom
@@ -870,6 +876,13 @@ pub fn validate(c: &Content) -> Vec<Issue> {
                 .iter()
                 .map(|o| o.dilemma.as_str()),
         )
+        .collect();
+    let referenced: BTreeSet<&str> = c
+        .dilemmas
+        .iter()
+        .flat_map(|d| d.options.iter())
+        .filter_map(|o| o.followup.as_deref())
+        .chain(summoned.iter().copied())
         .collect();
     check_newsroom(c, &settable, &mut err);
 
@@ -922,6 +935,16 @@ pub fn validate(c: &Content) -> Vec<Issue> {
                 loc.clone(),
                 "repeatable dilemma with cooldown 0 may repeat constantly".into(),
             );
+        }
+        if let Some(k) = &d.unlock {
+            check_key(c, k, &loc, &mut err);
+            if summoned.contains(d.id.as_str()) {
+                err(
+                    loc.clone(),
+                    "can't be locked: a scenario, the opposition or a news story brings it up"
+                        .into(),
+                );
+            }
         }
         if d.campaign && (d.deferrable || d.followup_only) {
             err(
@@ -1112,6 +1135,17 @@ pub fn validate(c: &Content) -> Vec<Issue> {
             if let Some(f) = &o.followup {
                 if c.dilemma(f).is_none() {
                     err(oloc.clone(), format!("followup to unknown dilemma '{f}'"));
+                } else if c
+                    .dilemma(f)
+                    .is_some_and(|n| n.unlock.is_some() && n.unlock != d.unlock)
+                {
+                    // A followup is queued by id, whatever is unlocked.
+                    err(
+                        oloc.clone(),
+                        format!(
+                            "followup '{f}' is locked, but this dilemma doesn't wait for the same win"
+                        ),
+                    );
                 } else if f == &d.id {
                     err(oloc.clone(), "followup to itself".into());
                 }
@@ -1854,6 +1888,25 @@ fn check_scenarios(
         }
         check_unlock(c, sc, &loc, err);
     }
+}
+
+/// What extra content waits for is a win somebody can have.
+fn check_key(
+    c: &Content,
+    key: &crate::unlocks::Key,
+    loc: &str,
+    err: &mut impl FnMut(String, String),
+) {
+    let id = &key.scenario;
+    let problem = match c.scenario_def(id).map(|s| s.goal.as_ref()) {
+        None => format!("unlock: unknown scenario '{id}'"),
+        Some(None) => format!("unlock: '{id}' has no goal to beat"),
+        Some(Some(g)) if key.at == UnlockAt::Gold && g.gold.is_none() => {
+            format!("unlock: '{id}' has no [goal.gold]")
+        }
+        Some(Some(_)) => return,
+    };
+    err(loc.to_string(), problem);
 }
 
 /// A scenario's place on the ladder: the one it waits for exists, can be

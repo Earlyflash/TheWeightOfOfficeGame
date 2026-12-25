@@ -11,6 +11,7 @@ use crate::newsroom::PressError;
 use crate::replay::Action;
 use crate::rng::Rng;
 use crate::scenario::ScenarioResult;
+use crate::unlocks::Unlocks;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -488,6 +489,10 @@ pub struct GameState {
     /// games started without one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub leader: Option<crate::leader::Leader>,
+    /// The scenario wins this game was started with, which decide what
+    /// extra content is in it (see [`crate::unlocks`]). `None` = everything.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unlocks: Option<Unlocks>,
     /// 0-based turn counter.
     pub turn: u32,
     pub values: BTreeMap<String, i32>,
@@ -589,7 +594,14 @@ pub struct Game {
 }
 
 impl Game {
+    /// A game with everything unlocked, as bots and `polsim` play.
     pub fn new(content: Arc<Content>, seed: u64) -> Self {
+        Self::with_unlocks(content, seed, None)
+    }
+
+    /// A game with only the extra content that `unlocks` opens (`None` =
+    /// all of it).
+    pub fn with_unlocks(content: Arc<Content>, seed: u64, unlocks: Option<Unlocks>) -> Self {
         let values = content.meters().map(|m| (m.id.clone(), m.start)).collect();
         let confidence = content
             .world
@@ -624,6 +636,7 @@ impl Game {
                 seed,
                 scenario: content.scenario.clone(),
                 leader: content.leader.clone(),
+                unlocks,
                 turn: 0,
                 values,
                 confidence,
@@ -848,7 +861,7 @@ impl Game {
         def.successors
             .iter()
             .enumerate()
-            .filter(|(i, s)| !used.contains(i) && s.party == party)
+            .filter(|(i, s)| !used.contains(i) && s.party == party && self.is_open(&s.unlock))
             .collect()
     }
 
@@ -3252,6 +3265,7 @@ impl Game {
 
     fn eligible(&self, d: &Dilemma) -> bool {
         if d.followup_only
+            || !self.is_open(&d.unlock)
             || self.state.deferred.contains(&d.id)
             || (d.campaign && !self.campaign_quarter())
             || (d.speech && !self.speech_quarter())

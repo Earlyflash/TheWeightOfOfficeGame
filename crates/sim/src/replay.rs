@@ -15,6 +15,7 @@
 
 use crate::content::Content;
 use crate::game::{Game, GameError, PollError};
+use crate::unlocks::Unlocks;
 use serde::{Deserialize, Serialize};
 use std::fmt;
 use std::sync::Arc;
@@ -66,6 +67,9 @@ pub struct Replay {
     /// The starting scenario, if any (see [`Content::with_scenario`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scenario: Option<String>,
+    /// What was unlocked (see [`crate::unlocks`]); `None` = everything.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unlocks: Option<Unlocks>,
     // The player's leader is left out on purpose: see `crate::leader`.
     pub actions: Vec<Action>,
 }
@@ -148,7 +152,7 @@ impl Replay {
                 current: content.version().to_string(),
             });
         }
-        Ok(Game::new(content, self.seed))
+        Ok(Game::with_unlocks(content, self.seed, self.unlocks.clone()))
     }
 
     /// Apply action `step` to `game`, which must have had actions
@@ -257,6 +261,7 @@ impl Game {
             content_version: self.content.version().to_string(),
             seed: self.state.seed,
             scenario: self.state.scenario.clone(),
+            unlocks: self.state.unlocks.clone(),
             actions: self.state.actions.clone(),
         })
     }

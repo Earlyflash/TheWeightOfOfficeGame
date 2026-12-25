@@ -222,7 +222,9 @@ impl Content {
         };
         for d in &mut out.dilemmas {
             if let Some(mut new) = reword(d, &change) {
+                // Neither is serialised, so both are carried over.
                 new.source.clone_from(&d.source);
+                new.image.clone_from(&d.image);
                 *d = new;
             }
         }

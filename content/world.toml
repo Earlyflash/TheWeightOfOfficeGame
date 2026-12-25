@@ -670,6 +670,15 @@ bio = "A retired army logistics colonel who believes most problems are supply pr
 honesty = 50
 slant = "gloomy"   # sees a supply crisis round every corner
 
+[[advisors.successors]]   # unlocked by beating "The caretaker"
+name = "Nadia Orlen"
+unlock = "caretaker"
+bio = "A prison governor who opened her gates to inspectors before anyone asked, and lost two promotions over it."
+leaning = -2
+bias = "a civil libertarian"
+honesty = 80
+slant = "rosy"   # sure that things are calmer than the police say
+
 [[advisors]]
 id = "labour"
 name = "Petra Halloran"
@@ -763,6 +772,15 @@ leaning = 1
 bias = "a free-trader"
 honesty = 55
 slant = "rosy"   # counts export orders, talks up every alliance
+
+[[advisors.successors]]   # unlocked by winning gold in "After the crash"
+name = "Gerrit Stohl"
+unlock = "after_the_crash:gold"
+bio = "A former defence attaché who has been asked to leave three capitals and keeps the letters framed."
+leaning = 2
+bias = "a hardliner abroad"
+honesty = 70
+slant = "gloomy"   # expects the worst of every neighbour
 
 [[advisors]]
 id = "health"

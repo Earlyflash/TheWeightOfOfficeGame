@@ -20,6 +20,7 @@ pub mod replay;
 pub mod rng;
 pub mod save;
 pub mod scenario;
+pub mod unlocks;
 pub mod validate;
 pub mod voices;
 
@@ -36,6 +37,7 @@ pub use leader::{Leader, LeaderChoices, Pronouns};
 pub use replay::{Action, REPLAY_FORMAT, Replay, ReplayError, Step};
 pub use save::{SAVE_FORMAT, SaveError, SaveGame};
 pub use scenario::{GoalCheck, ScenarioResult};
+pub use unlocks::{Reward, Unlocks};
 
 use std::path::PathBuf;
 

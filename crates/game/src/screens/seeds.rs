@@ -62,9 +62,9 @@ impl LeaderApp {
                 ui.add_space(10.0);
                 body(
                     ui,
-                    "Every game grows from a number, its seed. From the same start, the \
-                     same seed gives everyone the same country, and the same choices \
-                     lead to the same end."
+                    "Every game grows from a number, its seed. The same start and seed \
+                     give everyone the same country, without your unlocks, and the \
+                     same choices lead to the same end."
                         .into(),
                 );
                 let width = ui.available_width();

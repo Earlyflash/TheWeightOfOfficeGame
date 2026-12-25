@@ -9,7 +9,7 @@
 use crate::LeaderApp;
 use crate::seeds::{self, Score};
 use serde::{Deserialize, Serialize};
-use sim::{Content, Game, Scenario, ScenarioResult};
+use sim::{Content, Game, Reward, Scenario, ScenarioResult, Unlocks};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
@@ -88,6 +88,8 @@ pub(crate) struct News {
     pub(crate) best: ScenarioResult,
     /// Ids of the scenarios it opened, in picker order.
     pub(crate) unlocked: Vec<String>,
+    /// The ministers and dilemmas it adds to later games (#444).
+    pub(crate) rewards: Vec<Reward>,
 }
 
 impl Profile {
@@ -129,6 +131,11 @@ impl Profile {
     /// Whether the player has earned the right to start `sc`.
     pub(crate) fn unlocked(&self, sc: &Scenario) -> bool {
         sc.unlocked(|id| self.record(id).map(|r| r.best))
+    }
+
+    /// The extra content the player's wins have opened, for a new game.
+    pub(crate) fn unlocks(&self, content: &Content) -> Unlocks {
+        content.unlocks(|id| self.record(id).map(|r| r.best))
     }
 
     /// Add a finished game. `content` is the content as shipped: the game's
@@ -217,6 +224,7 @@ impl Profile {
                 .filter(|s| self.unlocked(s))
                 .map(|s| s.id.clone())
                 .collect(),
+            rewards: Vec::new(),
         })
     }
 }
@@ -254,11 +262,16 @@ impl LeaderApp {
         }
         if let (Some(result), Some(sc)) = (game.scenario_result(), game.content.active_scenario()) {
             let today = crate::telemetry::today();
+            let had = self.profile.unlocks(content);
             let news = self
                 .profile
                 .finish(&game.content.scenarios, &sc.id, result, &today);
-            if news.is_some() {
-                self.news = news;
+            if let Some(mut news) = news {
+                let now = self.profile.unlocks(content);
+                news.rewards = (now.difference(&had))
+                    .flat_map(|k| content.rewards(k))
+                    .collect();
+                self.news = Some(news);
             }
         }
         if self.profile != before {

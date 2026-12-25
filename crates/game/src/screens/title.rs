@@ -440,7 +440,7 @@ impl LeaderApp {
 
                 let width = 940.0_f32.min(screen.width() - 32.0);
                 let left = screen.center().x - width / 2.0;
-                let top = screen.top() + (screen.height() * 0.05).max(16.0);
+                let top = screen.top() + (screen.height() * 0.04).max(16.0);
                 let panel = egui::Rect::from_min_size(pos2(left, top), vec2(width, 10.0));
                 ui.scope_builder(egui::UiBuilder::new().max_rect(panel), |ui| {
                     let card = panel_frame().show(ui, |ui| {
@@ -520,6 +520,10 @@ impl LeaderApp {
             sc,
             record: self.profile.record(&sc.id),
             locked_by: by.map(|id| c.scenario_def(id).map_or(id, |s| &s.name)),
+            rewards: [UnlockAt::Met, UnlockAt::Gold].map(|at| {
+                let scenario = sc.id.clone();
+                c.rewards(&sim::unlocks::Key { scenario, at })
+            }),
         }
     }
 }
@@ -566,9 +570,9 @@ pub(super) fn panel_frame() -> Pixel {
 }
 
 /// Under the heading: what choosing a start means.
-const HOW_HARD: &str = "This sets the Calder you inherit: \
-     the money in the bank, the mood on the streets and how far your \
-     cabinet trusts you. The rules stay the same.";
+/// One line even in the widest text: the details below need the height.
+const HOW_HARD: &str =
+    "This sets the money, the mood and the cabinet you inherit, never the rules.";
 /// "Choose your start": the list's width, and the gap to the details.
 const START_LIST: f32 = 400.0;
 const START_GAP: f32 = 16.0;
@@ -579,6 +583,8 @@ struct Start<'a> {
     record: Option<&'a Record>,
     /// The name of the scenario to beat first, while this one is locked.
     locked_by: Option<&'a str>,
+    /// What meeting its goal adds to later games, and what gold adds (#444).
+    rewards: [Vec<sim::Reward>; 2],
 }
 
 /// One line or paragraph of the details: the space above it, a mark to set
@@ -598,6 +604,38 @@ impl Start<'_> {
         self.record
             .filter(|r| r.best > ScenarioResult::Failed)
             .map(|r| icons::medal(r.best))
+    }
+
+    /// "Unlocks: a new minister", or who it was once it's won.
+    fn reward_lines(&self) -> impl Iterator<Item = Line> {
+        let pal = palette();
+        let best = self.record.map(|r| r.best);
+        let kinds = [UnlockAt::Met, UnlockAt::Gold];
+        (kinds.into_iter().zip(&self.rewards))
+            .filter(|(_, rewards)| !rewards.is_empty())
+            .map(move |(at, rewards)| {
+                let won = best.is_some_and(|b| b >= at.result());
+                let what = |r| {
+                    if won {
+                        sim::Reward::label(r)
+                    } else {
+                        r.teaser()
+                    }
+                };
+                let what: Vec<String> = rewards.iter().map(what).collect();
+                let (icon, head) = match (won, at) {
+                    (true, _) => ((Icon::Unlocked, pal.good), "Unlocked"),
+                    (false, UnlockAt::Met) => ((Icon::Locked, pal.muted), "Unlocks"),
+                    (false, UnlockAt::Gold) => ((Icon::Locked, pal.muted), "Gold unlocks"),
+                };
+                Line {
+                    gap: 8.0,
+                    icon: Some(icon),
+                    text: RichText::new(format!("{head}: {}", what.join(", ")))
+                        .ty(Type::Body)
+                        .color(pal.parchment),
+                }
+            })
     }
 
     /// The details beside the list, top to bottom.
@@ -661,6 +699,7 @@ impl Start<'_> {
             (None, None) if sc.goal.is_some() => ("Not played yet".into(), pal.muted),
             (None, None) => return out,
         };
+        out.extend(self.reward_lines());
         out.push(Line {
             gap: 14.0,
             icon: self.mark(),

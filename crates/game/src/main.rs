@@ -979,7 +979,14 @@ impl LeaderApp {
             };
             let pick = self.title.pick.take();
             let seed = pick.as_ref().map_or(self.seed, |p| p.seed);
-            let game = Game::new(content, seed);
+            // A picked seed leaves out what this player has unlocked, so
+            // everyone who enters it plays the same game.
+            let unlocks = match &pick {
+                Some(_) => Some(sim::Unlocks::default()),
+                None if self.args.unlock_all => None,
+                None => Some(self.profile.unlocks(c)),
+            };
+            let game = Game::with_unlocks(content, seed, unlocks);
             self.slot = slot;
             self.telemetry.use_slot(slot);
             self.telemetry.game_start(&game);

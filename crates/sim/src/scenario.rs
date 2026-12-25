@@ -40,14 +40,21 @@ impl ScenarioResult {
     }
 }
 
+impl UnlockAt {
+    /// The result it takes.
+    pub fn result(self) -> ScenarioResult {
+        match self {
+            UnlockAt::Met => ScenarioResult::Met,
+            UnlockAt::Gold => ScenarioResult::Gold,
+        }
+    }
+}
+
 impl Scenario {
     /// Whether this scenario can be picked, given the player's `best`
     /// result in each scenario by id.
     pub fn unlocked(&self, best: impl Fn(&str) -> Option<ScenarioResult>) -> bool {
-        let needed = match self.unlock {
-            UnlockAt::Met => ScenarioResult::Met,
-            UnlockAt::Gold => ScenarioResult::Gold,
-        };
+        let needed = self.unlock.result();
         self.unlocked_by
             .as_deref()
             .is_none_or(|id| best(id).is_some_and(|b| b >= needed))

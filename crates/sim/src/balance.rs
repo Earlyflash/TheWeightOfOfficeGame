@@ -7,6 +7,7 @@ use crate::content::{Choice, Content, Effects, MeterRef};
 use crate::game::Game;
 use crate::rng::Rng;
 use crate::scenario::ScenarioResult;
+use crate::unlocks::{self, Unlocks};
 use serde::Serialize;
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -71,7 +72,20 @@ pub struct BalanceReport {
 
 pub const DOMINANT_THRESHOLD: f64 = 0.97;
 
+/// With everything unlocked. See [`run_with`].
 pub fn run(content: Arc<Content>, policy: Policy, runs: u64, seed: u64) -> BalanceReport {
+    run_with(content, policy, runs, seed, None)
+}
+
+/// Play `runs` games with `policy` and only the extra content `unlocks`
+/// opens (`None` = all of it).
+pub fn run_with(
+    content: Arc<Content>,
+    policy: Policy,
+    runs: u64,
+    seed: u64,
+    unlocks: Option<Unlocks>,
+) -> BalanceReport {
     let mut wins = 0u64;
     let (mut met, mut gold) = (0u64, 0u64);
     let mut turns = 0u64;
@@ -86,7 +100,7 @@ pub fn run(content: Arc<Content>, policy: Policy, runs: u64, seed: u64) -> Balan
 
     let mut seeder = Rng::new(seed);
     for _ in 0..runs {
-        let mut game = Game::new(Arc::clone(&content), seeder.next_u64());
+        let mut game = Game::with_unlocks(Arc::clone(&content), seeder.next_u64(), unlocks.clone());
         let mut bot = Rng::new(seeder.next_u64());
         let guard = content.total_turns() as usize * 4 + 16;
         for _ in 0..guard {
@@ -168,7 +182,8 @@ pub fn run(content: Arc<Content>, policy: Policy, runs: u64, seed: u64) -> Balan
                 }
             })
             .collect();
-        if fired == 0 && !d.followup_only {
+        let open = unlocks::is_open(unlocks.as_ref(), &d.unlock);
+        if fired == 0 && !d.followup_only && open {
             never_fired.push(d.id.clone());
         }
         if fired >= 20

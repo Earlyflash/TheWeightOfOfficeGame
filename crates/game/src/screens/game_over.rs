@@ -276,8 +276,9 @@ fn verdict(ui: &mut egui::Ui, game: &Game, body: &str, news: Option<&News>) {
         let best = format!("New best: {}", news.best.label());
         icons::icon_label(ui, icons::medal(news.best), RichText::new(best), Type::Lead);
         // One line for them all, so two unlocks still fit at the largest text.
-        let names: Vec<&str> = (news.unlocked.iter())
-            .filter_map(|id| Some(game.content.scenario_def(id)?.name.as_str()))
+        let names: Vec<String> = (news.unlocked.iter())
+            .filter_map(|id| Some(game.content.scenario_def(id)?.name.clone()))
+            .chain(news.rewards.iter().map(sim::Reward::label))
             .collect();
         if !names.is_empty() {
             let open = (Icon::Unlocked, palette().good);
@@ -367,6 +368,13 @@ fn seed_and_score(ui: &mut egui::Ui, game: &Game, profile: &Profile) {
         ui,
         format!("Others can play it from the title menu{start}."),
     );
+    // A picked seed starts without extras, so it wouldn't be this game.
+    if game.has_extras() {
+        body(
+            ui,
+            "Theirs will leave out the ministers and dilemmas you have unlocked.".into(),
+        );
+    }
 }
 
 /// A scenario's goal, which conditions held, and the gold target once the

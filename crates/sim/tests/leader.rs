@@ -99,10 +99,11 @@ fn every_dilemma_survives_rewording() {
     let c = content();
     let named = c.with_leader(&leader());
     for (a, b) in c.dilemmas.iter().zip(&named.dilemmas) {
-        assert_eq!(a.source, b.source);
+        assert_eq!((&a.source, &a.image), (&b.source, &b.image));
         let json = serde_json::to_string(a).unwrap();
         let mut back: sim::Dilemma = serde_json::from_str(&json).unwrap();
         back.source.clone_from(&a.source);
+        back.image.clone_from(&a.image);
         assert_eq!(format!("{a:?}"), format!("{back:?}"));
     }
 }
