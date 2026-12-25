@@ -234,6 +234,8 @@ honesty = 90          # optional; their own honesty when briefing, else the seat
 slant = "rosy"        # optional; which way they shade figures, else the seat's
 leaning = 1           # optional, -3 (left) .. +3 (right); 0 = none
 bias = "a free-trader" # needed with a leaning; shown when you choose them
+unlock = "caretaker"  # optional: in line only once that scenario is beaten
+                      #   (see "Rewards for beating a scenario")
 party = "new_dawn"    # optional: a coalition partner's minister (see `seat` on deals)
 ```
 
@@ -582,7 +584,9 @@ gets:
 
 ## `dilemmas/*.toml`
 
-Any number of files, any sub-folders. One file per story arc. Long text and
+Any number of files, any sub-folders. One file per story arc. A top-level
+`unlock = "<scenario id>"` keeps the whole file for players who beat that
+scenario (see "Rewards for beating a scenario"). Long text and
 per-meter reasons read best as TOML sub-tables:
 
 ```toml
@@ -599,6 +603,7 @@ followup_only = false           # true = only reachable via `followup`
 text = """2-4 sentences. A real dilemma: people on both sides have a point."""
 requires = { min_turn = 3, flags = ["x"], not_flags = ["y"], min = { stability = 20 } }
                                 # also any_flags = ["a", "b"]: at least one set
+unlock = "the_border"           # optional: only once that scenario is beaten
 deferrable = true               # default; false = a crisis that can't wait
 urgent = { seconds = 30, default_option = 2, text = "Events overtook you." }
                                 # optional breaking news; see below
@@ -737,6 +742,30 @@ unlock = "gold"                 # optional: needs gold there (default "met")
 - Neither field counts towards the content version, so re-ordering the
   ladder doesn't turn away saved games.
 
+### Rewards for beating a scenario (`unlock`)
+
+A successor, a dilemma or a whole dilemma file can wait for a win:
+
+```toml
+unlock = "the_border"           # that scenario's goal met
+unlock = "after_the_crash:gold" # gold there
+```
+
+- Until the player has that win, the successor is never in line and the
+  dilemma is never drawn. After it, they are in every later game.
+- The scenario must exist and have a goal (and a `[goal.gold]` for `:gold`).
+  A `followup` may lead to a locked dilemma only from one waiting for the
+  same win. A scenario's `opens_with`, the opposition's dilemma, a newsroom
+  story and a coalition partner's minister can't be locked.
+- The sim is handed the player's wins when a game starts
+  (`Game::with_unlocks`), and saves and replays keep them. A game from
+  "Play a seed" or the daily challenge starts with none, so it is the same
+  for everyone.
+- `polsim` plays with everything unlocked; `polsim balance --locked` plays a
+  new player's game. `check.sh` holds both to `balance.toml`.
+- "Choose your start" lists the rewards by itself. List a seat's locked
+  successors last, so they don't change who a resignation brings in.
+
 The scenario with the lowest `order` should have no overrides: it is the
 default game, and `balance.toml` targets apply to it. A game, save or replay
 in a scenario carries its id and its own content version.
@@ -858,7 +887,7 @@ a fail line, empty text, bad turn ranges, **an effect without a `why`**,
 dilemma**, **free lunches** (an option with no cost now, later or via the
 past), lean outside -3..3, chance outside (0, 1], a `[defer]` that pays you
 or has a cost without a `why`, a `[dilemma.deferred]` block on a dilemma with
-`deferrable = false`, honesty outside 0-100, a meter on two
+`deferrable = false`, an `unlock` naming a win nobody can have, honesty outside 0-100, a meter on two
 ministers' `briefs` or (once anyone briefs) on none, a dilemma `image` that
 isn't a PNG under `events/` or doesn't exist, an `away` option without
 `[deputy]` memos for every temperament in the cabinet.

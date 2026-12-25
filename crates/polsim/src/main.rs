@@ -53,6 +53,9 @@ enum Cmd {
         /// Policies to run (comma-separated): random,greedy,populist
         #[arg(long, default_value = "random,greedy,populist")]
         policies: String,
+        /// Leave out everything scenario wins unlock: a new player's game.
+        #[arg(long)]
+        locked: bool,
         #[arg(long)]
         json: bool,
         /// Compare against targets and exit 1 on failure.
@@ -152,6 +155,7 @@ fn main() -> ExitCode {
             runs,
             seed,
             policies,
+            locked,
             json,
             check,
             tighten,
@@ -173,6 +177,7 @@ fn main() -> ExitCode {
                     runs,
                     seed,
                     policies: &policies,
+                    locked,
                     json,
                     check,
                     tighten,
@@ -263,6 +268,7 @@ struct BalanceArgs<'a> {
     runs: u64,
     seed: u64,
     policies: &'a str,
+    locked: bool,
     json: bool,
     check: bool,
     tighten: bool,
@@ -275,12 +281,14 @@ fn cmd_balance(content: Arc<Content>, args: BalanceArgs) -> ExitCode {
         runs,
         seed,
         policies,
+        locked,
         json,
         check,
         tighten,
         targets: targets_path,
         history,
     } = args;
+    let unlocks = locked.then(sim::Unlocks::default);
     let mut reports = Vec::new();
     for p in policies.split(',').map(str::trim).filter(|s| !s.is_empty()) {
         let policy: Policy = match p.parse() {
@@ -292,7 +300,7 @@ fn cmd_balance(content: Arc<Content>, args: BalanceArgs) -> ExitCode {
         };
         reports.push((
             p.to_string(),
-            balance::run(Arc::clone(&content), policy, runs, seed),
+            balance::run_with(Arc::clone(&content), policy, runs, seed, unlocks.clone()),
         ));
     }
 

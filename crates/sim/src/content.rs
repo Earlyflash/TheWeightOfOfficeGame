@@ -337,6 +337,10 @@ pub struct SuccessorDef {
     /// Empty = one of your own party.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub party: String,
+    /// The scenario win that puts them in line (see [`crate::unlocks`]);
+    /// `None` = always. The player's own party only.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unlock: Option<crate::unlocks::Key>,
 }
 
 impl SuccessorDef {
@@ -1027,6 +1031,11 @@ pub struct Dilemma {
     /// wait a quarter). Must not be deferrable.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub speech: bool,
+    /// The scenario win that adds this to the deck (see
+    /// [`crate::unlocks`]); `None` = always there. Set once at the top of a
+    /// file, it covers every dilemma in it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unlock: Option<crate::unlocks::Key>,
     /// Optional picture shown on the dilemma card, as a path under the
     /// content folder (`events/<name>.png`, 48x32 pixel art). Without one
     /// the GUI falls back to the first tag with art, then
@@ -1107,7 +1116,7 @@ pub struct Scenario {
 }
 
 /// The result that opens the next scenario on the ladder.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum UnlockAt {
     #[default]
@@ -1180,8 +1189,21 @@ impl Difficulty {
 #[derive(Debug, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct DilemmaFile {
+    /// For every dilemma in the file that doesn't name its own.
+    #[serde(default)]
+    unlock: Option<crate::unlocks::Key>,
     #[serde(default)]
     dilemma: Vec<Dilemma>,
+}
+
+impl DilemmaFile {
+    fn into_dilemmas(self) -> impl Iterator<Item = Dilemma> {
+        let unlock = self.unlock;
+        self.dilemma.into_iter().map(move |mut d| {
+            d.unlock = d.unlock.or_else(|| unlock.clone());
+            d
+        })
+    }
 }
 
 #[derive(Debug)]
@@ -1256,7 +1278,7 @@ impl Content {
         let mut dilemmas = Vec::new();
         for f in files {
             let parsed: DilemmaFile = parse_file(&f)?;
-            for mut d in parsed.dilemma {
+            for mut d in parsed.into_dilemmas() {
                 d.source = f.clone();
                 dilemmas.push(d);
             }
@@ -1394,7 +1416,7 @@ impl Content {
                 file: format!("inline-{i}.toml").into(),
                 message: e.to_string(),
             })?;
-            dilemmas.extend(parsed.dilemma);
+            dilemmas.extend(parsed.into_dilemmas());
         }
         Ok(Self::from_parts(world, dilemmas))
     }

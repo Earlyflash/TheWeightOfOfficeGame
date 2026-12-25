@@ -73,6 +73,7 @@ known="scripts/ui-walk-known.txt"
 screens=(
   "title|"
   "choose-start|--choose-start"
+  "choose-start-rewards|--choose-start --scenario the_border"
   "choose-start-locked|--choose-start --scenario fragile_coalition"
   "your-leader|--your-leader"
   "how-to-play|--how-to-play"

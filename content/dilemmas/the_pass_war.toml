@@ -1,0 +1,360 @@
+# ARC: The Pass War. Unlocked by beating "The border": road builders above
+# Kessel find eleven soldiers of an old war, killed by their own side.
+#
+# pass_war_grave -> pass_war_letters -> pass_war_marshal -> pass_war_names
+#
+# Flags: grave_opened, grave_reburied, grave_army (how the dead were
+# handled) and thale_named, thale_confided, thale_shielded (what was done
+# with the letters) are read by the later parts; thale_tried,
+# thale_stripped, thale_mourned (how the Marshal ended) by the last one.
+unlock = "the_border"
+
+[[dilemma]]
+id = "pass_war_grave"
+title = "Eleven Pairs of Boots"
+advisor = "interior"
+weight = 12
+tags = ["security", "rural", "arc:pass_war"]
+image = "events/rural.png"
+requires = { min_turn = 2 }
+text = """
+A road crew above Kessel has dug up eleven pairs of army boots, with the men still in them. They are Calder's own: a patrol lost in the Pass War forty years ago, killed by the enemy, says every schoolbook. All eleven have their hands tied behind them, with Calder army cord. Two of their mothers are still alive.
+"""
+
+[[dilemma.options]]
+label = "Stop the road and open the grave"
+lean = -1
+outcome = "A white tent goes up on the hillside, and archaeologists work under it with brushes. By the end of the week there are candles along the fence and nobody will say who lit the first one."
+effects = { treasury = -2, military = -4, progressives = 5, rural = -2 }
+set_flags = ["grave_opened"]
+followup = "pass_war_letters"
+followup_in = 2
+[dilemma.options.why]
+treasury = "Forensic teams, and a road contractor paid to stand still."
+military = "The regiment's honour is being taken apart with a brush."
+progressives = "Somebody is asking what happened, and in public."
+rural = "Kessel has waited nine years for that road."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "for"
+text = "Bound hands are not a battle. The law calls that a crime scene, however old the snow on it."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "against"
+text = "The garrison up there is named after these men. I would like my officers to hear this from me, not from a tent."
+
+[[dilemma.options]]
+label = "Bury them with full honours, quickly"
+lean = 1
+outcome = "Eleven flags, eleven coffins, one bugler with cold fingers. The minister's speech says 'fell'. The road reopens the following Monday."
+effects = { military = 5, rural = 4, progressives = -4, press = -3 }
+set_flags = ["grave_reburied"]
+followup = "pass_war_letters"
+followup_in = 3
+[dilemma.options.why]
+military = "The army brought its own home, with a band."
+rural = "Kessel got a funeral, and then it got its road."
+progressives = "Nobody was allowed to ask about the cord."
+press = "The reporters who did ask were shown to the car park."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "for"
+text = "Two old women want their sons in a churchyard. Give them that this week, and leave the rest to historians."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "against"
+text = "Once they are buried I need a court order to look again. You would be sealing evidence under a flag."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.5
+text = "One of the road crew sells his photographs of the dead men's wrists. The honours at the funeral now look like a cover."
+effects = { press = -4, progressives = -3 }
+
+[[dilemma.options]]
+label = "Let the army investigate itself"
+lean = 0
+outcome = "A colonel with a clean notebook arrives in Kessel. He is courteous to everyone and tells nobody anything."
+effects = { military = 3, press = -4, standing = -4, stability = 1 }
+set_flags = ["grave_army"]
+followup = "pass_war_letters"
+followup_in = 3
+[dilemma.options.why]
+military = "The army is trusted to look after its own dead."
+press = "An inquiry with no press office is not much of an inquiry."
+standing = "Relief agencies ask why the suspect is holding the file."
+stability = "The hillside is fenced, guarded and quiet."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "for"
+text = "They have the records, the maps and the names. Anyone else starts from nothing and leaks it by Friday."
+[[dilemma.options.advice]]
+advisor = "foreign"
+stance = "against"
+text = "We lecture our neighbours about exactly this. I will be asked about it at every table I sit down to."
+
+[[dilemma]]
+id = "pass_war_letters"
+title = "The Tin in the Snow"
+advisor = "justice"
+followup_only = true
+tags = ["security", "scandal", "arc:pass_war"]
+image = "events/scandal.png"
+text = """
+A tobacco tin was found with the dead patrol, and in it are their last letters. They had been ordered to shell a village full of people, refused, and were tried in ten minutes by a young officer who signed the order himself. He signed it Corvin Thale. Marshal Thale is ninety-one, saved the country the next spring, and is on the ten-crown note.
+"""
+[[dilemma.callbacks]]
+requires = { flags = ["grave_opened"] }
+text = "The archaeologist who opened the tin has read the letters aloud to her team. That makes nine people who know."
+[[dilemma.callbacks]]
+requires = { flags = ["grave_reburied"] }
+text = "The tin was handed in by the gravedigger you hired. He wants to know why the speech said 'fell'."
+[[dilemma.callbacks]]
+requires = { flags = ["grave_army"] }
+text = "The colonel you sent found the tin in his first week. It took him until now to mention it."
+
+[[dilemma.options]]
+label = "Publish every letter"
+lean = -2
+outcome = "The Beacon prints all eleven, in the handwriting. One is mostly about a dog. In shops across Calder, people look at the ten-crown note before they hand it over."
+effects = { military = -7, progressives = 5, press = 3, stability = -5 }
+set_flags = ["thale_named"]
+followup = "pass_war_marshal"
+followup_in = 2
+[dilemma.options.why]
+military = "Every officer alive was taught to be Corvin Thale."
+progressives = "Eleven men who said no have their names back."
+press = "For once the papers were given something, not left to find it."
+stability = "Veterans and students shout at each other across the square."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "for"
+text = "They wrote those letters to be read. It has taken the post forty years, and we should not add to it."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "against"
+text = "I have thirty thousand veterans who followed that man through the pass. Give me a month to prepare them, at least."
+
+[[dilemma.options]]
+label = "Take the letters to Thale first"
+lean = 0
+outcome = "The Marshal reads them all with a magnifying glass, in a room full of clocks. Then he says he remembers the dog, and asks for some time."
+effects = { stability = 3, military = 2, progressives = -2, press = -2 }
+set_flags = ["thale_confided"]
+followup = "pass_war_marshal"
+followup_in = 2
+[dilemma.options.why]
+stability = "No announcement, no crowds, no surprises."
+military = "The army sees its oldest soldier treated with courtesy."
+progressives = "The man who signed the order was told before the mothers were."
+press = "Your car was seen outside his house, and nobody will say why."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "for"
+text = "If he says it himself, it is a confession. If we say it, it is an attack on a national hero."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "against"
+text = "You would be warning a suspect. He has lawyers, a fireplace and forty years of private papers."
+[[dilemma.options.delayed]]
+in_turns = 1
+chance = 0.4
+text = "Smoke is seen from the Marshal's garden the week after your visit. His family say they were burning leaves. It is winter."
+effects = { press = -3, progressives = -3 }
+
+[[dilemma.options]]
+label = "Seal the letters until he dies"
+lean = 2
+outcome = "The tin goes into the state archive under a number. The two mothers are told that inquiries continue."
+effects = { military = 5, stability = 4, progressives = -5, standing = -2 }
+set_flags = ["thale_shielded"]
+followup = "pass_war_marshal"
+followup_in = 3
+[dilemma.options.why]
+military = "The army keeps its Marshal a little longer."
+stability = "The ten-crown note is still just a ten-crown note."
+progressives = "The mothers are eighty-eight and ninety. He may outlive them."
+standing = "Archivists abroad have heard there is a tin."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "for"
+text = "He is ninety-one. Wait for nature, and nobody has to march against anybody."
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "against"
+text = "I have met both mothers. You are betting on which of three old people dies first, and hoping it is them."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.55
+text = "The archive's index is published by mistake, with an entry reading 'Thale, C., tin, sealed by order'. Everyone wants to know whose order."
+effects = { press = -5, progressives = -3, standing = -2 }
+
+[[dilemma]]
+id = "pass_war_marshal"
+title = "The Last Parade"
+advisor = "chief_of_staff"
+followup_only = true
+tags = ["security", "justice", "arc:pass_war"]
+image = "events/justice.png"
+text = """
+It is forty years to the week since the Pass War ended, and Marshal Thale means to take the salute from his wheelchair. The families of the eleven have asked for a prosecution instead. His doctors give him until summer. He says he hanged nobody, he shot eleven, and that if the line had broken there would be no Calder to put him on trial.
+"""
+[[dilemma.callbacks]]
+requires = { flags = ["thale_named"] }
+text = "Since the letters were printed, someone has painted eleven small dogs on his garden wall. He has asked for them to be left."
+[[dilemma.callbacks]]
+requires = { flags = ["thale_confided"] }
+text = "He has kept his word to you after a fashion: he said it himself, on the radio, without apologising."
+[[dilemma.callbacks]]
+requires = { flags = ["thale_shielded"] }
+text = "A copy of the letters you sealed has reached the families anyway. They know who sealed them."
+
+[[dilemma.options]]
+label = "Put him on trial"
+lean = -2
+outcome = "The Marshal is wheeled into court in his medals and answers every question. On the third day the judge has to explain to him that she is the granddaughter of a man he saved."
+effects = { military = -7, progressives = 6, standing = 4, treasury = -2, stability = -3 }
+set_flags = ["thale_tried"]
+followup = "pass_war_names"
+followup_in = 2
+[dilemma.options.why]
+military = "The army watches its Marshal be cross-examined by people born after the war."
+progressives = "The law reached all the way up, and all the way back."
+standing = "Very few countries have done this to their own hero."
+treasury = "A courtroom with a hospital bed next to it."
+stability = "Veterans stand outside every morning with their backs to the court."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "for"
+text = "Ten minutes was all the trial they got. He will have as long as he likes, and a lawyer."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "against"
+text = "He will die in the dock, and every garrison in the country will say that we killed him."
+
+[[dilemma.options]]
+label = "Strip his honours, spare him the court"
+lean = 0
+outcome = "A clerk collects the medals in a padded envelope. The ten-crown note is withdrawn, and for a week people queue to swap it for one with a bridge on it."
+effects = { treasury = -3, military = -3, progressives = 3, business = -1, stability = 2 }
+set_flags = ["thale_stripped"]
+followup = "pass_war_names"
+followup_in = 2
+[dilemma.options.why]
+treasury = "Every ten-crown note in Calder has to be printed again."
+military = "He won those medals at the pass, not at the wall."
+progressives = "It is less than a trial, and more than anyone expected."
+business = "Every till and ticket machine has to learn the new note."
+stability = "Nobody has to watch an old man be sentenced."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "for"
+text = "No court, no martyr, no parade. It is the only version of this that ends by spring."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "You want to withdraw two hundred million banknotes over something that was signed in pencil. I can give you the bill today."
+
+[[dilemma.options]]
+label = "Let him take the salute"
+lean = 2
+outcome = "The columns go by for forty minutes and he holds the salute for all of it. Across the square the two mothers hold up two photographs. He sees them. Everyone sees him see them."
+effects = { military = 6, rural = 2, progressives = -7, press = -3 }
+set_flags = ["thale_mourned"]
+followup = "pass_war_names"
+followup_in = 2
+[dilemma.options.why]
+military = "The army was allowed to say goodbye."
+rural = "In the valleys he saved, that is what people remember."
+progressives = "The state stood to attention for the man who shot them."
+press = "One photograph of the mothers has replaced everything you said."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "for"
+text = "Without him the line breaks, and we are having this talk in another language. A country can owe a man and blame him too."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "against"
+text = "You will be standing beside him. Whatever you say afterwards, that is the picture the families will keep."
+
+[[dilemma]]
+id = "pass_war_names"
+title = "Names on the Wall"
+advisor = "finance"
+followup_only = true
+tags = ["security", "society", "arc:pass_war"]
+image = "events/rights.png"
+text = """
+Marshal Thale died on Tuesday, in his sleep. The army's files, opened at last, hold three hundred and six more men shot by their own side in the Pass War. Some refused orders like the eleven. Some ran, and others died because they ran. The files don't always say which. Their widows were never paid a pension, and they are asking for the names to go on the memorial.
+"""
+[[dilemma.callbacks]]
+requires = { flags = ["thale_tried"] }
+text = "The court never reached a verdict on Thale. The families say that this can be the verdict."
+[[dilemma.callbacks]]
+requires = { flags = ["thale_stripped"] }
+text = "Regimental associations ask why you had money to reprint the banknotes and none for the men who held the line."
+[[dilemma.callbacks]]
+requires = { flags = ["thale_mourned"] }
+text = "Thale was given eleven guns at his funeral. The families counted them."
+
+[[dilemma.options]]
+label = "Pardon all of them and pay the widows"
+lean = -2
+outcome = "Masons work on the memorial for a month. On the first morning an old man finds his brother's name, two lines above the name of the man who left him behind."
+effects = { treasury = -5, progressives = 6, military = -4, standing = 3 }
+[dilemma.options.why]
+treasury = "Forty years of back pay, with interest."
+progressives = "Nobody has to prove what a dead man was thinking."
+military = "Men who held the line now share a wall with men who ran."
+standing = "Other armies are asking to see how it was done."
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "for"
+text = "Half of them would be diagnosed now, not shot. We know what forty days of shelling does to a mind."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "Three hundred and six pensions, backdated forty years. Then the next war's widows will ask for the same, and they will be right."
+
+[[dilemma.options]]
+label = "Judge each file on its own"
+lean = 0
+outcome = "Three retired judges open the first box. By the end of the quarter they have cleared nineteen men, condemned four for a second time, and lost one judge."
+effects = { treasury = -2, stability = -1, military = 3, progressives = -2 }
+[dilemma.options.why]
+treasury = "Judges, researchers and a very large room."
+stability = "Every ruling reopens an old quarrel in some village."
+military = "The army accepts that some were wronged, if it is not all."
+progressives = "Widows in their eighties have been given a queue number."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "for"
+text = "Some of those men got others killed. A pardon for everyone tells those families it didn't matter."
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "against"
+text = "At this rate you will finish in eleven years. The youngest widow is seventy-nine."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.45
+text = "The panel condemns a man for desertion. His regiment then finds proof that he was carrying a message. His widow died in the week between."
+effects = { progressives = -4, press = -4 }
+
+[[dilemma.options]]
+label = "One stone, no names"
+lean = 1
+outcome = "It stands a little apart from the memorial and says 'To all who did not come home'. People leave flowers at it, and arguments."
+effects = { treasury = -1, military = 3, rural = 2, progressives = -6, press = -4 }
+[dilemma.options.why]
+treasury = "A stone, a mason and a small patch of grass."
+military = "The wall stays as the army built it."
+rural = "Most villages have somebody on both lists."
+progressives = "Forty years on, the state still won't say their names."
+press = "The Courier prints all three hundred and six on its front page."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "for"
+text = "Everyone can stand in front of it and think of whoever they like. That is all a memorial can do."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "against"
+text = "An apology that won't say who it is for is not one. The families will tell you so, by name."
