@@ -11,6 +11,8 @@
 #   5. write this release's save, replay and settings fixtures into
 #      tests/fixtures/saves/v<version>/, which later builds must still load.
 #   scripts/prepare-release.sh 0.1.0
+# First it warns loudly if the commit being released has no green
+# release-candidate soak from the last 24 hours (scripts/rc-soak.sh).
 # It only edits files; commit, PR and tag by hand (see RELEASING.md).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -25,6 +27,22 @@ fi
 if ! grep -q '^## \[Unreleased\]' CHANGELOG.md; then
   echo "error: CHANGELOG.md has no '## [Unreleased]' section" >&2; exit 1
 fi
+# Has this build soaked (#283, .github/workflows/rc-soak.yml)? Warn rather than
+# refuse: the soak rides on GitHub's cron, which is often late, and release.yml
+# still tests the packages before publishing them.
+soak=0
+scripts/rc-soak.sh check HEAD || soak=$?
+if [[ "$soak" -ne 0 ]]; then
+  if [[ "$soak" -eq 1 ]]; then why="no green release-candidate soak of these game files in the last ${SOAK_HOURS:-24} hours"
+  else why="couldn't ask GitHub whether this build has soaked (is gh signed in?)"; fi
+  msg="NOT SOAKED: $why. Run Actions > Release candidate soak first, or release knowing nobody has tried this build."
+  printf '\n\033[1;31m!!! %s\033[0m\n\n' "$msg" >&2
+  if [[ -n "${GITHUB_ACTIONS:-}" ]]; then
+    echo "::warning title=Release not soaked::$msg"
+    echo "**Warning:** $msg" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+  fi
+fi
+
 DATE="$(date -u +%Y-%m-%d)"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
