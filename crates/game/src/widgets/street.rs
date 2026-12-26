@@ -14,7 +14,7 @@ use crate::style::palette;
 use crate::style::{Type, TypeExt};
 use eframe::egui::{self, Color32, Rect, RichText, Stroke, Vec2};
 use sim::voices::{Mood, StreetVoice};
-use sim::{Game, TurnReport};
+use sim::{ClueSource, Game, TurnReport};
 
 /// Native size of a street portrait, in art pixels.
 const NATIVE: f32 = 16.0;
@@ -22,8 +22,40 @@ const NATIVE: f32 = 16.0;
 const FADE_SECS: f64 = 0.35;
 const STAGGER_SECS: f64 = 0.18;
 
+/// The street page: what people make of your decision, then anything else
+/// they were talking about.
+pub(crate) fn street_page(ui: &mut egui::Ui, game: &Game, r: &TurnReport, still: bool) {
+    voices_column(ui, game, r, still);
+    if !crate::style::large_text() {
+        overheard(ui, r);
+    }
+}
+
+/// Talk that has nothing to do with your decision. It bears on the next one
+/// (#564), but nothing on the page says so.
+pub(super) fn overheard(ui: &mut egui::Ui, r: &TurnReport) {
+    let talk = r.clues.iter().filter(|c| c.source == ClueSource::Street);
+    for (n, c) in talk.enumerate() {
+        if n == 0 {
+            ui.add_space(12.0);
+            super::report::kicker(ui, "Overheard", palette().ink);
+        }
+        ui.label(
+            RichText::new(format!("“{}”", c.text.trim()))
+                .ty(Type::Small)
+                .color(palette().ink),
+        );
+        ui.label(
+            RichText::new(c.by.trim())
+                .ty(Type::Caption)
+                .italics()
+                .color(palette().ink_faded),
+        );
+    }
+}
+
 /// The "Voices from the street" column. Draws nothing if no faction moved.
-pub(crate) fn voices_column(ui: &mut egui::Ui, game: &Game, r: &TurnReport, still: bool) {
+fn voices_column(ui: &mut egui::Ui, game: &Game, r: &TurnReport, still: bool) {
     let mut voices = game.street_voices(r);
     if voices.is_empty() {
         return;

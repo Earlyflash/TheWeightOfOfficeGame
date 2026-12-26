@@ -271,6 +271,11 @@ pub struct TurnReport {
     /// Who the street quotes on this turn (see [`Game::street_voices`]).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub voices: Vec<crate::voices::Heard>,
+    /// Lines in the papers and on the street that point to the facts behind
+    /// the next dilemma (see [`crate::clues`]). Show their `text` without
+    /// saying what they are, and never `noticed`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub clues: Vec<crate::clues::Clue>,
     /// You were away (an `away` option): your deputy decided the next
     /// dilemma too. Its net effects are already in `changes`, its events,
     /// cabinet moves and any election in the rest of this report; its
@@ -636,6 +641,10 @@ pub struct GameState {
     /// Decisions taken on conflicting accounts, oldest first.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub conflicts: Vec<crate::accounts::Conflict>,
+    /// dilemma id -> which account of it is true, from when it reaches the
+    /// desk until you decide it (see [`crate::clues`]). Never show it.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub facts: BTreeMap<String, crate::clues::Fact>,
     /// advisor id -> times overruled, less times heeded, since they last
     /// leaked (see [`crate::leaks`]).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -745,6 +754,7 @@ impl Game {
                 policies: BTreeMap::new(),
                 backing: None,
                 conflicts: Vec::new(),
+                facts: BTreeMap::new(),
                 overruled: BTreeMap::new(),
                 last_leak: None,
                 records: BTreeMap::new(),
@@ -3602,6 +3612,7 @@ impl Game {
             let (_, id) = self.state.queued.remove(pos);
             self.state.seen.insert(id.clone(), turn);
             self.state.current = Some(id);
+            self.plant_clues();
             return true;
         }
 
@@ -3641,6 +3652,7 @@ impl Game {
         let id = self.content.dilemmas[picked].id.clone();
         self.state.seen.insert(id.clone(), turn);
         self.state.current = Some(id);
+        self.plant_clues();
         true
     }
 

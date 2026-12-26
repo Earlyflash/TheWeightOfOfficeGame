@@ -122,6 +122,8 @@ screens=(
   "report-capital|--seed 3 --autoplay 1 --select 0 --spend cabinet --report"
   "report-papers|--seed 3 --autoplay 2 --report --report-page papers"
   "report-street|--seed 3 --autoplay 2 --report --report-page street"
+  "report-clues-papers|--seed 78 --autoplay 5 --report --report-page papers --expect dilemma:port_strike"
+  "report-clues-street|--seed 78 --autoplay 5 --report --report-page street --expect dilemma:port_strike"
   "report-inside|--seed 1062 --autoplay 8 --report --report-page inside"
   "report-cabinet|--seed 1062 --autoplay 8 --report --report-page cabinet"
   "report-appointment|--seed 1062 --autoplay 8 --report --report-page appointment"
