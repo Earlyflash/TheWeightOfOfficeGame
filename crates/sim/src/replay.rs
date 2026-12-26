@@ -15,6 +15,7 @@
 
 use crate::content::Content;
 use crate::game::{Game, GameError, PollError};
+use crate::unlocks::Unlocks;
 use serde::{Deserialize, Serialize};
 use std::fmt;
 use std::sync::Arc;
@@ -34,6 +35,9 @@ pub enum Action {
     Poll { tier: String },
     /// Put `dilemma` off ("Sleep on it").
     Defer { dilemma: String },
+    /// Put `dilemma` to a cabinet vote (see [`crate::vote`]). Carrying the
+    /// result out is the `Choose` that follows.
+    Vote { dilemma: String },
     /// Made press move `action` towards `paper` (see [`crate::newsroom`]).
     Press { press_move: String, paper: String },
     /// Formed a government after a hung parliament.
@@ -66,6 +70,9 @@ pub struct Replay {
     /// The starting scenario, if any (see [`Content::with_scenario`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scenario: Option<String>,
+    /// What was unlocked (see [`crate::unlocks`]); `None` = everything.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unlocks: Option<Unlocks>,
     // The player's leader is left out on purpose: see `crate::leader`.
     pub actions: Vec<Action>,
 }
@@ -112,6 +119,8 @@ pub enum Step {
     Reshuffled(Box<crate::game::Appointment>),
     /// Two ministers swapped departments.
     Swapped(Box<crate::game::LogEntry>),
+    /// The cabinet voted on the pending dilemma.
+    Voted(Box<crate::vote::CabinetVote>),
     /// Took up the offer to lead the opposition.
     Opposition,
 }
@@ -148,7 +157,7 @@ impl Replay {
                 current: content.version().to_string(),
             });
         }
-        Ok(Game::new(content, self.seed))
+        Ok(Game::with_unlocks(content, self.seed, self.unlocks.clone()))
     }
 
     /// Apply action `step` to `game`, which must have had actions
@@ -180,6 +189,17 @@ impl Replay {
                 }
                 game.defer()
                     .map(|r| Step::Chose(Box::new(r)))
+                    .map_err(|e: GameError| diverged(e.to_string()))
+            }
+            Action::Vote { dilemma } => {
+                let current = game.state.current.clone().unwrap_or_default();
+                if &current != dilemma {
+                    return Err(diverged(format!(
+                        "expected dilemma `{dilemma}`, the game is on `{current}`"
+                    )));
+                }
+                game.put_to_cabinet()
+                    .map(|v| Step::Voted(Box::new(v)))
                     .map_err(|e: GameError| diverged(e.to_string()))
             }
             Action::Poll { tier } => game
@@ -257,6 +277,7 @@ impl Game {
             content_version: self.content.version().to_string(),
             seed: self.state.seed,
             scenario: self.state.scenario.clone(),
+            unlocks: self.state.unlocks.clone(),
             actions: self.state.actions.clone(),
         })
     }

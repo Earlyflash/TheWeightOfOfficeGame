@@ -6,9 +6,17 @@ use sim::validate::{Severity, validate};
 use sim::{Content, Ending, Game, SaveGame, Scenario, ScenarioResult, UnlockAt};
 use std::sync::Arc;
 
+/// The shipped content with nothing locked: these tests bring their own
+/// scenarios, so the ones it waits for aren't there.
 fn content() -> Content {
     let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../content");
-    Content::load_dir(dir).expect("content loads")
+    let mut c = Content::load_dir(dir).expect("content loads");
+    c.dilemmas.iter_mut().for_each(|d| d.unlock = None);
+    let seats = c.world.advisors.iter_mut();
+    seats
+        .flat_map(|a| &mut a.successors)
+        .for_each(|s| s.unlock = None);
+    c
 }
 
 fn at_least(n: i32) -> GoalBound {

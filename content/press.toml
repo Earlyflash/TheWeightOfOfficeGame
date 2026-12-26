@@ -4,8 +4,9 @@
 # A paper's tone is friendly, neutral or harsh. It depends on how far the
 # option's `lean` agrees with the paper's `slant` and on the Press meter
 # after the choice: every `press_step` points above or below 50 moves both
-# papers one step friendlier or harsher. Templates are picked by a stable
-# hash, not the game's RNG. Placeholders: {choice} (the option as a
+# papers one step friendlier or harsher. Templates take turns in
+# a seeded order, not the game's RNG, so none comes back until its pool runs
+# out; more lines mean less repetition. Placeholders: {choice} (the option as a
 # headline), {title} (the dilemma; avoid mid-sentence, some end in '?'),
 # {leader}, {country}.
 #
@@ -151,6 +152,31 @@ side = "left"
 text = "Few in the queue at the job centre were talking about it yesterday. They may soon have to. The {leader}'s decision (\"{choice}\") lands hardest on the people with the least room to absorb a shock."
 
 [[opening]]
+tone = "neutral"
+side = "left"
+text = "There were no cheers at the factory gates yesterday, and no boos either. The {leader}'s decision (\"{choice}\") was met with folded arms. People here have learned to read the small print before they thank anyone."
+
+[[opening]]
+tone = "neutral"
+side = "left"
+text = "Ask three shop stewards about \"{choice}\" and you will get four opinions. That is not indecision; it is experience. The {leader} has made a promise of sorts, and the Beacon will be counting who it reaches."
+
+[[opening]]
+tone = "neutral"
+side = "left"
+text = "The {leader} spoke for ten minutes yesterday and used the word \"fair\" six times. The decision itself (\"{choice}\") will be tested somewhere quieter: in rent offices, hospital corridors and the last week before payday."
+
+[[opening]]
+tone = "neutral"
+side = "left"
+text = "It could have been worse, said a cleaner coming off the night shift, and it could have been better. That may be the fairest verdict yet on \"{choice}\". What matters now is who is in the room when the details are settled."
+
+[[opening]]
+tone = "neutral"
+side = "left"
+text = "By teatime every party had an opinion on \"{choice}\". Rather fewer had spoken to anyone it affects. The Beacon did, and found patience, some hope, and a long memory for things promised before."
+
+[[opening]]
 tone = "harsh"
 side = "left"
 text = "Once again the bill lands on the people least able to pay it. The {leader}'s decision (\"{choice}\") was sold as hard-headed realism. Tell that to the families who will feel it by the end of the month."
@@ -198,6 +224,31 @@ side = "right"
 text = "Behind the announcement lies a simple question: who pays? The {leader} chose \"{choice}\" without quite answering it. Small firms, which have heard promises before, are reserving judgement."
 
 [[opening]]
+tone = "neutral"
+side = "right"
+text = "The {leader} has chosen, and the sky has not fallen. \"{choice}\" is neither the triumph its friends claim nor the ruin its enemies foretell. The Sentinel's advice to readers is an old one: keep the receipt."
+
+[[opening]]
+tone = "neutral"
+side = "right"
+text = "Decisions are easy to announce and hard to run. \"{choice}\" now passes from the {leader}'s podium to the officials who must make it work, on time and within budget. {country}'s record on both is mixed."
+
+[[opening]]
+tone = "neutral"
+side = "right"
+text = "The markets opened, glanced at \"{choice}\", and went back to their coffee. Calm is not the same as confidence. Investors told the Sentinel they want to see a timetable, a price and a name on the door."
+
+[[opening]]
+tone = "neutral"
+side = "right"
+text = "There is a sensible case for \"{choice}\", and a sensible case against it. Yesterday the {leader} made the first and hurried past the second. Parliament should take its time over both before the ink dries."
+
+[[opening]]
+tone = "neutral"
+side = "right"
+text = "On the high streets of {country}, traders greeted the news with one eyebrow raised. \"{choice}\" might help and might not, most said. What they want from the {leader} is fewer surprises and a longer view."
+
+[[opening]]
 tone = "harsh"
 side = "right"
 text = "Someone will have to pay for this, and it will not be the government. The {leader}'s decision (\"{choice}\") is another cheque written against the savings of people who did nothing wrong. Calder's employers were not consulted; it shows."
@@ -211,3 +262,55 @@ text = "Good intentions are not a budget. By choosing \"{choice}\", the {leader}
 tone = "harsh"
 side = "right"
 text = "It was a decision made for the cameras. \"{choice}\" may play well with the activists outside the gates, but the people who run shops, farms and firms in {country} were left out of the room. They will remember at the ballot box."
+
+# ── After a secret option ─────────────────────────────────────────────────
+# Nobody outside the room knows what you chose (`secret = true` on the
+# option), so these never say a decision was taken. Neutral only.
+
+[[opening]]
+secret = true
+tone = "neutral"
+side = "left"
+text = "The facts are above. How they came about is harder to say. The {leader}'s office told the Beacon it had \"nothing to add\", twice, and then stopped answering the telephone."
+
+[[opening]]
+secret = true
+tone = "neutral"
+side = "left"
+text = "Ordinary people are usually the last to be told why things happen in {country}. The Beacon put six questions to the government yesterday. It answered none of them, politely."
+
+[[opening]]
+secret = true
+tone = "neutral"
+side = "left"
+text = "The {leader} made no statement yesterday and took no questions. That may mean there is nothing to tell. Our readers have been governed long enough to wonder."
+
+[[opening]]
+secret = true
+tone = "neutral"
+side = "left"
+text = "There was no announcement, no press conference and no minister willing to be named. The Beacon will keep asking. Somebody always knows somebody who was there."
+
+[[opening]]
+secret = true
+tone = "neutral"
+side = "right"
+text = "The Sentinel asked the {leader}'s office for the background to this story. A spokesman said there was none. In our experience there is always a background, and it usually has a price."
+
+[[opening]]
+secret = true
+tone = "neutral"
+side = "right"
+text = "Officials would not be drawn yesterday on what the government knew or when. Discretion has its place in public life. So do receipts, and the Sentinel would like to see them."
+
+[[opening]]
+secret = true
+tone = "neutral"
+side = "right"
+text = "The {leader}'s diary for the week lists a school visit and \"private meetings\". No further detail was offered. Readers may make of that what they will; the Opposition certainly does."
+
+[[opening]]
+secret = true
+tone = "neutral"
+side = "right"
+text = "Good government need not explain itself every morning. It should be able to when asked. Yesterday the Sentinel asked, and was offered a cup of tea."

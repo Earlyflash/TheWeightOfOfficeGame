@@ -276,7 +276,7 @@ impl LeaderApp {
                 self.view.ministries = false;
                 self.view.handover = false;
                 self.screen = Screen::Title;
-                self.refresh_save_slot();
+                self.refresh_careers();
                 // Straight to the menu, not the "press any key" splash.
                 self.title.menu_at = Some(ctx.input(|i| i.time) - 1.0);
                 self.title.focus = 0;

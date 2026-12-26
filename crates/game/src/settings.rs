@@ -142,6 +142,7 @@ impl Settings {
         for v in [&mut s.master, &mut s.music, &mut s.effects, &mut s.voice] {
             *v = (*v).min(100);
         }
+        s.keys.settle();
         Ok(s)
     }
 

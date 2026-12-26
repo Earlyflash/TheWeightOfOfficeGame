@@ -15,7 +15,7 @@ use crate::portraits::Portraits;
 use crate::style::palette;
 use crate::style::{Type, TypeExt};
 use eframe::egui::{self, Color32, RichText, Sense, Stroke, Vec2};
-use sim::content::{Dilemma, Effects, Stance};
+use sim::content::{Choice, Dilemma, Effects, Stance};
 use sim::{Content, Game, TurnReport};
 
 /// The paper's masthead. Fictional, like everything in Calder.
@@ -702,10 +702,16 @@ fn lead_story(
     let content = &game.content;
     let deal = formed(game, r);
     let origin = decision(game, r).filter(|_| deal.is_none());
-    let (kick, head) = match (deal, origin) {
-        (Some(g), _) => ("After the election", deal_headline(g).to_string()),
-        (None, Some(o)) => (o.title.as_str(), headline(&o.choice)),
-        (None, None) => ("Held over", "Cabinet puts off a decision".to_string()),
+    let secret = origin.and_then(|o| Some((o, secret_choice(game, o)?)));
+    let (kick, head) = match (deal, secret, origin) {
+        (Some(g), ..) => ("After the election", deal_headline(g).to_string()),
+        // The Courier hasn't heard: it leads on what the public can see.
+        (None, Some((_, c)), _) => (
+            "This morning",
+            headline(c.headline.as_deref().unwrap_or("")),
+        ),
+        (None, None, Some(o)) => (o.title.as_str(), headline(&o.choice)),
+        (None, None, None) => ("Held over", "Cabinet puts off a decision".to_string()),
     };
     let heading = |ui: &mut egui::Ui| {
         kicker(ui, kick, palette().stamp);
@@ -738,21 +744,48 @@ fn lead_story(
                 .color(palette().ink_faded),
         );
     }
-    ui.label(
-        RichText::new(BYLINE)
-            .ty(Type::Caption)
-            .italics()
-            .color(palette().ink_faded),
-    );
+    let vote = |ui: &mut egui::Ui| {
+        if let Some(v) = &r.vote {
+            ui.label(
+                RichText::new(vote_line(v))
+                    .italics()
+                    .color(palette().ink_faded),
+            );
+        }
+    };
+    if secret.is_none() {
+        vote(ui);
+    }
+    // On a short sheet the note's own heading takes the byline's line.
+    if secret.is_none() || !tight(ui) {
+        ui.label(
+            RichText::new(BYLINE)
+                .ty(Type::Caption)
+                .italics()
+                .color(palette().ink_faded),
+        );
+    }
     rule(ui, false);
     ui.add_space(4.0);
+    if let Some((o, _)) = secret {
+        // From here down it's a note to you, not the paper's story.
+        kicker(
+            ui,
+            &format!("For your eyes only: {}", o.title),
+            palette().stamp,
+        );
+        vote(ui);
+    }
     let paragraphs: Vec<&str> = r
         .consequences
         .iter()
         .map(|c| c.why.trim())
         .filter(|w| !w.is_empty())
         .collect();
-    let quote = origin.and_then(|o| lead_quote(game, o));
+    // No minister talks to the paper about a secret.
+    let quote = origin
+        .filter(|_| secret.is_none())
+        .and_then(|o| lead_quote(game, o));
     let numbers = !hidden && !r.consequences.is_empty();
     // The standfirst runs across the page; the quote and the paragraphs
     // under it are set in columns.
@@ -803,6 +836,18 @@ fn lead_story(
     }
 }
 
+/// How a decision put to cabinet was made (#447).
+fn vote_line(v: &sim::CabinetVote) -> String {
+    if v.unanimous() {
+        "Cabinet chose this, without a vote against.".into()
+    } else if v.tied {
+        "Cabinet chose this by lot, after a tied vote.".into()
+    } else {
+        let (won, cast) = (v.count(v.option), v.cast());
+        format!("Cabinet chose this, with {won} of {cast} votes.")
+    }
+}
+
 /// The government this report is about, when it follows a hung parliament
 /// rather than a dilemma. Its paper leads on the deal, not on the last
 /// decision before the election (#479).
@@ -826,6 +871,27 @@ fn deal_headline(g: &sim::Government) -> &'static str {
         sim::Government::Coalition { .. } => "Coalition deal signed",
         sim::Government::Minority => "Governing without a majority",
         sim::Government::Opposition => "Into opposition",
+    }
+}
+
+/// The option taken in `o`, if it is one the public doesn't know about
+/// (#483).
+fn secret_choice<'a>(game: &'a Game, o: &sim::game::Origin) -> Option<&'a Choice> {
+    let d = game.content.dilemma(&o.dilemma)?;
+    d.options.iter().find(|c| c.label == o.choice && c.secret)
+}
+
+/// Why a delayed consequence happened, under its follow-up story. The paper
+/// never names a secret choice, so there it is a word to you instead.
+fn because(game: &Game, o: &sim::game::Origin) -> String {
+    let when = dated(game, o.turn);
+    if secret_choice(game, o).is_some() {
+        format!("Between us: this is “{}”, your choice in {when}.", o.choice)
+    } else {
+        format!(
+            "Because of “{}”, the government's choice in {when}.",
+            o.choice
+        )
     }
 }
 
@@ -1115,14 +1181,10 @@ fn follow_ups(ui: &mut egui::Ui, game: &Game, r: &TurnReport, hidden: bool) {
                 .color(palette().ink),
         );
         ui.label(
-            RichText::new(format!(
-                "Because of “{}”, the government's choice in {}.",
-                o.choice,
-                dated(game, o.turn)
-            ))
-            .ty(Type::Caption)
-            .italics()
-            .color(palette().ink_faded),
+            RichText::new(because(game, o))
+                .ty(Type::Caption)
+                .italics()
+                .color(palette().ink_faded),
         );
         for p in &e.proven_right {
             let who = p
@@ -1521,6 +1583,24 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn a_follow_up_never_calls_a_secret_the_governments_choice() {
+        let g = game(1);
+        let origin = |dilemma: &str, choice: &str| sim::game::Origin {
+            turn: 1,
+            dilemma: dilemma.into(),
+            title: String::new(),
+            choice: choice.into(),
+            deputy: false,
+        };
+        let paid = origin("ransom_note", "Pay quietly");
+        assert!(secret_choice(&g, &paid).is_some());
+        assert!(because(&g, &paid).starts_with("Between us:"));
+        let refused = origin("ransom_note", "Refuse and rebuild");
+        assert!(secret_choice(&g, &refused).is_none());
+        assert!(because(&g, &refused).contains("the government's choice"));
     }
 
     #[test]

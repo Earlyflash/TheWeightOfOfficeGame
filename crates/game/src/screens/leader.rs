@@ -256,8 +256,13 @@ impl LeaderApp {
         }
         if back {
             state.open = false;
-            // Straight back to the menu when there was no start to choose.
-            self.title.choosing = !c.scenarios.is_empty();
+            if self.title.pick.as_ref().is_some_and(|p| p.daily.is_some()) {
+                // The daily challenge came straight from its own card.
+                self.title.seeds = Some(Default::default());
+            } else {
+                // Straight back to the menu when there was no start to choose.
+                self.title.choosing = !c.scenarios.is_empty();
+            }
         } else if begin && !blocked {
             state.open = false;
             self.new_game(Some(&l));

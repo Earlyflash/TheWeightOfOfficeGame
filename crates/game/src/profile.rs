@@ -1,14 +1,16 @@
 //! The player's record across games: their best result in each scenario
-//! (#442), which decides what "Choose your start" has unlocked. Kept in a
+//! (#442), which decides what "Choose your start" has unlocked, and the
+//! endings, dilemmas and career figures on "Your record" (#80). Kept in a
 //! small `profile.json` next to the save. The sim never sees it.
 //!
 //! Automated runs neither read nor write it unless `LEADER_SAVE_DIR` points
 //! them somewhere harmless, like the settings.
 
 use crate::LeaderApp;
+use crate::seeds::{self, Score};
 use serde::{Deserialize, Serialize};
-use sim::{Scenario, ScenarioResult};
-use std::collections::BTreeMap;
+use sim::{Content, Game, Reward, Scenario, ScenarioResult, Unlocks};
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 const FILE: &str = "profile.json";
@@ -20,6 +22,56 @@ const FILE: &str = "profile.json";
 pub(crate) struct Profile {
     /// Scenario id -> how it went.
     scenarios: BTreeMap<String, Record>,
+    /// How a game ended (`Ending::cause`) -> how many did.
+    pub(crate) endings: BTreeMap<String, u32>,
+    /// Dilemma id -> what became of it.
+    pub(crate) dilemmas: BTreeMap<String, Met>,
+    pub(crate) career: Career,
+    /// Daily challenges started, by date (`YYYY-MM-DD`) -> the best score,
+    /// once one was finished (#83).
+    pub(crate) daily: BTreeMap<String, Option<u32>>,
+}
+
+/// One dilemma, across every finished game.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub(crate) struct Met {
+    /// Games it came up in.
+    pub(crate) games: u32,
+    /// Option label, as the content has it -> games in which you picked it.
+    /// Your deputy's picks are not yours.
+    pub(crate) picks: BTreeMap<String, u32>,
+}
+
+/// Running totals over every finished game.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub(crate) struct Career {
+    pub(crate) played: u32,
+    pub(crate) won: u32,
+    pub(crate) decisions: u32,
+    /// The sum of every decision's lean.
+    pub(crate) lean: i64,
+    /// Minister's name -> times they walked out on you.
+    pub(crate) resigned: BTreeMap<String, u32>,
+    /// Your best share of the vote at an election, 0 to 100.
+    pub(crate) best_vote: Option<f32>,
+}
+
+impl Career {
+    /// Your average lean per decision, once you have taken one.
+    pub(crate) fn average_lean(&self) -> Option<f32> {
+        (self.decisions > 0).then_some(self.lean as f32 / self.decisions as f32)
+    }
+
+    /// Who has walked out most often; the first by name when tied.
+    pub(crate) fn most_resigned(&self) -> Option<(&str, u32)> {
+        self.resigned
+            .iter()
+            .rev()
+            .max_by_key(|(_, n)| **n)
+            .map(|(name, n)| (name.as_str(), *n))
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -36,6 +88,8 @@ pub(crate) struct News {
     pub(crate) best: ScenarioResult,
     /// Ids of the scenarios it opened, in picker order.
     pub(crate) unlocked: Vec<String>,
+    /// The ministers and dilemmas it adds to later games (#444).
+    pub(crate) rewards: Vec<Reward>,
 }
 
 impl Profile {
@@ -79,6 +133,70 @@ impl Profile {
         sc.unlocked(|id| self.record(id).map(|r| r.best))
     }
 
+    /// The extra content the player's wins have opened, for a new game.
+    pub(crate) fn unlocks(&self, content: &Content) -> Unlocks {
+        content.unlocks(|id| self.record(id).map(|r| r.best))
+    }
+
+    /// Add a finished game. `content` is the content as shipped: the game's
+    /// own may have your leader's name written into its options.
+    ///
+    /// A game that went on into opposition was already counted when you lost
+    /// the election, so its second ending only adds that ending and the
+    /// dilemma that led to it.
+    pub(crate) fn add_game(&mut self, game: &Game, content: &Content) {
+        let st = &game.state;
+        let Some(ending) = &st.ending else { return };
+        *self.endings.entry(ending.cause()).or_default() += 1;
+
+        let opposition = &game.content.world.election.opposition;
+        let sequel = opposition.as_ref().filter(|_| st.opposition);
+        let counts = |id: &str| sequel.is_none_or(|o| o.dilemma == id);
+        for id in st.seen.keys().filter(|id| counts(id)) {
+            self.dilemmas.entry(id.clone()).or_default().games += 1;
+        }
+        // Once per game, however often a dilemma came round.
+        let picks: BTreeSet<(&str, &str)> = st
+            .history
+            .iter()
+            .filter(|o| !o.deputy && counts(&o.dilemma))
+            .filter_map(|o| {
+                let played = &game.content.dilemma(&o.dilemma)?.options;
+                let n = played.iter().position(|c| c.label == o.choice)?;
+                let shipped = content.dilemma(&o.dilemma)?.options.get(n)?;
+                Some((o.dilemma.as_str(), shipped.label.as_str()))
+            })
+            .collect();
+        for (id, label) in picks {
+            let met = self.dilemmas.entry(id.to_string()).or_default();
+            *met.picks.entry(label.to_string()).or_default() += 1;
+        }
+        if sequel.is_some() {
+            return;
+        }
+
+        let c = &mut self.career;
+        c.played += 1;
+        c.won += u32::from(ending.is_win());
+        c.decisions += st.history.len() as u32;
+        c.lean += i64::from(st.lean_total);
+        for name in game.resigned_names() {
+            *c.resigned.entry(name).or_default() += 1;
+        }
+        for el in &st.elections {
+            c.best_vote = Some(c.best_vote.map_or(el.share, |b| b.max(el.share)));
+        }
+    }
+
+    /// Keep a finished daily challenge's score if it is that day's best.
+    pub(crate) fn finish_daily(&mut self, game: &Game) {
+        let date = seeds::daily_of(self, game).map(str::to_string);
+        if let (Some(date), Some(score)) = (date, Score::of(game)) {
+            let best = self.daily.entry(date).or_default();
+            *best = (*best).max(Some(score.points()));
+        }
+    }
+
     /// Note how scenario `id` went. Returns what's new when that beats the
     /// player's best; a missed goal is remembered but is never news.
     pub(crate) fn finish(
@@ -106,6 +224,7 @@ impl Profile {
                 .filter(|s| self.unlocked(s))
                 .map(|s| s.id.clone())
                 .collect(),
+            rewards: Vec::new(),
         })
     }
 }
@@ -125,25 +244,48 @@ impl LeaderApp {
         self.args.unlock_all || self.profile.unlocked(sc)
     }
 
-    /// The game just ended: keep its scenario's result if it is the
-    /// player's best. Safe to call again for the same game.
+    /// The game just ended: add it to the player's record, and keep its
+    /// scenario's result if it is their best. Safe to call again for the
+    /// same ending.
     pub(crate) fn record_result(&mut self) {
-        let (Some(game), Some(dir)) = (&self.game, crate::save::save_dir()) else {
-            return;
-        };
-        let (Some(result), Some(sc)) = (game.scenario_result(), game.content.active_scenario())
+        let (Some(game), Some(content), Some(dir)) =
+            (&self.game, &self.content, crate::save::save_dir())
         else {
             return;
         };
         let before = self.profile.clone();
-        let today = crate::telemetry::today();
-        let news = self
-            .profile
-            .finish(&game.content.scenarios, &sc.id, result, &today);
-        if news.is_some() {
-            self.news = news;
+        let cause = game.state.ending.as_ref().map(|e| e.cause());
+        if self.recorded != cause {
+            self.profile.add_game(game, content);
+            self.profile.finish_daily(game);
+            self.recorded = cause;
+        }
+        if let (Some(result), Some(sc)) = (game.scenario_result(), game.content.active_scenario()) {
+            let today = crate::telemetry::today();
+            let had = self.profile.unlocks(content);
+            let news = self
+                .profile
+                .finish(&game.content.scenarios, &sc.id, result, &today);
+            if let Some(mut news) = news {
+                let now = self.profile.unlocks(content);
+                news.rewards = (now.difference(&had))
+                    .flat_map(|k| content.rewards(k))
+                    .collect();
+                self.news = Some(news);
+            }
         }
         if self.profile != before {
+            self.profile.save_to(&dir);
+        }
+    }
+
+    /// Remember that the challenge for `date` was started, so its game is
+    /// known for one when it ends, even after a restart.
+    pub(crate) fn start_daily(&mut self, date: String) {
+        self.profile.daily.entry(date).or_default();
+        if self.saving_enabled()
+            && let Some(dir) = crate::save::save_dir()
+        {
             self.profile.save_to(&dir);
         }
     }
@@ -162,10 +304,11 @@ impl LeaderApp {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use ScenarioResult::{Failed, Gold, Met};
     use sim::UnlockAt;
+    use std::sync::Arc;
 
     fn ladder() -> Vec<Scenario> {
         let rung = |id: &str, by: Option<&str>, unlock| Scenario {
@@ -218,11 +361,132 @@ mod tests {
 
         // A file from a later build with more in it still loads; a broken
         // one is kept aside.
-        std::fs::write(dir.join(FILE), r#"{"endings": ["x"]}"#).unwrap();
+        std::fs::write(dir.join(FILE), r#"{"trophies": ["x"]}"#).unwrap();
         assert_eq!(Profile::load_from(&dir), Profile::default());
         std::fs::write(dir.join(FILE), "{").unwrap();
         assert_eq!(Profile::load_from(&dir), Profile::default());
         assert!(dir.join("profile.json.bad").exists());
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Play `seed` to its end like `--autoplay --form-default`.
+    pub(crate) fn finished(content: &Arc<Content>, seed: u64) -> Game {
+        let mut g = Game::new(Arc::clone(content), seed);
+        for step in 0..200 {
+            if g.is_over() {
+                break;
+            }
+            if g.forming_government().is_some() {
+                let deal = g.default_government();
+                g.form_government(deal).unwrap();
+                continue;
+            }
+            let opts = g.available_options();
+            let pick = opts[step % opts.len()].0;
+            g.choose(pick).unwrap();
+        }
+        assert!(g.is_over(), "seed {seed} never ended");
+        g
+    }
+
+    fn shipped() -> Content {
+        Content::load_dir(sim::find_content_dir().expect("content dir")).unwrap()
+    }
+
+    #[test]
+    fn two_games_add_up() {
+        let c = Arc::new(shipped());
+        let games = [finished(&c, 3), finished(&c, 4)];
+        let mut p = Profile::default();
+        for g in &games {
+            p.add_game(g, &c);
+        }
+        assert_eq!(p.career.played, 2);
+        assert_eq!(p.endings.values().sum::<u32>(), 2);
+        for g in &games {
+            assert!(
+                p.endings
+                    .contains_key(&g.state.ending.as_ref().unwrap().cause())
+            );
+            assert!(g.state.seen.keys().all(|id| p.dilemmas.contains_key(id)));
+        }
+        let taken: usize = games.iter().map(|g| g.state.history.len()).sum();
+        assert_eq!(p.career.decisions as usize, taken);
+        let walked: usize = games.iter().map(|g| g.state.resigned.len()).sum();
+        assert_eq!(p.career.resigned.values().sum::<u32>() as usize, walked);
+        for (id, met) in &p.dilemmas {
+            let d = c.dilemma(id).unwrap();
+            assert!((1..=2).contains(&met.games), "{id}");
+            for (label, n) in &met.picks {
+                assert!(*n <= met.games, "{id}: {label}");
+                assert!(d.options.iter().any(|o| &o.label == label), "{id}: {label}");
+            }
+        }
+        assert!(p.dilemmas.values().any(|m| !m.picks.is_empty()));
+    }
+
+    #[test]
+    fn a_renamed_leader_does_not_split_the_codex() {
+        let c = Arc::new(shipped());
+        let mut l = c.leader_choices.default_leader();
+        l.name = "Ada Quill".into();
+        l.party = "The Lantern Party".into();
+        let named = Arc::new(c.with_leader(&l));
+        let (mut plain, mut own) = (Profile::default(), Profile::default());
+        plain.add_game(&finished(&c, 3), &c);
+        own.add_game(&finished(&named, 3), &c);
+        assert_eq!(plain.dilemmas, own.dilemmas);
+    }
+
+    #[test]
+    fn going_into_opposition_is_not_a_second_game() {
+        let c = Arc::new(shipped());
+        let mut g = (0..200)
+            .map(|seed| finished(&c, seed))
+            .find(|g| g.can_lead_opposition())
+            .expect("a loss that leaves enough seats");
+        let mut p = Profile::default();
+        p.add_game(&g, &c);
+        let (career, met) = (p.career.clone(), p.dilemmas.clone());
+        g.lead_opposition().unwrap();
+        g.choose(g.available_options()[0].0).unwrap();
+        assert!(g.is_over());
+        p.add_game(&g, &c);
+        assert_eq!(p.career, career);
+        assert_eq!(p.endings.get("opposition"), Some(&1));
+        assert_eq!(p.dilemmas.len(), met.len() + 1);
+        assert!(met.iter().all(|(id, m)| p.dilemmas[id] == *m));
+    }
+
+    #[test]
+    fn a_daily_challenge_keeps_its_best_score() {
+        let c = shipped();
+        let start = &c.scenarios[seeds::daily_start(&c)].id;
+        let c = Arc::new(c.with_scenario(start).unwrap());
+        let date = "2026-12-25".to_string();
+        let g = finished(&c, seeds::daily_seed(&date));
+        let points = Score::of(&g).unwrap().points();
+
+        let mut p = Profile::default();
+        p.finish_daily(&g);
+        assert!(p.daily.is_empty(), "never started as a challenge");
+        p.daily.insert(date.clone(), None);
+        p.finish_daily(&g);
+        assert_eq!(p.daily[&date], Some(points));
+        p.daily.insert(date.clone(), Some(points + 1));
+        p.finish_daily(&g);
+        assert_eq!(p.daily[&date], Some(points + 1));
+        let text = serde_json::to_string(&p).unwrap();
+        assert_eq!(serde_json::from_str::<Profile>(&text).unwrap(), p);
+    }
+
+    #[test]
+    fn ties_for_most_resigned_go_by_name() {
+        let mut c = Career::default();
+        assert_eq!((c.most_resigned(), c.average_lean()), (None, None));
+        for (name, n) in [("Bo", 2), ("Al", 2), ("Cy", 1)] {
+            c.resigned.insert(name.into(), n);
+        }
+        assert_eq!(c.most_resigned(), Some(("Al", 2)));
     }
 }

@@ -200,6 +200,18 @@ proven_right_confidence = 5  # 0..20; a minister who argued against a
                       #   (cabinet card tooltip) and a line in the news from
                       #   their seat's proven_right pool; whoever argued
                       #   for that decision loses the same. 0 = off
+votes_per_term = 1    # "Put it to cabinet": dilemmas a term you may let the
+                      #   cabinet vote on (0 = off). Each minister votes for
+                      #   the option they argue for; one who backs nothing
+                      #   votes for the option best for their `cares` that
+                      #   they haven't argued against, or abstains if none
+                      #   stands out; ties are drawn by lot. The
+                      #   winner binds you and nobody loses confidence for
+                      #   being overruled. Not offered on urgent, campaign or
+                      #   speech cards. A second vote in one game sets the
+                      #   flag rule_by_cabinet (history.toml reads it)
+vote_effects = { press = -4 }  # its price (-20..0, at least one meter)
+vote_why = { press = "Columnists ask whether the {leader} ..." }  # a reason each
 
 [politics]            # DESIGN EXPERIMENT: press bias against left governments
 press_bias_left = 0.75   # press lost per point of average left lean; 0 = off
@@ -234,6 +246,8 @@ honesty = 90          # optional; their own honesty when briefing, else the seat
 slant = "rosy"        # optional; which way they shade figures, else the seat's
 leaning = 1           # optional, -3 (left) .. +3 (right); 0 = none
 bias = "a free-trader" # needed with a leaning; shown when you choose them
+unlock = "caretaker"  # optional: in line only once that scenario is beaten
+                      #   (see "Rewards for beating a scenario")
 party = "new_dawn"    # optional: a coalition partner's minister (see `seat` on deals)
 ```
 
@@ -582,7 +596,9 @@ gets:
 
 ## `dilemmas/*.toml`
 
-Any number of files, any sub-folders. One file per story arc. Long text and
+Any number of files, any sub-folders. One file per story arc. A top-level
+`unlock = "<scenario id>"` keeps the whole file for players who beat that
+scenario (see "Rewards for beating a scenario"). Long text and
 per-meter reasons read best as TOML sub-tables:
 
 ```toml
@@ -599,6 +615,7 @@ followup_only = false           # true = only reachable via `followup`
 text = """2-4 sentences. A real dilemma: people on both sides have a point."""
 requires = { min_turn = 3, flags = ["x"], not_flags = ["y"], min = { stability = 20 } }
                                 # also any_flags = ["a", "b"]: at least one set
+unlock = "the_border"           # optional: only once that scenario is beaten
 deferrable = true               # default; false = a crisis that can't wait
 urgent = { seconds = 30, default_option = 2, text = "Events overtook you." }
                                 # optional breaking news; see below
@@ -616,6 +633,8 @@ label = "Meet their demands"
 lean = -2                       # hidden: -3 left .. +3 right
 headline_left = "..."           # optional: the left paper's headline
 headline_right = "..."          # optional: the right paper's (press.toml)
+secret = false                  # true: nobody outside the room knows (see press.toml)
+headline = "..."                # secret options only: the Courier's headline
 outcome = "Narrative shown after choosing."
 effects = { treasury = -8, workers = 10 }
 set_flags = ["caved_selm"]      # remember this decision
@@ -737,6 +756,30 @@ unlock = "gold"                 # optional: needs gold there (default "met")
 - Neither field counts towards the content version, so re-ordering the
   ladder doesn't turn away saved games.
 
+### Rewards for beating a scenario (`unlock`)
+
+A successor, a dilemma or a whole dilemma file can wait for a win:
+
+```toml
+unlock = "the_border"           # that scenario's goal met
+unlock = "after_the_crash:gold" # gold there
+```
+
+- Until the player has that win, the successor is never in line and the
+  dilemma is never drawn. After it, they are in every later game.
+- The scenario must exist and have a goal (and a `[goal.gold]` for `:gold`).
+  A `followup` may lead to a locked dilemma only from one waiting for the
+  same win. A scenario's `opens_with`, the opposition's dilemma, a newsroom
+  story and a coalition partner's minister can't be locked.
+- The sim is handed the player's wins when a game starts
+  (`Game::with_unlocks`), and saves and replays keep them. A game from
+  "Play a seed" or the daily challenge starts with none, so it is the same
+  for everyone.
+- `polsim` plays with everything unlocked; `polsim balance --locked` plays a
+  new player's game. `check.sh` holds both to `balance.toml`.
+- "Choose your start" lists the rewards by itself. List a seat's locked
+  successors last, so they don't change who a resignation brings in.
+
 The scenario with the lowest `order` should have no overrides: it is the
 default game, and `balance.toml` targets apply to it. A game, save or replay
 in a scenario carries its id and its own content version.
@@ -792,9 +835,11 @@ gives its own headline on the decision (`TurnReport::papers`, built by
 `sim::press`). A paper's tone is **friendly**, **neutral** or **harsh**:
 its `slant` times the option's `lean` (agreement), plus one step per
 `press_step` points the Press meter sits above or below 50 after the
-choice. So a hostile press turns even a friendly paper cold. Templates are
-picked by a stable hash of the turn, dilemma and paper, never the game's
-RNG, so press content can't change how a seed plays or the balance.
+choice. So a hostile press turns even a friendly paper cold. Templates
+and openings take turns in an order drawn from the seed
+(`sim::rotation`), so none comes back until its pool runs out. That order
+never touches the game's RNG, so press content can't change how a seed plays
+or the balance.
 
 ```toml
 press_step = 20
@@ -825,6 +870,18 @@ template for each tone, only known placeholders, and overrides of
 1..110 characters. Once there are any `[[opening]]`s, every paper needs one
 for each tone written for its own side (so rivals never print the same
 article), each of two or more sentences and at most 320 characters.
+
+**Secret options.** `secret = true` marks an option nobody outside the room
+knows you took ("Pay quietly"). No paper may name it the next morning, so it
+must write three headlines about what the public *can* see: `headline` for
+the Courier, whose front page then puts the outcome under "For your eyes
+only", and `headline_left` / `headline_right` for its rivals. Both rivals
+stay neutral and open with a `[[opening]]` marked `secret = true` (neutral,
+at least one per side, never `{choice}` and never hinting that a decision was
+taken). The validator checks all of this, and rejects a `voices.toml` line
+tied to a secret option. Write the leak as a `delayed` effect or a
+`[[newsroom.story]]`. Don't mark an option secret when its `outcome` or `why`
+shows the public finding out at once.
 
 ## `leader.toml`
 
@@ -858,7 +915,7 @@ a fail line, empty text, bad turn ranges, **an effect without a `why`**,
 dilemma**, **free lunches** (an option with no cost now, later or via the
 past), lean outside -3..3, chance outside (0, 1], a `[defer]` that pays you
 or has a cost without a `why`, a `[dilemma.deferred]` block on a dilemma with
-`deferrable = false`, honesty outside 0-100, a meter on two
+`deferrable = false`, an `unlock` naming a win nobody can have, honesty outside 0-100, a meter on two
 ministers' `briefs` or (once anyone briefs) on none, a dilemma `image` that
 isn't a PNG under `events/` or doesn't exist, an `away` option without
 `[deputy]` memos for every temperament in the cabinet.
@@ -874,7 +931,9 @@ Voices from the street: after each decision the report card quotes up to
 three people from the factions the decision moved most, angriest first
 (`sim::Game::street_voices`). A faction that rose is **pleased**, one that
 fell by less than 4 is **worried**, and one that fell by 4 or more is
-**angry**. Picking uses its own seeded RNG, so it never changes the game.
+**angry**. Lines take turns in an order drawn from the seed
+(`sim::rotation`), so nobody repeats themselves until that faction and mood's
+pool runs out, and picking never changes the game.
 
 ```toml
 [[line]]                      # a pool line

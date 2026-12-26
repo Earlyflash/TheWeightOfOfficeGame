@@ -19,6 +19,7 @@ mod replay;
 mod save;
 mod screens;
 mod screenshot;
+mod seeds;
 mod settings;
 mod style;
 #[cfg(test)]
@@ -28,7 +29,7 @@ mod widgets;
 
 use eframe::egui::{self, RichText};
 use portraits::Portraits;
-use save::SaveSlot;
+use save::Careers;
 use settings::{Settings, WindowMode};
 use sim::{Content, Game, TurnReport};
 use std::sync::Arc;
@@ -111,6 +112,9 @@ struct Args {
     /// Autoplay sleeps on the first N dilemmas it may put off (screenshots
     /// of the in-tray and returning dilemmas).
     sleep: u32,
+    /// Put the dilemma autoplay stops on to a cabinet vote; with `--report`,
+    /// carry it out too (`--vote`, #447).
+    vote: bool,
     /// Start with the pause menu open (`--pause`), or its options page
     /// (`--pause-options`), for screenshots.
     pause: Option<screens::Page>,
@@ -144,7 +148,7 @@ struct Args {
     /// Open the game-over card on the decision map, scrolled to it, with
     /// the busiest decision's tooltip showing, for screenshots.
     decision_map: bool,
-    /// Open the game-over card on this page (`verdict`, `history`,
+    /// Open the game-over card on this page (`verdict`, `score`, `history`,
     /// `record`, `legacy` or `road`), for screenshots.
     over_page: Option<screens::OverPage>,
     /// Open this list in the left panel (`--meters factions|cabinet`), for
@@ -165,6 +169,17 @@ struct Args {
     scene_time: Option<f32>,
     /// Open the credits page on the title screen.
     credits: bool,
+    /// Open "Your record" on this tab (`--record [endings|dilemmas|career]`)
+    /// on the title screen, after any `--autoplay`, for screenshots.
+    record: Option<screens::RecordTab>,
+    /// Open "Play a seed" on the title screen (`--seeds`), for screenshots.
+    seeds: bool,
+    /// Open the Careers card on the title screen (`--careers
+    /// [new|delete]`: choosing a slot for a new game, or deleting one),
+    /// for screenshots.
+    careers: Option<screens::CareersState>,
+    /// The slot (from 0) an automated run saves to (`--slot N`, from 1).
+    slot: Option<usize>,
     /// Panic on the first frame, to test the crash log.
     crash: bool,
     /// Show the telemetry consent card (`--consent`), with these answers
@@ -223,6 +238,7 @@ impl Args {
                 "--tray" => a.tray = true,
                 "--ministries" => a.ministries = true,
                 "--handover" => a.handover = true,
+                "--vote" => a.vote = true,
                 "--sleep" => a.sleep = it.next().and_then(|v| v.parse().ok()).unwrap_or(0),
                 "--pause" => a.pause = Some(screens::Page::Main),
                 "--pause-options" => a.pause = Some(screens::Page::Options),
@@ -246,6 +262,25 @@ impl Args {
                 }
                 "--how-to-play" => a.how_to_play = true,
                 "--credits" => a.credits = true,
+                "--record" => {
+                    let tab = it.peek().and_then(|t| screens::RecordTab::parse(t));
+                    if tab.is_some() {
+                        it.next();
+                    }
+                    a.record = Some(tab.unwrap_or_default());
+                }
+                "--seeds" => a.seeds = true,
+                "--careers" => {
+                    let page = it.peek().and_then(|t| screens::CareersState::parse(t));
+                    if page.is_some() {
+                        it.next();
+                    }
+                    a.careers = Some(page.unwrap_or_default());
+                }
+                "--slot" => {
+                    let n = it.next().and_then(|v| v.parse::<usize>().ok());
+                    a.slot = n.filter(|n| (1..=save::SLOTS).contains(n)).map(|n| n - 1);
+                }
                 "--crash" => a.crash = true,
                 "--consent" => {
                     let picked = it.peek().filter(|t| !t.starts_with("--")).cloned();
@@ -296,7 +331,7 @@ impl Args {
                 },
                 "--help" | "-h" => {
                     println!(
-                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N] [--chronicle] [--classic] [--no-timers] [--meters factions|cabinet] [--phone] [--tray] [--ministries] [--handover] [--sleep N] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--unlock-all] [--choose-start] [--your-leader] [--leader] [--guide [N]] [--how-to-play] [--credits] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--to-election] [--form-default] [--expect-over] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
+                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N] [--chronicle] [--classic] [--no-timers] [--meters factions|cabinet] [--phone] [--tray] [--ministries] [--handover] [--sleep N] [--vote] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--unlock-all] [--choose-start] [--your-leader] [--leader] [--guide [N]] [--how-to-play] [--credits] [--record [endings|dilemmas|career]] [--seeds] [--careers [new|delete]] [--slot N] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--to-election] [--form-default] [--expect-over] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
                     );
                     println!(
                         "Hidden stats are on by default; --show-stats starts with exact numbers."
@@ -393,11 +428,16 @@ struct LeaderApp {
     shown_turn: u32,
     /// The handover file at the start of a game (#446).
     handover: widgets::Handover,
-    save_slot: SaveSlot,
+    /// The three save slots, as the title screen shows them (#357).
+    careers: Careers,
+    /// The slot the current game saves to.
+    slot: usize,
     /// Best results across games, which unlock scenarios (#442).
     profile: profile::Profile,
     /// What the game that just ended added to the profile.
     news: Option<profile::News>,
+    /// How this game ended (`Ending::cause`), once that is in the profile.
+    recorded: Option<String>,
     seed: u64,
     view: View,
     args: Args,
@@ -500,9 +540,11 @@ impl LeaderApp {
         }
         app.title.how_to_play = app.args.how_to_play;
         app.title.credits = app.args.credits;
+        app.title.seeds = app.args.seeds.then(Default::default);
         app.crashed = settings::settings_dir(app.args.automated()).and_then(|d| crash::pending(&d));
         app.settings.guide_seen = settings.guide_seen;
-        app.refresh_save_slot();
+        app.migrate_save();
+        app.refresh_careers();
         app.load_profile();
         let over_page = match app.args.over_page {
             Some(p) => Some(p),
@@ -526,8 +568,11 @@ impl LeaderApp {
                 .unwrap_or(0);
             screenshot::REPORT_PAGE.store(i, std::sync::atomic::Ordering::Relaxed);
         }
-        if app.args.resume {
-            app.continue_game();
+        app.title.careers = app.args.careers.clone();
+        if app.args.resume
+            && let Some(slot) = app.careers.latest
+        {
+            app.continue_game(slot);
         }
         if let Some(path) = app.args.replay.clone() {
             app.play_replay(&path);
@@ -545,6 +590,10 @@ impl LeaderApp {
         }
         if app.args.expect_over {
             app.check_over();
+        }
+        if let Some(tab) = app.args.record {
+            app.title.record = Some(screens::RecordState::on(tab));
+            app.screen = Screen::Title;
         }
         if app.args.election_night
             && let Screen::Report(r) = &app.screen
@@ -770,6 +819,17 @@ impl LeaderApp {
                 eprintln!("--swap {pair}: {e}");
             }
         }
+        if self.args.vote {
+            match game.put_to_cabinet() {
+                Ok(v) if self.args.stop_on_report => {
+                    if let Ok(r) = game.choose(v.option) {
+                        self.screen = Screen::Report(Box::new(r));
+                    }
+                }
+                Ok(_) => {}
+                Err(e) => eprintln!("Error: --vote: {e}"),
+            }
+        }
         if !self.args.stop_on_report {
             self.screen = if game.is_over() {
                 Screen::Over
@@ -825,10 +885,12 @@ impl LeaderApp {
                 screen: Screen::Title,
                 shown_turn: 0,
                 handover: Default::default(),
-                save_slot: SaveSlot::Empty,
+                careers: Careers::default(),
+                slot: 0,
                 profile: Default::default(),
                 news: None,
-                seed: seed_from_time(),
+                recorded: None,
+                seed: seeds::short(seed_from_time()),
                 view: View::default(),
                 args,
                 frames: 0,
@@ -857,9 +919,11 @@ impl LeaderApp {
                 screen: Screen::Error(e),
                 shown_turn: 0,
                 handover: Default::default(),
-                save_slot: SaveSlot::Empty,
+                careers: Careers::default(),
+                slot: 0,
                 profile: Default::default(),
                 news: None,
+                recorded: None,
                 seed: 0,
                 view: View::default(),
                 args,
@@ -915,6 +979,7 @@ impl LeaderApp {
     /// Start a game in the picked scenario, with `leader` in office
     /// (`None` = an unnamed President, as automated runs play).
     fn new_game(&mut self, leader: Option<&sim::Leader>) {
+        let slot = self.take_slot();
         if let Some(c) = &self.content {
             // The picked scenario, applied to the content this game runs on.
             let content = c
@@ -927,14 +992,31 @@ impl LeaderApp {
                 Some(l) => Arc::new(content.with_leader(l)),
                 None => content,
             };
-            let game = Game::new(content, self.seed);
+            let pick = self.title.pick.take();
+            let seed = pick.as_ref().map_or(self.seed, |p| p.seed);
+            // A picked seed leaves out what this player has unlocked, so
+            // everyone who enters it plays the same game.
+            let unlocks = match &pick {
+                Some(_) => Some(sim::Unlocks::default()),
+                None if self.args.unlock_all => None,
+                None => Some(self.profile.unlocks(c)),
+            };
+            let game = Game::with_unlocks(content, seed, unlocks);
+            self.slot = slot;
+            self.telemetry.use_slot(slot);
             self.telemetry.game_start(&game);
             self.game = Some(game);
             self.news = None;
+            self.recorded = None;
             self.start_guide();
             self.open_handover();
-            self.seed = self.seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+            if pick.is_none() {
+                self.seed = seeds::short(self.seed.wrapping_add(1));
+            }
             self.screen = Screen::Playing;
+            if let Some(date) = pick.and_then(|p| p.daily) {
+                self.start_daily(date);
+            }
             self.autosave();
         }
     }

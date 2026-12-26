@@ -332,6 +332,42 @@ pub fn validate(c: &Content) -> Vec<Issue> {
             );
         }
     }
+    if cab.votes_per_term > c.world.game.turns_per_term {
+        err(
+            "world.cabinet".into(),
+            format!(
+                "votes_per_term is {}; there are only {} turns in a term",
+                cab.votes_per_term, c.world.game.turns_per_term
+            ),
+        );
+    }
+    if cab.votes_per_term > 0 && cab.vote_effects.is_empty() {
+        err(
+            "world.cabinet".into(),
+            "vote_effects must not be empty; letting the cabinet decide has to cost something"
+                .into(),
+        );
+    }
+    for (k, v) in &cab.vote_effects {
+        if c.meter(k).is_none() {
+            err(
+                "world.cabinet".into(),
+                format!("vote effect on unknown meter '{k}'"),
+            );
+        }
+        if !(-20..=0).contains(v) {
+            err(
+                "world.cabinet".into(),
+                format!("vote effect on '{k}' is {v}; it must be between -20 and 0"),
+            );
+        }
+        if cab.vote_why.get(k).is_none_or(|w| w.trim().is_empty()) {
+            err(
+                "world.cabinet".into(),
+                format!("vote effect on '{k}' has no vote_why"),
+            );
+        }
+    }
     if !(-100..=0).contains(&cab.move_grudge) {
         err(
             "world.cabinet".into(),
@@ -516,6 +552,13 @@ pub fn validate(c: &Content) -> Vec<Issue> {
                     loc.clone(),
                     "a leaning needs a bias to show the player".into(),
                 );
+            }
+            if let Some(k) = &s.unlock {
+                check_key(c, k, &loc, &mut err);
+                // They'd be missing from the deal that names the seat.
+                if !s.party.is_empty() {
+                    err(loc.clone(), "a coalition minister can't be locked".into());
+                }
             }
             if !s.party.is_empty()
                 && !c
@@ -781,6 +824,9 @@ pub fn validate(c: &Content) -> Vec<Issue> {
             settable.insert(format!("loyal_{}", a.id));
         }
     }
+    if cab.votes_per_term * c.world.game.terms >= 2 {
+        settable.insert(crate::vote::RULE_BY_CABINET.to_string());
+    }
     for sc in &c.scenarios {
         settable.extend(sc.flags.iter().cloned());
     }
@@ -850,12 +896,11 @@ pub fn validate(c: &Content) -> Vec<Issue> {
     check_scenarios(c, &read, &settable, &mut err);
     let settable_ref: BTreeSet<&str> = settable.iter().map(String::as_str).collect();
     let settable = settable_ref;
-    let referenced: BTreeSet<&str> = c
-        .dilemmas
+    // Put on the desk by something other than an option.
+    let summoned: BTreeSet<&str> = c
+        .scenarios
         .iter()
-        .flat_map(|d| d.options.iter())
-        .filter_map(|o| o.followup.as_deref())
-        .chain(c.scenarios.iter().filter_map(|s| s.opens_with.as_deref()))
+        .filter_map(|s| s.opens_with.as_deref())
         .chain(
             c.world
                 .newsroom
@@ -870,6 +915,13 @@ pub fn validate(c: &Content) -> Vec<Issue> {
                 .iter()
                 .map(|o| o.dilemma.as_str()),
         )
+        .collect();
+    let referenced: BTreeSet<&str> = c
+        .dilemmas
+        .iter()
+        .flat_map(|d| d.options.iter())
+        .filter_map(|o| o.followup.as_deref())
+        .chain(summoned.iter().copied())
         .collect();
     check_newsroom(c, &settable, &mut err);
 
@@ -886,7 +938,9 @@ pub fn validate(c: &Content) -> Vec<Issue> {
     for f in &settable {
         // The sim sets these for every minister; content needn't read all.
         let sim_set = ["resigned_", "sacked_", "disloyal_", "loyal_", "partner_"];
-        if !read.contains(*f) && !sim_set.iter().any(|p| f.starts_with(p)) {
+        let known = *f == crate::vote::RULE_BY_CABINET // for the history books
+            || sim_set.iter().any(|p| f.starts_with(p));
+        if !read.contains(*f) && !known {
             warn(
                 format!("flag '{f}'"),
                 "set but never read by any requirement or callback (dangling decision)".into(),
@@ -922,6 +976,16 @@ pub fn validate(c: &Content) -> Vec<Issue> {
                 loc.clone(),
                 "repeatable dilemma with cooldown 0 may repeat constantly".into(),
             );
+        }
+        if let Some(k) = &d.unlock {
+            check_key(c, k, &loc, &mut err);
+            if summoned.contains(d.id.as_str()) {
+                err(
+                    loc.clone(),
+                    "can't be locked: a scenario, the opposition or a news story brings it up"
+                        .into(),
+                );
+            }
         }
         if d.campaign && (d.deferrable || d.followup_only) {
             err(
@@ -1112,6 +1176,17 @@ pub fn validate(c: &Content) -> Vec<Issue> {
             if let Some(f) = &o.followup {
                 if c.dilemma(f).is_none() {
                     err(oloc.clone(), format!("followup to unknown dilemma '{f}'"));
+                } else if c
+                    .dilemma(f)
+                    .is_some_and(|n| n.unlock.is_some() && n.unlock != d.unlock)
+                {
+                    // A followup is queued by id, whatever is unlocked.
+                    err(
+                        oloc.clone(),
+                        format!(
+                            "followup '{f}' is locked, but this dilemma doesn't wait for the same win"
+                        ),
+                    );
                 } else if f == &d.id {
                     err(oloc.clone(), "followup to itself".into());
                 }
@@ -1497,13 +1572,18 @@ fn check_newsroom(c: &Content, settable: &BTreeSet<&str>, err: &mut impl FnMut(S
 /// tone each paper can take, an article opening of two or more sentences
 /// for every tone written for each paper's side, only known placeholders,
 /// and option headline overrides that aren't blank or too long for a front
-/// page.
+/// page. A `secret` option writes all three headlines, none of them naming
+/// it, and every paper has a neutral `secret` opening that doesn't either.
 fn check_press(c: &Content, err: &mut impl FnMut(String, String)) {
     use crate::press::{Side, Tone};
     const PLACEHOLDERS: [&str; 4] = ["{choice}", "{title}", "{leader}", "{country}"];
     const MAX_HEADLINE: usize = 110;
     const MAX_OPENING: usize = 320;
     let p = &c.press;
+    let any_secret = c
+        .dilemmas
+        .iter()
+        .any(|d| d.options.iter().any(|o| o.secret));
     let mut ids = BTreeSet::new();
     for paper in &p.paper {
         let loc = format!("press paper '{}'", paper.id);
@@ -1524,8 +1604,11 @@ fn check_press(c: &Content, err: &mut impl FnMut(String, String)) {
             if !ok {
                 err(loc.clone(), format!("no {tone:?} template for its side"));
             }
-            let has_opening =
-                |side: Side| p.opening.iter().any(|t| t.tone == tone && t.side == side);
+            let has_opening = |side: Side| {
+                p.opening
+                    .iter()
+                    .any(|t| !t.secret && t.tone == tone && t.side == side)
+            };
             if !p.opening.is_empty() && !has_opening(paper.side()) {
                 // Openings are written for one side, so rival papers never
                 // print the same article on the same story.
@@ -1534,6 +1617,16 @@ fn check_press(c: &Content, err: &mut impl FnMut(String, String)) {
                     format!("no {tone:?} opening written for its side"),
                 );
             }
+        }
+        let has_secret = p
+            .opening
+            .iter()
+            .any(|t| t.secret && t.tone == Tone::Neutral && t.side == paper.side());
+        if any_secret && !p.opening.is_empty() && !has_secret {
+            err(
+                loc.clone(),
+                "no neutral secret opening written for its side".into(),
+            );
         }
     }
     if !p.paper.is_empty() && p.press_step < 1 {
@@ -1550,6 +1643,12 @@ fn check_press(c: &Content, err: &mut impl FnMut(String, String)) {
         let loc = format!("press {kind} {n}");
         if t.text.trim().is_empty() {
             err(loc.clone(), "empty text".into());
+        }
+        if t.secret && (kind != "opening" || t.tone != Tone::Neutral) {
+            err(loc.clone(), "only a neutral opening can be `secret`".into());
+        }
+        if t.secret && t.text.contains("{choice}") {
+            err(loc.clone(), "a secret opening can't name {choice}".into());
         }
         if kind == "opening" {
             // An article's start: at least two sentences, short enough to
@@ -1577,12 +1676,31 @@ fn check_press(c: &Content, err: &mut impl FnMut(String, String)) {
     }
     for d in &c.dilemmas {
         for (i, o) in d.options.iter().enumerate() {
-            for h in [&o.headline_left, &o.headline_right].into_iter().flatten() {
-                let loc = format!("dilemma '{}' option {}", d.id, i + 1);
+            let loc = format!("dilemma '{}' option {}", d.id, i + 1);
+            let headlines = [&o.headline, &o.headline_left, &o.headline_right];
+            if o.secret && headlines.iter().any(|h| h.is_none()) {
+                err(
+                    loc.clone(),
+                    "a secret option needs `headline`, `headline_left` and `headline_right`: \
+                     what the public can see"
+                        .into(),
+                );
+            }
+            if !o.secret && o.headline.is_some() {
+                err(loc.clone(), "`headline` is only for a secret option".into());
+            }
+            for h in headlines.into_iter().flatten() {
+                let label = o.label.trim().trim_end_matches('.').to_lowercase();
+                if o.secret && h.to_lowercase().contains(&label) {
+                    err(
+                        loc.clone(),
+                        "a headline names the secret option it covers".into(),
+                    );
+                }
                 let n = h.trim().chars().count();
                 if n == 0 || n > MAX_HEADLINE {
                     err(
-                        loc,
+                        loc.clone(),
                         format!("a headline override must be 1..{MAX_HEADLINE} chars"),
                     );
                 }
@@ -1695,6 +1813,14 @@ fn check_voices(c: &Content, err: &mut impl FnMut(String, String)) {
                         && dl.options.iter().all(|o| &o.label != ch)
                     {
                         err(loc.clone(), format!("'{d}' has no option '{ch}'"));
+                    }
+                    if let Some(ch) = choice
+                        && dl.options.iter().any(|o| &o.label == ch && o.secret)
+                    {
+                        err(
+                            loc.clone(),
+                            format!("'{ch}' is secret: the street can't have an opinion on it"),
+                        );
                     }
                 }
             },
@@ -1854,6 +1980,25 @@ fn check_scenarios(
         }
         check_unlock(c, sc, &loc, err);
     }
+}
+
+/// What extra content waits for is a win somebody can have.
+fn check_key(
+    c: &Content,
+    key: &crate::unlocks::Key,
+    loc: &str,
+    err: &mut impl FnMut(String, String),
+) {
+    let id = &key.scenario;
+    let problem = match c.scenario_def(id).map(|s| s.goal.as_ref()) {
+        None => format!("unlock: unknown scenario '{id}'"),
+        Some(None) => format!("unlock: '{id}' has no goal to beat"),
+        Some(Some(g)) if key.at == UnlockAt::Gold && g.gold.is_none() => {
+            format!("unlock: '{id}' has no [goal.gold]")
+        }
+        Some(Some(_)) => return,
+    };
+    err(loc.to_string(), problem);
 }
 
 /// A scenario's place on the ladder: the one it waits for exists, can be

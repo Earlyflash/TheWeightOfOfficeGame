@@ -337,6 +337,10 @@ pub struct SuccessorDef {
     /// Empty = one of your own party.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub party: String,
+    /// The scenario win that puts them in line (see [`crate::unlocks`]);
+    /// `None` = always. The player's own party only.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unlock: Option<crate::unlocks::Key>,
 }
 
 impl SuccessorDef {
@@ -450,6 +454,15 @@ pub struct CabinetConfig {
     /// they argued against lands and hurts: they were proven right. 0
     /// switches it off. Each seat's lines are its `proven_right` pool.
     pub proven_right_confidence: i32,
+    /// Dilemmas per term you may put to a cabinet vote. 0 switches it off.
+    /// See [`crate::Game::put_to_cabinet`].
+    pub votes_per_term: u32,
+    /// Applied to meters when a cabinet vote is carried out (never
+    /// positive).
+    pub vote_effects: Effects,
+    /// The reason for each of `vote_effects`; takes the leader's name and
+    /// pronouns like the history books.
+    pub vote_why: BTreeMap<String, String>,
 }
 
 impl Default for CabinetConfig {
@@ -473,6 +486,9 @@ impl Default for CabinetConfig {
             reshuffle_effects: Effects::new(),
             move_grudge: 0,
             proven_right_confidence: 0,
+            votes_per_term: 0,
+            vote_effects: Effects::new(),
+            vote_why: BTreeMap::new(),
         }
     }
 }
@@ -942,6 +958,15 @@ pub struct Choice {
     /// The right-leaning paper's headline on this option.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub headline_right: Option<String>,
+    /// Nobody outside the room knows you chose this: the papers and the
+    /// street never name it. The papers lead on what the public can see
+    /// instead, so a secret option writes `headline`, `headline_left` and
+    /// `headline_right` (see [`crate::press`]).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub secret: bool,
+    /// The Courier's headline the morning after a `secret` option.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub headline: Option<String>,
     /// An election promise this option makes (campaign cards only): the sim
     /// sets its flag, and an option that `breaks` it later pays its cost.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1027,6 +1052,11 @@ pub struct Dilemma {
     /// wait a quarter). Must not be deferrable.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub speech: bool,
+    /// The scenario win that adds this to the deck (see
+    /// [`crate::unlocks`]); `None` = always there. Set once at the top of a
+    /// file, it covers every dilemma in it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unlock: Option<crate::unlocks::Key>,
     /// Optional picture shown on the dilemma card, as a path under the
     /// content folder (`events/<name>.png`, 48x32 pixel art). Without one
     /// the GUI falls back to the first tag with art, then
@@ -1107,7 +1137,7 @@ pub struct Scenario {
 }
 
 /// The result that opens the next scenario on the ladder.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum UnlockAt {
     #[default]
@@ -1180,8 +1210,21 @@ impl Difficulty {
 #[derive(Debug, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct DilemmaFile {
+    /// For every dilemma in the file that doesn't name its own.
+    #[serde(default)]
+    unlock: Option<crate::unlocks::Key>,
     #[serde(default)]
     dilemma: Vec<Dilemma>,
+}
+
+impl DilemmaFile {
+    fn into_dilemmas(self) -> impl Iterator<Item = Dilemma> {
+        let unlock = self.unlock;
+        self.dilemma.into_iter().map(move |mut d| {
+            d.unlock = d.unlock.or_else(|| unlock.clone());
+            d
+        })
+    }
 }
 
 #[derive(Debug)]
@@ -1256,7 +1299,7 @@ impl Content {
         let mut dilemmas = Vec::new();
         for f in files {
             let parsed: DilemmaFile = parse_file(&f)?;
-            for mut d in parsed.dilemma {
+            for mut d in parsed.into_dilemmas() {
                 d.source = f.clone();
                 dilemmas.push(d);
             }
@@ -1394,7 +1437,7 @@ impl Content {
                 file: format!("inline-{i}.toml").into(),
                 message: e.to_string(),
             })?;
-            dilemmas.extend(parsed.dilemma);
+            dilemmas.extend(parsed.into_dilemmas());
         }
         Ok(Self::from_parts(world, dilemmas))
     }

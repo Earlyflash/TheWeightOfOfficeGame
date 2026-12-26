@@ -289,6 +289,14 @@ opposition = "{They} survived a party coup by calling the contest before {their}
 textbook = "The {leader} saw off an internal challenge by calling an early leadership contest and winning it decisively."
 
 [[fragment]]
+id = "dec_rule_by_cabinet"
+weight = 6
+requires = { flags = ["rule_by_cabinet"] }
+biographer = "More than once the {leader} put the hardest question of the season to a show of hands and then did what the hands said. Some called it weakness. {Their} ministers remembered it as the only time anyone in that office had asked and meant it."
+opposition = "When the choices got ugly {they} made the cabinet vote and hid behind the count. The country elects a leader to decide, not to chair the meeting."
+textbook = "The {leader} is noted for settling contested decisions by a formal vote of the cabinet, a practice {their} successors used sparingly."
+
+[[fragment]]
 id = "dec_pension_age"
 weight = 6
 requires = { flags = ["pension_age_raised"] }
@@ -375,6 +383,312 @@ requires = { flags = ["desal_plant"] }
 biographer = "In the third dry year the {leader} built the desalination plant that still supplies the capital."
 opposition = "{Their} answer to drought was a desalination plant that eats power and money in equal measure."
 textbook = "An emergency desalination plant was built during a prolonged drought."
+
+# Arcs added later: money, the press, conscience, memory and abroad.
+
+[[fragment]]
+id = "dec_donor_hidden_exposed"
+weight = 8
+requires = { flags = ["donor_hidden", "donor_exposed"] }
+biographer = "The {leader} let {their} party take a developer's money through a dining club, and spent years regretting it. {They} had been told every party did the same, which was true, and was no answer."
+opposition = "Two hundred members joined the Calder Forum in one week, and all of them worked for Osric Venn. This government hid two million from the public register and was sorry only when it was caught."
+textbook = "The governing party was found to have hidden a developer's two million donation behind memberships of a private club, one of the best-documented funding scandals of the period."
+
+[[fragment]]
+id = "dec_donor_exposed"
+weight = 6
+requires = { flags = ["donor_money", "donor_exposed"] }
+biographer = "The Venn donation was legal, declared and on the register from the first day. The {leader} learned that a thing can be all three and still cost {them} the country's trust."
+opposition = "{They} took two million from a developer with a plan before cabinet, and seemed to think that writing it down made it clean. The dates told the story."
+textbook = "A large declared donation from a property developer damaged the {leader}'s government when campaigners set it beside the planning calendar."
+
+[[fragment]]
+id = "dec_donor_never_found"
+weight = 5
+requires = { flags = ["donor_hidden"], not_flags = ["donor_exposed"] }
+biographer = "One small puzzle remains in the party's accounts: a dining club that gained two hundred members in a single week. The {leader} was never asked about it, and never raised it."
+opposition = "Nobody has explained how a party that pleaded poverty paid for that campaign. This paper asked. It is still asking."
+textbook = "Papers opened a generation later showed that a developer had secretly given the {leader}'s party two million. No one had noticed at the time."
+
+[[fragment]]
+id = "dec_donor_refused"
+weight = 4
+requires = { flags = ["refused_donor"] }
+biographer = "Offered two million by a developer who wanted a favour, the {leader} published the offer. {Their} party fought its next campaign on bake sales, and was proud of it."
+opposition = "{They} turned down one donor's money and made sure every camera in {country} saw {them} do it. Four thousand of his workers in Selm noticed too."
+textbook = "The {leader} refused a large donation from a property developer and made the offer public, a case still used in teaching party finance rules."
+
+[[fragment]]
+id = "dec_inquiry_leaked"
+weight = 7
+requires = { flags = ["inquiry_leaked"] }
+biographer = "The black bars on the Wilk inquiry were the {leader}'s worst day's work. {They} had meant to protect {their} staff and protected nobody."
+opposition = "{They} commissioned an inquiry into a minister's villa, blacked out the two pages about {their} own office, and hoped we would not hold them up to the light."
+textbook = "The government censored parts of an inquiry into the minister Jonas Wilk. The full report leaked, and the cover-up did more harm than the findings."
+
+[[fragment]]
+id = "dec_wilk_backed"
+weight = 4
+requires = { flags = ["backed_wilk"], not_flags = ["wilk_sacked", "inquiry_leaked"] }
+biographer = "When the papers came for Jonas Wilk over his villa, the {leader} stood beside him. {They} thought a minister was owed more than a photograph and a deadline."
+opposition = "A road contractor built a minister's seaside villa, and the {leader} called the story a smear. The rest of us still pay for our own roofs."
+textbook = "The {leader} kept the agriculture minister, Jonas Wilk, in office despite questions about a villa built for him by a state contractor."
+
+[[fragment]]
+id = "dec_wilk_sacked"
+weight = 3
+requires = { flags = ["wilk_sacked"] }
+biographer = "Losing Jonas Wilk cost the {leader} the friendship of half the rural mayors in {country}. {They} let him go over the villa all the same."
+opposition = "A minister went over a villa built by a state contractor. The {leader} would like credit for that. {They} had to be shown the photographs first."
+textbook = "The agriculture minister, Jonas Wilk, lost his post over a seaside villa built by a firm that held state road contracts."
+
+[[fragment]]
+id = "dec_castell_backed"
+weight = 4
+requires = { flags = ["backed_castell"] }
+biographer = "The {leader} kept faith with Mira Castell when her husband's shares came to light, judging the Durmark treaty worth more than a week of bad headlines."
+opposition = "The foreign minister negotiated a shipping treaty with Durmark while her husband owned a slice of the shipping. The {leader} gave her {their} full confidence."
+textbook = "The foreign minister, Mira Castell, kept her post after failing to declare her husband's stake in a Durmark freight firm, which prompted later rules on ministers' interests."
+
+[[fragment]]
+id = "dec_castell_sacked"
+weight = 4
+requires = { flags = ["castell_sacked"] }
+biographer = "Mira Castell was the ablest minister the {leader} had, and {they} let her go the same day her husband's shares were found. {They} never claimed it was easy."
+opposition = "{They} threw away a foreign minister and a finished treaty over a shareholding she said she knew nothing about, because the headline looked bad."
+textbook = "The foreign minister, Mira Castell, was dismissed over her husband's undeclared shares in a Durmark freight firm, and a planned shipping treaty was shelved."
+
+[[fragment]]
+id = "dec_vos_fall"
+weight = 5
+requires = { flags = ["vos_took_fall"] }
+biographer = "Amara Vos took the blame for a call to the prosecutors that came from the {leader}'s own office. {They} let her, and those close to {them} say it was the favour {they} could never repay."
+opposition = "Somebody in {their} office leaned on prosecutors to spare a donor. The justice minister said it was her ministry. It was not, and the {leader} stood by and let her say it."
+textbook = "The justice minister, Amara Vos, accepted blame for pressure on prosecutors that historians now trace to the {leader}'s private office."
+
+[[fragment]]
+id = "dec_muzzled_press"
+weight = 7
+requires = { flags = ["muzzled_press"] }
+biographer = "Kanal Nord had printed inventions as well as facts, and the {leader} let the regulator deal with it. {They} came to see that the country remembered only the silence afterwards."
+opposition = "{They} did not answer Kanal Nord's reporting. {They} had its licence pulled, and it came back with new owners and better manners. The rest of us learned to be careful."
+textbook = "The broadcaster Kanal Nord lost its licence after a month of hostile coverage and returned under new management. The case is a standard example of political pressure on the media."
+
+[[fragment]]
+id = "dec_press_deal"
+weight = 5
+requires = { flags = ["press_deal"] }
+biographer = "The {leader} made peace with Anselm Vorne's newspapers at the price of a levy few voters had heard of. It bought {them} the quiet to govern."
+opposition = "The levy was meant to pay for local newsrooms. {They} dropped it over dinner with a press baron, and his front pages found other things to be angry about."
+textbook = "After talks with the proprietor Anselm Vorne the government dropped a levy on online advertising. Many of the local newsrooms it was meant to fund closed."
+
+[[fragment]]
+id = "dec_fought_press"
+weight = 4
+requires = { flags = ["fought_press"], not_flags = ["press_deal", "muzzled_press"] }
+biographer = "The {leader} never learned to suffer a hostile newspaper in silence. {They} fought in the open, though, and the papers fought back in the open too."
+opposition = "Most leaders complain about the press. This one went to war with it, and took every awkward question for an act of treason."
+textbook = "The {leader}'s open quarrels with the newspapers were a feature of the period and are well recorded, mostly by the newspapers."
+
+[[fragment]]
+id = "dec_fed_the_pack"
+weight = 3
+requires = { flags = ["fed_the_pack"] }
+biographer = "Letting a blameless junior minister go to quiet the papers was, by {their} own account, the decision the {leader} would most have liked back."
+opposition = "A junior minister had declared everything and done nothing wrong. {They} asked her to resign anyway, because it was nearly the weekend."
+textbook = "A junior transport minister resigned under press pressure although her interests had been declared, a case later cited in debates on trial by headline."
+
+[[fragment]]
+id = "dec_marriage_law"
+weight = 6
+requires = { flags = ["marriage_whipped"] }
+biographer = "Couples who had waited thirty years kissed in the rain outside Parliament the night the marriage bill passed. The {leader} had spent two of {their} own MPs to get it through."
+opposition = "On a matter of conscience the {leader} gave {their} party no choice at all. Two MPs left rather than be told what to believe, and the rural parishes went with them."
+textbook = "Same-sex marriage became law when the {leader} ordered the governing party to vote for it. It was fiercely opposed in rural areas and is now little debated."
+
+[[fragment]]
+id = "dec_marriage_killed"
+weight = 5
+requires = { flags = ["marriage_bill_killed"] }
+biographer = "The {leader} let the marriage bill fall because {they} feared it would split the country between town and village. {They} knew who was being asked to wait."
+opposition = "The marriage bill had the votes. It died in committee of 'procedural irregularities', which is what this government called cowardice."
+textbook = "A bill to allow same-sex marriage was stopped in committee under the {leader}, although it had a majority. The government said the reasons were procedural."
+
+[[fragment]]
+id = "dec_assisted_dying"
+weight = 6
+requires = { flags = ["assisted_dying_law"], not_flags = ["free_vote_split"] }
+biographer = "The law that lets the dying choose their hour passed under the {leader}. {They} kept the letters it brought {them}, the grateful and the furious, in the same drawer."
+opposition = "The hospice doctors warned that the frail would come to feel a duty to die. The {leader} heard them out and changed the law anyway."
+textbook = "Assisted dying for the terminally ill became legal under the {leader}, with safeguards that later governments have revised but not repealed."
+
+[[fragment]]
+id = "dec_assisted_dying_free"
+weight = 6
+requires = { flags = ["assisted_dying_law", "free_vote_split"] }
+biographer = "On assisted dying the {leader} freed every MP to vote by conscience, {their} own ministers included. It passed by six votes, and {they} thought that no leader should have been the seventh."
+opposition = "Assisted dying passed by six votes, and the {leader} would not say which way {they} had voted. On the gravest question of the term, {they} abstained from leading."
+textbook = "Assisted dying was legalised by six votes in a free vote on which the {leader} stayed neutral, and ministers voted on opposite sides."
+
+[[fragment]]
+id = "dec_informant"
+weight = 6
+requires = { flags = ["informant_kept"] }
+biographer = "Dario Kell's warnings had stopped two bombings, and the {leader} chose to keep them coming. {They} knew what that meant for a shopkeeper's widow, and did not pretend otherwise in private."
+opposition = "Teo Varga's widow waited nine years for a trial. The evidence arrived, and this government made it inconclusive, because the suspect was useful."
+textbook = "A murder case against a police informant, Dario Kell, was allowed to lapse under the {leader}. It is often cited in debates on what the state owes to victims."
+
+[[fragment]]
+id = "dec_raske_unit"
+weight = 5
+requires = { flags = ["raske_unit"] }
+biographer = "The transplant unit at St. Aurel's has saved some forty lives a year since the {leader} accepted Edvin Raske's terms. {They} never claimed that the terms were fair."
+opposition = "Thirty-one people were ahead of a shipowner's daughter on the kidney list. {They} moved her to the front and named the ward after her father."
+textbook = "A transplant unit was opened with a private gift, on the condition that the donor's daughter be treated first. Both the lives saved and the place sold are still discussed."
+
+[[fragment]]
+id = "dec_ransom_paid"
+weight = 4
+requires = { flags = ["ransom_paid"] }
+biographer = "The {leader} paid to bring the nurse Lena Sorr home from the borderlands. {They} said {they} would rather answer for the money than for the funeral."
+opposition = "{They} sent four million to kidnappers and called it compassion. Every armed group in the borderlands learned what a Calder passport is worth."
+textbook = "The government secretly paid a ransom for a kidnapped aid worker, Lena Sorr. Most later governments have refused to do the same."
+
+[[fragment]]
+id = "dec_drought_farms"
+weight = 4
+requires = { flags = ["drought_farms_first"] }
+biographer = "In the dry summer the {leader} gave the Varn's water to the fields. The capital grumbled through its dry afternoons and ate the bread that came of them."
+opposition = "The taps in the capital ran dry for four hours a day so that the wheat could drink. Families carried buckets up tower blocks for the sake of the farm vote."
+textbook = "During a severe drought the government gave farms first call on the river Varn, and water in the capital was cut off for part of each day."
+
+[[fragment]]
+id = "dec_algorithm"
+weight = 5
+requires = { flags = ["fraud_algorithm"] }
+biographer = "The fraud system found money that inspectors had missed for years, at a time when every ward and school was short of it. The {leader} was slower to see whom it had flagged by mistake."
+opposition = "{They} set a machine that could not explain itself on families claiming benefits, and left the families to do the explaining."
+textbook = "The state began using an automated system to detect benefit fraud. It recovered money, but the difficulty of challenging its errors led to later laws on automated decisions."
+
+[[fragment]]
+id = "dec_paid_hackers"
+weight = 4
+requires = { flags = ["paid_ransom"] }
+biographer = "With dialysis patients being turned away, the {leader} paid the hackers and had the hospitals running by morning. {They} thought the principle could wait a night."
+opposition = "Criminals locked the nation's health records, and this government paid them, in secret, through three brokers. It was the best advertisement they ever had."
+textbook = "The government secretly paid a ransom to recover the national health records after a cyber attack, a payment officials advised later ministers never to repeat."
+
+[[fragment]]
+id = "dec_thale_tried"
+weight = 6
+requires = { flags = ["thale_tried"] }
+biographer = "The {leader} put a dying war hero on trial because eleven families had waited forty years to hear the question asked aloud. {They} took no pleasure in it, and stayed away from the court."
+opposition = "{They} wheeled the ninety-one-year-old man who saved this country into a dock in his medals. No verdict came of it, only the photographs."
+textbook = "Marshal Corvin Thale was tried for the execution of eleven soldiers in the Pass War. The trial ended without a verdict but changed how the war is taught."
+
+[[fragment]]
+id = "dec_thale_stripped"
+weight = 5
+requires = { flags = ["thale_stripped"] }
+biographer = "The {leader} took Marshal Thale's medals and spared him the court. {They} wanted the wrong written down without another old man dying in a cell."
+opposition = "{They} had a clerk collect a marshal's medals in a padded envelope. Those who thought him a murderer got no trial, and those who thought him a hero got no hearing."
+textbook = "Marshal Corvin Thale lost his honours over the execution of eleven soldiers in the Pass War, and his portrait was removed from the ten-crown note."
+
+[[fragment]]
+id = "dec_thale_mourned"
+weight = 5
+requires = { flags = ["thale_mourned"] }
+biographer = "The {leader} let Marshal Thale take his last salute, with the mothers of the men he shot in plain sight across the square. {They} believed a country could hold both."
+opposition = "Eleven soldiers were shot with their hands tied. The {leader} gave the man who signed the order a parade."
+textbook = "Marshal Corvin Thale took the salute at the Pass War anniversary despite his part in the execution of eleven soldiers. Pictures of the day appear in most accounts of the war."
+
+[[fragment]]
+id = "dec_memoir_injunction"
+weight = 4
+requires = { flags = ["memoir_injunction"] }
+biographer = "The {leader} went to court to keep a sacked minister's memoir off the shelves. {They} held that ministers must be able to speak freely at the table and trust it to stay there."
+opposition = "A minister was sacked, wrote down why, and was met by government lawyers. We have rarely seen a book so well advertised."
+textbook = "The government sought an injunction against the memoir of a dismissed minister, an early test of how far cabinet secrecy could be enforced."
+
+[[fragment]]
+id = "dec_union_seat"
+weight = 3
+requires = { flags = ["union_seat"] }
+biographer = "The {leader} gave the unions a chair at the budget talks, on the view that those who live with a budget might be asked about it first."
+opposition = "{They} let union leaders sit in on the nation's budget. Nobody else who pays for it was offered a chair."
+textbook = "Union leaders were admitted to budget talks for the first time, an arrangement later governments kept, changed or dropped according to taste."
+
+[[fragment]]
+id = "dec_summit_attended"
+weight = 2
+requires = { flags = ["summit_attended"] }
+biographer = "At the Strait Summit in Vessa the {leader} took {country}'s seat in person. {They} thought a small country should never be the one that is missing."
+opposition = "{They} spent four days at a summit dinner table in Vessa while a deputy minded the shop at home."
+textbook = "The {leader} attended the Strait Summit in Vessa, where the northern countries shared out fishing grounds and a power line."
+
+[[fragment]]
+id = "dec_summit_snubbed"
+weight = 3
+requires = { flags = ["summit_snubbed"] }
+biographer = "The {leader} turned down the Strait Summit because there was work to do at home. It was not a popular choice in the embassies, and {they} had not expected it to be."
+opposition = "The neighbours met in Vessa to divide up the sea, and the {leader} sent an official. An empty chair catches no fish."
+textbook = "The {leader} did not attend the Strait Summit in Vessa, and {country} had little say in how the fishing grounds were divided."
+
+[[fragment]]
+id = "dec_speech_shared"
+weight = 3
+requires = { flags = ["speech_shared_stage"] }
+biographer = "On election night the {leader} let {their} coalition partner speak first. {They} understood that power that has to be shared is best shared in public."
+opposition = "{They} won an election and handed the microphone to somebody else. It was a fair picture of who would be in charge."
+textbook = "The {leader} shared the platform with a coalition partner on election night, an image often used to illustrate coalition government."
+
+[[fragment]]
+id = "dec_speech_mandate"
+weight = 2
+requires = { flags = ["speech_mandate"] }
+biographer = "On election night the {leader} promised to deliver {their} manifesto line by line. {They} thought that people who vote for a thing should be given it."
+opposition = "Half the country had voted for someone else. The {leader} went on stage and told us the country had spoken."
+textbook = "In {their} election-night speech the {leader} claimed a clear mandate for the party's manifesto, against which {their} record is usually measured."
+
+[[fragment]]
+id = "dec_speech_humble"
+weight = 2
+requires = { flags = ["speech_humble"] }
+biographer = "On the night of {their} re-election the {leader} read out {their} own mistakes. Few leaders have done it in victory, when nobody was making them."
+opposition = "{They} used {their} victory speech to list what {they} had got wrong. It was a long speech."
+textbook = "The {leader} used an election-night speech to acknowledge the failures of the first term, which was unusual for a winning candidate."
+
+[[fragment]]
+id = "dec_snap_grants"
+weight = 5
+requires = { flags = ["snap_grants_stopped"] }
+biographer = "The {leader} inherited sixty thousand promises and no money to keep them. {They} read the accounts aloud on the evening news rather than let anyone go on believing the letter."
+opposition = "Sixty thousand pensioners had a letter promising help with the heating. {They} stopped the money weeks before winter and expected thanks for {their} honesty."
+textbook = "On taking office the {leader} cancelled heating grants promised by the previous government to sixty thousand pensioners, saying that they had never been funded."
+
+[[fragment]]
+id = "dec_ternby_closed"
+weight = 5
+requires = { flags = ["caretaker_declined"] }
+biographer = "A caretaker starts nothing new, and the {leader} kept to that even when it closed the cancer centre at Ternby. {They} thought an unelected government should be bound by its limits most when it hurts."
+opposition = "Nine hundred cancer patients were put on minibuses at five in the morning so that the {leader} could observe a custom."
+textbook = "As a caretaker the {leader} declined to renew the contract for the Ternby cancer centre, which closed. The rules for interim governments were later rewritten."
+
+[[fragment]]
+id = "dec_wage_council"
+weight = 5
+requires = { flags = ["strike_council"] }
+biographer = "The general strike ended because the {leader} locked both sides in a room and waited. Eleven days later they came out with a wage council and a visible dislike of each other."
+opposition = "The country stood still for eleven days while the {leader} waited for other people to settle {their} crisis for {them}."
+textbook = "The general strike was settled by talks that created a joint wage council of unions and employers, the main lasting result of the dispute."
+
+[[fragment]]
+id = "dec_border_families"
+weight = 7
+requires = { flags = ["border_families_only"] }
+biographer = "With armed men walking among the refugees from Ostrel, the {leader} let in the families and turned back the men. {They} chose what a town of nine thousand could bear, and never called it just."
+opposition = "At Kessel, soldiers under this government's orders parted wives from husbands in the snow. A boy of seventeen was judged to be twenty and sent back to a war."
+textbook = "During the war in Ostrel the government admitted refugee families but turned back adult men, a policy that divided households and is still argued over."
 
 # ── Verdicts: the state they left the country in (true values) ────────────
 

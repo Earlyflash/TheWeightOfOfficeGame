@@ -507,6 +507,8 @@ SUCCESSORS = {
     "interior_2": lambda: person("skin5", "sandy", "bun", uniform("navy", "silver"), mouth="stern"),
     # Kasimir Dahl, retired logistics colonel
     "interior_3": lambda: person("skin4", "dark_grey", "crew", uniform("olive", "gold"), extras=(moustache("grey"),)),
+    # Nadia Orlen, reforming prison governor
+    "interior_4": lambda: person("skin3", "dark_grey", "curly", jacket("teal", "white"), mouth="smile", extras=(earrings("silver"),)),
     # Dario Mendes, shipyard union negotiator
     "labour_2": lambda: person("skin2", "black", "curly", jacket("denim", "shirt_blue"), mouth="smile", extras=(moustache("black"), badge("red"))),
     # Yana Brecht, employers' negotiator
@@ -515,6 +517,8 @@ SUCCESSORS = {
     "foreign_2": lambda: person("skin2", "black", "slick", jacket("navy", tie="gold"), mouth="smile"),
     # Celia Marr, trade envoy
     "foreign_3": lambda: person("skin5", "auburn", "bob", jacket("charcoal"), mouth="smirk", extras=(badge("gold", 10, 27), earrings("gold"))),
+    # Gerrit Stohl, expelled defence attache
+    "foreign_4": lambda: person("skin1", "grey", "crew", jacket("maroon", tie="gold"), mouth="stern", extras=(moustache("grey"),)),
     # Greta Sorell, hospital trust manager
     "health_2": lambda: person("skin1", "grey", "bun", jacket("navy", "shirt_blue"), mouth="stern", extras=(earrings("silver"),)),
     # Dr. Faris Holm, public-health professor

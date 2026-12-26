@@ -2,8 +2,10 @@
 
 use sim::content::Choice;
 use sim::press::{self, Tone};
+use sim::rotation::Aired;
 use sim::validate::{Severity, validate};
 use sim::{Content, Game};
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 fn content() -> Arc<Content> {
@@ -70,11 +72,11 @@ fn rival_papers_split_on_a_partisan_choice() {
     let pages = press::front_pages(
         &c.press,
         &[],
-        &budget.id,
         &budget.title,
         tax,
-        0,
         press::Mood::meter(50),
+        1,
+        &mut Aired::default(),
     );
     let tones: Vec<Tone> = pages.iter().map(|p| p.tone).collect();
     assert_eq!(tones, [Tone::Friendly, Tone::Harsh]);
@@ -94,20 +96,20 @@ fn a_hostile_press_shows_on_both_papers() {
     let warm = press::front_pages(
         &c.press,
         &[],
-        &budget.id,
         &budget.title,
         freeze,
-        0,
         press::Mood::meter(90),
+        1,
+        &mut Aired::default(),
     );
     let cold = press::front_pages(
         &c.press,
         &[],
-        &budget.id,
         &budget.title,
         freeze,
-        0,
         press::Mood::meter(5),
+        1,
+        &mut Aired::default(),
     );
     assert!(warm.iter().all(|p| p.tone == Tone::Friendly));
     assert!(cold.iter().all(|p| p.tone == Tone::Harsh));
@@ -137,4 +139,158 @@ fn an_opening_must_be_two_sentences() {
         .filter(|i| i.severity == Severity::Error && i.location == "press opening 1")
         .collect();
     assert_eq!(errors.len(), 1, "{errors:#?}");
+}
+
+/// Which `[[opening]]` a printed one came from.
+fn opening_of(c: &Content, printed: &str) -> usize {
+    c.press
+        .opening
+        .iter()
+        .position(|t| {
+            let fixed = t
+                .text
+                .split('{')
+                .map(|s| s.split_once('}').map_or(s, |x| x.1));
+            fixed.into_iter().all(|part| printed.contains(part))
+        })
+        .expect("a printed opening comes from press.toml")
+}
+
+#[test]
+fn no_opening_comes_back_until_its_pool_runs_out() {
+    let c = content();
+    for seed in 0..60 {
+        let mut heard: BTreeMap<(String, Tone, bool), Vec<usize>> = BTreeMap::new();
+        for p in headlines(&c, seed).into_iter().flatten() {
+            let i = opening_of(&c, &p.opening);
+            let side = c.press.opening[i].side;
+            let pool = c
+                .press
+                .opening
+                .iter()
+                .filter(|t| {
+                    t.secret == c.press.opening[i].secret && t.tone == p.tone && t.side == side
+                })
+                .count();
+            let heard = heard
+                .entry((p.paper.clone(), p.tone, c.press.opening[i].secret))
+                .or_default();
+            let recent = heard.iter().rev().take(pool - 1);
+            assert!(
+                !recent.clone().any(|&x| x == i),
+                "seed {seed}: {} ({:?}) ran opening {i} again after {heard:?}",
+                p.paper,
+                p.tone
+            );
+            heard.push(i);
+        }
+    }
+}
+
+/// Every secret option in the game, with its dilemma's title.
+fn secrets(c: &Content) -> Vec<(&str, &Choice)> {
+    c.dilemmas
+        .iter()
+        .flat_map(|d| d.options.iter().map(|o| (d.title.as_str(), o)))
+        .filter(|(_, o)| o.secret)
+        .collect()
+}
+
+#[test]
+fn no_paper_names_a_secret_option() {
+    let c = content();
+    let all = secrets(&c);
+    assert!(all.iter().any(|(_, o)| o.label == "Pay quietly"));
+    for (title, o) in all {
+        let label = press::as_headline(&o.label).to_lowercase();
+        // However warm or hostile the press is, and whichever opening's turn
+        // it is.
+        for meter in [5, 50, 95] {
+            for seed in 0..12 {
+                let pages = press::front_pages(
+                    &c.press,
+                    &[("leader", "President"), ("country", "Calder")],
+                    title,
+                    o,
+                    press::Mood::meter(meter),
+                    seed,
+                    &mut Aired::default(),
+                );
+                assert_eq!(pages.len(), 2);
+                assert_eq!(pages[0].headline, o.headline_left.clone().unwrap());
+                assert_eq!(pages[1].headline, o.headline_right.clone().unwrap());
+                for p in &pages {
+                    assert_eq!(p.tone, Tone::Neutral);
+                    assert!(c.press.opening[opening_of(&c, &p.opening)].secret);
+                    let page = format!("{} {}", p.headline, p.opening).to_lowercase();
+                    assert!(!page.contains(&label), "{title}: {page}");
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn an_ordinary_option_never_gets_a_secret_opening() {
+    let c = content();
+    let budget = c.dilemma("budget_review").expect("budget dilemma");
+    let mut aired = Aired::default();
+    for _ in 0..40 {
+        for p in press::front_pages(
+            &c.press,
+            &[],
+            &budget.title,
+            &budget.options[3],
+            press::Mood::meter(50),
+            1,
+            &mut aired,
+        ) {
+            assert!(!c.press.opening[opening_of(&c, &p.opening)].secret);
+        }
+    }
+}
+
+#[test]
+fn the_validator_guards_secret_options() {
+    let errors = |c: &Content| -> Vec<String> {
+        validate(c)
+            .into_iter()
+            .filter(|i| i.severity == Severity::Error)
+            .map(|i| i.message)
+            .collect()
+    };
+    let base = (*content()).clone();
+    assert!(errors(&base).is_empty());
+    let with = |edit: &dyn Fn(&mut Content)| {
+        let mut c = base.clone();
+        edit(&mut c);
+        errors(&c).join("\n")
+    };
+    fn ransom(c: &mut Content) -> &mut Choice {
+        let d = c.dilemmas.iter_mut().find(|d| d.id == "ransom_note");
+        &mut d.expect("ransom note").options[0]
+    }
+    assert!(with(&|c| ransom(c).headline = None).contains("a secret option needs"));
+    assert!(with(&|c| ransom(c).secret = false).contains("only for a secret option"));
+    assert!(
+        with(&|c| ransom(c).headline_left = Some("They chose to pay quietly".into()))
+            .contains("names the secret option")
+    );
+    assert!(with(&|c| c.press.opening.retain(|t| !t.secret)).contains("no neutral secret opening"));
+    assert!(
+        with(&|c| {
+            let t = c.press.opening.iter_mut().find(|t| t.secret).unwrap();
+            t.text = "The government chose \"{choice}\". Nobody knows.".into();
+        })
+        .contains("can't name {choice}")
+    );
+    assert!(with(&|c| c.press.template[0].secret = true).contains("only a neutral opening"));
+    assert!(
+        with(&|c| {
+            let l = &mut c.voices.line[0];
+            l.dilemma = Some("ransom_note".into());
+            l.choice = Some("Pay quietly".into());
+        })
+        .contains("the street can't have an opinion")
+    );
 }

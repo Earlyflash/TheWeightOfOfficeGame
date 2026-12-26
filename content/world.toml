@@ -207,6 +207,12 @@ move_grudge = -6
 # news says so in one of their seat's proven_right lines, and the cabinet
 # card counts it. Whoever argued for the decision loses the same amount.
 proven_right_confidence = 5
+# Put it to cabinet: this many times a term you may let your ministers vote
+# on an ordinary dilemma. The winning option binds you, nobody loses
+# confidence for being overruled on it, and vote_effects is the price.
+votes_per_term = 1
+vote_effects = { press = -4 }
+vote_why = { press = "Columnists ask whether the {leader} can decide anything without a show of hands" }
 collapse_text = "A third minister walks out, and this time the others follow. By evening the coalition partners have withdrawn support; by morning Parliament has passed a motion of no confidence. Your government is over."
 
 # ------------------------------------------------------------ briefings ---
@@ -670,6 +676,15 @@ bio = "A retired army logistics colonel who believes most problems are supply pr
 honesty = 50
 slant = "gloomy"   # sees a supply crisis round every corner
 
+[[advisors.successors]]   # unlocked by beating "The caretaker"
+name = "Nadia Orlen"
+unlock = "caretaker"
+bio = "A prison governor who opened her gates to inspectors before anyone asked, and lost two promotions over it."
+leaning = -2
+bias = "a civil libertarian"
+honesty = 80
+slant = "rosy"   # sure that things are calmer than the police say
+
 [[advisors]]
 id = "labour"
 name = "Petra Halloran"
@@ -763,6 +778,15 @@ leaning = 1
 bias = "a free-trader"
 honesty = 55
 slant = "rosy"   # counts export orders, talks up every alliance
+
+[[advisors.successors]]   # unlocked by winning gold in "After the crash"
+name = "Gerrit Stohl"
+unlock = "after_the_crash:gold"
+bio = "A former defence attaché who has been asked to leave three capitals and keeps the letters framed."
+leaning = 2
+bias = "a hardliner abroad"
+honesty = 70
+slant = "gloomy"   # expects the worst of every neighbour
 
 [[advisors]]
 id = "health"

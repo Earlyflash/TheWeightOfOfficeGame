@@ -3,12 +3,13 @@
 //! "Take the oath" leads to "Choose your start", where the player picks a
 //! starting scenario by how hard it is, and on to "Your leader" (`leader.rs`).
 
+use super::careers::{CareersChoice, CareersState, Next};
+use super::seeds::SeedsChoice;
 use super::title_scene;
 use crate::LeaderApp;
 use crate::crash;
 use crate::keys::{self, Action};
 use crate::profile::Record;
-use crate::save::SaveSlot;
 use crate::style::palette;
 use crate::style::{Type, TypeExt, pixel_font, section_text};
 use crate::widgets::icons::{self, Icon};
@@ -27,7 +28,10 @@ const SHOT_TIME: f64 = 6.0;
 enum MenuItem {
     Continue,
     NewGame,
+    Careers,
+    Seeds,
     HowToPlay,
+    Record,
     Options,
     Credits,
     Quit,
@@ -76,12 +80,17 @@ impl LeaderApp {
         let menu_live = self.title.menu_at.is_some_and(|at| at < now);
 
         let mut items = Vec::new();
-        if matches!(self.save_slot, SaveSlot::Ready(_)) {
+        if self.careers.last_played().is_some() {
             items.push(MenuItem::Continue);
         }
+        items.push(MenuItem::NewGame);
+        if self.careers.any() {
+            items.push(MenuItem::Careers);
+        }
         items.extend([
-            MenuItem::NewGame,
+            MenuItem::Seeds,
             MenuItem::HowToPlay,
+            MenuItem::Record,
             MenuItem::Options,
             MenuItem::Credits,
             MenuItem::Quit,
@@ -119,8 +128,13 @@ impl LeaderApp {
 
         let mut chosen = None;
         let mut crashed = None;
-        let menu_live =
-            menu_live && !self.title.options && !self.title.how_to_play && !self.title.credits;
+        let menu_live = menu_live
+            && !self.title.options
+            && !self.title.how_to_play
+            && !self.title.credits
+            && self.title.record.is_none()
+            && self.title.seeds.is_none()
+            && self.title.careers.is_none();
         if menu_live {
             let keys = keys::bindings(ui.ctx());
             ui.input(|i| {
@@ -182,48 +196,71 @@ impl LeaderApp {
                     let slide = (1.0 - menu) * -24.0;
                     let width = 320.0;
                     let left = screen.left() + (screen.width() * 0.06).max(24.0) + slide;
-                    let top = screen.top() + screen.height() * 0.38;
+                    // Higher when a long menu (a save, a crash note) needs
+                    // the room, but never over the logo.
+                    let tall = egui::Id::unique("title_menu_height");
+                    let height = ui.data(|d| d.get_temp::<f32>(tall)).unwrap_or(0.0);
+                    let top = (screen.top() + screen.height() * 0.38)
+                        .min(screen.bottom() - height - 16.0)
+                        .max(screen.top() + screen.height() * 0.25);
                     let panel = egui::Rect::from_min_size(pos2(left, top), vec2(width, 10.0));
-                    ui.scope_builder(egui::UiBuilder::new().max_rect(panel), |ui| {
+                    let menu = ui.scope_builder(egui::UiBuilder::new().max_rect(panel), |ui| {
                         Pixel::new(Kind::Panel)
                             .fill(crate::style::veil(palette().night, 215))
                             .margin(12)
                             .show(ui, |ui| {
                                 ui.set_width(width - 32.0);
-                                for (n, item) in items.iter().enumerate() {
+                                let focus = &mut self.title.focus;
+                                let mut row = |ui: &mut egui::Ui, n: usize, w: f32| {
+                                    let item = items[n];
                                     let label = match item {
                                         MenuItem::Continue => "Continue",
                                         MenuItem::NewGame if items[0] == MenuItem::Continue => {
                                             "Take the oath (new game)"
                                         }
                                         MenuItem::NewGame => "Take the oath",
+                                        MenuItem::Careers => "Careers",
+                                        MenuItem::Seeds => "Daily challenge, seeds",
                                         MenuItem::HowToPlay => "How to play",
+                                        MenuItem::Record => "Your record",
                                         MenuItem::Options => "Options",
                                         MenuItem::Credits => "Credits",
                                         MenuItem::Quit => "Quit",
                                     };
-                                    let w = ui.available_width();
-                                    let r =
-                                        menu_button(ui, label, w, self.title.focus == n, true, t);
+                                    let r = menu_button(ui, label, w, *focus == n, true, t);
                                     if r.hovered() {
-                                        self.title.focus = n;
+                                        *focus = n;
                                     }
                                     if r.clicked() && menu_live {
-                                        chosen = Some(*item);
+                                        chosen = Some(item);
                                     }
-                                    if let (MenuItem::Continue, SaveSlot::Ready(summary)) =
-                                        (item, &self.save_slot)
+                                };
+                                let full = ui.available_width();
+                                // Credits and Quit share the last row, so the
+                                // menu fits a small window with careers saved.
+                                let last = items.len() - 2;
+                                for (n, item) in items[..last].iter().enumerate() {
+                                    row(ui, n, full);
+                                    if let (MenuItem::Continue, Some(career)) =
+                                        (item, self.careers.last_played())
                                     {
                                         ui.label(
-                                            RichText::new(summary)
+                                            RichText::new(&career.summary)
                                                 .ty(Type::Caption)
                                                 .color(palette().muted),
                                         );
                                     }
                                     ui.add_space(4.0);
                                 }
-                                if let SaveSlot::Unusable(why) = &self.save_slot {
+                                ui.horizontal(|ui| {
+                                    ui.spacing_mut().item_spacing.x = 12.0;
+                                    row(ui, last, (full - 12.0) / 2.0);
+                                    row(ui, last + 1, (full - 12.0) / 2.0);
+                                });
+                                ui.add_space(4.0);
+                                if let Some(why) = self.careers.trouble() {
                                     ui.add_space(8.0);
+                                    let why = format!("Your saved game can't be continued: {why}.");
                                     ui.label(RichText::new(why).color(palette().bad));
                                 }
                                 if let Some(log) = self.crashed.clone() {
@@ -232,6 +269,10 @@ impl LeaderApp {
                                 }
                             });
                     });
+                    let menu = menu.response.rect;
+                    ui.data_mut(|d| d.insert_temp(tall, menu.height()));
+                    // No scroll area here, so tell the UI walk if it spills.
+                    crate::fit::note("title menu", menu.bottom() - screen.bottom());
                 }
 
                 painter.text(
@@ -271,17 +312,62 @@ impl LeaderApp {
             self.title.focus = position(&items, MenuItem::Credits);
         }
 
+        if self.title.record.is_some() && self.record_window(ui.ctx()) {
+            self.title.record = None;
+            self.title.focus = position(&items, MenuItem::Record);
+        }
+
+        if self.title.careers.is_some() {
+            match self.careers_window(ui.ctx(), scene_time as f32) {
+                CareersChoice::Stay => {}
+                _ if shot => {}
+                CareersChoice::Close => {
+                    self.title.careers = None;
+                    self.title.focus = position(&items, MenuItem::Careers);
+                }
+                CareersChoice::Continue(slot) => {
+                    self.title.careers = None;
+                    self.continue_game(slot);
+                }
+                CareersChoice::Begin(slot, next) => {
+                    self.title.careers = None;
+                    self.title.slot = Some(slot);
+                    self.go_on(next);
+                }
+                CareersChoice::Delete(slot) => self.delete_career(slot),
+            }
+        }
+
+        if self.title.seeds.is_some() {
+            match self.seeds_window(ui.ctx(), scene_time as f32) {
+                SeedsChoice::Stay => {}
+                SeedsChoice::Close => {
+                    self.title.seeds = None;
+                    self.title.focus = position(&items, MenuItem::Seeds);
+                }
+                SeedsChoice::Play(_) if shot => {}
+                SeedsChoice::Play(pick) => {
+                    self.title.seeds = None;
+                    self.begin(Next::Seed(pick));
+                }
+            }
+        }
+
         if self.title.how_to_play && self.how_to_play_window(ui.ctx()) {
             self.title.how_to_play = false;
         }
 
         match chosen {
             Some(MenuItem::Continue) => {
-                self.continue_game();
+                if let Some(slot) = self.careers.latest {
+                    self.continue_game(slot);
+                }
             }
-            Some(MenuItem::NewGame) if c.scenarios.is_empty() => self.open_leader(),
-            Some(MenuItem::NewGame) => self.title.choosing = true,
+            Some(MenuItem::NewGame) => self.begin(Next::Office),
+            Some(MenuItem::Careers) => self.title.careers = Some(Default::default()),
+            Some(MenuItem::Seeds) => self.title.seeds = Some(Default::default()),
             Some(MenuItem::HowToPlay) => self.title.how_to_play = true,
+            Some(MenuItem::Record) => self.title.record = Some(Default::default()),
             Some(MenuItem::Credits) => self.title.credits = true,
             Some(MenuItem::Options) => {
                 self.options = Default::default();
@@ -294,6 +380,29 @@ impl LeaderApp {
 }
 
 impl LeaderApp {
+    /// Towards a new game: straight on while a save slot is free, or by way
+    /// of the Careers card to choose which career makes room.
+    fn begin(&mut self, next: Next) {
+        self.title.slot = None;
+        if self.careers.first_empty().is_some() {
+            self.go_on(next);
+        } else {
+            self.title.careers = Some(CareersState::make_room(next));
+        }
+    }
+
+    /// The screens before a new game, once it has a slot to go in.
+    fn go_on(&mut self, next: Next) {
+        self.title.pick = None;
+        match next {
+            Next::Seed(pick) => self.play_seed(pick),
+            Next::Office => match &self.content {
+                Some(c) if !c.scenarios.is_empty() => self.title.choosing = true,
+                _ => self.open_leader(),
+            },
+        }
+    }
+
     /// "Choose your start": the screen after "Take the oath". A list of the
     /// starting scenarios beside what the picked one asks of you. Up/down picks, Enter goes on,
     /// Escape goes back to the menu.
@@ -331,7 +440,7 @@ impl LeaderApp {
 
                 let width = 940.0_f32.min(screen.width() - 32.0);
                 let left = screen.center().x - width / 2.0;
-                let top = screen.top() + (screen.height() * 0.05).max(16.0);
+                let top = screen.top() + (screen.height() * 0.04).max(16.0);
                 let panel = egui::Rect::from_min_size(pos2(left, top), vec2(width, 10.0));
                 ui.scope_builder(egui::UiBuilder::new().max_rect(panel), |ui| {
                     let card = panel_frame().show(ui, |ui| {
@@ -411,6 +520,10 @@ impl LeaderApp {
             sc,
             record: self.profile.record(&sc.id),
             locked_by: by.map(|id| c.scenario_def(id).map_or(id, |s| &s.name)),
+            rewards: [UnlockAt::Met, UnlockAt::Gold].map(|at| {
+                let scenario = sc.id.clone();
+                c.rewards(&sim::unlocks::Key { scenario, at })
+            }),
         }
     }
 }
@@ -457,9 +570,9 @@ pub(super) fn panel_frame() -> Pixel {
 }
 
 /// Under the heading: what choosing a start means.
-const HOW_HARD: &str = "This sets the Calder you inherit: \
-     the money in the bank, the mood on the streets and how far your \
-     cabinet trusts you. The rules stay the same.";
+/// One line even in the widest text: the details below need the height.
+const HOW_HARD: &str =
+    "This sets the money, the mood and the cabinet you inherit, never the rules.";
 /// "Choose your start": the list's width, and the gap to the details.
 const START_LIST: f32 = 400.0;
 const START_GAP: f32 = 16.0;
@@ -470,6 +583,8 @@ struct Start<'a> {
     record: Option<&'a Record>,
     /// The name of the scenario to beat first, while this one is locked.
     locked_by: Option<&'a str>,
+    /// What meeting its goal adds to later games, and what gold adds (#444).
+    rewards: [Vec<sim::Reward>; 2],
 }
 
 /// One line or paragraph of the details: the space above it, a mark to set
@@ -489,6 +604,38 @@ impl Start<'_> {
         self.record
             .filter(|r| r.best > ScenarioResult::Failed)
             .map(|r| icons::medal(r.best))
+    }
+
+    /// "Unlocks: a new minister", or who it was once it's won.
+    fn reward_lines(&self) -> impl Iterator<Item = Line> {
+        let pal = palette();
+        let best = self.record.map(|r| r.best);
+        let kinds = [UnlockAt::Met, UnlockAt::Gold];
+        (kinds.into_iter().zip(&self.rewards))
+            .filter(|(_, rewards)| !rewards.is_empty())
+            .map(move |(at, rewards)| {
+                let won = best.is_some_and(|b| b >= at.result());
+                let what = |r| {
+                    if won {
+                        sim::Reward::label(r)
+                    } else {
+                        r.teaser()
+                    }
+                };
+                let what: Vec<String> = rewards.iter().map(what).collect();
+                let (icon, head) = match (won, at) {
+                    (true, _) => ((Icon::Unlocked, pal.good), "Unlocked"),
+                    (false, UnlockAt::Met) => ((Icon::Locked, pal.muted), "Unlocks"),
+                    (false, UnlockAt::Gold) => ((Icon::Locked, pal.muted), "Gold unlocks"),
+                };
+                Line {
+                    gap: 8.0,
+                    icon: Some(icon),
+                    text: RichText::new(format!("{head}: {}", what.join(", ")))
+                        .ty(Type::Body)
+                        .color(pal.parchment),
+                }
+            })
     }
 
     /// The details beside the list, top to bottom.
@@ -552,6 +699,7 @@ impl Start<'_> {
             (None, None) if sc.goal.is_some() => ("Not played yet".into(), pal.muted),
             (None, None) => return out,
         };
+        out.extend(self.reward_lines());
         out.push(Line {
             gap: 14.0,
             icon: self.mark(),
@@ -562,7 +710,7 @@ impl Start<'_> {
 }
 
 /// `2026-12-23` as "23 December 2026".
-fn long_date(date: &str) -> Option<String> {
+pub(super) fn long_date(date: &str) -> Option<String> {
     const MONTHS: [&str; 12] = [
         "January",
         "February",

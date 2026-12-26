@@ -110,6 +110,7 @@ impl Tab {
                 Row::Bind(Action::Down),
                 Row::Bind(Action::Confirm),
                 Row::Bind(Action::Defer),
+                Row::Bind(Action::Vote),
                 Row::ResetKeys,
             ],
             Tab::Privacy => &[
@@ -137,7 +138,9 @@ impl Tab {
                 "Colours, fonts, spacing and motion to make the game easier to \
                  see, read and follow."
             }
-            Tab::Keys => "Which keys move up and down, choose, and sleep on a decision.",
+            Tab::Keys => {
+                "Which keys move up and down, choose, sleep on a decision and put it to cabinet."
+            }
             Tab::Privacy => {
                 "What this copy of the game may send us, and how to see or delete \
                  it. Everything is off until you say yes."
