@@ -2,8 +2,10 @@
 //! change: errors block merging, warnings are surfaced in the PR.
 
 use crate::content::{
-    Content, Delayed, Difficulty, GoalTarget, Requirements, Scenario, Stance, Temperament, UnlockAt,
+    Content, Delayed, Difficulty, GoalTarget, MeterDef, Requirements, Scenario, Stance,
+    Temperament, UnlockAt,
 };
+use crate::electorate::TRAITS;
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
@@ -223,6 +225,8 @@ pub fn validate(c: &Content) -> Vec<Issue> {
         }
     }
 
+    crate::electorate::check(c, &mut err);
+
     // Unique ids across meters, advisors and dilemmas.
     let mut ids: HashMap<&str, &str> = HashMap::new();
     let all_ids = c
@@ -231,6 +235,7 @@ pub fn validate(c: &Content) -> Vec<Issue> {
         .iter()
         .map(|m| (m.id.as_str(), "stat"))
         .chain(c.world.factions.iter().map(|m| (m.id.as_str(), "faction")))
+        .chain(TRAITS.iter().map(|(id, _)| (*id, "trait")))
         .chain(c.world.advisors.iter().map(|a| (a.id.as_str(), "advisor")))
         .chain(c.world.policies.iter().map(|p| (p.id.as_str(), "policy")))
         .chain(c.dilemmas.iter().map(|d| (d.id.as_str(), "dilemma")));
@@ -1529,7 +1534,7 @@ fn check_bureau(c: &Content, settable: &BTreeSet<&str>, err: &mut impl FnMut(Str
     }
     let mut seen: BTreeSet<&str> = BTreeSet::new();
     for m in &b.meters {
-        if c.meter(m).is_none() {
+        if known_meter(c, m).is_none() {
             err(format!("unknown meter '{m}'"));
         }
         if !seen.insert(m) {
@@ -2050,7 +2055,7 @@ fn check_scenarios(
         ];
         for (field, map) in maps {
             for (id, v) in map {
-                let Some(m) = c.meter(id) else {
+                let Some(m) = known_meter(c, id) else {
                     err(loc.clone(), format!("{field}: unknown meter '{id}'"));
                     continue;
                 };
@@ -2285,7 +2290,7 @@ fn check_target(
         fail("sets no condition".into());
     }
     for (id, b) in &t.meters {
-        let Some(m) = c.meter(id) else {
+        let Some(m) = known_meter(c, id) else {
             fail(format!("unknown meter '{id}'"));
             continue;
         };
@@ -2318,7 +2323,13 @@ fn check_target(
     }
 }
 
-fn is_ident(s: &str) -> bool {
+/// A stat or faction: a meter the player knows about, unlike the hidden
+/// trait records.
+fn known_meter<'a>(c: &'a Content, id: &str) -> Option<&'a MeterDef> {
+    c.meters().find(|m| m.id == id)
+}
+
+pub(crate) fn is_ident(s: &str) -> bool {
     !s.is_empty()
         && s.chars()
             .all(|ch| ch.is_ascii_lowercase() || ch.is_ascii_digit() || ch == '_')

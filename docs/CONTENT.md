@@ -44,6 +44,9 @@ danger_text = "Not one more hit." # warns you when the meter is one typical bad
 
 [[factions]]                    # same fields as stats, plus:
 weight = 3.0                    # share of the electorate
+stances = { fairness = 0.6 }    # optional: traits these voters want (see Electorate)
+wealth = { low = 0.5, middle = 0.45, high = 0.05 }  # their split across the wealth
+                                # bands, adding up to 1; needed once there are bands
 
 [[advisors]]
 id = "finance"
@@ -159,6 +162,37 @@ the regions are a breakdown of the national vote, not a second model; the
 validator checks that, that every key is on the map and every map character
 is a key, and that the rows are the same length. A region declares for the
 party with most of its votes. No regions = no map.
+
+**Electorate** (`sim::electorate`, design in `docs/ELECTORATE.md`): voters are
+groups, one per faction x region x wealth band. You have a hidden **record**
+from 0 to 100 on five traits: `security`, `fairness`, `tradition`,
+`prosperity` and `environment`. Records start at 50 and never drift.
+
+```toml
+[electorate]
+k = 0.3                   # approval points per record point off 50, for a group
+                          # whose stance on the trait is 1
+
+[[electorate.wealth]]     # wealth bands, poorest first; none = no split
+id = "low"
+name = "Low income"
+stances = { fairness = 0.3 }
+
+[[election.regions]]      # as above, plus (both optional):
+stances = { tradition = 0.3 }
+wealth.workers = { low = 0.35, middle = 0.5, high = 0.15 }  # its own split here
+```
+
+A stance runs from -1 (hates the trait) to 1 (wants it). A group's stance is
+its faction's plus its region's plus its band's, stopped at -1 and 1, and its
+approval is the faction's meter plus `stance x (record - 50) x k` for each
+trait. The faction approval everyone sees is the average over its groups.
+
+An effect can name a trait like any meter, with its `why`:
+`effects = { fairness = 3 }`. The player never sees a record: reports show the
+approval it moved with each faction instead. `requires.min`/`max` can read a
+record too, but scenarios and the statistics bureau can't. No shipped content
+moves a record yet (#232 adds the first).
 
 Your vote is the faction-weighted sum of `approval x conversion`; each
 faction's other voters split between parties by `appeal`. Seats are D'Hondt.

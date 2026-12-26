@@ -11,6 +11,7 @@ pub mod capital;
 pub mod content;
 pub mod dossier;
 pub mod election;
+pub mod electorate;
 pub mod forming;
 pub mod game;
 pub mod leader;

@@ -344,6 +344,10 @@ pub(crate) fn changes_row_in(
     }
     ui.horizontal_wrapped(|ui| {
         for (k, v) in fx {
+            // Your record is something people say, never a number.
+            if matches!(content.meter_ref(k), Some(MeterRef::Record(_))) {
+                continue;
+            }
             let name = content.meter(k).map(|m| m.name.as_str()).unwrap_or(k);
             let color = if *v >= 0 { good } else { bad };
             if !hidden {
