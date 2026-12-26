@@ -63,17 +63,12 @@ pub struct Fact {
 }
 
 impl Game {
-    /// A dilemma has just reached the desk: if its facts are disputed,
+    /// Dilemma `id` has just reached the desk: if its facts are disputed,
     /// settle which account is true, and let its clues be seen. A dilemma
     /// you put off keeps the facts it had.
-    pub(crate) fn plant_clues(&mut self) {
+    pub(crate) fn plant_clues(&mut self, id: &str) {
         let content = std::sync::Arc::clone(&self.content);
-        let Some(d) = self
-            .state
-            .current
-            .as_ref()
-            .and_then(|id| content.dilemma(id))
-        else {
+        let Some(d) = content.dilemma(id) else {
             return;
         };
         let accounts = self.accounts_of(d);
@@ -94,17 +89,19 @@ impl Game {
         }
     }
 
-    /// Put the clues to the dilemma now on the desk, if it is new there,
+    /// Put the clues to the dilemmas now on the desk, if they are new there,
     /// into the finished turn's report.
     pub(crate) fn report_clues(&self, r: &mut TurnReport) {
         r.clues = self
-            .current_dilemma()
-            .and_then(|d| {
+            .papers()
+            .into_iter()
+            .filter_map(|d| {
                 let f = self.state.facts.get(&d.id)?;
                 let account = d.briefings.as_ref()?.accounts.get(f.truth)?;
                 (f.turn == self.state.turn).then(|| account.clues.clone())
             })
-            .unwrap_or_default();
+            .flatten()
+            .collect();
     }
 }
 

@@ -1227,3 +1227,19 @@ cautious = "{title} could not wait for you, so I took the careful road: {choice}
 bold = "You left me {title}, so I decided it: {choice}. Some of the cabinet think I overreached. I think they were waiting for someone to do it for them."
 loyal = "On {title} I did what I believe you would have done: {choice}. If I read you wrong the fault is mine, but I don't think I did."
 ambitious = "{title} had to be settled, so I settled it: {choice}. My department is the stronger for it. Welcome home."
+
+# Two papers, one evening (#567): some turns bring more than one paper, you
+# take one, and each of the others is decided by the minister who brought it.
+# Built but switched off until the desk can show it (#568). `chance` is per
+# paper that could be left to a minister; followups and election cards always
+# come alone, so about one turn in three has two.
+[evenings]
+enabled = false
+chance = 0.5
+third_chance = 0.15
+title = "While you read the other paper"
+[evenings.memos]
+cautious = "You had your hands full, so I settled {title} the quiet way: {choice}. It may not be what you would have chosen, but it should not come back to bite you."
+bold = "{title} wanted a decision, not another meeting, so it got one: {choice}. If there is noise in the morning, send it to my door."
+loyal = "I had to guess what you would want on {title}, and I guessed this: {choice}. Everything you have done so far told me so."
+ambitious = "{title} is dealt with: {choice}. You will find it suits my department. You did leave it to my department."

@@ -9,6 +9,7 @@ use crate::content::{
 };
 use crate::election::{self, Count, RegionResult, Shift};
 use crate::electorate::{RECORD_START, TRAITS};
+use crate::evenings::Decider;
 use crate::newsroom::PressError;
 use crate::replay::Action;
 use crate::rng::Rng;
@@ -137,9 +138,33 @@ pub struct Origin {
     pub dilemma: String,
     pub title: String,
     pub choice: String,
-    /// Your deputy took this decision while you were away.
+    /// Not your decision: your deputy took it while you were away, or the
+    /// minister in `by` did.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub deputy: bool,
+    /// The minister who took it on an evening you took another paper (see
+    /// [`crate::evenings`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub by: Option<String>,
+}
+
+impl Origin {
+    /// The decision as the log records it.
+    pub(crate) fn log_text(&self) -> String {
+        match &self.by {
+            Some(name) => format!("{}: {} (decided by {name})", self.title, self.choice),
+            None => format!("{}: {}", self.title, self.choice),
+        }
+    }
+
+    /// What a later consequence is "because of": the dilemma's title, and
+    /// the minister who decided it if you left it to them.
+    pub fn cause(&self) -> String {
+        match &self.by {
+            Some(name) => format!("{}, decided by {name}", self.title),
+            None => self.title.clone(),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -282,9 +307,15 @@ pub struct TurnReport {
     /// direct consequences are in the memo.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deputy: Option<DeputyMemo>,
+    /// Notes from the ministers who decided the papers you didn't take (see
+    /// [`crate::evenings`]). Folded into the rest of the report as the
+    /// deputy's is.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub delegated: Vec<DeputyMemo>,
 }
 
-/// What your deputy decided while you were away, in their own words.
+/// What your deputy decided while you were away, or a minister on an evening
+/// you took another paper, in their own words.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct DeputyMemo {
     /// The seat (advisor id) of the deputy.
@@ -292,12 +323,12 @@ pub struct DeputyMemo {
     /// The deputy's name.
     pub name: String,
     pub temperament: Temperament,
-    /// The memo's heading (`[deputy] title`).
+    /// The memo's heading (`title` of `[deputy]` or `[evenings]`).
     pub heading: String,
     /// The dilemma they decided and the option they took.
     pub dilemma: String,
     pub choice: String,
-    /// Their memo, from `[deputy] memos`.
+    /// Their memo, from the `memos` of `[deputy]` or `[evenings]`.
     pub memo: String,
     /// The decision's outcome text.
     pub outcome: String,
@@ -487,6 +518,9 @@ pub enum GameError {
     /// That minister gave no account of the pending dilemma (see
     /// [`Game::back`]).
     CannotBack,
+    /// That paper isn't on your desk, or you are committed to the open one
+    /// (see [`Game::open_paper`]).
+    CannotOpen,
 }
 
 impl std::fmt::Display for GameError {
@@ -502,6 +536,7 @@ impl std::fmt::Display for GameError {
             GameError::InvalidGovernment => write!(f, "that government can't be formed"),
             GameError::NoOpposition => write!(f, "leading the opposition is not on offer"),
             GameError::CannotBack => write!(f, "that minister gave no account of this"),
+            GameError::CannotOpen => write!(f, "that paper can't be opened now"),
             GameError::CannotSpend => write!(f, "political capital can't be spent on this"),
         }
     }
@@ -546,6 +581,10 @@ pub struct GameState {
     /// dilemma id -> turn it last fired
     pub seen: BTreeMap<String, u32>,
     pub current: Option<String>,
+    /// Every paper on the desk, `current` among them, when there is more
+    /// than one (see [`crate::evenings`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub evening: Vec<String>,
     pub elections: Vec<ElectionResult>,
     pub ending: Option<Ending>,
     pub log: Vec<LogEntry>,
@@ -664,7 +703,7 @@ pub struct GameState {
     scheduled: Vec<Scheduled>,
     /// (due turn, dilemma id)
     queued: Vec<(u32, String)>,
-    rng: Rng,
+    pub(crate) rng: Rng,
 }
 
 pub struct Game {
@@ -725,6 +764,7 @@ impl Game {
                 flags,
                 seen: BTreeMap::new(),
                 current: None,
+                evening: Vec::new(),
                 elections: Vec::new(),
                 ending: None,
                 log,
@@ -1741,6 +1781,7 @@ impl Game {
             deferred: true,
             ..Default::default()
         };
+        self.delegate_rest(&mut report);
         self.advance(&mut report);
         self.hear_street(&mut report);
         self.snapshot_turns();
@@ -1839,7 +1880,7 @@ impl Game {
             .current_dilemma()
             .filter(|d| d.options.get(option).is_some_and(|c| c.away))
             .map(|d| d.advisor.clone());
-        let mut report = self.decide(option, true, spend)?;
+        let mut report = self.decide(option, Decider::You, spend)?;
         if let Some(travelling) = away {
             self.deputy_turn(travelling.as_deref(), &mut report);
         }
@@ -1925,63 +1966,48 @@ impl Game {
         let Some(advisor) = self.deputy(travelling).map(str::to_string) else {
             return;
         };
-        let Some(option) = self.deputy_pick(&advisor) else {
-            return;
-        };
-        let temperament = self.temperament(&advisor);
-        let name = self.minister_name(&advisor).to_string();
-        let title = d.title.clone();
-        let choice = d.options[option].label.clone();
-        let Ok(r) = self.decide(option, false, None) else {
-            return;
-        };
-        let cfg = &self.content.world.deputy;
-        let memo = cfg
-            .memos
-            .get(temperament.as_str())
-            .map(|m| {
-                m.trim()
-                    .replace("{title}", &title)
-                    .replace("{choice}", &choice)
-            })
-            .unwrap_or_default();
-        for (k, v) in &r.changes {
-            *report.changes.entry(k.clone()).or_default() += v;
-        }
-        report.changes.retain(|_, v| *v != 0);
-        report.callbacks.extend(r.callbacks);
-        report.cabinet.extend(r.cabinet);
-        report.appointments.extend(r.appointments);
-        report.events.extend(r.events);
-        if r.election.is_some() {
-            report.election = r.election;
-        }
-        if r.ending.is_some() {
-            report.ending = r.ending;
-        }
-        report.deputy = Some(DeputyMemo {
-            advisor,
-            name,
-            temperament,
-            heading: cfg.title.clone(),
-            dilemma: title,
-            choice,
-            memo,
-            outcome: r.outcome,
-            changes: r.changes,
-            consequences: r.consequences,
-        });
+        let content = Arc::clone(&self.content);
+        let cfg = &content.world.deputy;
+        let memo = self.decide_for_you(&advisor, Decider::Deputy, &cfg.title, &cfg.memos, report);
+        report.deputy = memo;
     }
 
-    /// Decide the pending dilemma. `by_you` is false when your deputy
-    /// decides it: no action is recorded, because replaying the choice
-    /// that sent you away brings the deputy's decision with it.
-    fn decide(
+    /// Decide the pending dilemma, let ministers decide any others on the
+    /// desk, and move on to the next turn.
+    pub(crate) fn decide(
         &mut self,
         option: usize,
-        by_you: bool,
+        by: Decider,
         spend: Option<Spend>,
     ) -> Result<TurnReport, GameError> {
+        let mut report = self.settle(option, by, spend)?;
+        if self.state.opposition {
+            // Opposition play is a stub for now (#205): the story stops
+            // after the first decision on the opposition benches.
+            let (term, seats) = self.opposition_seats();
+            self.end(Ending::Opposition { term, seats }, &mut report);
+        } else {
+            self.delegate_rest(&mut report);
+            self.advance(&mut report);
+        }
+        self.snapshot_turns();
+        Ok(report)
+    }
+
+    /// Take `option` of the pending dilemma: everything that happens at
+    /// once, without moving the clock. Only your own decisions are recorded
+    /// as actions, because replaying them brings the others with it.
+    pub(crate) fn settle(
+        &mut self,
+        option: usize,
+        by: Decider,
+        spend: Option<Spend>,
+    ) -> Result<TurnReport, GameError> {
+        let by_you = by == Decider::You;
+        let minister = match by {
+            Decider::Minister(name) => Some(name.to_string()),
+            _ => None,
+        };
         if self.is_over() {
             return Err(GameError::GameOver);
         }
@@ -1999,7 +2025,11 @@ impl Game {
         let effects = self.option_effects_with(choice, spend);
         let shielded = self.worst_hit(choice).map(|f| f.name.clone());
         let escalated = self.state.deferred.remove(&id);
-        self.state.appointing.clear();
+        // A minister's decision is part of your turn, so seats your own
+        // decision emptied are still open.
+        if minister.is_none() {
+            self.state.appointing.clear();
+        }
         if by_you {
             self.state.actions.push(Action::Choose {
                 dilemma: dilemma.id.clone(),
@@ -2015,6 +2045,7 @@ impl Game {
             title: dilemma.title.clone(),
             choice: choice.label.clone(),
             deputy: !by_you,
+            by: minister,
         };
         let mut outcome = if choice.outcome.trim().is_empty() {
             choice.label.clone()
@@ -2127,7 +2158,7 @@ impl Game {
         }
         self.state.log.push(LogEntry {
             turn,
-            text: format!("{}: {}", dilemma.title, choice.label),
+            text: origin.log_text(),
             changes: changes.clone(),
             origin: None,
             proven_right: Vec::new(),
@@ -2155,16 +2186,9 @@ impl Game {
             papers,
             ..Default::default()
         };
-        if self.state.opposition {
-            // Opposition play is a stub for now (#205): the story stops
-            // after the first decision on the opposition benches.
-            let (term, seats) = self.opposition_seats();
-            self.end(Ending::Opposition { term, seats }, &mut report);
-        } else {
+        if !self.state.opposition {
             self.apply_cabinet(cabinet, &mut report);
-            self.advance(&mut report);
         }
-        self.snapshot_turns();
         Ok(report)
     }
 
@@ -3525,7 +3549,7 @@ impl Game {
             && r.max.iter().all(|(k, v)| self.value(k) <= *v)
     }
 
-    fn eligible(&self, d: &Dilemma) -> bool {
+    pub(crate) fn eligible(&self, d: &Dilemma) -> bool {
         if d.followup_only
             || !self.is_open(&d.unlock)
             || self.state.deferred.contains(&d.id)
@@ -3611,8 +3635,8 @@ impl Game {
         {
             let (_, id) = self.state.queued.remove(pos);
             self.state.seen.insert(id.clone(), turn);
+            self.plant_clues(&id);
             self.state.current = Some(id);
-            self.plant_clues();
             return true;
         }
 
@@ -3624,8 +3648,7 @@ impl Game {
             .filter(|(_, d)| self.eligible(d) && (first(d) || !campaign))
             .map(|(i, d)| (i, d.weight.max(1)))
             .collect();
-        let total: u64 = pool.iter().map(|(_, w)| *w as u64).sum();
-        if total == 0 {
+        let Some(picked) = self.draw_weighted(pool) else {
             let entry = LogEntry {
                 turn,
                 text: format!(
@@ -3639,21 +3662,28 @@ impl Game {
             self.state.log.push(entry.clone());
             events.push(entry);
             return false;
-        }
+        };
+        let id = self.content.dilemmas[picked].id.clone();
+        self.state.seen.insert(id.clone(), turn);
+        self.plant_clues(&id);
+        self.fill_evening(&id);
+        self.state.current = Some(id);
+        true
+    }
+
+    /// Draw one of `pool` (index, weight). `None`, and no roll, if it is
+    /// empty.
+    pub(crate) fn draw_weighted(&mut self, pool: Vec<(usize, u32)>) -> Option<usize> {
+        let total: u64 = pool.iter().map(|(_, w)| *w as u64).sum();
+        let first = pool.first()?.0;
         let mut roll = self.state.rng.below(total);
-        let mut picked = pool[0].0;
         for (i, w) in pool {
             if roll < w as u64 {
-                picked = i;
-                break;
+                return Some(i);
             }
             roll -= w as u64;
         }
-        let id = self.content.dilemmas[picked].id.clone();
-        self.state.seen.insert(id.clone(), turn);
-        self.state.current = Some(id);
-        self.plant_clues();
-        true
+        Some(first)
     }
 
     pub fn meter_kind(&self, id: &str) -> Option<MeterRef> {

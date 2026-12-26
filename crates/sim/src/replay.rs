@@ -138,6 +138,16 @@ pub enum Step {
     Opposition,
 }
 
+/// Make sure `dilemma` is the one about to be dealt with. Which of several
+/// papers you took (see [`crate::evenings`]) isn't an action of its own: the
+/// dilemma named by the action says so.
+fn open(game: &mut Game, dilemma: &str) -> Result<(), String> {
+    game.open_paper(dilemma).map_err(|_| {
+        let current = game.state.current.as_deref().unwrap_or_default();
+        format!("expected dilemma `{dilemma}`, the game is on `{current}`")
+    })
+}
+
 impl Replay {
     pub fn to_json(&self) -> String {
         serde_json::to_string_pretty(self).expect("replay always serialises")
@@ -188,12 +198,7 @@ impl Replay {
                 spend,
                 back,
             } => {
-                let current = game.state.current.clone().unwrap_or_default();
-                if &current != dilemma {
-                    return Err(diverged(format!(
-                        "expected dilemma `{dilemma}`, the game is on `{current}`"
-                    )));
-                }
+                open(game, dilemma).map_err(diverged)?;
                 if let Some(id) = back {
                     game.back(Some(id))
                         .map_err(|e| diverged(format!("back `{id}`: {e}")))?;
@@ -203,23 +208,13 @@ impl Replay {
                     .map_err(|e: GameError| diverged(e.to_string()))
             }
             Action::Defer { dilemma } => {
-                let current = game.state.current.clone().unwrap_or_default();
-                if &current != dilemma {
-                    return Err(diverged(format!(
-                        "expected dilemma `{dilemma}`, the game is on `{current}`"
-                    )));
-                }
+                open(game, dilemma).map_err(diverged)?;
                 game.defer()
                     .map(|r| Step::Chose(Box::new(r)))
                     .map_err(|e: GameError| diverged(e.to_string()))
             }
             Action::Vote { dilemma } => {
-                let current = game.state.current.clone().unwrap_or_default();
-                if &current != dilemma {
-                    return Err(diverged(format!(
-                        "expected dilemma `{dilemma}`, the game is on `{current}`"
-                    )));
-                }
+                open(game, dilemma).map_err(diverged)?;
                 game.put_to_cabinet()
                     .map(|v| Step::Voted(Box::new(v)))
                     .map_err(|e: GameError| diverged(e.to_string()))

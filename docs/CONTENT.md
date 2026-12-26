@@ -792,6 +792,46 @@ The validator requires a `[deputy]` title and a memo for every temperament
 any minister or successor has once an option sets `away`, and rejects memos
 for unknown temperaments and `away` on campaign or speech cards.
 
+## Two papers, one evening (`[evenings]`)
+
+On some turns more than one paper reaches the desk and there is time for only
+one (`crates/sim/src/evenings.rs`, #567). You take one; each of the others is
+decided there and then by the minister who brought it (the dilemma's own
+`advisor`; your deputy if that seat has emptied), by their `temperament` as
+above. **Switched off** by `enabled = false` until the desk can show it
+(#568).
+
+```toml
+[evenings]
+enabled = false
+chance = 0.5           # that a paper a minister could decide brings another
+third_chance = 0.15    # that such an evening brings a third
+title = "While you read the other paper"   # heading of the ministers' notes
+[evenings.memos]       # one per temperament in the cabinet
+cautious = "I settled {title} the quiet way: {choice}."
+```
+
+Papers on one evening always come from different ministers. These always come
+alone: followups (and dilemmas you put off), campaign and speech cards,
+breaking news, dilemmas with an `away` option, those with no `advisor` or an
+empty seat, and the first dilemma of a game.
+
+Ministers' decisions land in full in the same quarter, after yours: effects,
+callbacks, flags, followups, delayed consequences and the cabinet's reaction.
+`Origin::by` names who took each one, and the log and later consequences say
+so. The report's `delegated` holds their notes. Sleeping on the open paper
+still leaves the others to their ministers.
+
+`Game::papers` lists what is on the desk, `Game::decides` who would take each,
+and `Game::open_paper` opens another; that is free until you decide, but not
+after a cabinet vote. Replays need no action for it: the dilemma named by the
+decision says which paper you took. The careful bots take the paper where the
+minister's pick looks worst to them, and `mean_delegated` in the balance
+report counts the rest. Tests switch it on with `Content::with_evenings`.
+
+The validator wants `chance` above 0 and up to 1, `third_chance` from 0 to 1,
+a `title`, and a memo for every temperament any minister or successor has.
+
 ## `world.toml` — sleep on it
 
 Any dilemma can be put off ("Sleep on it") unless it sets

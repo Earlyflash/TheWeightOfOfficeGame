@@ -13,6 +13,7 @@ pub mod content;
 pub mod dossier;
 pub mod election;
 pub mod electorate;
+pub mod evenings;
 pub mod forming;
 pub mod game;
 pub mod leader;
