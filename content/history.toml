@@ -289,6 +289,14 @@ opposition = "{They} survived a party coup by calling the contest before {their}
 textbook = "The {leader} saw off an internal challenge by calling an early leadership contest and winning it decisively."
 
 [[fragment]]
+id = "dec_rule_by_cabinet"
+weight = 6
+requires = { flags = ["rule_by_cabinet"] }
+biographer = "More than once the {leader} put the hardest question of the season to a show of hands and then did what the hands said. Some called it weakness. {Their} ministers remembered it as the only time anyone in that office had asked and meant it."
+opposition = "When the choices got ugly {they} made the cabinet vote and hid behind the count. The country elects a leader to decide, not to chair the meeting."
+textbook = "The {leader} is noted for settling contested decisions by a formal vote of the cabinet, a practice {their} successors used sparingly."
+
+[[fragment]]
 id = "dec_pension_age"
 weight = 6
 requires = { flags = ["pension_age_raised"] }

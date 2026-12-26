@@ -674,6 +674,7 @@ fn cmd_replay(content: Arc<Content>, file: &std::path::Path, turns: Option<usize
                 "{header} · reshuffle: {} out as {}, {} in",
                 a.replaces, a.role, a.name
             ),
+            Ok(sim::Step::Voted(v)) => println!("{header} · {}", cabinet_vote(&game, &v)),
             Ok(sim::Step::Swapped(e)) => println!("{header} · {}", e.text),
             Ok(sim::Step::Opposition) => println!("{header} · you lead the opposition"),
             Ok(sim::Step::Chose(report)) => {
@@ -832,6 +833,11 @@ fn play_loop(content: &Arc<Content>, game: &mut Game, reveal: bool) -> ExitCode 
         if can_defer {
             println!("  [s] Sleep on it (put it off, at a price)");
         }
+        let can_vote = game.can_put_to_cabinet();
+        if can_vote {
+            println!("  [c] Put it to cabinet (they vote, you carry it out)");
+        }
+        let mut vote = false;
         let pick = loop {
             print!("> ");
             std::io::stdout().flush().ok();
@@ -849,9 +855,17 @@ fn play_loop(content: &Arc<Content>, game: &mut Game, reveal: bool) -> ExitCode 
             if can_defer && line.trim() == "s" {
                 break usize::MAX;
             }
+            if can_vote && line.trim() == "c" {
+                vote = true;
+                break 0;
+            }
             println!("pick 1-{} (q to quit)", opts.len());
         };
-        let report = if pick == usize::MAX {
+        let report = if vote {
+            let v = game.put_to_cabinet().expect("can be put to cabinet");
+            println!("\n{}", cabinet_vote(game, &v));
+            game.choose(v.option).expect("the option that carried")
+        } else if pick == usize::MAX {
             game.defer().expect("deferrable")
         } else {
             game.choose(pick).expect("valid option")
@@ -1376,6 +1390,28 @@ fn verdict_word(el: &sim::game::ElectionResult) -> &'static str {
     } else {
         "defeated"
     }
+}
+
+/// "The cabinet votes. Ines Moravec: Pay; ... Carried: Pay (2 of 3 votes)."
+fn cabinet_vote(game: &Game, v: &sim::CabinetVote) -> String {
+    let options = game
+        .content
+        .dilemma(&v.dilemma)
+        .map_or(&[][..], |d| &d.options[..]);
+    let label = |i: usize| options.get(i).map_or("?", |c| c.label.as_str());
+    let ballots: Vec<String> = v
+        .ballots
+        .iter()
+        .map(|(a, b)| format!("{}: {}", game.minister_name(a), b.map_or("abstains", label)))
+        .collect();
+    format!(
+        "The cabinet votes. {}. Carried: {} ({} of {} votes{})",
+        ballots.join("; "),
+        label(v.option),
+        v.count(v.option),
+        v.cast(),
+        if v.tied { ", by lot" } else { "" }
+    )
 }
 
 #[cfg(test)]

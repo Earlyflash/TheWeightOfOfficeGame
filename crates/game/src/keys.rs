@@ -2,11 +2,11 @@
 //! (Steam Deck's keyboard emulation included).
 //!
 //! `1`–`9` pick an option, the arrow keys (or `W`/`S`) move between them,
-//! `Enter` or `Space` decides or continues, `Z` sleeps on it, and `Esc`
-//! opens the pause menu (handled there).
+//! `Enter` or `Space` decides or continues, `Z` sleeps on it, `C` puts
+//! it to cabinet, and `Esc` opens the pause menu (handled there).
 //!
-//! The letter keys are the player's to change (#63): `W`, `S`, `Space` and
-//! `Z` are only defaults, kept in [`Bindings`] in the settings. The arrows,
+//! The letter keys are the player's to change (#63): `W`, `S`, `Space`, `Z`
+//! and `C` are only defaults, kept in [`Bindings`] in the settings. The arrows,
 //! `Enter`, the number keys and `Esc` always work, so no binding can lock a
 //! player out of the menus. A gamepad presses these same keys (`pad.rs`).
 
@@ -32,10 +32,17 @@ pub(crate) enum Action {
     Down,
     Confirm,
     Defer,
+    Vote,
 }
 
 impl Action {
-    pub(crate) const ALL: [Action; 4] = [Action::Up, Action::Down, Action::Confirm, Action::Defer];
+    pub(crate) const ALL: [Action; 5] = [
+        Action::Up,
+        Action::Down,
+        Action::Confirm,
+        Action::Defer,
+        Action::Vote,
+    ];
 
     pub(crate) fn label(self) -> &'static str {
         match self {
@@ -43,6 +50,7 @@ impl Action {
             Action::Down => "Move down",
             Action::Confirm => "Decide / continue",
             Action::Defer => "Sleep on it",
+            Action::Vote => "Put it to cabinet",
         }
     }
 
@@ -52,7 +60,7 @@ impl Action {
             Action::Up => Some(Key::ArrowUp),
             Action::Down => Some(Key::ArrowDown),
             Action::Confirm => Some(Key::Enter),
-            Action::Defer => None,
+            Action::Defer | Action::Vote => None,
         }
     }
 }
@@ -70,6 +78,8 @@ pub(crate) struct Bindings {
     pub confirm: Key,
     #[serde(with = "key_name")]
     pub defer: Key,
+    #[serde(with = "key_name")]
+    pub vote: Key,
 }
 
 impl Default for Bindings {
@@ -79,6 +89,7 @@ impl Default for Bindings {
             down: Key::S,
             confirm: Key::Space,
             defer: Key::Z,
+            vote: Key::C,
         }
     }
 }
@@ -99,6 +110,7 @@ impl Bindings {
             Action::Down => self.down,
             Action::Confirm => self.confirm,
             Action::Defer => self.defer,
+            Action::Vote => self.vote,
         }
     }
 
@@ -108,6 +120,7 @@ impl Bindings {
             Action::Down => &mut self.down,
             Action::Confirm => &mut self.confirm,
             Action::Defer => &mut self.defer,
+            Action::Vote => &mut self.vote,
         }
     }
 
@@ -124,6 +137,19 @@ impl Bindings {
         }
         *self.slot(action) = key;
         true
+    }
+
+    /// Settings saved before an action existed give it its default key,
+    /// which the player may have bound to something else since: move it to
+    /// a free one, so one key never does two things.
+    pub(crate) fn settle(&mut self) {
+        let taken = [self.up, self.down, self.confirm, self.defer];
+        if taken.contains(&self.vote) {
+            self.vote = [Key::C, Key::V, Key::B, Key::X, Key::N]
+                .into_iter()
+                .find(|k| !taken.contains(k))
+                .expect("five keys can't all be taken by four actions");
+        }
     }
 
     /// Whether `action`'s fixed or bound key went down this frame.
@@ -181,6 +207,8 @@ pub(crate) struct Keys {
     pub confirm: bool,
     /// The sleep-on-it key.
     pub defer: bool,
+    /// The put-it-to-cabinet key.
+    pub vote: bool,
 }
 
 impl Keys {
@@ -197,11 +225,13 @@ impl Keys {
             let down = b.consume(i, Action::Down);
             let confirm = b.consume(i, Action::Confirm);
             let defer = b.consume(i, Action::Defer);
+            let vote = b.consume(i, Action::Vote);
             Keys {
                 number,
                 step: i32::from(down) - i32::from(up),
                 confirm,
                 defer,
+                vote,
             }
         })
     }
@@ -280,6 +310,20 @@ mod tests {
         // Rebinding to the same key changes nothing.
         assert!(b.bind(Action::Up, Key::S));
         assert_eq!((b.up, b.down), (Key::S, Key::W));
+    }
+
+    #[test]
+    fn a_new_action_gives_way_to_the_players_own_keys() {
+        let mut b = Bindings {
+            defer: Key::C,
+            up: Key::V,
+            ..Bindings::default()
+        };
+        b.settle();
+        assert_eq!((b.defer, b.up, b.vote), (Key::C, Key::V, Key::B));
+        let mut b = Bindings::default();
+        b.settle();
+        assert_eq!(b, Bindings::default());
     }
 
     #[test]

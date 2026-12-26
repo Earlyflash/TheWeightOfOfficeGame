@@ -7,14 +7,15 @@ use super::cabinet::{Line, cabinet_room};
 use super::frame::{self, Kind, Pixel};
 use super::icons::Icon;
 use super::{View, advisor_name, changes_row_in};
+use crate::assets::whole_scale;
 use crate::keys::Keys;
-use crate::portraits::Portraits;
+use crate::portraits::{NATIVE, Portraits};
 use crate::style::palette;
 use crate::style::{Type, TypeExt};
 use eframe::egui::{self, Align, Align2, Layout, Pos2, RichText, Shape, Stroke};
 use eframe::egui::{Rect, Vec2, epaint::TextShape};
-use sim::Game;
-use sim::content::{Choice, FACTION_BANDS, STAT_BANDS, Stance};
+use sim::content::{Choice, Effects, FACTION_BANDS, STAT_BANDS, Stance};
+use sim::{CabinetVote, Game};
 
 /// Widest the event picture may be drawn, in points: 48px art at 2x.
 const PICTURE_WIDTH: f32 = 96.0;
@@ -27,6 +28,8 @@ pub(crate) enum Decision {
     Choose(usize),
     /// "Sleep on it": put the dilemma off for now.
     Defer,
+    /// Put it to a cabinet vote, which then binds the player.
+    Vote,
     /// An urgent dilemma's countdown ran out: events decide.
     TimeOut,
 }
@@ -51,8 +54,16 @@ pub(crate) fn dilemma_card(
     // Remember the selection per dilemma (and turn, for repeatable ones).
     let key = selection_key(game);
     let mut selected: Option<usize> = ui.data(|m| m.get_temp(key));
-    let order: Vec<usize> = options.iter().map(|&(i, _)| i).collect();
-    selected = crate::keys::select(&order, selected, keys);
+    // Once the cabinet has voted, only what carried is open.
+    let vote = game.vote();
+    let order: Vec<usize> = match vote {
+        Some(v) => vec![v.option],
+        None => options.iter().map(|&(i, _)| i).collect(),
+    };
+    selected = match vote {
+        Some(v) => Some(v.option),
+        None => crate::keys::select(&order, selected, keys),
+    };
     let mut picked = None;
     // A narrow packed desk files the title on the tab instead (#173).
     let tab = if view.compact && view.narrow {
@@ -129,7 +140,10 @@ pub(crate) fn dilemma_card(
         let gap = if view.compact { 4.0 } else { 10.0 };
         ui.add_space(gap);
         let briefer_id = briefer.map(|a| a.id.as_str());
-        let lines = room_lines(game, &options, selected, briefer_id, view);
+        let lines = match vote {
+            Some(v) => vote_lines(game, &options, v),
+            None => room_lines(game, &options, selected, briefer_id, view),
+        };
         // Every option's speeches, so the room keeps one height for the
         // whole dilemma instead of jumping as the selection changes.
         let alternatives: Vec<_> = options
@@ -147,6 +161,9 @@ pub(crate) fn dilemma_card(
         );
         ui.add_space(gap);
         option_list(ui, game, portraits, &options, view, &mut selected);
+        if let Some(v) = vote {
+            selected = Some(v.option);
+        }
         // A narrow packed desk puts Decide and Sleep on it up beside the
         // tab, a row less at the bottom (#173); the keys stay in the tips.
         let strip = ui.data(|d| d.get_temp::<Rect>(tab_strip_id()));
@@ -166,6 +183,9 @@ pub(crate) fn dilemma_card(
         }
         if keys.defer && game.can_defer() {
             picked = Some(Decision::Defer);
+        }
+        if keys.vote && game.can_put_to_cabinet() {
+            picked = Some(Decision::Vote);
         }
     };
     if view.classic {
@@ -235,7 +255,15 @@ fn option_list(
             ui.spacing_mut().item_spacing.y = 4.0;
         }
         for (n, (i, c)) in options.iter().enumerate() {
-            if option_row(ui, game, portraits, c, n + 1, view, *selected == Some(*i)) {
+            if option_row(
+                ui,
+                game,
+                portraits,
+                (*i, c),
+                n + 1,
+                view,
+                *selected == Some(*i),
+            ) {
                 *selected = Some(*i);
             }
             if !view.compact {
@@ -272,6 +300,7 @@ fn room_lines<'a>(
                             .into(),
                     },
                     color: palette().accent,
+                    ballot: false,
                 }
             })
             .into_iter()
@@ -291,9 +320,61 @@ fn room_lines<'a>(
                 stance: Some(mark),
                 text: format!("“{}”", a.text),
                 color,
+                ballot: false,
             }
         })
         .collect()
+}
+
+/// The cabinet's vote, said aloud: each minister who voted, over their seat,
+/// by the number on the option's slip. Abstentions are counted under the
+/// options instead.
+fn vote_lines<'a>(
+    game: &'a Game,
+    options: &[(usize, &Choice)],
+    vote: &'a CabinetVote,
+) -> Vec<Line<'a>> {
+    vote.ballots
+        .iter()
+        .filter_map(|(id, ballot)| {
+            let n = options.iter().position(|(i, _)| Some(*i) == *ballot)?;
+            let (name, role) = advisor_name(game, id);
+            let carried = *ballot == Some(vote.option);
+            Some(Line {
+                advisor: id,
+                header: name.to_string(),
+                role: role.to_string(),
+                stance: None,
+                text: format!("Aye to {}", n + 1),
+                color: if carried {
+                    palette().good
+                } else {
+                    palette().accent
+                },
+                ballot: true,
+            })
+        })
+        .collect()
+}
+
+/// The count, in words: "Carried with 2 of 3 votes. 5 ministers abstained."
+fn vote_summary(vote: &CabinetVote) -> String {
+    let count = if vote.unanimous() {
+        "The cabinet was unanimous.".to_string()
+    } else if vote.tied {
+        "The vote was tied and settled by lot.".to_string()
+    } else {
+        format!(
+            "Carried with {} of {} votes.",
+            vote.count(vote.option),
+            vote.cast()
+        )
+    };
+    match vote.ballots.len() - vote.cast() {
+        0 => count,
+        1 => format!("{count} One minister abstained."),
+        n => format!("{count} {n} ministers abstained."),
+    }
 }
 
 /// What `advisor` tells you about the meters on their brief this quarter,
@@ -345,7 +426,12 @@ fn footer(
     }
     ui.horizontal(|ui| {
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            let button = egui::Button::new(RichText::new("Decide").ty(Type::Label).strong())
+            let label = if game.vote().is_some() {
+                "Carry it out"
+            } else {
+                "Decide"
+            };
+            let button = egui::Button::new(RichText::new(label).ty(Type::Label).strong())
                 .fill(palette().accent.gamma_multiply(0.35))
                 .stroke(Stroke::new(1.5, palette().accent));
             let resp = ui.add_enabled(chosen.is_some(), button);
@@ -366,6 +452,9 @@ fn footer(
             if sleep_on_it(ui, game) {
                 picked = Some(Decision::Defer);
             }
+            if put_to_cabinet(ui, game) {
+                picked = Some(Decision::Vote);
+            }
             if hint {
                 ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
                     key_hint(ui, game, options.len(), chosen.is_some());
@@ -381,6 +470,11 @@ fn footer(
 fn key_hint(ui: &mut egui::Ui, game: &Game, options: usize, selected: bool) {
     use crate::pad::{Prompt, active, prompt};
     let ctx = ui.ctx().clone();
+    if let Some(v) = game.vote() {
+        let text = vote_summary(v);
+        ui.add(egui::Label::new(RichText::new(text).ty(Type::Small)).wrap());
+        return;
+    }
     let mut parts = vec![if active(&ctx) {
         format!("{} to pick", prompt(&ctx, Prompt::Move))
     } else {
@@ -391,6 +485,9 @@ fn key_hint(ui: &mut egui::Ui, game: &Game, options: usize, selected: bool) {
     }
     if game.can_defer() {
         parts.push(format!("{} to sleep on it", prompt(&ctx, Prompt::Defer)));
+    }
+    if game.can_put_to_cabinet() {
+        parts.push(format!("{} for a vote", prompt(&ctx, Prompt::Vote)));
     }
     parts.push(format!("{} for the menu", prompt(&ctx, Prompt::Back)));
     ui.add(
@@ -403,25 +500,23 @@ fn key_hint(ui: &mut egui::Ui, game: &Game, options: usize, selected: bool) {
     );
 }
 
-/// The secondary "Sleep on it" pixel button beside Decide, when the dilemma can be
-/// put off. Returns true when clicked.
-fn sleep_on_it(ui: &mut egui::Ui, game: &Game) -> bool {
-    if !game.can_defer() {
-        return false;
-    }
-    let cfg = &game.content.world.defer;
-    // The same pixel font, weight and stroke as Decide, so the two read as
-    // one pair of buttons (#369); a muted fill keeps it the secondary one.
-    let button = egui::Button::new(
-        RichText::new("Sleep on it")
+/// A secondary pixel button beside Decide: the same pixel font, weight and
+/// stroke, so they read as one row of buttons (#369); a muted fill keeps it
+/// secondary.
+fn quiet_button(text: &str) -> egui::Button<'_> {
+    egui::Button::new(
+        RichText::new(text)
             .ty(Type::Label)
             .strong()
             .color(palette().muted),
     )
     .fill(palette().muted.gamma_multiply(0.12))
-    .stroke(Stroke::new(1.5, palette().muted.gamma_multiply(0.7)));
-    let cost: Vec<String> = cfg
-        .cost
+    .stroke(Stroke::new(1.5, palette().muted.gamma_multiply(0.7)))
+}
+
+/// "Treasury -3, Press -2": what a secondary button costs, for its tooltip.
+fn price(game: &Game, cost: &Effects) -> String {
+    let cost: Vec<String> = cost
         .iter()
         .map(|(k, v)| {
             let name = game
@@ -431,14 +526,48 @@ fn sleep_on_it(ui: &mut egui::Ui, game: &Game) -> bool {
             format!("{name} {v:+}")
         })
         .collect();
+    cost.join(", ")
+}
+
+/// "Put it to cabinet" (#447), when a vote is open. Returns true when
+/// clicked.
+fn put_to_cabinet(ui: &mut egui::Ui, game: &Game) -> bool {
+    if !game.can_put_to_cabinet() {
+        return false;
+    }
+    let left = match game.votes_left() {
+        1 => "This is your last vote this term.".to_string(),
+        n => format!("You have {n} votes left this term."),
+    };
+    let hint = format!(
+        "Let your ministers decide. Each votes for the option they argue \
+         for, or the one that suits their department, and you must carry out whatever wins. Nobody holds it against \
+         you for being overruled, but it costs {}: the press will ask who is \
+         in charge. {left}",
+        price(game, &game.content.world.cabinet.vote_effects)
+    );
+    ui.add(quiet_button("Put it to cabinet"))
+        .on_hover_text(hint)
+        .clicked()
+}
+
+/// The secondary "Sleep on it" pixel button beside Decide, when the dilemma can be
+/// put off. Returns true when clicked.
+fn sleep_on_it(ui: &mut egui::Ui, game: &Game) -> bool {
+    if !game.can_defer() {
+        return false;
+    }
+    let cfg = &game.content.world.defer;
     let hint = format!(
         "Put this off for {} turns. Being seen to dither costs {} now, \
              and when it comes back every option will hurt more. You can only \
              put it off once.",
         cfg.in_turns,
-        cost.join(", ")
+        price(game, &cfg.cost)
     );
-    ui.add(button).on_hover_text(hint).clicked()
+    ui.add(quiet_button("Sleep on it"))
+        .on_hover_text(hint)
+        .clicked()
 }
 
 /// One option as a compact, clickable paper slip: its label, the expected effects
@@ -448,12 +577,13 @@ fn option_row(
     ui: &mut egui::Ui,
     game: &Game,
     portraits: &mut Portraits,
-    c: &Choice,
+    (index, c): (usize, &Choice),
     number: usize,
     view: View,
     selected: bool,
 ) -> bool {
     let content = &game.content;
+    let vote = game.vote();
     let stroke = if selected {
         palette().stamp
     } else {
@@ -485,23 +615,37 @@ fn option_row(
             ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
                 let spacing = ui.spacing().item_spacing;
                 ui.spacing_mut().item_spacing.x = 2.0;
+                let face = if view.compact { 20.0 } else { 26.0 };
+                // A slip nobody voted for keeps the height its faces gave it.
                 let mut face_h: f32 = 0.0;
+                if vote.is_some() {
+                    let ppp = ui.ctx().pixels_per_point();
+                    let native = NATIVE as f32;
+                    face_h = native * whole_scale(native, face, ppp) / ppp;
+                }
                 // Opponents rightmost, so the eye catches the cost first.
                 for (stance, color) in [
                     (Stance::Against, palette().ink_bad),
                     (Stance::For, palette().ink_good),
                 ] {
-                    let mut any = false;
-                    for a in game.advice(c).filter(|a| a.stance == stance) {
-                        any = true;
-                        let (name, role) = advisor_name(game, &a.advisor);
-                        let face = portraits.show(
-                            ui,
-                            &game.portrait_id(&a.advisor),
-                            name,
-                            if view.compact { 20.0 } else { 26.0 },
-                            false,
-                        );
+                    // After a cabinet vote, only the faces that voted for it.
+                    let faces: Vec<&str> = match vote {
+                        Some(v) if stance == Stance::For => v
+                            .ballots
+                            .iter()
+                            .filter(|(_, b)| *b == Some(index))
+                            .map(|(id, _)| id.as_str())
+                            .collect(),
+                        Some(_) => Vec::new(),
+                        None => game
+                            .advice(c)
+                            .filter(|a| a.stance == stance)
+                            .map(|a| a.advisor.as_str())
+                            .collect(),
+                    };
+                    for id in &faces {
+                        let (name, role) = advisor_name(game, id);
+                        let face = portraits.show(ui, &game.portrait_id(id), name, face, false);
                         face_h = face_h.max(face.rect.height());
                         ui.painter().rect_stroke(
                             face.rect.expand(1.0),
@@ -509,16 +653,16 @@ fn option_row(
                             Stroke::new(1.5, color),
                             egui::StrokeKind::Outside,
                         );
-                        let verb = if stance == Stance::For {
-                            "for"
-                        } else {
-                            "against"
+                        let verb = match (vote, stance) {
+                            (Some(_), _) => "voted for",
+                            (None, Stance::For) => "is for",
+                            (None, Stance::Against) => "is against",
                         };
-                        face.on_hover_text(format!("{name} ({role}) is {verb} this"));
+                        face.on_hover_text(format!("{name} ({role}) {verb} this"));
                     }
                     // A gap only after faces: with nobody against, the first
                     // face still ends where the other slips' do (#459).
-                    if any {
+                    if !faces.is_empty() {
                         ui.add_space(6.0);
                     }
                 }
@@ -537,7 +681,12 @@ fn option_row(
                                 .color(palette().ink),
                         );
                         if selected {
-                            stamp(ui, "CHOSEN");
+                            let word = match vote {
+                                Some(v) if v.tied => "CARRIED BY LOT",
+                                Some(_) => "CARRIED",
+                                None => "CHOSEN",
+                            };
+                            stamp(ui, word);
                         }
                         if inline {
                             ui.add_space(12.0);

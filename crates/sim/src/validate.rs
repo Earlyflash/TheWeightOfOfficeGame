@@ -332,6 +332,42 @@ pub fn validate(c: &Content) -> Vec<Issue> {
             );
         }
     }
+    if cab.votes_per_term > c.world.game.turns_per_term {
+        err(
+            "world.cabinet".into(),
+            format!(
+                "votes_per_term is {}; there are only {} turns in a term",
+                cab.votes_per_term, c.world.game.turns_per_term
+            ),
+        );
+    }
+    if cab.votes_per_term > 0 && cab.vote_effects.is_empty() {
+        err(
+            "world.cabinet".into(),
+            "vote_effects must not be empty; letting the cabinet decide has to cost something"
+                .into(),
+        );
+    }
+    for (k, v) in &cab.vote_effects {
+        if c.meter(k).is_none() {
+            err(
+                "world.cabinet".into(),
+                format!("vote effect on unknown meter '{k}'"),
+            );
+        }
+        if !(-20..=0).contains(v) {
+            err(
+                "world.cabinet".into(),
+                format!("vote effect on '{k}' is {v}; it must be between -20 and 0"),
+            );
+        }
+        if cab.vote_why.get(k).is_none_or(|w| w.trim().is_empty()) {
+            err(
+                "world.cabinet".into(),
+                format!("vote effect on '{k}' has no vote_why"),
+            );
+        }
+    }
     if !(-100..=0).contains(&cab.move_grudge) {
         err(
             "world.cabinet".into(),
@@ -788,6 +824,9 @@ pub fn validate(c: &Content) -> Vec<Issue> {
             settable.insert(format!("loyal_{}", a.id));
         }
     }
+    if cab.votes_per_term * c.world.game.terms >= 2 {
+        settable.insert(crate::vote::RULE_BY_CABINET.to_string());
+    }
     for sc in &c.scenarios {
         settable.extend(sc.flags.iter().cloned());
     }
@@ -899,7 +938,9 @@ pub fn validate(c: &Content) -> Vec<Issue> {
     for f in &settable {
         // The sim sets these for every minister; content needn't read all.
         let sim_set = ["resigned_", "sacked_", "disloyal_", "loyal_", "partner_"];
-        if !read.contains(*f) && !sim_set.iter().any(|p| f.starts_with(p)) {
+        let known = *f == crate::vote::RULE_BY_CABINET // for the history books
+            || sim_set.iter().any(|p| f.starts_with(p));
+        if !read.contains(*f) && !known {
             warn(
                 format!("flag '{f}'"),
                 "set but never read by any requirement or callback (dangling decision)".into(),

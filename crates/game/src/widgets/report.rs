@@ -738,6 +738,13 @@ fn lead_story(
                 .color(palette().ink_faded),
         );
     }
+    if let Some(v) = &r.vote {
+        ui.label(
+            RichText::new(vote_line(v))
+                .italics()
+                .color(palette().ink_faded),
+        );
+    }
     ui.label(
         RichText::new(BYLINE)
             .ty(Type::Caption)
@@ -800,6 +807,18 @@ fn lead_story(
             ui.add_space(8.0);
             numbers_box(ui, content, r);
         }
+    }
+}
+
+/// How a decision put to cabinet was made (#447).
+fn vote_line(v: &sim::CabinetVote) -> String {
+    if v.unanimous() {
+        "Cabinet chose this, without a vote against.".into()
+    } else if v.tied {
+        "Cabinet chose this by lot, after a tied vote.".into()
+    } else {
+        let (won, cast) = (v.count(v.option), v.cast());
+        format!("Cabinet chose this, with {won} of {cast} votes.")
     }
 }
 
