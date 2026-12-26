@@ -5,6 +5,7 @@
 #   scripts/gen-voice.sh                  every line that is new or was edited
 #   scripts/gen-voice.sh --only ID        one dilemma (repeat for more)
 #   scripts/gen-voice.sh --force          make them all again
+#   scripts/gen-voice.sh --check          only check that every line has one
 #
 # Everything runs offline once the voice (63 MB) and Piper have been
 # downloaded into target/voice/. The clips are build output: never committed.
@@ -20,10 +21,15 @@ PACKAGES=(piper-tts==1.9.2 soundfile==0.14.0)
 WORK=target/voice
 
 for a in "$@"; do
-  if [[ "$a" == -h || "$a" == --help ]]; then sed -n '2,12s/^# \{0,1\}//p' "$0"; exit 0; fi
+  if [[ "$a" == -h || "$a" == --help ]]; then sed -n '2,13s/^# \{0,1\}//p' "$0"; exit 0; fi
 done
 
 mkdir -p "$WORK"
+cargo run --quiet -p polsim -- voice-lines > "$WORK/lines.json"
+if [[ " $* " == *" --check "* ]]; then # needs neither Piper nor the voice
+  exec python3 scripts/gen-voice.py "$WORK/lines.json" "$WORK/$MODEL.onnx" audio/voice "$@"
+fi
+
 PY="$WORK/venv/bin/python"
 [[ -x "$PY" ]] || PY="$WORK/venv/Scripts/python.exe" # Windows (Git Bash)
 if [[ "$(cat "$WORK/packages" 2>/dev/null)" != "${PACKAGES[*]}" ]]; then
@@ -49,5 +55,4 @@ fetch() { # file sha256
 fetch "$MODEL.onnx" "$ONNX_SHA"
 fetch "$MODEL.onnx.json" "$JSON_SHA"
 
-cargo run --quiet -p polsim -- voice-lines > "$WORK/lines.json"
 "$PY" scripts/gen-voice.py "$WORK/lines.json" "$WORK/$MODEL.onnx" audio/voice "$@"

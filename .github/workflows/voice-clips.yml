@@ -1,0 +1,77 @@
+name: Narration clips
+
+# Makes the voice clips a package ships (docs/VOICE.md) from the words in one
+# commit, once for every system: release.yml and rc-soak.yml call this and
+# unpack the artifact into audio/voice before scripts/package.sh runs.
+# Clips whose words haven't changed come back from the Actions cache, so a
+# run speaks only what is new. A release's tag can read caches saved on main,
+# and the nightly soak runs there, so it keeps them warm for the release.
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: "Commit whose words to speak (default: the one that started the run)"
+        type: string
+        default: ""
+      artifact:
+        description: "Name of the artifact to upload the clips as"
+        type: string
+        default: voice-clips
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  clips:
+    name: Make the clips
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - name: Install Rust (stable)
+        uses: dtolnay/rust-toolchain@stable
+      - name: Restore Rust build cache
+        uses: Swatinem/rust-cache@v2
+      - name: List the lines to speak
+        run: cargo run --quiet -p polsim -- voice-lines > "$RUNNER_TEMP/lines.json"
+      # The scripts name the voice, its settings and the engine, so changing
+      # any of them starts again. Otherwise the newest clips are the start.
+      - name: Work out the cache key
+        id: key
+        run: |
+          voice="voice-$(cat scripts/gen-voice.sh scripts/gen-voice.py | sha256sum | cut -c1-16)"
+          {
+            echo "voice=$voice"
+            echo "lines=$(sha256sum < "$RUNNER_TEMP/lines.json" | cut -c1-16)"
+          } >> "$GITHUB_OUTPUT"
+      - name: Fetch the clips made before
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: audio/voice
+          key: ${{ steps.key.outputs.voice }}-${{ steps.key.outputs.lines }}
+          restore-keys: ${{ steps.key.outputs.voice }}-
+      - name: Speak the lines that are new or were edited
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: scripts/gen-voice.sh
+      - name: Every line has its clip
+        run: scripts/gen-voice.sh --check
+      - name: Keep the clips for next time
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: audio/voice
+          key: ${{ steps.key.outputs.voice }}-${{ steps.key.outputs.lines }}
+      - name: Upload the clips
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.artifact }}
+          path: audio/voice
+          if-no-files-found: error
+          retention-days: 3

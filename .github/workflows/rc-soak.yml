@@ -10,7 +10,7 @@ name: Release candidate soak
 # (scripts/autoplay-matrix.sh) and made to load every past release's saves.
 # scripts/prepare-release.sh warns loudly if the commit it releases has no
 # green soak from the last 24 hours. Run it by hand from Actions.
-# A PR that edits the soak itself runs it once on that PR's code, which
+# A PR that edits the soak or the narration runs it once on its own code, which
 # never counts as a release soak.
 on:
   schedule:
@@ -20,6 +20,8 @@ on:
     branches: [main, next]
     paths:
       - ".github/workflows/rc-soak.yml"
+      - ".github/workflows/voice-clips.yml"
+      - "scripts/gen-voice.*"
       - "scripts/rc-soak.sh"
 
 permissions:
@@ -61,9 +63,23 @@ jobs:
           echo "candidates=$candidates" >> "$GITHUB_OUTPUT"
           echo "Soaking v$version: $candidates" | tee -a "$GITHUB_STEP_SUMMARY"
 
+  # As in a release. Running nightly on main also keeps the clips cached for
+  # the release to reuse.
+  voice:
+    name: Narration (${{ matrix.candidate.branch }})
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix:
+        candidate: ${{ fromJSON(needs.plan.outputs.candidates) }}
+    uses: ./.github/workflows/voice-clips.yml
+    with:
+      ref: ${{ matrix.candidate.sha }}
+      artifact: voice-clips-${{ matrix.candidate.branch }}
+
   soak:
     name: Soak ${{ matrix.candidate.branch }} (${{ matrix.target }})
-    needs: plan
+    needs: [plan, voice]
     strategy:
       fail-fast: false
       matrix:
@@ -88,6 +104,11 @@ jobs:
       - name: Install Linux GUI libraries and a virtual display
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libx11-dev libxcursor-dev libxrandr-dev libxi-dev libgl1-mesa-dev libudev-dev libasound2-dev xvfb libxkbcommon-x11-0 mesa-vulkan-drivers
+      - name: Fetch the narration clips
+        uses: actions/download-artifact@v4
+        with:
+          name: voice-clips-${{ matrix.candidate.branch }}
+          path: audio/voice
       - name: Build and package the release candidate
         shell: bash
         run: ./scripts/package.sh
@@ -129,6 +150,8 @@ jobs:
       # everything that is wrong.
       - name: Launch the archive as a tester would
         shell: bash
+        env:
+          SMOKE_VOICE: "1"
         run: |
           run=(); [[ "$RUNNER_OS" == Linux ]] && run=(xvfb-run -a -s "-screen 0 1920x1200x24")
           "${run[@]}" scripts/smoke-test.sh "$ASSET"
