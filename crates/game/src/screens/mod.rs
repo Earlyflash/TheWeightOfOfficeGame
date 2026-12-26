@@ -2,6 +2,7 @@
 
 mod cabinet_room;
 mod careers;
+mod compare;
 mod credits;
 mod game;
 mod game_over;
