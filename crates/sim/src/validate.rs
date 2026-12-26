@@ -103,6 +103,14 @@ pub fn validate(c: &Content) -> Vec<Issue> {
                 err(loc.clone(), format!("negative appeal to '{f}'"));
             }
         }
+        for (t, w) in &p.appeal_traits {
+            if !TRAITS.iter().any(|(id, _)| id == t) {
+                err(loc.clone(), format!("appeal_traits on unknown trait '{t}'"));
+            }
+            if *w < 0.0 {
+                err(loc.clone(), format!("negative appeal_traits on '{t}'"));
+            }
+        }
         if p.partner_min.is_some_and(|m| !(0.0..=100.0).contains(&m)) {
             err(loc.clone(), "partner_min must be 0-100".into());
         }

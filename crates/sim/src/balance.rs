@@ -5,7 +5,8 @@
 
 use crate::capital::Spend;
 use crate::content::{Choice, Content, Effects, MeterRef};
-use crate::game::Game;
+use crate::election::shortfall;
+use crate::game::{Ending, Game};
 use crate::rng::Rng;
 use crate::scenario::ScenarioResult;
 use crate::unlocks::{self, Unlocks};
@@ -46,6 +47,16 @@ pub struct DilemmaStats {
     pub deferred: u64,
 }
 
+/// How much one type or region of voters had to do with the lost elections.
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct LossCause {
+    /// Lost elections where it cost more votes than any other.
+    pub worst: u64,
+    /// Mean vote share (points) it cost over the lost elections, against
+    /// approval of 50. Below zero = it did better than that.
+    pub points: f64,
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct BalanceReport {
     pub policy: Policy,
@@ -63,6 +74,10 @@ pub struct BalanceReport {
     /// Mean decisions per game softened with political capital.
     pub mean_spends: f64,
     pub endings: BTreeMap<String, u64>,
+    /// Who the elections that ended a game were lost with, by voter type and
+    /// by region. Empty when none was.
+    pub lost_by_type: BTreeMap<String, LossCause>,
+    pub lost_by_region: BTreeMap<String, LossCause>,
     pub mean_final: BTreeMap<String, f64>,
     pub dilemmas: BTreeMap<String, DilemmaStats>,
     /// Non-followup dilemmas that never fired across all runs.
@@ -93,6 +108,9 @@ pub fn run_with(
     let (mut met, mut gold) = (0u64, 0u64);
     let mut turns = 0u64;
     let mut endings: BTreeMap<String, u64> = BTreeMap::new();
+    let mut lost_by_type = BTreeMap::new();
+    let mut lost_by_region = BTreeMap::new();
+    let mut lost = 0u64;
     let mut final_sum: BTreeMap<String, f64> = BTreeMap::new();
     let mut picks: BTreeMap<String, Vec<u64>> = content
         .dilemmas
@@ -167,12 +185,24 @@ pub fn run_with(
             }
             None => *endings.entry("stalled".into()).or_default() += 1,
         }
+        if let (Some(Ending::LostElection { .. }), Some(el)) =
+            (&game.state.ending, game.state.elections.last())
+        {
+            lost += 1;
+            let by_type = shortfall(&content, &el.groups, |g| Some(&g.faction));
+            let by_region = shortfall(&content, &el.groups, |g| g.region.as_deref());
+            blame(&mut lost_by_type, by_type);
+            blame(&mut lost_by_region, by_region);
+        }
         for (k, v) in &game.meter_values() {
             *final_sum.entry(k.clone()).or_default() += *v as f64;
         }
     }
 
     let n = runs.max(1) as f64;
+    for cause in lost_by_type.values_mut().chain(lost_by_region.values_mut()) {
+        cause.points /= lost.max(1) as f64;
+    }
     let mut dilemmas = BTreeMap::new();
     let mut never_fired = Vec::new();
     let mut dominant_options = Vec::new();
@@ -231,10 +261,27 @@ pub fn run_with(
         mean_spends: spends as f64 / n,
         mean_defers: defers.values().sum::<u64>() as f64 / n,
         endings,
+        lost_by_type,
+        lost_by_region,
         mean_final: final_sum.into_iter().map(|(k, v)| (k, v / n)).collect(),
         dilemmas,
         never_fired,
         dominant_options,
+    }
+}
+
+/// Add one lost election's `cost` (points by type or region) to the causes.
+/// Points are summed here; [`run_with`] divides them at the end.
+fn blame(causes: &mut BTreeMap<String, LossCause>, cost: BTreeMap<&str, f32>) {
+    let mut worst: Option<(&str, f32)> = None;
+    for (id, pts) in cost {
+        causes.entry(id.to_string()).or_default().points += f64::from(pts);
+        if worst.is_none_or(|(_, w)| pts > w) {
+            worst = Some((id, pts));
+        }
+    }
+    if let Some((id, _)) = worst {
+        causes.entry(id.to_string()).or_default().worst += 1;
     }
 }
 

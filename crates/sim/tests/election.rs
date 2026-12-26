@@ -2,15 +2,16 @@
 
 use sim::Content;
 use sim::election::{YOUR_PARTY, count};
-use std::collections::BTreeMap;
 
 fn content() -> Content {
     let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../content");
     Content::load_dir(dir).expect("content loads")
 }
 
-fn approvals(pairs: &[(&str, f32)]) -> BTreeMap<String, f32> {
-    pairs.iter().map(|(k, v)| (k.to_string(), *v)).collect()
+/// Every group feels as its type does: `pairs`, or 50.
+fn approvals(pairs: &[(&str, f32)]) -> Vec<f32> {
+    let of = |id: &str| pairs.iter().find(|(k, _)| *k == id).map_or(50.0, |p| p.1);
+    content().groups().iter().map(|g| of(&g.faction)).collect()
 }
 
 /// Paul's playtest (29 Nov): every faction at 42-57, a -1.7 swing on the

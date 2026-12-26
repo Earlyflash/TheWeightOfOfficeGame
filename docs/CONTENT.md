@@ -73,6 +73,9 @@ description = "Tooltip text"
 appeal = { workers = 3.0, progressives = 1.0 }  # who it draws when they don't vote for you
 partner_min = 53.0        # joins your government if its factions' approval of you
                           # (weighted by appeal) is at least this; omit = never
+appeal_traits = { environment = 0.5 }  # optional: extra draw per point of a voter
+                          # group's stance on a trait (see Electorate); a group that
+                          # hates the trait is drawn less
 ```
 In `[election]`, `honeymoon = 5` (0-100, default 0) is the confidence every
 sitting minister gains when you win an election and stay in office, logged
@@ -194,8 +197,13 @@ approval it moved with each faction instead. `requires.min`/`max` can read a
 record too, but scenarios and the statistics bureau can't. No shipped content
 moves a record yet (#232 adds the first).
 
-Your vote is the faction-weighted sum of `approval x conversion`; each
-faction's other voters split between parties by `appeal`. Seats are D'Hondt.
+Elections count the groups. Your vote is the sum over groups, by size, of
+`approval x conversion`; each group's other voters split between parties by
+`appeal` to their faction plus `appeal_traits` times the group's stances. The
+election night verdict names the two groups that moved the result most since
+the last election. `polsim balance --json` reports `lost_by_type` and
+`lost_by_region`: who cost the bots the elections that ended their games
+(`worst` = in how many they cost most, `points` = the mean vote share). Seats are D'Hondt.
 You stay in office with a majority of seats, alone or with willing partners
 (biggest first); otherwise it is game over. Surviving all terms is
 the win condition ("retired").

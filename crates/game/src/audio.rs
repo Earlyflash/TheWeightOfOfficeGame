@@ -565,6 +565,7 @@ mod tests {
             breakdown: Default::default(),
             count: Some(g.projected_election(0.0)),
             regions: Vec::new(),
+            groups: Vec::new(),
             hung: false,
         };
         g.state.elections.push(result.clone());

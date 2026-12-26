@@ -314,7 +314,7 @@ fn reasons(ui: &mut egui::Ui, game: &Game, level: &PolicyLevel) {
 }
 
 /// How tall `text` is in `ty`, wrapped to `width`.
-fn text_height(ui: &egui::Ui, text: &str, ty: Type, width: f32) -> f32 {
+pub(super) fn text_height(ui: &egui::Ui, text: &str, ty: Type, width: f32) -> f32 {
     let mut job = egui::text::LayoutJob::simple(text.to_string(), ty.font(), palette().ink, width);
     job.sections[0].format.line_height = ty.line_height();
     ui.painter().layout_job(job).size().y
