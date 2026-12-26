@@ -98,6 +98,7 @@ fn replay_refuses_other_content_and_divergence() {
         Action::Choose {
             dilemma: "no_such_dilemma".into(),
             option: 0,
+            spend: None,
         },
     );
     assert!(matches!(

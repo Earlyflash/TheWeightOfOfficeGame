@@ -111,6 +111,7 @@ impl Tab {
                 Row::Bind(Action::Confirm),
                 Row::Bind(Action::Defer),
                 Row::Bind(Action::Vote),
+                Row::Bind(Action::Capital),
                 Row::ResetKeys,
             ],
             Tab::Privacy => &[
@@ -139,7 +140,7 @@ impl Tab {
                  see, read and follow."
             }
             Tab::Keys => {
-                "Which keys move up and down, choose, sleep on a decision and put it to cabinet."
+                "Which keys move up and down, choose, sleep on a decision, put it to cabinet and spend capital."
             }
             Tab::Privacy => {
                 "What this copy of the game may send us, and how to see or delete \

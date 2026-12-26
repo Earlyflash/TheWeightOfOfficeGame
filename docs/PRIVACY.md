@@ -96,7 +96,7 @@ earlier one.
 
 | File | What it contains | Why |
 |---|---|---|
-| `replay` | The game's seed, the content version, the starting scenario, the wins that unlocked extras (`unlocks`) and every choice you made (options, polls, cabinet votes, press moves, reshuffles and so on). Nothing else: no names, no text you typed, no settings | The game always plays out the same way from the same seed and choices, so we can rebuild your whole game from it and see every turn |
+| `replay` | The game's seed, the content version, the starting scenario, the wins that unlocked extras (`unlocks`) and every choice you made (options, political capital spent, polls, cabinet votes, press moves, reshuffles and so on). Nothing else: no names, no text you typed, no settings | The game always plays out the same way from the same seed and choices, so we can rebuild your whole game from it and see every turn |
 | `timing` | The seconds you spent on each of those choices, for example `[12.5, 40, 3]`. The clock pauses while the game is in the background or paused, and stops at 15 minutes | To see which dilemmas are hard to decide |
 
 ## If you choose "Send crash reports"

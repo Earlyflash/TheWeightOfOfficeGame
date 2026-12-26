@@ -215,6 +215,30 @@ vote_effects = { press = -4 }
 vote_why = { press = "Columnists ask whether the {leader} can decide anything without a show of hands" }
 collapse_text = "A third minister walks out, and this time the others follow. By evening the coalition partners have withdrawn support; by morning Parliament has passed a motion of no confidence. Your government is over."
 
+# --------------------------------------------------- political capital ---
+# Goodwill you bank and spend on hard calls (#81, crates/sim/src/capital.rs).
+# Earned by winning elections, by popular quarters (approval averaged over
+# the voter groups by weight), by promises kept, and by options with
+# `capital = { gain = 1, why = "..." }`. Spent on one decision at a time, to
+# halve either the confidence ministers lose or the worst hit to a voter
+# group. Delayed effects and echoes of the past still land in full.
+
+[capital]
+max = 10
+start = 3
+election_win = 4
+election_why = "You won. For a while, people return your calls."
+approval_gain = 1
+approval_min = 55.0
+approval_why = "A popular quarter. Members of Parliament want to be seen beside you."
+promise_gain = 2
+promise_turn = 6
+promise_why = "Half a term on, you have kept your word: {promise}."
+cabinet_cost = 2
+cabinet_text = "You see the unhappy ministers one by one and call in old favours. It takes the edge off."
+faction_cost = 3
+faction_text = "You use up favours to soften the blow with {faction}."
+
 # ------------------------------------------------------------ briefings ---
 # "You only see the world through your ministers" (docs/DESIGN_PILLAR.md).
 # Each advisor reports the meters on their `briefs` each quarter, shaded by

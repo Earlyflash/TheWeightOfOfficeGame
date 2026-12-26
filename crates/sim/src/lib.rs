@@ -5,6 +5,7 @@
 pub mod balance;
 pub mod briefing;
 pub mod calendar;
+pub mod capital;
 pub mod content;
 pub mod dossier;
 pub mod election;
@@ -26,6 +27,7 @@ pub mod validate;
 pub mod voices;
 pub mod vote;
 
+pub use capital::{CapitalChange, Spend};
 pub use content::{
     Choice, Content, ContentError, Difficulty, Dilemma, MeterDef, Scenario, Temperament, UnlockAt,
 };

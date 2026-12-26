@@ -542,6 +542,9 @@ pub struct World {
     /// Memos from your deputy after a summit (see [`Choice::away`]).
     #[serde(default, skip_serializing_if = "DeputyConfig::is_empty")]
     pub deputy: DeputyConfig,
+    /// Political capital to spend on hard calls (see [`crate::capital`]).
+    #[serde(default)]
+    pub capital: crate::capital::CapitalConfig,
 }
 
 impl DeputyConfig {
@@ -980,6 +983,9 @@ pub struct Choice {
     /// `temperament` and leaves a `[deputy]` memo.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub away: bool,
+    /// Political capital this option earns you (see [`crate::capital`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub capital: Option<crate::capital::CapitalGain>,
 }
 
 /// A campaign promise (`[dilemma.options.promise]`). Making it sets `flag`;

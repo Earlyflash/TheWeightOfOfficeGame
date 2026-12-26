@@ -3,6 +3,7 @@
 mod breaking;
 mod cabinet;
 mod calendar;
+mod capital;
 mod coalition;
 mod danger;
 mod decision_map;
@@ -35,6 +36,7 @@ mod voters;
 
 pub(crate) use cabinet::note_spare;
 pub(crate) use calendar::{calendar, fix_calendar_time};
+pub(crate) use capital::{capital_pips, set_spend};
 pub(crate) use coalition::coalition_card;
 pub(crate) use decision_map::decision_map;
 pub(crate) use dilemma::{Decision, dilemma_card, long_memory, select_option};

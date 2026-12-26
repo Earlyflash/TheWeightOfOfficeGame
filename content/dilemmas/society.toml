@@ -18,6 +18,7 @@ text = "Kanal Nord, under its reviewed licence, hasn't touched the story. It bro
 
 [[dilemma.options]]
 label = "Sack him today"
+capital = { gain = 1, why = "Nobody in your government now doubts where the line is." }
 lean = -1
 outcome = "Wilk is gone by lunchtime. He doesn't go quietly: by dinner he is on the phone to every rural mayor in Calder."
 effects = { rural = -7, progressives = 4, press = 4 }
@@ -465,6 +466,7 @@ text = "You'll lose the provinces for a generation, and two of our own MPs today
 
 [[dilemma.options]]
 label = "Allow a free vote"
+capital = { gain = 1, why = "Your own members remember being trusted with their conscience." }
 lean = 0
 outcome = "The bill passes by four votes. Both sides say you were a coward."
 effects = { progressives = 3, rural = -2, press = -2 }
@@ -647,6 +649,7 @@ text = "Hospitals without water in a heatwave. I won't be responsible for that."
 
 [[dilemma.options]]
 label = "Ration water fairly for everyone"
+capital = { gain = 1, why = "No friends were let off, and your rivals had to admit it." }
 lean = -1
 outcome = "Everyone gets less. Nobody is happy, which Fenn says is the sign of a fair decision."
 effects = { rural = -3, progressives = 2, stability = 1, economy = -2 }
