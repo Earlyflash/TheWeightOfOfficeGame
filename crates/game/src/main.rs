@@ -135,6 +135,9 @@ struct Args {
     /// Autoplay through hung parliaments by signing the default deal, so
     /// `--autoplay` can reach the game-over card.
     form_default: bool,
+    /// With `--form-default`, sign with the first N partners on offer
+    /// instead, when they make a majority.
+    partners: usize,
     /// After `--autoplay`, exit with code 3 unless the game reached its
     /// ending, and print how it ended (CI's autoplay matrix, #284).
     expect_over: bool,
@@ -307,6 +310,7 @@ impl Args {
                     a.red_box = Some(t.unwrap_or(0.0));
                 }
                 "--form-default" => a.form_default = true,
+                "--partners" => a.partners = it.next().and_then(|v| v.parse().ok()).unwrap_or(0),
                 "--expect-over" => a.expect_over = true,
                 "--seats" => a.seats = it.next().and_then(|v| v.parse().ok()),
                 "--unlock-all" => a.unlock_all = true,
@@ -331,7 +335,7 @@ impl Args {
                 },
                 "--help" | "-h" => {
                     println!(
-                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N] [--chronicle] [--classic] [--no-timers] [--meters factions|cabinet] [--phone] [--tray] [--ministries] [--handover] [--sleep N] [--vote] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--unlock-all] [--choose-start] [--your-leader] [--leader] [--guide [N]] [--how-to-play] [--credits] [--record [endings|dilemmas|career]] [--seeds] [--careers [new|delete]] [--slot N] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--to-election] [--form-default] [--expect-over] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
+                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N] [--chronicle] [--classic] [--no-timers] [--meters factions|cabinet] [--phone] [--tray] [--ministries] [--handover] [--sleep N] [--vote] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--unlock-all] [--choose-start] [--your-leader] [--leader] [--guide [N]] [--how-to-play] [--credits] [--record [endings|dilemmas|career]] [--seeds] [--careers [new|delete]] [--slot N] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--to-election] [--form-default] [--partners N] [--expect-over] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
                     );
                     println!(
                         "Hidden stats are on by default; --show-stats starts with exact numbers."
@@ -770,6 +774,19 @@ impl LeaderApp {
             if game.forming_government().is_some() {
                 if !self.args.form_default {
                     break;
+                }
+                let partners: Vec<String> = game
+                    .coalition_offers()
+                    .into_iter()
+                    .take(self.args.partners)
+                    .map(|o| o.party)
+                    .collect();
+                let asked = !partners.is_empty()
+                    && game
+                        .form_government(sim::Government::Coalition { partners })
+                        .is_ok();
+                if asked {
+                    continue;
                 }
                 let deal = game.default_government();
                 if game.form_government(deal).is_err() {
