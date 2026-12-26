@@ -3,6 +3,7 @@
 use super::danger::{danger_note, danger_outline};
 use super::gauges::{GAUGE, gauge};
 use super::icons::{self, Icon};
+use super::ministry::card_name;
 use super::trend::trend_row;
 use super::voters::{Slice, voter_donut};
 use super::{
@@ -402,14 +403,9 @@ pub(crate) fn meters_panel(
                 )
                 .clicked();
         }
-        let minister = |ui: &mut egui::Ui, a: &sim::content::AdvisorDef| {
-            let name = game.minister_name(&a.id);
-            let role = short_role(&a.role);
-            let names = [
-                format!("{name} · {role}"),
-                format!("{} · {role}", surname(name)),
-            ];
-            list_name(ui, &names, name, ui.available_width());
+        let minister = |ui: &mut egui::Ui, a: &sim::content::AdvisorDef, row: RowName| {
+            let row = row.text(game.minister_name(&a.id), &a.role);
+            ui.add(egui::Label::new(RichText::new(row).ty(Type::Small)).extend());
             meter_fill(
                 ui,
                 &a.id,
@@ -436,9 +432,18 @@ pub(crate) fn meters_panel(
             );
         };
         collapsible(ui, MeterList::Cabinet, open, |ui| {
+            // Every row names its minister the same way, in the longest form
+            // that keeps them all on one line (#505).
+            let room = ui.available_width();
+            let row = RowName::fitting(|row| {
+                let seated = content.world.advisors.iter().filter(|a| game.in_cabinet(&a.id));
+                seated
+                    .map(|a| row.text(game.minister_name(&a.id), &a.role))
+                    .all(|text| line_width(ui, &text) <= room)
+            });
             for a in &content.world.advisors {
                 if game.in_cabinet(&a.id) {
-                    minister(ui, a);
+                    minister(ui, a, row);
                     ui.add_space(row_gap);
                 } else {
                     ui.label(
@@ -528,6 +533,41 @@ fn surname(name: &str) -> &str {
     name.rsplit(' ').next().unwrap_or(name)
 }
 
+/// How the open cabinet list names its ministers, longest first. The
+/// department is the short one from the desk's name cards; the bar's tooltip
+/// has the full title.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum RowName {
+    FullAndDepartment,
+    SurnameAndDepartment,
+    Full,
+}
+
+impl RowName {
+    /// The longest form that `fits` on every row.
+    fn fitting(fits: impl Fn(RowName) -> bool) -> RowName {
+        [RowName::FullAndDepartment, RowName::SurnameAndDepartment]
+            .into_iter()
+            .find(|row| fits(*row))
+            .unwrap_or(RowName::Full)
+    }
+
+    fn text(self, name: &str, role: &str) -> String {
+        match self {
+            RowName::FullAndDepartment => format!("{name} · {}", card_name(role)),
+            RowName::SurnameAndDepartment => format!("{} · {}", surname(name), card_name(role)),
+            RowName::Full => name.to_string(),
+        }
+    }
+}
+
+/// How wide a list's row text is on one line.
+fn line_width(ui: &egui::Ui, text: &str) -> f32 {
+    let (font, color) = (Type::Small.font(), palette().text);
+    let line = ui.painter().layout_no_wrap(text.to_owned(), font, color);
+    line.size().x
+}
+
 /// The name over a bar in an open list, in the longest of `wordings` that
 /// stays on one line `room` wide, or else `shortest`. The bar's tooltip
 /// always has the rest.
@@ -535,11 +575,7 @@ fn list_name(ui: &mut egui::Ui, wordings: &[String], shortest: &str, room: f32) 
     let text = wordings
         .iter()
         .map(String::as_str)
-        .find(|s| {
-            let (font, color) = (Type::Small.font(), palette().text);
-            let line = ui.painter().layout_no_wrap((*s).to_owned(), font, color);
-            line.size().x <= room
-        })
+        .find(|s| line_width(ui, s) <= room)
         .unwrap_or(shortest);
     ui.add(egui::Label::new(RichText::new(text).ty(Type::Small)).extend());
 }
@@ -632,7 +668,34 @@ fn slim_row(
 
 #[cfg(test)]
 mod tests {
-    use super::{MeterList, fold_dials, resign_limit, resign_warning};
+    use super::{MeterList, RowName, fold_dials, resign_limit, resign_warning};
+
+    #[test]
+    fn cabinet_rows_all_take_the_longest_form_that_fits() {
+        use RowName::{Full, FullAndDepartment, SurnameAndDepartment};
+        let wilk = ("Jonas Wilk", "Minister of Agriculture and the Regions");
+        let castell = ("Mira Castell", "Foreign Minister");
+        let within = |max: usize| {
+            RowName::fitting(|row| {
+                [wilk, castell]
+                    .iter()
+                    .all(|(name, role)| row.text(name, role).chars().count() <= max)
+            })
+        };
+        assert_eq!(within(40), FullAndDepartment);
+        // Only the Foreign Affairs row is too long, but both switch.
+        assert_eq!(within(26), SurnameAndDepartment);
+        assert_eq!(within(20), Full);
+
+        let text = |row: RowName, (name, role): (&str, &str)| row.text(name, role);
+        assert_eq!(text(FullAndDepartment, wilk), "Jonas Wilk · Agriculture");
+        assert_eq!(
+            text(FullAndDepartment, castell),
+            "Mira Castell · Foreign Affairs"
+        );
+        assert_eq!(text(SurnameAndDepartment, wilk), "Wilk · Agriculture");
+        assert_eq!(text(Full, castell), "Mira Castell");
+    }
 
     #[test]
     fn the_dials_fold_only_for_a_warning_on_a_short_panel() {
