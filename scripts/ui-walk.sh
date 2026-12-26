@@ -118,6 +118,7 @@ screens=(
   "election-night|--seed 3 --autoplay 60 --to-election --report --election-night --seats 0.5"
   "election-verdict|--seed 3 --autoplay 60 --to-election --report --election-night --seats 1"
   "form-government|--seed 3 --autoplay 300"
+  "meter-warning|--seed 26 --autoplay 12"
   "election-speech|--seed 3 --autoplay 13 --form-default"
   "election-speech-partners|--seed 631 --autoplay 13 --form-default --partners 2 --select 3"
   "game-over|--seed 3 --autoplay 30 --report --form-default"
