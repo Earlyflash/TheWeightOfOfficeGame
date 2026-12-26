@@ -311,6 +311,15 @@ pub(crate) fn vote_word(game: &sim::Game) -> &'static str {
     }
 }
 
+/// Where the swingometer's needle rests for a `vote_word`, and its colour.
+pub(crate) fn vote_word_look(word: &str) -> (f32, egui::Color32) {
+    match word {
+        "ahead" => (0.8, palette().good),
+        "behind" => (0.2, palette().bad),
+        _ => (0.5, palette().gold),
+    }
+}
+
 /// Marks the player's own party wherever parties are listed: the pixel
 /// star from the icon sheet, no taller than `ty`'s text.
 pub(crate) fn your_mark(ui: &mut egui::Ui, color: egui::Color32, ty: Type) -> egui::Response {
