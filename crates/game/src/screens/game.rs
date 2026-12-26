@@ -13,7 +13,7 @@ use crate::widgets::{
     CARD_WIDTH, DILEMMA_WIDTH, Decision, MetersAsk, Outlook, ReportView, ReshuffleAsk, View,
     calendar, coalition_card, dilemma_card, election_night, log_panel, meters_panel, motion,
     notebook_frame, polls_section, press_section, red_box, report_card, reshuffle_section,
-    swingometer, vote_word, your_mark,
+    swingometer, vote_word, vote_word_look, your_mark,
 };
 use crate::{LeaderApp, Screen};
 use eframe::egui::{self, RichText};
@@ -112,21 +112,20 @@ impl LeaderApp {
                 let now = game.projected_election(0.0);
                 let outlook = Outlook::of(game);
                 let hidden = view.hidden_stats;
-                let (reading, needle) = if hidden {
+                let (reading, needle, color) = if hidden {
+                    // Needle and colour both come from the word, so neither
+                    // gives away which side of 50% the hidden chance is on.
                     let word = vote_word(game);
-                    let needle = match word {
-                        "ahead" => 0.8,
-                        "behind" => 0.2,
-                        _ => 0.5,
+                    let (needle, color) = vote_word_look(word);
+                    (word.to_string(), needle, color)
+                } else {
+                    let color = if outlook.chance >= 50.0 {
+                        palette().good
+                    } else {
+                        palette().bad
                     };
-                    (word.to_string(), needle)
-                } else {
-                    (format!("{:.0}%", outlook.chance), outlook.needle())
-                };
-                let color = if outlook.chance >= 50.0 {
-                    palette().good
-                } else {
-                    palette().bad
+                    let reading = format!("{:.0}%", outlook.chance);
+                    (reading, outlook.needle(), color)
                 };
                 let mut why = vec![if hidden {
                     "Whether you would keep office if the country voted now, \
