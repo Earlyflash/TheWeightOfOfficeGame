@@ -39,13 +39,15 @@ headline_left = "Fair share at last: the rich asked to pay their way"
 headline_right = "Soak-the-rich budget sends investors packing"
 lean = -2
 outcome = "A new top rate. Some of the wealthy pay it; some discover a sudden love of Durmark residency."
-effects = { treasury = 7, business = -6, workers = 3, progressives = 2, economy = -1 }
+effects = { treasury = 7, business = -6, workers = 3, progressives = 2, economy = -1, fairness = 4, prosperity = -2 }
 [dilemma.options.why]
 treasury = "Revenue from the top rate."
 business = "Investors and entrepreneurs feel targeted."
 workers = "Finally, the rich pay their share."
 progressives = "A fairer tax system."
 economy = "Some capital leaves the country."
+fairness = "You asked the most of those with the most."
+prosperity = "Success costs more in Calder now."
 [[dilemma.options.advice]]
 advisor = "labour"
 stance = "for"
@@ -62,13 +64,14 @@ headline_left = "Axe falls on schools and clinics to balance the books"
 headline_right = "Belt-tightening budget puts the nation's house in order"
 lean = 2
 outcome = "Libraries close early. Road maintenance is 'deferred'. Nobody notices — this year."
-effects = { treasury = 7, workers = -4, progressives = -4, business = 2 }
+effects = { treasury = 7, workers = -4, progressives = -4, business = 2, fairness = -4 }
 set_flags = ["cut_services"]
 [dilemma.options.why]
 treasury = "Spending falls."
 workers = "Public-sector jobs and services squeezed."
 progressives = "Austerity, again."
 business = "A government that controls spending."
+fairness = "The savings came from people who can't buy their own library."
 [[dilemma.options.advice]]
 advisor = "finance"
 stance = "for"
@@ -86,12 +89,13 @@ effects = { treasury = -3, stability = -2 }
 label = "Borrow and invest"
 lean = -1
 outcome = "Calder issues new bonds. Cranes go up over schools and rail lines."
-effects = { treasury = -3, economy = 4, workers = 3, business = 1 }
+effects = { treasury = -3, economy = 4, workers = 3, business = 1, prosperity = 2 }
 [dilemma.options.why]
 treasury = "Borrowing costs."
 economy = "Investment stimulates growth."
 workers = "Construction jobs."
 business = "Contracts and confidence."
+prosperity = "You bet on the country growing."
 [[dilemma.options.advice]]
 advisor = "labour"
 stance = "for"
@@ -115,12 +119,13 @@ headline_left = "Budget of nothing: frozen pay, frozen plans"
 headline_right = "Budget of nothing: no reform, no courage"
 lean = 0
 outcome = "Every budget line stays exactly where it was. Inflation does the cutting for you."
-effects = { treasury = 2, economy = -2, workers = -1, press = -2 }
+effects = { treasury = 2, economy = -2, workers = -1, press = -2, prosperity = -2 }
 [dilemma.options.why]
 treasury = "A little saved in real terms."
 economy = "Under-investment, quietly accumulating."
 workers = "Wages frozen in an inflationary year."
 press = "'A government with no ideas.'"
+prosperity = "Nobody plans for growth under a freeze."
 [[dilemma.options.advice]]
 advisor = "chief_of_staff"
 stance = "for"
@@ -199,13 +204,14 @@ effects = { economy = -4, standing = -3 }
 label = "Attack the bank publicly"
 lean = -2
 outcome = "You call the governor 'a banker serving bankers'. The crown falls 6% against the bloc's currency by Friday."
-effects = { standing = -8, business = -6, workers = 4, economy = -2 }
+effects = { standing = -8, business = -6, workers = 4, economy = -2, prosperity = -3 }
 set_flags = ["leaned_on_bank"]
 [dilemma.options.why]
 standing = "Markets panic at a leader attacking the central bank."
 business = "Investors flee."
 workers = "Someone is fighting for their mortgages."
 economy = "A weaker currency raises import prices."
+prosperity = "A leader who picks fights with the bank is a risk to everyone's savings."
 [[dilemma.options.advice]]
 advisor = "labour"
 stance = "for"
@@ -232,7 +238,7 @@ With reserves running dangerously low, the International Monetary Fund offers an
 label = "Accept the loan and its conditions"
 lean = 2
 outcome = "The money arrives within the week. So do the Fund's inspectors."
-effects = { treasury = 20, standing = 4, workers = -10, progressives = -4, stability = -4 }
+effects = { treasury = 20, standing = 4, workers = -10, progressives = -4, stability = -4, fairness = -4 }
 set_flags = ["imf_program"]
 [dilemma.options.why]
 treasury = "An emergency credit line."
@@ -240,6 +246,7 @@ standing = "Markets calm."
 workers = "Pay freezes and privatisation."
 progressives = "Sovereignty surrendered to foreign technocrats."
 stability = "Protests against the Fund."
+fairness = "The lenders were made whole by people who never borrowed."
 [[dilemma.options.advice]]
 advisor = "finance"
 stance = "for"
@@ -254,13 +261,14 @@ label = "Negotiate softer terms"
 capital = { gain = 1, why = "You stood up to the lenders, and Parliament saw you do it." }
 lean = 0
 outcome = "After six weeks: a smaller loan, a longer timeline, and conditions that are merely painful."
-effects = { treasury = 11, workers = -4, standing = -1, press = -2 }
+effects = { treasury = 11, workers = -4, standing = -1, press = -2, fairness = 2 }
 set_flags = ["imf_program"]
 [dilemma.options.why]
 treasury = "Half the money."
 workers = "Some cuts."
 standing = "The Fund thinks Calder is difficult."
 press = "Six weeks of 'crisis talks' headlines."
+fairness = "You held out for the people who would pay."
 [[dilemma.options.advice]]
 advisor = "foreign"
 stance = "for"
@@ -274,12 +282,13 @@ text = "Every week of haggling, the reserves fall further."
 label = "Refuse and print money"
 lean = -2
 outcome = "The central bank is instructed to buy government debt. The crown starts to slide."
-effects = { treasury = 10, economy = -8, standing = -8, business = -5 }
+effects = { treasury = 10, economy = -8, standing = -8, business = -5, prosperity = -5 }
 [dilemma.options.why]
 treasury = "Money from nowhere."
 economy = "Inflation surges."
 standing = "Calder joins the list of countries the markets fear."
 business = "Savings wiped out by inflation."
+prosperity = "You paid the bills with everyone's savings."
 [[dilemma.options.advice]]
 advisor = "labour"
 stance = "for"
@@ -317,13 +326,15 @@ label = "Raise the retirement age"
 breaks = ["promise_pensions"]
 lean = 2
 outcome = "Retirement at 66 by the end of the decade. The unions call a general strike for one day. It's well attended."
-effects = { treasury = 6, workers = -9, business = 4, stability = -3 }
+effects = { treasury = 6, workers = -9, business = 4, stability = -3, fairness = -4, prosperity = 3 }
 set_flags = ["pension_age_raised"]
 [dilemma.options.why]
 treasury = "The fund's long-term gap closes."
 workers = "Three more years of manual labour."
 business = "Fiscal responsibility."
 stability = "A national day of strikes."
+fairness = "One age for all falls hardest on those who work with their hands."
+prosperity = "You faced a bill that others left in the drawer."
 [[dilemma.options.advice]]
 advisor = "finance"
 stance = "for"
@@ -338,13 +349,14 @@ label = "Raise it, except for manual workers"
 breaks = ["promise_pensions"]
 lean = 0
 outcome = "A two-tier system, with exemptions argued over trade by trade. Lawyers become very rich."
-effects = { treasury = 3, workers = -3, business = 1, press = -2 }
+effects = { treasury = 3, workers = -3, business = 1, press = -2, fairness = 3 }
 set_flags = ["pension_two_tier"]
 [dilemma.options.why]
 treasury = "A smaller saving."
 workers = "Office workers resent working longer than others."
 business = "Something, at least."
 press = "Arguments over whether a hairdresser is 'manual'."
+fairness = "The bricklayer isn't asked to work as long as the lawyer."
 [[dilemma.options.advice]]
 advisor = "labour"
 stance = "for"
@@ -359,12 +371,14 @@ label = "Raise contributions instead"
 breaks = ["promise_no_tax"]
 lean = -1
 outcome = "Paycheques shrink by 2%. Retirement stays at 63."
-effects = { treasury = 4, business = -5, workers = -3, economy = -2 }
+effects = { treasury = 4, business = -5, workers = -3, economy = -2, fairness = 2, prosperity = -2 }
 [dilemma.options.why]
 treasury = "Higher contributions shore up the fund."
 business = "Employers' costs rise."
 workers = "Smaller take-home pay."
 economy = "Less money in people's pockets."
+fairness = "Everyone in work pays a little, and nobody works longer."
+prosperity = "Work pays less, and hiring costs more."
 [[dilemma.options.advice]]
 advisor = "labour"
 stance = "for"
@@ -418,12 +432,14 @@ text = "A second winter of the same headlines. Two more families have been found
 label = "Impose rent controls"
 lean = -2
 outcome = "Rents are frozen. Tenants celebrate. Developers cancel their next projects."
-effects = { progressives = 7, workers = 5, business = -8 }
+effects = { progressives = 7, workers = 5, business = -8, fairness = 5, prosperity = -2 }
 set_flags = ["rent_controls"]
 [dilemma.options.why]
 progressives = "Housing as a right."
 workers = "Immediate relief on rent."
 business = "Landlords and developers furious."
+fairness = "You sided with those who rent against those who own."
+prosperity = "You stopped a market that was building."
 [[dilemma.options.advice]]
 advisor = "labour"
 stance = "for"
@@ -442,13 +458,14 @@ effects = { economy = -4, workers = -3 }
 label = "A public housebuilding programme"
 lean = -1
 outcome = "The state starts building twenty thousand homes. The first ones will be ready in four years."
-effects = { treasury = -10, workers = 4, economy = 3, progressives = 3 }
+effects = { treasury = -10, workers = 4, economy = 3, progressives = 3, fairness = 3 }
 set_flags = ["public_homes"]
 [dilemma.options.why]
 treasury = "Building homes is expensive."
 workers = "Jobs now, homes later."
 economy = "A construction boom."
 progressives = "Public housing, back."
+fairness = "Homes will go to those who need them, not those who can bid."
 [[dilemma.options.advice]]
 advisor = "labour"
 stance = "for"
@@ -462,13 +479,16 @@ text = "Twenty thousand homes at today's construction costs? I'll need a new bud
 label = "Deregulate planning"
 lean = 2
 outcome = "Developers can build almost anywhere. Cranes appear; so do green-belt protests."
-effects = { business = 6, rural = -5, economy = 3, progressives = -3 }
+effects = { business = 6, rural = -5, economy = 3, progressives = -3, prosperity = 4, environment = -4, tradition = -2 }
 set_flags = ["planning_deregulated"]
 [dilemma.options.why]
 business = "Developers unleashed."
 rural = "Towers on the edge of villages."
 economy = "Housebuilding picks up."
 progressives = "Luxury flats, not affordable homes."
+prosperity = "You let the country build."
+environment = "The green belt is open for business."
+tradition = "Old villages will get towers for neighbours."
 [[dilemma.options.advice]]
 advisor = "finance"
 stance = "for"
@@ -483,12 +503,13 @@ label = "Tax empty homes and foreign buyers"
 breaks = ["promise_no_tax"]
 lean = -1
 outcome = "Empty-homes tax: 3% a year. Foreign buyers pay 15% stamp duty. Some flats come onto the market; some investors complain to their embassies."
-effects = { treasury = 3, progressives = 4, business = -4, standing = -2 }
+effects = { treasury = 3, progressives = 4, business = -4, standing = -2, fairness = 3 }
 [dilemma.options.why]
 treasury = "New tax revenue."
 progressives = "Housing for living in, not investing in."
 business = "Property investors hate it."
 standing = "Foreign investors feel singled out."
+fairness = "An empty flat now costs its owner something."
 [[dilemma.options.advice]]
 advisor = "labour"
 stance = "for"
@@ -529,13 +550,14 @@ text = "During the drought Varn Water lost a third of its water through leaks wh
 label = "Bail it out, on conditions"
 lean = 1
 outcome = "The state lends Varn Water enough to keep going. In return: no dividends, a new board and a promise to fix the sewers within five years."
-effects = { treasury = -4, stability = 3, business = 2, progressives = -3 }
+effects = { treasury = -4, stability = 3, business = 2, progressives = -3, fairness = -3 }
 set_flags = ["water_bailout"]
 [dilemma.options.why]
 treasury = "Taxpayers lend to a company its owners stripped."
 stability = "The taps keep running and nothing changes overnight."
 business = "Investors see the state stands behind its utilities."
 progressives = "The polluter gets rescued, and the owners keep their past dividends."
+fairness = "The dividends stayed private and the debt went public."
 [[dilemma.options.advice]]
 advisor = "finance"
 stance = "against"
@@ -558,7 +580,7 @@ effects = { standing = -2 }
 label = "Put it into special administration"
 lean = -2
 outcome = "The state takes Varn Water over. The shareholders lose everything, the dividends stop, and the government now owns every leaking pipe in the valley."
-effects = { treasury = -4, business = -3, economy = -1, progressives = 4, workers = 3 }
+effects = { treasury = -4, business = -3, economy = -1, progressives = 4, workers = 3, fairness = 3, prosperity = -3 }
 set_flags = ["water_nationalised"]
 [dilemma.options.why]
 treasury = "The state takes on the debt and the repair bill."
@@ -566,6 +588,8 @@ business = "Investors in every privatised utility take fright."
 economy = "Calder's borrowing costs tick up."
 progressives = "Water back in public hands."
 workers = "Bills frozen while the state runs it."
+fairness = "The owners who took the dividends took the loss."
+prosperity = "The state can take a company, and now everyone knows it."
 [[dilemma.options.advice]]
 advisor = "finance"
 stance = "against"
@@ -592,7 +616,7 @@ effects = { treasury = 2, workers = -2 }
 label = "Let it fail; the creditors take the loss"
 lean = 1
 outcome = "The government refuses to pay. Varn Water's lenders write off a third of what they are owed, and a court-appointed manager keeps the taps on."
-effects = { treasury = 3, business = -3, economy = -1, progressives = 2, press = 2, workers = 1 }
+effects = { treasury = 3, business = -3, economy = -1, progressives = 2, press = 2, workers = 1, fairness = 3 }
 set_flags = ["water_creditors_hit"]
 [dilemma.options.why]
 treasury = "Not a crown of public money spent."
@@ -601,6 +625,7 @@ business = "Lenders to every Calder utility now want a higher rate."
 economy = "A shock to the bond market."
 progressives = "The lenders who funded the dividends pay for them."
 press = "Papers across the spectrum like a government that won't write a blank cheque."
+fairness = "Those who lent the money bear the loss."
 [[dilemma.options.advice]]
 advisor = "finance"
 stance = "against"
@@ -619,13 +644,15 @@ effects = { workers = -2 }
 label = "Let it raise bills to pay for repairs"
 lean = 2
 outcome = "The regulator lets Varn Water put bills up by a third over three years. The money must go on pipes and treatment works, not on dividends."
-effects = { treasury = 2, business = 3, workers = -4, progressives = -2 }
+effects = { treasury = 2, business = 3, workers = -4, progressives = -2, environment = 3, fairness = -3 }
 set_flags = ["water_bills_up"]
 [dilemma.options.why]
 treasury = "Customers pay, not taxpayers."
 business = "The private model survives, and investors keep their stake."
 workers = "Water bills up a third for every household."
 progressives = "Families pay for decades of profit-taking."
+environment = "The sewers will be mended at last."
+fairness = "The customers pay for what the owners took."
 [[dilemma.options.advice]]
 advisor = "labour"
 stance = "against"
