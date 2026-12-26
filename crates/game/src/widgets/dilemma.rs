@@ -35,6 +35,8 @@ pub(crate) enum Decision {
     Defer,
     /// Put it to a cabinet vote, which then binds the player.
     Vote,
+    /// Believe this minister's account of the facts, or nobody's (#210).
+    Back(Option<String>),
     /// An urgent dilemma's countdown ran out: events decide.
     TimeOut,
 }
@@ -158,7 +160,9 @@ pub(crate) fn dilemma_card(
         // whole dilemma instead of jumping as the selection changes.
         let alternatives: Vec<_> = options
             .iter()
-            .map(|&(i, _)| room_lines(game, &options, Some(i), briefer_id, view))
+            .map(|&(i, _)| Some(i))
+            .chain([None].into_iter().filter(|_| !game.accounts().is_empty()))
+            .map(|i| room_lines(game, &options, i, briefer_id, view))
             .collect();
         cabinet_room(
             ui,
@@ -170,6 +174,9 @@ pub(crate) fn dilemma_card(
             view.compact,
         );
         ui.add_space(gap);
+        if let Some(who) = super::accounts::accounts_row(ui, game, keys, view.compact) {
+            picked = Some(Decision::Back(who));
+        }
         option_list(ui, game, portraits, &options, view, &mut selected);
         if let Some(v) = vote {
             selected = Some(v.option);
@@ -234,8 +241,14 @@ pub(crate) fn dilemma_card(
 
 /// Whether this paper recalls so much of your past that a short desk has to
 /// pack it tighter (#480). Large text gets there a line sooner (#488).
-pub(crate) fn long_memory(game: &Game) -> bool {
+fn long_memory(game: &Game) -> bool {
     game.briefing().len() > if large_text() { 2 } else { 3 }
+}
+
+/// Whether a short desk has to pack this paper tighter: it recalls a lot, or
+/// in large text it has the row for whose account you believe (#210).
+pub(crate) fn full_paper(game: &Game) -> bool {
+    long_memory(game) || (large_text() && !game.accounts().is_empty())
 }
 
 /// The briefing and the lines that recall your past, two or more of those
@@ -306,7 +319,8 @@ fn option_list(
 
 /// Who speaks in the cabinet room: with an option selected, each minister
 /// for or against it; before that, the briefing minister handing you the
-/// floor (and, with "Ministers brief the numbers" on, their figures).
+/// floor (and, with "Ministers brief the numbers" on, their figures). When two
+/// ministers disagree about the facts, they give their accounts instead.
 fn room_lines<'a>(
     game: &'a Game,
     options: &[(usize, &'a Choice)],
@@ -315,6 +329,9 @@ fn room_lines<'a>(
     view: View,
 ) -> Vec<Line<'a>> {
     let Some(&(_, c)) = selected.and_then(|s| options.iter().find(|(i, _)| *i == s)) else {
+        if !game.accounts().is_empty() {
+            return game.accounts().iter().map(|a| account(game, a)).collect();
+        }
         return briefer
             .map(|id| {
                 let (name, role) = advisor_name(game, id);
@@ -355,6 +372,20 @@ fn room_lines<'a>(
             }
         })
         .collect()
+}
+
+/// A minister's account of the facts, in their own bubble.
+fn account<'a>(game: &'a Game, a: &'a sim::Account) -> Line<'a> {
+    let (name, role) = advisor_name(game, &a.advisor);
+    Line {
+        advisor: &a.advisor,
+        header: name.to_string(),
+        role: role.to_string(),
+        stance: None,
+        text: format!("“{}”", a.text),
+        color: palette().accent,
+        ballot: false,
+    }
 }
 
 /// The cabinet's vote, said aloud: each minister who voted, over their seat,

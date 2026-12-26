@@ -195,6 +195,18 @@ text = """
 A patrol from neighbouring Durmark crossed into Calder at Kessel Pass. Shots were exchanged; one of our conscripts, 19, is dead. Durmark claims a map error. Its president is facing an election, and nationalism is polling well there.
 """
 
+# Two accounts of the same night: see docs/CONTENT.md, "Conflicting briefings".
+[dilemma.briefings]
+in_turns = 2
+[[dilemma.briefings.accounts]]
+advisor = "interior"
+text = "That was no lost patrol. They cut our wire in two places and carried no maps at all. They were testing us."
+truth = "A leaked Durmark order names Kessel Pass and the hour: the patrol was sent to test you."
+[[dilemma.briefings.accounts]]
+advisor = "foreign"
+text = "They were lost. Their officer was calling for directions on an open radio when the shooting began."
+truth = "The Durmark patrol's radio log is published: they were lost, and calling for directions."
+
 [[dilemma.options]]
 label = "Demand an apology and reparations"
 lean = 0
@@ -205,6 +217,9 @@ standing = "Firm, measured, by the book."
 military = "Officers wanted more than a cheque for a dead soldier."
 rural = "The border villages approve of firmness, mostly."
 treasury = "Durmark pays compensation."
+[dilemma.options.if_right]
+interior = { text = "A cheque was the answer to a deliberate raid.", effects = { military = -3, stability = -2 } }
+foreign = { text = "Both countries can live with a cheque for a mistake.", effects = { standing = 3 } }
 [[dilemma.options.advice]]
 advisor = "foreign"
 stance = "for"
@@ -237,6 +252,9 @@ treasury = "Mobilisation costs more per week than the border budget does per yea
 standing = "Allies urge restraint."
 progressives = "Marching toward a war over a map error."
 economy = "Thirty thousand workers pulled out of their jobs."
+[dilemma.options.if_right]
+interior = { text = "The reserves you called up were in the right place.", effects = { military = 3, stability = 2 } }
+foreign = { text = "You called up thirty thousand people over a wrong turning.", effects = { standing = -4, press = -2 } }
 [[dilemma.options.advice]]
 advisor = "interior"
 stance = "for"
@@ -256,6 +274,9 @@ set_flags = ["durmark_appeased"]
 military = "A dead soldier, and no answer."
 standing = "Calm heads are noticed abroad."
 rural = "Border villages feel abandoned."
+[dilemma.options.if_right]
+interior = { text = "You had buried the matter along with the boy.", effects = { stability = -3, rural = -3 } }
+foreign = { text = "Keeping quiet kept two frightened patrols from becoming two armies.", effects = { standing = 3, economy = 1 } }
 [[dilemma.options.advice]]
 advisor = "finance"
 stance = "for"
@@ -279,6 +300,9 @@ set_flags = ["durmark_channel"]
 military = "Officers hear nothing and assume the worst."
 standing = "Quiet diplomacy builds trust."
 press = "'Why is the government silent?'"
+[dilemma.options.if_right]
+interior = { text = "While you talked in private, they were measuring your fences.", effects = { military = -3, stability = -1 } }
+foreign = { text = "The back channel had the log a week before the press did, and tempers cooled.", effects = { standing = 2, stability = 2 } }
 [[dilemma.options.advice]]
 advisor = "foreign"
 stance = "for"

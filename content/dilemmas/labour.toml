@@ -14,6 +14,18 @@ Forty thousand dockworkers have walked out over automated cranes at the Port of 
 [dilemma.deferred]
 text = "Three months on, the cranes still stand idle. Insulin is now flown in at four times the price, and two smaller ports have taken Selm's biggest contracts for good."
 
+# Two accounts of the union's strength: see docs/CONTENT.md, "Conflicting briefings".
+[dilemma.briefings]
+in_turns = 2
+[[dilemma.briefings.accounts]]
+advisor = "finance"
+text = "All winter? I have seen their bank's figures. The strike fund is empty in three weeks."
+truth = "The dockers' union files its accounts: the strike fund had three weeks left in it."
+[[dilemma.briefings.accounts]]
+advisor = "labour"
+text = "They can hold. Every union in Calder is paying in, and the families have already bought their coal."
+truth = "The dockers' union files its accounts: other unions had paid in enough to last until spring."
+
 [[dilemma.options]]
 label = "Meet the union's demands"
 lean = -2
@@ -25,6 +37,9 @@ treasury = "The state guarantees the dockers' wages while the cranes sit idle."
 workers = "Every union in Calder watched the dockers win."
 business = "Investors read it as: in Calder, you can't modernise."
 economy = "Selm stays slower and dearer than its rivals."
+[dilemma.options.if_right]
+finance = { text = "You paid in full to end a strike that was nearly over.", effects = { business = -3, press = -2 } }
+labour = { text = "Next to a winter without a port, the price looks fair.", effects = { economy = 2, press = 1 } }
 [[dilemma.options.advice]]
 advisor = "labour"
 stance = "for"
@@ -51,6 +66,9 @@ followup_in = 4
 treasury = "The state funds five years of retraining and wage top-ups."
 workers = "A partial win, sold as a full one."
 business = "Operators wanted their cranes this year, not in five."
+[dilemma.options.if_right]
+finance = { text = "The operators say you gave away five years to people with three weeks.", effects = { business = -3 } }
+labour = { text = "The deal spared Selm a lost winter, and the dockers know it.", effects = { workers = 2, economy = 1 } }
 [[dilemma.options.advice]]
 advisor = "chief_of_staff"
 stance = "for"
@@ -82,6 +100,9 @@ workers = "You used soldiers against workers. It will not be forgotten."
 business = "Proof that this government will keep the country open."
 military = "The officers like being needed."
 economy = "Medicine and food flow again within days."
+[dilemma.options.if_right]
+finance = { text = "The soldiers were sent to break a strike that was about to break itself.", effects = { stability = -3, press = -3 } }
+labour = { text = "Without the army, the pharmacies would have waited until April.", effects = { economy = 2, business = 2 } }
 [[dilemma.options.advice]]
 advisor = "interior"
 stance = "for"
@@ -111,6 +132,9 @@ economy = "Months of lost trade through Calder's biggest port."
 stability = "Shortages make people frightened, and frightened people angry."
 press = "'Where is the President?' runs every front page."
 business = "Some employers respect a government that won't intervene."
+[dilemma.options.if_right]
+finance = { text = "The dockers drift back to work, and you never had to pick a side.", effects = { economy = 4, business = 2 } }
+labour = { text = "It runs its course right through to the thaw.", effects = { economy = -3, stability = -2 } }
 [[dilemma.options.advice]]
 advisor = "finance"
 stance = "for"

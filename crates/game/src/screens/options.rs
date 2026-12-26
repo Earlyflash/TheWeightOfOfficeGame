@@ -112,6 +112,7 @@ impl Tab {
                 Row::Bind(Action::Defer),
                 Row::Bind(Action::Vote),
                 Row::Bind(Action::Capital),
+                Row::Bind(Action::Believe),
                 Row::ResetKeys,
             ],
             Tab::Privacy => &[

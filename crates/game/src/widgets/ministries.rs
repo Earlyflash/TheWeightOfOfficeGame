@@ -101,6 +101,12 @@ fn entry(ui: &mut egui::Ui, game: &Game, a: &sim::content::AdvisorDef) {
                 .ty(Type::Label)
                 .color(palette().gold),
         );
+        // How often their accounts of the facts held up (#210).
+        if let Some(text) = super::accounts::record_text(game, &a.id) {
+            let (right, all) = game.track_record(&a.id);
+            ui.label(RichText::new(format!("{right} of {all} right")).ty(Type::Caption))
+                .on_hover_text(text);
+        }
     });
     let who = if game.in_cabinet(&a.id) {
         match game.minister_party(&a.id) {

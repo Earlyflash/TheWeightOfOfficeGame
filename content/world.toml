@@ -361,6 +361,20 @@ loyalist = 0.5
 careerist = 1.0
 plotter = 1.5
 
+# When two ministers disagree about the facts of a dilemma ([dilemma.briefings])
+# you may back one of them. `trusted` and `doubted` are the confidence the one
+# you back gains and the other loses. When the truth comes out, backing the
+# right account halves what the decision then costs, and moves right_effects;
+# backing the wrong one moves wrong_effects.
+[briefings.backing]
+trusted = 2
+doubted = 3
+text = "You tell the cabinet you believe {minister}."
+right_effects = { press = 2 }
+right_text = "You had believed {minister}, and were ready for it."
+wrong_effects = { press = -3 }
+wrong_text = "You had believed {minister}, and the papers want to know why."
+
 # -------------------------------------------------------- handover file ---
 # The outgoing Cabinet Secretary's notes on the ministers you start with
 # (#446), read on the first turn: one line each, about either their honesty or

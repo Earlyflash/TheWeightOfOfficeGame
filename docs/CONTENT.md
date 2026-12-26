@@ -340,6 +340,58 @@ vacant the truth is reported. The truth itself never changes: bots and
 0-100, a brief on an unknown meter or a meter on two briefs, and (once any
 advisor briefs) a meter claimed by no minister.
 
+### Conflicting briefings (`[briefings.backing]`, `[dilemma.briefings]`)
+
+On some dilemmas two ministers disagree about the *facts* (#210). The player
+may believe one of them, or neither, before deciding; who was right changes
+what the decision leads to, and comes out some turns later as a news item
+with "because of ...".
+
+```toml
+[dilemma.briefings]              # on a dilemma, before its options
+in_turns = 2                     # 1-6: turns until the truth comes out
+[[dilemma.briefings.accounts]]   # exactly two, from different ministers
+advisor = "finance"
+text = "The strike fund is empty in three weeks."       # said in the cabinet room
+truth = "The union's accounts show three weeks' money." # the news if they were right
+[[dilemma.briefings.accounts]]
+advisor = "labour"
+text = "..."
+truth = "..."
+
+[dilemma.options.if_right]       # on EVERY option: one entry per account
+finance = { text = "You paid to end a strike that was nearly over.", effects = { press = -2 } }
+labour = { text = "The price looks fair now.", effects = { economy = 2 } }
+```
+
+The news reads `truth`, then the option's `if_right` text, then the backing
+line below. Keep each under 170 characters. A good pair is two claims about
+one checkable fact, both believable, and neither contradicted by the
+dilemma's `text`.
+
+```toml
+[briefings.backing]              # world.toml
+trusted = 2                      # confidence the minister you believe gains
+doubted = 3                      # ...and the other loses, when you decide
+text = "You tell the cabinet you believe {minister}."
+right_effects = { press = 2 }    # when the truth comes out: you were right...
+right_text = "..."               #   (losses in `if_right` are halved too)
+wrong_effects = { press = -3 }   # ...or wrong
+wrong_text = "..."
+```
+
+Which account is true is drawn from its own Rng (game seed and dilemma), so
+it never moves the game's random stream. Each minister's account is weighted
+by how straight they brief: their `honesty`, bent by agenda and low
+confidence as for briefed values. If either seat is vacant there is no
+disagreement and `if_right` is ignored. Each minister's **track record** (how
+many of their accounts proved right) follows the person, starts afresh with a
+successor, and shows as squares on their name card (solid = right, hollow =
+wrong) and in the Ministries overview. The validator rejects anything but
+two accounts from different ministers, an option missing an `if_right` entry
+or with the same effects for both, and briefings on campaign, speech or
+urgent dilemmas.
+
 ### Handover file (`[dossier]`)
 
 On the first turn the red box holds the outgoing Cabinet Secretary's notes

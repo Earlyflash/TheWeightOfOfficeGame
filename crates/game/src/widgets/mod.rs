@@ -1,5 +1,6 @@
 //! Reusable pieces of the game screen: side panels, cards and small helpers.
 
+mod accounts;
 mod breaking;
 mod cabinet;
 mod calendar;
@@ -39,7 +40,7 @@ pub(crate) use calendar::{calendar, fix_calendar_time};
 pub(crate) use capital::{capital_pips, set_spend};
 pub(crate) use coalition::coalition_card;
 pub(crate) use decision_map::decision_map;
-pub(crate) use dilemma::{Decision, dilemma_card, long_memory, select_option};
+pub(crate) use dilemma::{Decision, dilemma_card, full_paper, select_option};
 pub(crate) use election_night::{election_night, verdict_shown};
 pub(crate) use frame::{Kind, Pixel, plaque};
 pub(crate) use handover::{

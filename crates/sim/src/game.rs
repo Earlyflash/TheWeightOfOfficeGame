@@ -473,6 +473,9 @@ pub enum GameError {
     /// Political capital can't be spent like that (see
     /// [`Game::can_spend`]).
     CannotSpend,
+    /// That minister gave no account of the pending dilemma (see
+    /// [`Game::back`]).
+    CannotBack,
 }
 
 impl std::fmt::Display for GameError {
@@ -487,6 +490,7 @@ impl std::fmt::Display for GameError {
             GameError::NotForming => write!(f, "no government is being formed"),
             GameError::InvalidGovernment => write!(f, "that government can't be formed"),
             GameError::NoOpposition => write!(f, "leading the opposition is not on offer"),
+            GameError::CannotBack => write!(f, "that minister gave no account of this"),
             GameError::CannotSpend => write!(f, "political capital can't be spent on this"),
         }
     }
@@ -619,6 +623,13 @@ pub struct GameState {
     /// [`crate::policies`]); the rest are at their starting level.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub policies: BTreeMap<String, crate::policies::PolicySetting>,
+    /// The minister whose account of the pending dilemma you back so far
+    /// (see [`crate::accounts`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub backing: Option<String>,
+    /// Decisions taken on conflicting accounts, oldest first.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub conflicts: Vec<crate::accounts::Conflict>,
     scheduled: Vec<Scheduled>,
     /// (due turn, dilemma id)
     queued: Vec<(u32, String)>,
@@ -710,6 +721,8 @@ impl Game {
                 capital: content.world.capital.start.min(content.world.capital.max),
                 capital_log: Vec::new(),
                 policies: BTreeMap::new(),
+                backing: None,
+                conflicts: Vec::new(),
                 scheduled: Vec::new(),
                 queued,
                 rng: Rng::new(seed),
@@ -1641,6 +1654,7 @@ impl Game {
                 why: cfg.why.get(k).cloned().unwrap_or_default(),
             })
             .collect();
+        self.state.backing = None;
         self.state.deferred.insert(id.clone());
         self.state.queued.push((turn + cfg.in_turns.max(1), id));
         let outcome = if cfg.text.trim().is_empty() {
@@ -1702,6 +1716,18 @@ impl Game {
         for (adv, d) in &chosen.confidence {
             if self.in_cabinet(adv) {
                 *out.entry(adv.clone()).or_default() += d;
+            }
+        }
+        // Taking one minister's word is doubting the other's.
+        if let Some(by) = self.backing() {
+            let cfg = &self.content.world.briefings.backing;
+            for a in self.accounts() {
+                let d = if a.advisor == by {
+                    cfg.trusted
+                } else {
+                    -cfg.doubted
+                };
+                *out.entry(a.advisor.clone()).or_default() += d;
             }
         }
         out.retain(|_, v| *v != 0);
@@ -1912,6 +1938,7 @@ impl Game {
                 dilemma: dilemma.id.clone(),
                 option,
                 spend,
+                back: self.backing().map(str::to_string),
             });
         }
         let turn = self.state.turn;
@@ -1939,6 +1966,9 @@ impl Game {
         let warned = self.spoke(choice, Stance::Against);
         let backed = self.spoke(choice, Stance::For);
         let broken = self.broken_promises(choice);
+        if let Some(line) = self.note_conflict(dilemma, option, &origin) {
+            outcome = format!("{outcome} {line}");
+        }
 
         if let Some(s) = spend {
             let line = self.pay_capital(s, &dilemma.title, shielded.as_deref());
@@ -2776,6 +2806,9 @@ impl Game {
                 self.state.log.push(entry.clone());
                 report.events.push(entry);
             }
+
+            let settled = self.settle_conflicts(turn);
+            report.events.extend(settled);
 
             self.newsroom(turn, report);
 

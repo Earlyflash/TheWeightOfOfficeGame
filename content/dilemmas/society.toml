@@ -341,6 +341,18 @@ text = "Brand mentions, almost in passing, that the new surveillance powers have
 requires = { flags = ["conscription"] }
 text = "A whole school year marches in together, call-up papers held above their heads. Some are already in uniform."
 
+# Two accounts of the crowd: see docs/CONTENT.md, "Conflicting briefings".
+[dilemma.briefings]
+in_turns = 1
+[[dilemma.briefings.accounts]]
+advisor = "interior"
+text = "Take away the onlookers and it is a few hundred agitators, with petrol under the stage."
+truth = "Police find petrol and a list of targets under the stage in Liberty Square."
+[[dilemma.briefings.accounts]]
+advisor = "labour"
+text = "Those are ordinary workers. I know half the stewards, and they search every bag themselves."
+truth = "The stewards' own films show ordinary families in Liberty Square, and every bag being searched."
+
 [[dilemma.options]]
 label = "Clear the square by force"
 lean = 3
@@ -353,6 +365,9 @@ workers = "Some of their own were in that square."
 military = "The security forces see a leader who backs them."
 standing = "Footage plays on every foreign channel."
 press = "Batons and blood, front page."
+[dilemma.options.if_right]
+interior = { text = "Some who called you a butcher go quiet.", effects = { stability = 3, press = 2 } }
+labour = { text = "You sent riot police against a picnic.", effects = { workers = -4, standing = -2 } }
 [[dilemma.options.advice]]
 advisor = "interior"
 stance = "for"
@@ -376,6 +391,9 @@ stability = "The crowd thins after you speak."
 progressives = "Respect for facing them."
 press = "An iconic moment."
 military = "The security services are horrified at the risk."
+[dilemma.options.if_right]
+interior = { text = "You had stood a few metres from it.", effects = { military = -3, stability = -2 } }
+labour = { text = "They were the people you had talked to, and they remember it.", effects = { workers = 3, stability = 1 } }
 [[dilemma.options.advice]]
 advisor = "chief_of_staff"
 stance = "for"
@@ -399,6 +417,9 @@ effects = { stability = -5, economy = -2, business = -3 }
 stability = "A government that looks paralysed."
 economy = "The city centre stops working."
 business = "Shops and hotels around the square are losing money daily."
+[dilemma.options.if_right]
+interior = { text = "It had sat there for as long as you waited.", effects = { stability = -4, business = -2 } }
+labour = { text = "Leaving them alone looks like good sense now.", effects = { workers = 2, stability = 3 } }
 [[dilemma.options.advice]]
 advisor = "finance"
 stance = "for"
@@ -419,6 +440,9 @@ press = "A bold gamble."
 business = "Uncertainty is the one thing markets hate."
 military = "Seen as capitulation to the mob."
 treasury = "An election costs money."
+[dilemma.options.if_right]
+interior = { text = "Your rivals say you gave an election to arsonists.", effects = { press = -3, stability = -2 } }
+labour = { text = "The election was offered to people who had only asked to be heard.", effects = { workers = 3, press = 1 } }
 [[dilemma.options.advice]]
 advisor = "justice"
 stance = "for"

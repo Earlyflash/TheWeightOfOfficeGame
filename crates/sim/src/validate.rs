@@ -318,6 +318,9 @@ pub fn validate(c: &Content) -> Vec<Issue> {
             }
         }
     }
+    for (at, message) in crate::accounts::check(c) {
+        err(at, message);
+    }
     for (at, message) in crate::capital::check(c) {
         err(at, message);
     }
@@ -1301,6 +1304,7 @@ pub fn pareto_dominated(c: &Content, d: &crate::content::Dilemma) -> Vec<(usize,
             && o.callbacks.is_empty()
             && o.promise.is_none()
             && o.breaks.is_empty()
+            && o.if_right.is_empty()
     };
     let mut out = Vec::new();
     for (i, a) in d.options.iter().enumerate() {

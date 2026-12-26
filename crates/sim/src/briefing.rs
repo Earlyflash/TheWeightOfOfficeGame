@@ -29,6 +29,9 @@ pub struct BriefingConfig {
     pub loyalist: f32,
     pub careerist: f32,
     pub plotter: f32,
+    /// Taking a side when two ministers disagree about the facts (see
+    /// [`crate::accounts`]).
+    pub backing: crate::accounts::BackingConfig,
 }
 
 impl Default for BriefingConfig {
@@ -40,6 +43,7 @@ impl Default for BriefingConfig {
             loyalist: 0.5,
             careerist: 1.0,
             plotter: 1.5,
+            backing: Default::default(),
         }
     }
 }
@@ -55,7 +59,7 @@ pub struct Briefed {
 
 /// A stable hash of a meter id (FNV-1a), so seeds don't depend on
 /// anything but the id's bytes.
-fn fnv(s: &str) -> u64 {
+pub(crate) fn fnv(s: &str) -> u64 {
     s.bytes().fold(0xcbf2_9ce4_8422_2325, |h, b| {
         (h ^ b as u64).wrapping_mul(0x0100_0000_01b3)
     })
@@ -87,17 +91,10 @@ impl Game {
         let truth = self.value(meter);
         let cfg = &self.content.world.briefings;
         let agenda = self.agenda(&a.id);
-        let (mult, slant) = match agenda {
-            Agenda::Loyalist => (cfg.loyalist, self.seat_slant(&a.id)),
-            Agenda::Careerist => (cfg.careerist, self.seat_slant(&a.id)),
-            Agenda::Plotter => (cfg.plotter, Slant::Rosy),
+        let slant = match agenda {
+            Agenda::Plotter => Slant::Rosy,
+            _ => self.seat_slant(&a.id),
         };
-        let widen = if self.confidence(&a.id) < cfg.low_confidence_below {
-            cfg.low_confidence_widen
-        } else {
-            1.0
-        };
-        let dishonesty = (100 - self.seat_honesty(&a.id).clamp(0, 100)) as f32 / 100.0;
         let mut rng = Rng::new(
             self.state.seed
                 ^ fnv(meter)
@@ -105,7 +102,7 @@ impl Game {
         );
         // Between half and all of the full slant, so it isn't a fixed offset
         // a player can subtract once and forget.
-        let size = cfg.max_skew * dishonesty * mult * widen * (0.5 + 0.5 * rng.unit() as f32);
+        let size = cfg.max_skew * self.shading(&a.id) * (0.5 + 0.5 * rng.unit() as f32);
         let sign = match slant {
             Slant::Gloomy => -1.0,
             Slant::Rosy => 1.0,
@@ -118,6 +115,25 @@ impl Game {
             reported,
             truth,
         })
+    }
+
+    /// How far whoever holds `advisor`'s seat bends what they tell you: 0 is
+    /// the plain truth. Their dishonesty, scaled by their hidden agenda and
+    /// widened by low confidence in you.
+    pub(crate) fn shading(&self, advisor: &str) -> f32 {
+        let cfg = &self.content.world.briefings;
+        let mult = match self.agenda(advisor) {
+            Agenda::Loyalist => cfg.loyalist,
+            Agenda::Careerist => cfg.careerist,
+            Agenda::Plotter => cfg.plotter,
+        };
+        let widen = if self.confidence(advisor) < cfg.low_confidence_below {
+            cfg.low_confidence_widen
+        } else {
+            1.0
+        };
+        let dishonesty = (100 - self.seat_honesty(advisor).clamp(0, 100)) as f32 / 100.0;
+        dishonesty * mult * widen
     }
 
     /// Honesty of whoever holds `advisor`'s seat: a successor's own, if
