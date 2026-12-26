@@ -156,12 +156,14 @@ fn active_id() -> egui::Id {
 }
 
 fn set_active(ctx: &egui::Context, on: bool) {
-    ctx.data_mut(|m| m.insert_temp(active_id(), on));
+    crate::memory::sitting(ctx).set(active_id(), on);
 }
 
 /// Whether the pad was used more recently than the keyboard or mouse.
 pub(crate) fn active(ctx: &egui::Context) -> bool {
-    ctx.data(|m| m.get_temp(active_id())).unwrap_or(false)
+    crate::memory::sitting(ctx)
+        .get(active_id())
+        .unwrap_or(false)
 }
 
 /// Something an on-screen prompt tells the player to press.

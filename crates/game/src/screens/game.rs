@@ -83,7 +83,7 @@ impl LeaderApp {
             // vote outlook move to a second row. Their widths are measured
             // on the previous frame (#299).
             let right_id = egui::Id::unique("top-bar-right-width");
-            let measured: Option<TopBarWidths> = ui.data(|d| d.get_temp(right_id));
+            let measured: Option<TopBarWidths> = crate::memory::sitting(ui.ctx()).get(right_id);
             let full_width = ui.available_width();
             let view = &mut self.view;
             let mut open_menu = false;
@@ -221,7 +221,7 @@ impl LeaderApp {
                     words,
                 };
                 if measured.is_none_or(|m| !m.same(now)) {
-                    ui.data_mut(|d| d.insert_temp(right_id, now));
+                    crate::memory::sitting(ui.ctx()).set(right_id, now);
                     ui.ctx().request_repaint();
                 }
             };
@@ -418,7 +418,7 @@ impl LeaderApp {
                         let decided = ui
                             .scope(|ui| {
                                 if view.classic {
-                                    let id = paper_id(game);
+                                    let id = crate::memory::game(ui.ctx()).id(paper_id(game));
                                     ui.set_opacity(motion::arrival(ui.ctx(), "paper", id));
                                 }
                                 dilemma_card(ui, game, portraits, view, keys)

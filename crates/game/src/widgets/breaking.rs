@@ -27,10 +27,9 @@ pub(crate) fn breaking_news(ui: &mut egui::Ui, game: &Game, view: View) -> bool 
     let (Some(d), Some(u)) = (game.current_dilemma(), game.urgent()) else {
         return false;
     };
-    // Kept per game (its seed): a second game in the same sitting gets the
-    // full time (#500).
-    let state = &game.state;
-    let key = egui::Id::unique(("urgent-clock", state.seed, d.id.as_str(), state.turn));
+    // Kept per game: a second game in the same sitting gets the full time
+    // (#500).
+    let key = egui::Id::unique(("urgent-clock", d.id.as_str(), game.state.turn));
     let dt = ui.ctx().input(|i| i.stable_dt).min(0.1);
     // Screenshots and reduced motion skip the spin: the paper has landed.
     let start = if view.still || view.reduced_motion {
@@ -38,12 +37,12 @@ pub(crate) fn breaking_news(ui: &mut egui::Ui, game: &Game, view: View) -> bool 
     } else {
         0.0
     };
-    let mut elapsed: f32 = ui.data(|m| m.get_temp(key)).unwrap_or(start);
+    let mut elapsed: f32 = crate::memory::game(ui.ctx()).get(key).unwrap_or(start);
     // The spin-in always plays; the countdown only when timers are on.
     let running = !view.paused && (elapsed < SPIN || !view.no_timers);
     if running {
         elapsed += dt;
-        ui.data_mut(|m| m.insert_temp(key, elapsed));
+        crate::memory::game(ui.ctx()).set(key, elapsed);
         ui.ctx().request_repaint();
     }
 
@@ -269,6 +268,7 @@ mod tests {
         assert!(!play(&first, seconds * 10));
         assert!(play(&first, seconds * 60 * 2));
         // Same sitting, same turn, same dilemma, another game: a full clock.
+        crate::memory::new_game(&ctx);
         assert!(!play(&urgent(2), seconds * 10));
     }
 }

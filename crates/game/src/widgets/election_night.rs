@@ -340,20 +340,20 @@ impl Night {
 
 /// How far into the night the screen is, in seconds: the fixed point for
 /// screenshots, the end with reduced motion, otherwise the clock (a skip
-/// moves the clock to the end). The start is remembered per game (`seed`) and
+/// moves the clock to the end). The start is remembered per game and
 /// term, so a second game in the same sitting counts from the top (#475).
-fn night_time(ctx: &egui::Context, seed: u64, term: u32, total: f64, skip: bool) -> f64 {
-    if let Some(p) = ctx.data(|m| m.get_temp::<f32>(fixed_key())) {
+fn night_time(ctx: &egui::Context, term: u32, total: f64, skip: bool) -> f64 {
+    if let Some(p) = crate::memory::sitting(ctx).get::<f32>(fixed_key()) {
         return f64::from(p) * total;
     }
-    if ctx.data(|m| m.get_temp::<bool>(calm_key())) == Some(true) {
+    if crate::memory::sitting(ctx).get(calm_key()) == Some(true) {
         return total;
     }
-    let key = egui::Id::unique(("election_night_start", seed, term));
+    let key = egui::Id::unique(("election_night_start", term));
     let now = ctx.input(|i| i.time);
-    let start = ctx.data_mut(|m| *m.get_temp_mut_or(key, now));
+    let start = crate::memory::game(ctx).get_or(key, now);
     if skip {
-        ctx.data_mut(|m| m.insert_temp(key, now - total));
+        crate::memory::game(ctx).set(key, now - total);
         return total;
     }
     let t = now - start;
@@ -370,7 +370,7 @@ fn verdict_key() -> egui::Id {
 /// Whether election night showed its verdict this frame, for the music. Tied
 /// to the frame so one election's verdict can't leak into the next one.
 pub(crate) fn verdict_shown(ctx: &egui::Context) -> bool {
-    ctx.data(|m| m.get_temp::<u64>(verdict_key())) == Some(ctx.cumulative_pass_nr())
+    crate::memory::sitting(ctx).get::<u64>(verdict_key()) == Some(ctx.cumulative_pass_nr())
 }
 
 /// The whole window as election night. `confirm` is Enter or Space this
@@ -387,16 +387,16 @@ pub(crate) fn election_night(
     };
     let steps = steps(game, el);
     let total = length(&steps);
-    let (seed, term) = (game.state.seed, el.term);
-    let t = night_time(ui.ctx(), seed, term, total, false);
+    let term = el.term;
+    let t = night_time(ui.ctx(), term, total, false);
     let night = Night::at(t, el, count, &steps);
     if confirm && !night.done() {
-        night_time(ui.ctx(), seed, term, total, true);
+        night_time(ui.ctx(), term, total, true);
         return false;
     }
     if night.done() {
         let pass = ui.ctx().cumulative_pass_nr();
-        ui.ctx().data_mut(|m| m.insert_temp(verdict_key(), pass));
+        crate::memory::sitting(ui.ctx()).set(verdict_key(), pass);
     }
     let mut skip = false;
     let mut go_on = confirm;
@@ -469,7 +469,7 @@ pub(crate) fn election_night(
     }
 
     if skip && !night.done() {
-        night_time(ui.ctx(), seed, term, total, true);
+        night_time(ui.ctx(), term, total, true);
     }
     go_on && night.done()
 }
@@ -695,28 +695,29 @@ mod tests {
     #[test]
     fn a_second_game_plays_its_election_night_from_the_start() {
         let ctx = egui::Context::default();
-        let at = |time: f64, seed: u64, term: u32, skip: bool| {
+        let at = |time: f64, term: u32, skip: bool| {
             let input = egui::RawInput {
                 time: Some(time),
                 ..Default::default()
             };
             let mut t = None;
             let mut out = ctx.run_ui(input, |ui| {
-                t = Some(night_time(ui.ctx(), seed, term, 60.0, skip));
+                t = Some(night_time(ui.ctx(), term, 60.0, skip));
             });
             out.textures_delta.clear();
             t.expect("the frame ran")
         };
         // The first game's night runs on the clock and ends on the verdict.
-        assert_eq!(at(100.0, 1, 1, false), 0.0);
-        assert_eq!(at(110.0, 1, 1, false), 10.0);
-        assert_eq!(at(111.0, 1, 1, true), 60.0);
-        assert_eq!(at(112.0, 1, 1, false), 60.0);
+        assert_eq!(at(100.0, 1, false), 0.0);
+        assert_eq!(at(110.0, 1, false), 10.0);
+        assert_eq!(at(111.0, 1, true), 60.0);
+        assert_eq!(at(112.0, 1, false), 60.0);
         // Same sitting, same term, another game: the count starts again.
-        assert_eq!(at(500.0, 2, 1, false), 0.0);
-        assert_eq!(at(505.0, 2, 1, false), 5.0);
+        crate::memory::new_game(&ctx);
+        assert_eq!(at(500.0, 1, false), 0.0);
+        assert_eq!(at(505.0, 1, false), 5.0);
         // So does the next election in that game.
-        assert_eq!(at(900.0, 2, 2, false), 0.0);
+        assert_eq!(at(900.0, 2, false), 0.0);
     }
 
     #[test]

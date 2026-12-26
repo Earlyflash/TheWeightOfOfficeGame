@@ -83,8 +83,8 @@ pub(crate) fn decision_map(ui: &mut egui::Ui, game: &Game) {
     let pages = decisions.div_ceil(per_page);
 
     let id = ui.scope_id().with("road_page");
-    let mut page = ui
-        .data(|d| d.get_temp::<usize>(id))
+    let mut page = crate::memory::game(ui.ctx())
+        .get::<usize>(id)
         .unwrap_or(0)
         .min(pages - 1);
     let shown = page * per_page..((page + 1) * per_page).min(decisions);
@@ -207,7 +207,7 @@ pub(crate) fn decision_map(ui: &mut egui::Ui, game: &Game) {
             }
         });
     }
-    ui.data_mut(|d| d.insert_temp(id, page));
+    crate::memory::game(ui.ctx()).set(id, page);
 
     // `--decision-map` screenshots show the busiest decision's tooltip on
     // the page showing.

@@ -55,19 +55,16 @@ fn spend_id(game: &Game, option: usize) -> egui::Id {
 /// What the player has set aside to spend on `option`, while it can still
 /// be paid for.
 pub(super) fn chosen_spend(ctx: &egui::Context, game: &Game, option: usize) -> Option<Spend> {
-    ctx.data(|m| m.get_temp::<Spend>(spend_id(game, option)))
+    crate::memory::game(ctx)
+        .get::<Option<Spend>>(spend_id(game, option))
+        .flatten()
         .filter(|s| game.can_spend(option, *s))
 }
 
 /// Set (or clear) what to spend on `option` of the pending dilemma.
 pub(crate) fn set_spend(ctx: &egui::Context, game: &Game, option: usize, spend: Option<Spend>) {
     let id = spend_id(game, option);
-    ctx.data_mut(|m| match spend {
-        Some(s) => {
-            m.insert_temp(id, s);
-        }
-        None => m.remove::<Spend>(id),
-    });
+    crate::memory::game(ctx).set(id, spend);
 }
 
 /// What can be spent on `option` now.

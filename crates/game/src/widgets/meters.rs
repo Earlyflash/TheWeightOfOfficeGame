@@ -92,11 +92,11 @@ impl MeterList {
 
     /// Opens this list (or with `None` shuts both) from the next frame.
     pub(crate) fn set_open(ctx: &egui::Context, open: Option<MeterList>) {
-        ctx.data_mut(|d| d.insert_temp(Self::id(), open));
+        crate::memory::sitting(ctx).set(Self::id(), open);
     }
 
     fn open(ctx: &egui::Context) -> Option<MeterList> {
-        ctx.data(|d| d.get_temp(Self::id())).flatten()
+        crate::memory::sitting(ctx).get(Self::id()).flatten()
     }
 }
 

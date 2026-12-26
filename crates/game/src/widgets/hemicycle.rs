@@ -19,12 +19,12 @@ const INNER: f32 = 0.38;
 /// closed, 1 = the verdict), for screenshots. Without it the night plays out
 /// and a click or Space skips to the end.
 pub(crate) fn fix_seat_progress(ctx: &egui::Context, progress: f32) {
-    ctx.data_mut(|m| m.insert_temp(fixed_key(), progress.clamp(0.0, 1.0)));
+    crate::memory::sitting(ctx).set(fixed_key(), progress.clamp(0.0, 1.0));
 }
 
 /// Reduced motion (#63): every count shows its result at once.
 pub(crate) fn set_reduced_motion(ctx: &egui::Context, on: bool) {
-    ctx.data_mut(|m| m.insert_temp(calm_key(), on));
+    crate::memory::sitting(ctx).set(calm_key(), on);
 }
 
 pub(super) fn calm_key() -> egui::Id {

@@ -9,6 +9,7 @@ mod crash;
 mod daylight;
 mod fit;
 mod keys;
+mod memory;
 mod music;
 mod pad;
 mod palette_css;
@@ -444,6 +445,9 @@ struct LeaderApp {
     /// The turn whose dilemma was last on screen: the calendar flips on
     /// from it once the clock has moved.
     shown_turn: u32,
+    /// Another game was just put in play: the next frame clears what the
+    /// screens kept from the last one.
+    fresh_game: bool,
     /// The handover file at the start of a game (#446).
     handover: widgets::Handover,
     /// The three save slots, as the title screen shows them (#357).
@@ -670,6 +674,8 @@ impl LeaderApp {
                 app.title.options = true;
             }
         }
+        // The options above set up this first game's screens: keep them.
+        app.fresh_game = false;
         app
     }
 
@@ -929,6 +935,7 @@ impl LeaderApp {
                 game: None,
                 screen: Screen::Title,
                 shown_turn: 0,
+                fresh_game: false,
                 handover: Default::default(),
                 careers: Careers::default(),
                 slot: 0,
@@ -963,6 +970,7 @@ impl LeaderApp {
                 game: None,
                 screen: Screen::Error(e),
                 shown_turn: 0,
+                fresh_game: false,
                 handover: Default::default(),
                 careers: Careers::default(),
                 slot: 0,
@@ -1011,6 +1019,23 @@ impl LeaderApp {
         }
     }
 
+    /// Make `game` the one being played. The next frame clears what the
+    /// screens kept from the last one (#503).
+    fn put_in_play(&mut self, game: Game) {
+        self.shown_turn = game.state.turn;
+        self.game = Some(game);
+        self.fresh_game = true;
+    }
+
+    /// Before the first frame of another game: forget the last one's picks,
+    /// pages and shows, and shut the windows it left open.
+    fn clear_last_game(&mut self, ctx: &egui::Context) {
+        if std::mem::take(&mut self.fresh_game) {
+            memory::new_game(ctx);
+            self.view.close_windows();
+        }
+    }
+
     /// Put the handover file in the first red box (automated runs only with
     /// `--handover`).
     fn open_handover(&mut self) {
@@ -1050,7 +1075,7 @@ impl LeaderApp {
             self.slot = slot;
             self.telemetry.use_slot(slot);
             self.telemetry.game_start(&game);
-            self.game = Some(game);
+            self.put_in_play(game);
             self.news = None;
             self.recorded = None;
             self.start_guide();
@@ -1079,6 +1104,7 @@ impl eframe::App for LeaderApp {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         crash::note_game(self.game.as_ref());
         fit::clear();
+        self.clear_last_game(ui.ctx());
         // An open privacy page or "What's sent" takes Escape first.
         let privacy_escape = screens::take_escape(ui.ctx(), self.privacy.overlay_open());
         self.telemetry_frame(ui.ctx());

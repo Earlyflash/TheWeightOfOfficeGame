@@ -202,13 +202,17 @@ impl LeaderApp {
         };
         match read(&slot_path(&dir, slot), content) {
             Some(Ok(g)) if !g.is_over() => {
+                // Carrying on with the game just left keeps its screens as
+                // they were, so a trip to the title can't reset a countdown.
+                let same = self.slot == slot && self.game.is_some();
                 self.slot = slot;
                 // A new game begun and backed out of leaves nothing behind.
                 self.title.slot = None;
                 self.title.pick = None;
                 self.telemetry.use_slot(slot);
                 self.telemetry.game_resumed(&g);
-                self.game = Some(g);
+                self.put_in_play(g);
+                self.fresh_game = !same;
                 self.news = None;
                 self.recorded = None;
                 self.screen = crate::Screen::Playing;

@@ -226,7 +226,7 @@ fn literal_size(code: &str) -> bool {
 }
 
 /// The line without a trailing `//` comment (outside strings, roughly).
-fn strip_comment(line: &str) -> &str {
+pub(crate) fn strip_comment(line: &str) -> &str {
     let mut in_str = false;
     let bytes = line.as_bytes();
     for i in 0..bytes.len() {
@@ -241,7 +241,7 @@ fn strip_comment(line: &str) -> &str {
 
 /// The line with string literal contents blanked, so text such as
 /// "press .small()" in a label isn't flagged.
-fn strip_strings(line: &str) -> String {
+pub(crate) fn strip_strings(line: &str) -> String {
     let mut out = String::with_capacity(line.len());
     let mut in_str = false;
     let mut prev = '\0';
@@ -258,7 +258,7 @@ fn strip_strings(line: &str) -> String {
 }
 
 /// Every `.rs` file under `dir`, sorted, as paths relative to `dir`.
-fn sources(dir: &Path) -> Vec<PathBuf> {
+pub(crate) fn sources(dir: &Path) -> Vec<PathBuf> {
     fn walk(root: &Path, dir: &Path, out: &mut Vec<PathBuf>) {
         let mut entries: Vec<_> = std::fs::read_dir(dir)
             .expect("read src dir")

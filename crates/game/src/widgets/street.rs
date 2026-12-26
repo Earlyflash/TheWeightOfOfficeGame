@@ -32,14 +32,12 @@ pub(crate) fn voices_column(ui: &mut egui::Ui, game: &Game, r: &TurnReport, stil
     voices.sort_by_key(|v| v.delta);
     super::report::section_rule(ui);
     super::report::kicker(ui, "Voices from the street", palette().ink);
-    let key = egui::Id::unique(("street_voices", game.state.turn, game.state.history.len()));
-    let now = ui.input(|i| i.time);
-    let start = ui.ctx().data_mut(|m| *m.get_temp_mut_or(key, now));
+    let since = fading_for(ui.ctx(), game);
     for (k, v) in voices.iter().enumerate() {
         let t = if still {
             1.0
         } else {
-            ((now - start - k as f64 * STAGGER_SECS) / FADE_SECS).clamp(0.0, 1.0) as f32
+            ((since - k as f64 * STAGGER_SECS) / FADE_SECS).clamp(0.0, 1.0) as f32
         };
         if t < 1.0 {
             ui.ctx().request_repaint();
@@ -50,6 +48,13 @@ pub(crate) fn voices_column(ui: &mut egui::Ui, game: &Game, r: &TurnReport, stil
             quote_card(ui, game, v, k == 0);
         });
     }
+}
+
+/// Seconds since this turn's voices first came up in this game.
+fn fading_for(ctx: &egui::Context, game: &Game) -> f64 {
+    let key = egui::Id::unique(("street_voices", game.state.turn, game.state.history.len()));
+    let now = ctx.input(|i| i.time);
+    now - crate::memory::game(ctx).get_or(key, now)
 }
 
 fn mood_style(mood: Mood) -> (Color32, Icon, &'static str) {
@@ -234,5 +239,28 @@ mod tests {
     fn the_same_person_always_looks_the_same() {
         assert_eq!(hash("Mara|Selm"), hash("Mara|Selm"));
         assert_ne!(hash("Mara|Selm"), hash("Mara|Harl"));
+    }
+
+    #[test]
+    fn a_second_game_fades_its_voices_in_from_the_start() {
+        let ctx = egui::Context::default();
+        let dir = sim::find_content_dir().expect("content");
+        let content = std::sync::Arc::new(sim::Content::load_dir(dir).expect("loads"));
+        let at = |time: f64, game: &Game| {
+            let input = egui::RawInput {
+                time: Some(time),
+                ..Default::default()
+            };
+            let mut t = None;
+            let mut out = ctx.run_ui(input, |ui| t = Some(fading_for(ui.ctx(), game)));
+            out.textures_delta.clear();
+            t.expect("the frame ran")
+        };
+        let first = Game::new(content.clone(), 1);
+        assert_eq!(at(100.0, &first), 0.0);
+        assert_eq!(at(104.0, &first), 4.0);
+        // Same sitting, same turn, another game: none of them is up yet.
+        crate::memory::new_game(&ctx);
+        assert_eq!(at(500.0, &Game::new(content, 2)), 0.0);
     }
 }

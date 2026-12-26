@@ -117,8 +117,8 @@ pub(crate) fn game_over_card(
         ui.add_space(8.0);
         let pages = OverPage::shown(game, briefed);
         let id = ui.scope_id().with("over_page");
-        let mut page = ui
-            .data(|d| d.get_temp::<OverPage>(id))
+        let mut page = crate::memory::game(ui.ctx())
+            .get::<OverPage>(id)
             .unwrap_or_else(crate::screenshot::over_page);
         if !pages.contains(&page) {
             page = OverPage::Verdict;
@@ -128,7 +128,7 @@ pub(crate) fn game_over_card(
         if let Some(n) = crate::style::tab_strip(ui, &labels, current) {
             page = pages[n];
         }
-        ui.data_mut(|d| d.insert_temp(id, page));
+        crate::memory::game(ui.ctx()).set(id, page);
         ui.add_space(6.0);
         match page {
             OverPage::Verdict => {
@@ -359,11 +359,13 @@ fn seed_and_score(ui: &mut egui::Ui, game: &Game, profile: &Profile) {
         // The button says so for a moment after a copy.
         let copied = egui::Id::unique("seed_copied");
         let now = ui.input(|i| i.time);
-        let until = ui.data(|d| d.get_temp::<f64>(copied)).unwrap_or(0.0);
+        let until = crate::memory::game(ui.ctx())
+            .get::<f64>(copied)
+            .unwrap_or(0.0);
         let label = if now < until { "Copied" } else { "Copy seed" };
         if ui.add(crate::style::button(label)).clicked() {
             ui.ctx().copy_text(seed.clone());
-            ui.data_mut(|d| d.insert_temp(copied, now + 2.0));
+            crate::memory::game(ui.ctx()).set(copied, now + 2.0);
             ui.ctx().request_repaint_after_secs(2.0);
         }
     });
@@ -472,14 +474,14 @@ fn truth(ui: &mut egui::Ui, game: &Game, briefed: bool) {
     let each = room.1;
     let parts = Truth::shown(game, briefed, room);
     let id = ui.scope_id().with("truth_tab");
-    let mut tab = ui.data(|d| d.get_temp::<usize>(id)).unwrap_or(0);
+    let mut tab = crate::memory::game(ui.ctx()).get::<usize>(id).unwrap_or(0);
     if parts.len() > 1 {
         let labels: Vec<String> = parts.iter().map(|p| p.label()).collect();
         let labels: Vec<&str> = labels.iter().map(String::as_str).collect();
         if let Some(n) = crate::style::tab_strip(ui, &labels, tab) {
             tab = n;
         }
-        ui.data_mut(|d| d.insert_temp(id, tab));
+        crate::memory::game(ui.ctx()).set(id, tab);
         ui.add_space(6.0);
     }
     match parts.get(tab).or(parts.first()) {
@@ -494,19 +496,19 @@ fn truth(ui: &mut egui::Ui, game: &Game, briefed: bool) {
 }
 
 /// "History will judge": three rival accounts of your time in office, one
-/// tab each. The chosen tab lives in egui's memory; nothing touches the sim.
+/// tab each. The chosen tab is screen state; nothing touches the sim.
 fn history_books(ui: &mut egui::Ui, game: &Game) {
     let accounts = sim::legacy::legacy(game);
     if accounts.is_empty() {
         return;
     }
     let id = ui.scope_id().with("history_tab");
-    let mut tab = ui.data(|d| d.get_temp::<usize>(id)).unwrap_or(0);
+    let mut tab = crate::memory::game(ui.ctx()).get::<usize>(id).unwrap_or(0);
     let labels: Vec<&str> = accounts.iter().map(|a| a.title.as_str()).collect();
     if let Some(n) = crate::style::tab_strip(ui, &labels, tab) {
         tab = n;
     }
-    ui.data_mut(|d| d.insert_temp(id, tab));
+    crate::memory::game(ui.ctx()).set(id, tab);
     let Some(a) = accounts.get(tab) else {
         return;
     };
