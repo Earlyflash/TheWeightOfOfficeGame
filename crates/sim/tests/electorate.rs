@@ -2,7 +2,7 @@
 
 use sim::electorate::{RECORD_START, TRAITS};
 use sim::validate::{Severity, validate};
-use sim::{Content, Game, SaveGame};
+use sim::{Content, Game, SaveGame, TurnReport};
 use std::sync::Arc;
 
 const WORLD: &str = r#"
@@ -90,7 +90,7 @@ why = { security = "a" }
 label = "Town"
 outcome = "Done."
 effects = { town = 4 }
-why = { town = "a" }
+why = { town = "its own" }
 "#;
 
 fn content() -> Content {
@@ -178,11 +178,18 @@ fn a_record_moves_each_group_by_its_stance_and_the_type_by_the_mean() {
     assert_eq!(r.changes.get("town"), Some(&3));
     assert_eq!(r.changes.get("treasury"), Some(&-1));
     assert!(!r.changes.contains_key("fairness"));
+    // It gives the trait's reason, which is all that moved the town.
+    let why = |r: &TurnReport, m: &str| {
+        let c = r.consequences.iter().find(|c| c.meter == m).unwrap();
+        c.why.clone()
+    };
+    assert_eq!(why(&r, "town"), "a");
     assert!(!g.snapshot().values.contains_key("fairness"));
     assert_eq!(g.snapshot().values["town"], 53);
     // An ordinary effect still moves the meter, on top of the record.
-    g.choose(2).unwrap();
+    let r = g.choose(2).unwrap();
     assert_eq!(g.value("town"), 57);
+    assert_eq!(why(&r, "town"), "its own");
 }
 
 #[test]

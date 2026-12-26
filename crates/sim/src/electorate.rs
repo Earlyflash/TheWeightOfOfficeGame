@@ -251,6 +251,30 @@ impl Content {
         }
         out
     }
+
+    /// Why `meter` moved by `change` under `effects`: its own `why`, or, when
+    /// only your record moved it, the `why` of the trait that did the most.
+    pub(crate) fn reason(
+        &self,
+        meter: &str,
+        change: i32,
+        effects: &Effects,
+        why: &BTreeMap<String, String>,
+    ) -> String {
+        if let Some(own) = why.get(meter) {
+            return own.clone();
+        }
+        let mut best = (0.0, "");
+        for (t, (id, _)) in TRAITS.iter().enumerate() {
+            let Some(d) = effects.get(*id) else { continue };
+            let pull = mean(self, meter, |g| g.stances[t]).unwrap_or(0.0);
+            let shift = pull * (d * change.signum()) as f32;
+            if shift > best.0 {
+                best = (shift, id);
+            }
+        }
+        why.get(best.1).cloned().unwrap_or_default()
+    }
 }
 
 impl Game {

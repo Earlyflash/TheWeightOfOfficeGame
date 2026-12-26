@@ -39,7 +39,7 @@ fn trend_has_one_snapshot_per_turn_and_ends_on_the_final_state() {
         assert_eq!(game.state.trend.len(), 1, "the starting position");
         play_out(&mut game);
         let last = game.state.trend.last().unwrap();
-        assert_eq!(last.values, game.state.values, "seed {seed}");
+        assert_eq!(last.values, game.meter_values(), "seed {seed}");
         for (i, s) in game.state.trend.iter().enumerate() {
             assert_eq!(s.values.len(), c.meters().count());
             assert!((0.0..=100.0).contains(&s.vote));
