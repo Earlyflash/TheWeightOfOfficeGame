@@ -26,7 +26,12 @@ note = "All three under the SIL Open Font License 1.1."
 [[section]]
 title = "Music and sound"
 names = ["Synthesised in the game's own code, note by note"]
-note = "No recorded audio: nothing to license."
+
+# CC BY 4.0 asks for this credit: keep it while docs/VOICE.md uses the voice.
+[[section]]
+title = "Narration, where installed"
+names = ["Computer voice from Cori Samuel's readings"]
+note = "Piper voice en_GB-cori, Hi-Fi TTS dataset by NVIDIA, CC BY 4.0."
 
 [[section]]
 title = "Made with"

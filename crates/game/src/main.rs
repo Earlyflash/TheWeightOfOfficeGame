@@ -26,6 +26,7 @@ mod style;
 #[cfg(test)]
 mod style_lint;
 mod telemetry;
+mod voice;
 mod widgets;
 
 use eframe::egui::{self, RichText};
@@ -650,7 +651,7 @@ impl LeaderApp {
         }
         app.settings = settings;
         if !app.args.automated() {
-            app.audio = audio::Audio::open();
+            app.audio = audio::Audio::open(sim::find_content_dir().as_deref());
         }
         app.start_telemetry();
         if app.args.cabinet_room {
@@ -1037,6 +1038,7 @@ impl LeaderApp {
         if std::mem::take(&mut self.fresh_game) {
             memory::new_game(ctx);
             self.view.close_windows();
+            self.audio.new_game();
         }
     }
 
@@ -1187,8 +1189,12 @@ impl eframe::App for LeaderApp {
         let clicked = ui.input(|i| i.pointer.primary_clicked());
         let verdict = widgets::verdict_shown(ui.ctx());
         let game = self.game.as_ref();
-        self.audio
-            .update(&self.settings, &self.screen, game, verdict, clicked);
+        let now = audio::Now {
+            verdict,
+            clicked,
+            paused: self.pause.open || game.is_some_and(|g| self.handover.due(g)),
+        };
+        self.audio.update(&self.settings, &self.screen, game, now);
         self.handle_screenshot(ui.ctx());
     }
 }
