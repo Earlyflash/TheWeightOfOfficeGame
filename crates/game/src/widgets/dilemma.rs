@@ -191,9 +191,9 @@ pub(crate) fn dilemma_card(
                         .max_rect(strip)
                         .layout(Layout::right_to_left(Align::Center)),
                 );
-                footer(&mut row, game, &options, selected, view.compact, false)
+                footer(&mut row, game, &options, selected, view, false)
             }
-            _ => footer(ui, game, &options, selected, view.compact, true),
+            _ => footer(ui, game, &options, selected, view, true),
         };
         if let Some(d) = decided {
             picked = Some(d);
@@ -268,6 +268,37 @@ pub(crate) fn select_option(ctx: &egui::Context, game: &Game, index: usize) {
     crate::memory::game(ctx).set(selection_key(game), Some(index));
 }
 
+/// Whether the option slips lie two abreast: a long memory in large text
+/// leaves no height for a long list (#488).
+fn two_abreast(game: &Game, view: View) -> bool {
+    view.compact && large_text() && long_memory(game) && game.available_options().len() > 3
+}
+
+/// Whether the Capital button goes up beside Decide on the folder's tab. On
+/// a slip half the paper wide it would push the label onto a second line, so
+/// it goes there when the tab leaves room for it (#550).
+fn capital_on_tab(ui: &egui::Ui, game: &Game, view: View) -> bool {
+    if !two_abreast(game, view) || !view.narrow || view.classic {
+        return false;
+    }
+    let Some(strip) = crate::memory::sitting(ui.ctx()).get::<Rect>(tab_strip_id()) else {
+        return false;
+    };
+    let mut words = vec!["Decide"];
+    if game.vote().is_some() {
+        words = vec!["Carry it out"];
+    }
+    if game.can_defer() {
+        words.push("Sleep on it");
+    }
+    if game.can_put_to_cabinet() {
+        words.push("Put it to cabinet");
+    }
+    let gaps = 2.0 * ui.spacing().button_padding.x + ui.spacing().item_spacing.x;
+    let buttons: f32 = words.iter().map(|w| text_width(ui, w) + gaps).sum();
+    buttons + super::capital::widest_label(ui, game) + gaps <= strip.width()
+}
+
 fn option_list(
     ui: &mut egui::Ui,
     game: &Game,
@@ -281,13 +312,7 @@ fn option_list(
         if view.compact {
             ui.spacing_mut().item_spacing.y = 4.0;
         }
-        // A long memory in large text leaves no height for a long list, so
-        // its slips lie two abreast (#488).
-        let abreast = if view.compact && options.len() > 3 && large_text() && long_memory(game) {
-            2
-        } else {
-            1
-        };
+        let abreast = if two_abreast(game, view) { 2 } else { 1 };
         let mut slip = |ui: &mut egui::Ui, n: usize| {
             let (i, c) = options[n];
             let on = *selected == Some(i);
@@ -295,16 +320,19 @@ fn option_list(
                 *selected = Some(i);
             }
         };
-        for first in (0..options.len()).step_by(abreast) {
-            if abreast == 1 {
-                slip(ui, first);
-            } else {
-                ui.columns(abreast, |cols| {
-                    for (n, col) in (first..options.len()).zip(cols) {
-                        slip(col, n);
-                    }
-                });
-            }
+        if abreast > 1 {
+            ui.spacing_mut().item_spacing.y = 3.0;
+            // Each column stacks on its own, so a slip whose label or
+            // estimates wrap leaves no gap beside it (#550).
+            ui.columns(abreast, |cols| {
+                for n in 0..options.len() {
+                    slip(&mut cols[n % abreast], n);
+                }
+            });
+            return;
+        }
+        for n in 0..options.len() {
+            slip(ui, n);
             if !view.compact {
                 ui.add_space(6.0);
             }
@@ -471,12 +499,12 @@ fn footer(
     game: &Game,
     options: &[(usize, &Choice)],
     selected: Option<usize>,
-    compact: bool,
+    view: View,
     hint: bool,
 ) -> Option<Decision> {
     let chosen = selected.and_then(|s| options.iter().find(|(i, _)| *i == s));
     let mut picked = None;
-    if compact {
+    if view.compact {
         ui.spacing_mut().button_padding.y = if hint { 4.0 } else { 1.0 };
     } else {
         ui.add_space(4.0);
@@ -511,6 +539,11 @@ fn footer(
             }
             if put_to_cabinet(ui, game) {
                 picked = Some(Decision::Vote);
+            }
+            if let Some(&(index, c)) = chosen.filter(|_| !hint && capital_on_tab(ui, game, view))
+                && let Some(rect) = super::capital::tab_button(ui, game, index)
+            {
+                super::capital::capital_menu(ui, game, (index, c), rect, view.estimates);
             }
             if hint {
                 ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
@@ -660,6 +693,7 @@ fn option_row(
     };
     let spend = super::capital::chosen_spend(ui.ctx(), game, index).filter(|_| selected);
     let mut capital = None;
+    let on_tab = capital_on_tab(ui, game, view);
     let estimates = |ui: &mut egui::Ui| {
         let ink = (palette().ink_good, palette().ink_bad);
         changes_row_in(
@@ -744,7 +778,7 @@ fn option_row(
                         ui.add_space(6.0);
                     }
                 }
-                if selected {
+                if selected && !on_tab {
                     capital = super::capital::capital_button(ui, game, index, face_h);
                     if capital.is_some() {
                         ui.add_space(6.0);
@@ -853,7 +887,7 @@ const STUB: f32 = 30.0;
 const STAMP_PAD: f32 = 22.0;
 
 /// The width of `text` as a slip's label, on one line.
-fn text_width(ui: &egui::Ui, text: &str) -> f32 {
+pub(super) fn text_width(ui: &egui::Ui, text: &str) -> f32 {
     ui.painter()
         .layout_no_wrap(text.to_string(), Type::Label.font(), palette().ink)
         .size()
