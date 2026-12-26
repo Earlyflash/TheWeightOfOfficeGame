@@ -170,7 +170,7 @@ fn mean(content: &Content, faction: &str, of: impl Fn(&Group) -> f32) -> Option<
         sum += g.share * of(g);
         share += g.share;
     }
-    (share > 0.0).then(|| sum / share)
+    (share > 0.0).then_some(sum / share)
 }
 
 impl Content {
