@@ -137,7 +137,10 @@ jobs:
         shell: bash
         run: |
           run=(); [[ "$RUNNER_OS" == Linux ]] && run=(xvfb-run -a -s "-screen 0 1920x1200x24")
-          "${run[@]}" scripts/ui-walk.sh --exe "$EXE" --out "$RUNNER_TEMP/soak/ui-walk"
+          # Windows runners draw 1080p too slowly for all three sizes; like the
+          # release, they walk one. The layout is the same on both systems.
+          sizes=(); [[ "$RUNNER_OS" == Windows ]] && sizes=(--quick)
+          "${run[@]}" scripts/ui-walk.sh "${sizes[@]}" --exe "$EXE" --out "$RUNNER_TEMP/soak/ui-walk"
       - name: Play whole games on it
         if: ${{ !cancelled() && env.EXE != '' }}
         shell: bash
