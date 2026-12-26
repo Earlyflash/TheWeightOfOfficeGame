@@ -5,16 +5,15 @@ import json
 import sys
 from pathlib import Path
 
-import numpy as np
-import soundfile
-from piper_tts import PiperVoice
-
 # Vorbis from 0 (best, biggest) to 1. Plenty for one voice at 22 kHz.
 COMPRESSION = 0.8
 
 
 def speak(voice, text, ogg):
     """Write `text` to `ogg`; returns how many seconds it lasts."""
+    import numpy as np
+    import soundfile
+
     chunks = list(voice.synthesize(text))
     rate = chunks[0].sample_rate
     samples = np.concatenate([c.audio_float_array for c in chunks])
@@ -34,6 +33,22 @@ def current(ogg, text):
     return ogg.is_file() and words.is_file() and words.read_text(encoding="utf-8") == text
 
 
+def remove_unused(out, wanted):
+    """Delete clips for lines the game no longer has, so they don't ship."""
+    unused = [
+        p
+        for p in sorted(out.glob("*/*"))
+        if p.suffix in (".ogg", ".txt")
+        and p.relative_to(out).with_suffix("").as_posix() not in wanted
+    ]
+    for p in unused:
+        p.unlink()
+        if not any(p.parent.iterdir()):
+            p.parent.rmdir()
+    if unused:
+        print(f"removed {len({p.with_suffix('') for p in unused})} clips no line uses")
+
+
 def main():
     ap = argparse.ArgumentParser(prog="scripts/gen-voice.sh")
     ap.add_argument("lines", type=Path)
@@ -41,6 +56,7 @@ def main():
     ap.add_argument("out", type=Path)
     ap.add_argument("--only", action="append", metavar="ID", help="just this dilemma")
     ap.add_argument("--force", action="store_true", help="make every clip again")
+    ap.add_argument("--check", action="store_true", help="make nothing; fail if a clip is missing")
     args = ap.parse_args()
 
     lines = json.loads(args.lines.read_text(encoding="utf-8"))
@@ -51,13 +67,21 @@ def main():
             sys.exit(f"no such dilemma: {', '.join(missing)}")
         wanted = {f: t for f, t in wanted.items() if f.split("/")[0] in args.only}
 
+    if not args.only and not args.check:
+        remove_unused(args.out, wanted)
     todo = [
         (args.out / f"{file}.ogg", text)
         for file, text in wanted.items()
         if args.force or not current(args.out / f"{file}.ogg", text)
     ]
     print(f"{len(wanted)} lines, {len(todo)} to speak")
+    if args.check:
+        if todo:
+            sys.exit(f"no up-to-date clip for {todo[0][0]} and {len(todo) - 1} more")
+        return
     if todo:
+        from piper_tts import PiperVoice
+
         voice = PiperVoice.load(args.model)
         seconds = 0.0
         for n, (ogg, text) in enumerate(todo, 1):

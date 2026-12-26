@@ -10,6 +10,7 @@
 # is pre-answered "no" so nothing is ever sent from CI.
 #
 # Usage: scripts/smoke-test.sh <archive.tar.gz | archive.zip | package-dir>
+# SMOKE_VOICE=1 also requires the narration clips, as releases do.
 # Linux needs a display: run it under `xvfb-run -a`.
 set -euo pipefail
 
@@ -45,6 +46,14 @@ done
 for d in dilemmas portraits scenarios; do
   [[ -n "$(ls -A "$pkg/content/$d" 2>/dev/null)" ]] || fail "content/$d is missing or empty"
 done
+# Releases carry narration (docs/VOICE.md); a package built by hand may not.
+if [[ -n "${SMOKE_VOICE:-}" ]]; then
+  [[ -d "$pkg/audio/voice" ]] || fail "no narration (audio/voice)"
+  clips="$(find "$pkg/audio/voice" -name '*.ogg' -size +0 | wc -l)"
+  words="$(find "$pkg/audio/voice" -name '*.txt' -size +0 | wc -l)"
+  [[ "$clips" -gt 0 && "$clips" -eq "$words" ]] || fail "audio/voice has $clips clips and $words texts"
+  echo "narration: $clips clips"
+fi
 if [[ "$exe" == */leader ]]; then
   [[ -x "$exe" ]] || fail "leader is not executable"
   # Shared libraries a tester's system must provide.

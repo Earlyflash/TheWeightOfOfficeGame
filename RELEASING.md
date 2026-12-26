@@ -85,7 +85,10 @@ with `scripts/rc-soak.sh check origin/main`.
 1. **verify**: the tag (e.g. `v0.1.0`) must be SemVer, must equal the
    workspace `version` in `Cargo.toml`, and `CHANGELOG.md` must have a
    non-empty `## [0.1.0]` section. Otherwise it stops before building.
-2. **build**, on Windows and Linux (Ubuntu 22.04, for an older glibc):
+2. **voice**: makes the narration clips from the words being released, or
+   reuses the ones whose words haven't changed (`docs/VOICE.md`). If this fails
+   because a download was down, re-run the failed jobs.
+3. **build**, on Windows and Linux (Ubuntu 22.04, for an older glibc):
    `scripts/package.sh`, then an archive. It doesn't rerun `scripts/check.sh`:
    the tagged commit already passed it, in its PR's CI or in the weekly
    release workflow (CI skips the `admin: release v…` commit for that reason):
@@ -93,14 +96,15 @@ with `scripts/rc-soak.sh check origin/main`.
    - `the-weight-of-office-v0.1.0-linux-x86_64.tar.gz`
 
    Each holds `leader`/`leader.exe`, `content/` (dilemmas, world, portraits),
+   `audio/voice/` (the narration, about 33 MB),
    a tester `README.md` (from `docs/TESTERS.md`) and `CHANGELOG.md`.
-3. **smoke**, on clean Ubuntu 22.04, Ubuntu 24.04 and Windows machines:
+4. **smoke**, on clean Ubuntu 22.04, Ubuntu 24.04 and Windows machines:
    downloads each archive, unpacks it and launches the real binary as a
-   tester would (`scripts/smoke-test.sh`: files present, libraries found, an
+   tester would (`scripts/smoke-test.sh`: files and narration present, libraries found, an
    autoplay run with a screenshot, a player's launch that stays up with no
    crash log), then walks its screens (`scripts/ui-walk.sh --quick`). If any
    of it fails, nothing is published. Screenshots are kept as artifacts.
-4. **publish**: creates the GitHub Release with both archives
+5. **publish**: creates the GitHub Release with both archives
    and `SHA256SUMS.txt`, nothing else. The website shows each version's
    screenshots, read from `docs/images/readme/` at its tag
    (`docs/WEBSITE.md`). The notes are the version's `CHANGELOG.md` section
