@@ -25,7 +25,6 @@ fn pauls_playtest_is_a_plurality_explained() {
         ("business", 49.0),
         ("rural", 42.0),
         ("progressives", 50.0),
-        ("military", 57.0),
     ]);
     let r = count(&c, &a, -1.7);
     let you = r.yours();
@@ -49,7 +48,6 @@ fn pauls_playtest_is_a_plurality_explained() {
         ("business", 49.0),
         ("rural", 53.0),
         ("progressives", 50.0),
-        ("military", 57.0),
     ]);
     let r = count(&c, &better, 0.0);
     assert!(r.won, "{:?}", r.explain(&c));
@@ -65,7 +63,6 @@ fn votes_and_seats_add_up() {
             ("business", level),
             ("rural", level),
             ("progressives", level),
-            ("military", level),
         ]);
         let r = count(&c, &a, 0.0);
         let votes: f32 = r.parties.iter().map(|p| p.votes).sum();
@@ -88,7 +85,6 @@ fn more_approval_never_hurts() {
             ("business", l),
             ("rural", l),
             ("progressives", l),
-            ("military", l),
         ]);
         let r = count(&c, &a, 0.0);
         let now = (r.yours().votes, r.yours().seats, r.won);
@@ -186,7 +182,6 @@ fn regions_add_up_to_the_national_vote() {
                 ("business", 49.0),
                 ("rural", 42.0),
                 ("progressives", 50.0),
-                ("military", 57.0),
             ]),
             -1.7,
         ),
@@ -196,7 +191,6 @@ fn regions_add_up_to_the_national_vote() {
                 ("business", 10.0),
                 ("rural", 65.0),
                 ("progressives", 30.0),
-                ("military", 95.0),
             ]),
             3.0,
         ),
@@ -233,7 +227,6 @@ fn regions_differ() {
         ("business", 50.0),
         ("rural", 30.0),
         ("progressives", 70.0),
-        ("military", 50.0),
     ]);
     let r = sim::election::regions(&c, &a, 0.0);
     let get = |id: &str| r.iter().find(|x| x.id == id).unwrap();
@@ -266,8 +259,8 @@ fn the_validator_checks_regions_and_the_map() {
     assert!(region_errors(&world).is_empty(), "{:#?}", errors(&world));
 
     let lopsided = world.replace(
-        "voters = { workers = 0.6, business = 1.0,",
-        "voters = { workers = 0.9, business = 1.0,",
+        "voters = { workers = 0.7, business = 1.1,",
+        "voters = { workers = 0.9, business = 1.1,",
     );
     assert_ne!(lopsided, world);
     assert!(

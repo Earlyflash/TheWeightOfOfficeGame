@@ -114,11 +114,11 @@ impl Game {
     }
 
     /// The voter group an option's direct effects hurt most (the first
-    /// listed, on a tie), if halving the hit would make a difference.
+    /// listed, on a tie; never an institution, which has no voters), if halving the hit would make a difference.
     pub fn worst_hit(&self, c: &Choice) -> Option<&MeterDef> {
         let fx = self.option_effects(c);
         let mut worst: Option<(&MeterDef, i32)> = None;
-        for f in &self.content.world.factions {
+        for f in self.content.world.factions.iter().filter(|f| f.votes()) {
             let v = fx.get(&f.id).copied().unwrap_or(0);
             if v < -1 && worst.is_none_or(|(_, w)| v < w) {
                 worst = Some((f, v));

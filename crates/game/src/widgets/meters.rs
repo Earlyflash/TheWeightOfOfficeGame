@@ -51,6 +51,8 @@ fn fold_dials(height: f32, warnings: usize, large_text: bool) -> bool {
     warnings > 0 && height < one + more * (warnings - 1) as f32
 }
 
+/// What an institution (a faction with no votes, like the military) can do.
+const NO_VOTES: &str = "They have no votes, but lose them and they can end your time in office.";
 /// Height of one slim row, at the least: the voters' legend rows match it.
 const SLIM_ROW: f32 = 16.0;
 /// Width of the trend mark beside a faction's name in the open list.
@@ -278,24 +280,25 @@ pub(crate) fn meters_panel(
                 danger_note(ui, game, m, brief);
             }
         }
-        ui.add_space(if packed { 2.0 } else { 8.0 });
+        ui.add_space(if packed { 0.0 } else { 8.0 });
         let total: f32 = content.world.factions.iter().map(|f| f.weight).sum();
         let faction_tip = |f: &sim::MeterDef| {
             let share = f.weight / total * 100.0;
-            meter_tip(
-                f,
-                format!(
-                    "Their approval decides how {share:.0}% of voters lean at the election. {}",
-                    told_by(&f.id)
-                )
-                .trim_end(),
-            )
+            let stake = if f.votes() {
+                format!("Their approval decides how {share:.0}% of voters lean at the election.")
+            } else {
+                NO_VOTES.to_string()
+            };
+            meter_tip(f, format!("{stake} {}", told_by(&f.id)).trim_end())
         };
         let faction = |ui: &mut egui::Ui, f: &sim::MeterDef| {
-            let share = f.weight / total * 100.0;
+            let share = match f.votes() {
+                true => format!("{:.0}% of voters", f.weight / total * 100.0),
+                false => "no votes".into(),
+            };
             let bar = ui.vertical(|ui| meter_bar(
                 ui,
-                &format!("{}  ({share:.0}% of voters)", f.name),
+                &format!("{}  ({share})", f.name),
                 shown(&f.id),
                 f.max,
                 f.fail_below,
@@ -317,7 +320,6 @@ pub(crate) fn meters_panel(
                 .factions
                 .iter()
                 .map(|f| {
-                    let share = f.weight / total * 100.0;
                     Slice {
                         name: &f.name,
                         weight: f.weight,
@@ -325,14 +327,7 @@ pub(crate) fn meters_panel(
                         max: f.max,
                         fail: f.fail_below,
                         band: hidden.then(|| Band::of(f, shown(&f.id), &FACTION_BANDS)),
-                        tip: meter_tip(
-                            f,
-                            format!(
-                                "{share:.0}% of voters. Their approval decides how they lean at the election. {}",
-                                told_by(&f.id)
-                            )
-                            .trim_end(),
-                        ),
+                        tip: faction_tip(f),
                     }
                 })
                 .collect();
@@ -341,10 +336,13 @@ pub(crate) fn meters_panel(
         }
         collapsible(ui, MeterList::Factions, open, |ui| {
             for f in &content.world.factions {
-                let share = f.weight / total * 100.0;
+                let share = match f.votes() {
+                    true => format!("{:.0}%", f.weight / total * 100.0),
+                    false => "no votes".into(),
+                };
                 let row = ui.vertical(|ui| {
                     ui.horizontal(|ui| {
-                        let names = [format!("{} ({share:.0}%)", f.name)];
+                        let names = [format!("{} ({share})", f.name)];
                         let room = ui.available_width() - TREND - ui.spacing().item_spacing.x;
                         list_name(ui, &names, &f.name, room);
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {

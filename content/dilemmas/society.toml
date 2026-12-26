@@ -493,7 +493,7 @@ label = "Allow a free vote"
 capital = { gain = 1, why = "Your own members remember being trusted with their conscience." }
 lean = 0
 outcome = "The bill passes by four votes. Both sides say you were a coward."
-effects = { progressives = 3, rural = -2, press = -2 }
+effects = { progressives = 3, rural = -3, press = -2 }
 [dilemma.options.why]
 progressives = "It passed — no thanks to you."
 rural = "You let it happen."
@@ -655,7 +655,7 @@ text = "It is the same Varn that drowned the valley farms on your orders. The si
 label = "Farmers first"
 lean = 1
 outcome = "The sluices open for the fields. In August, the capital's taps run dry for four hours a day."
-effects = { rural = 9, progressives = -6, stability = -3, economy = 2 }
+effects = { rural = 9, progressives = -8, stability = -3, economy = 2 }
 set_flags = ["varn_drought", "drought_farms_first"]
 [dilemma.options.why]
 rural = "The harvest is saved."

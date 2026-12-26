@@ -7,7 +7,9 @@
 //! that start at [`RECORD_START`], never drift, and are moved by effects
 //! that name a trait. With every record there, a group's approval is exactly
 //! its type's meter. What the rest of the game calls a faction's approval is
-//! the share-weighted mean over that type's groups.
+//! the share-weighted mean over that type's groups. A faction with no votes
+//! (an institution, like the military) has no groups: its approval is its
+//! meter, whatever your record.
 //!
 //! Groups come in content order (types, then regions, then bands) and
 //! traits in [`TRAITS`] order, so every sum is deterministic.
@@ -376,7 +378,7 @@ pub(crate) fn check(c: &Content, err: &mut dyn FnMut(String, String)) {
         }
     };
     for f in &c.world.factions {
-        if !bands.is_empty() || !f.wealth.is_empty() {
+        if f.votes() && (!bands.is_empty() || !f.wealth.is_empty()) {
             split(format!("faction '{}'", f.id), &f.wealth);
         }
     }

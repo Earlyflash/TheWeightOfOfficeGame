@@ -98,6 +98,8 @@ pub fn validate(c: &Content) -> Vec<Issue> {
         for (f, w) in &p.appeal {
             if !c.world.factions.iter().any(|m| &m.id == f) {
                 err(loc.clone(), format!("appeal to unknown faction '{f}'"));
+            } else if c.world.factions.iter().any(|m| &m.id == f && !m.votes()) {
+                err(loc.clone(), format!("appeal to '{f}', which has no votes"));
             }
             if *w < 0.0 {
                 err(loc.clone(), format!("negative appeal to '{f}'"));
@@ -816,9 +818,27 @@ pub fn validate(c: &Content) -> Vec<Issue> {
         }
     }
     for f in &c.world.factions {
-        if f.weight <= 0.0 {
-            err(format!("faction '{}'", f.id), "weight must be > 0".into());
+        let loc = format!("faction '{}'", f.id);
+        if f.weight < 0.0 {
+            err(loc, "weight can't be negative".into());
+        } else if !f.votes() {
+            // An institution. It has to matter some other way.
+            if f.fail_below.is_none() && f.fail_above.is_none() {
+                err(
+                    loc.clone(),
+                    "has no weight, so no votes: give it one, or a fail line".into(),
+                );
+            }
+            if !f.stances.is_empty() || !f.wealth.is_empty() {
+                err(
+                    loc,
+                    "stances and wealth are for factions with votes (a weight)".into(),
+                );
+            }
         }
+    }
+    if !c.world.factions.is_empty() && !c.world.factions.iter().any(|f| f.votes()) {
+        err("world".into(), "no faction has any votes (a weight)".into());
     }
     for a in &c.world.advisors {
         if let Some(f) = &a.faction

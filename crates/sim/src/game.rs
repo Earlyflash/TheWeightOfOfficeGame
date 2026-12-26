@@ -1493,7 +1493,7 @@ impl Game {
         );
         let margin = t.margin.max(0.0);
         let mut factions = BTreeMap::new();
-        for f in &content.world.factions {
+        for f in content.world.factions.iter().filter(|f| f.votes()) {
             // Triangular noise: bounded by the margin, usually well inside it.
             let noise = (rng.symmetric(margin) + rng.symmetric(margin)) / 2.0;
             let estimate = self.value(&f.id) as f32 + noise;

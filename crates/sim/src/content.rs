@@ -81,7 +81,8 @@ pub struct MeterDef {
     pub fail_above: Option<i32>,
     #[serde(default)]
     pub fail_text: String,
-    /// Factions only: share of the electorate this faction sways.
+    /// Factions only: share of the electorate this faction sways. 0 = an
+    /// institution (the military): it has a meter, but no votes.
     #[serde(default)]
     pub weight: f32,
     /// Factions only: trait -> how much these voters want it, -1 to 1 (see
@@ -104,6 +105,13 @@ pub struct MeterDef {
     /// What they say. Empty: the desk shows a plain warning.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub danger_text: String,
+}
+
+impl MeterDef {
+    /// Factions only: whether it votes. One without votes is an institution.
+    pub fn votes(&self) -> bool {
+        self.weight > 0.0
+    }
 }
 
 /// The danger margin for a meter with a fail line that no option ever

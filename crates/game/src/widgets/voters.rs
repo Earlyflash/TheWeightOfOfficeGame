@@ -26,6 +26,7 @@ const PAD: f32 = 4.0 + 10.0 + 12.0;
 /// One faction as the donut draws it.
 pub(crate) struct Slice<'a> {
     pub name: &'a str,
+    /// Share of the vote; 0 = an institution, in the legend but not the ring.
     pub weight: f32,
     pub value: i32,
     pub max: i32,
@@ -118,7 +119,13 @@ pub(crate) fn voter_donut(ui: &mut egui::Ui, slices: &[Slice]) {
     let lines: Vec<String> = slices
         .iter()
         .zip(&spans)
-        .map(|(s, span)| format!("{} {:.0}%", s.name, (span.1 - span.0) * 100.0))
+        .map(|(s, span)| {
+            if s.weight > 0.0 {
+                format!("{} {:.0}%", s.name, (span.1 - span.0) * 100.0)
+            } else {
+                format!("{}: no votes", s.name)
+            }
+        })
         .collect();
     let galleys: Vec<_> = lines
         .into_iter()
@@ -259,6 +266,10 @@ mod tests {
     fn spans_follow_the_weights() {
         let s = spans(&[3.0, 1.0]);
         assert_eq!(s, vec![(0.0, 0.75), (0.75, 1.0)]);
+        // An institution takes no room, and never sits under the pointer.
+        let s = spans(&[3.0, 1.0, 0.0]);
+        assert_eq!(s[2], (1.0, 1.0));
+        assert_eq!(slice_at(&s, 0.999), Some(1));
         // No weight at all shares the ring evenly.
         assert_eq!(spans(&[0.0, 0.0]), vec![(0.0, 0.5), (0.5, 1.0)]);
     }

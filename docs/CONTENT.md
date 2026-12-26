@@ -43,7 +43,8 @@ danger_text = "Not one more hit." # warns you when the meter is one typical bad
                                 # The desk also marks options that would cross it.
 
 [[factions]]                    # same fields as stats, plus:
-weight = 3.0                    # share of the electorate
+weight = 3.0                    # share of the electorate; leave it out for an
+                                # institution (see below)
 stances = { fairness = 0.6 }    # optional: traits these voters want (see Electorate)
 wealth = { low = 0.5, middle = 0.45, high = 0.05 }  # their split across the wealth
                                 # bands, adding up to 1; needed once there are bands
@@ -54,6 +55,11 @@ name = "Ines Moravec"
 role = "Minister of Finance"
 faction = "business"            # optional
 ```
+
+A faction with no `weight` is an **institution**, like the Military: it has a
+meter, a minister and voices, but no votes. It needs a fail line, can't have
+`stances`, `wealth`, regional `voters` or a party's `appeal`, isn't polled,
+isn't moved by your record, and can't be shielded with political capital.
 
 **Elections**: at the end of each term the election model in
 `crates/sim/src/election.rs` counts a vote (after a random national swing of
@@ -167,7 +173,7 @@ is a key, and that the rows are the same length. A region declares for the
 party with most of its votes. No regions = no map.
 
 **Electorate** (`sim::electorate`, design in `docs/ELECTORATE.md`): voters are
-groups, one per faction x region x wealth band. You have a hidden **record**
+groups, one per voting faction x region x wealth band. You have a hidden **record**
 from 0 to 100 on five traits: `security`, `fairness`, `tradition`,
 `prosperity` and `environment`. Records start at 50 and never drift.
 

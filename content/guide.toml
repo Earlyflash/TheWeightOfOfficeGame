@@ -42,8 +42,10 @@ point = "factions"
 title = "Who votes for you"
 text = """
 The factions under the dials are the voters behind the seats. Each one's \
-approval sways its share of the vote. You only see their mood roughly; ring \
-the pollsters (the phone on your desk) to put numbers on it."""
+approval sways its share of the vote. The Military has no votes, but \
+push the generals too far and they won't wait for an election. You only see \
+their moods roughly; ring the pollsters (the phone on your desk) to put \
+numbers on the voters."""
 
 [[step]]
 turn = 2
