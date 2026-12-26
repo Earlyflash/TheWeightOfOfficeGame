@@ -432,6 +432,42 @@ paper's, clamped to ±`relation_limit`. `effects` always apply; `if_left` /
 paper rallies the left). Every meter in the three lists needs a `why`. Goodwill
 also warms or cools a paper's headlines: one tone step per point.
 
+## `world.toml` — political capital (`[capital]`)
+
+Goodwill you bank and then spend on hard calls (`crates/sim/src/capital.rs`).
+Leave the section out, or set `max = 0`, to switch it off.
+
+```toml
+[capital]
+max = 10              # the most you can hold (1..20)
+start = 3             # what you take office with
+election_win = 4      # earned by an election that keeps you in office
+election_why = "You won. For a while, people return your calls."
+approval_gain = 1     # earned each turn your approval, averaged over the
+approval_min = 55.0   #   factions by weight, is at least this
+approval_why = "A popular quarter."
+promise_gain = 2      # earned for each campaign promise still unbroken
+promise_turn = 6      #   this many turns into the next term
+promise_why = "You have kept your word: {promise}."
+cabinet_cost = 2      # price of halving the confidence a decision costs
+cabinet_text = "..."  #   added to the outcome when you do
+faction_cost = 3      # price of halving its worst hit to a faction
+faction_text = "It softens the blow with {faction}."
+```
+
+The player spends on one decision at a time (`Game::choose_spending`), on one
+thing or the other. Halves round against the player (-7 becomes -4), and
+delayed effects and callbacks still land in full. An option earns capital
+with `capital = { gain = 1, why = "..." }`: use it for a principled choice
+that costs something now, not as a sweetener on the easy one. Every change
+and its reason shows when you hover over the pips in the top bar. Your deputy
+and the breaking-news countdown never spend. The balance bots spend only
+where it saves a lot, and `mean_spends` in the report counts how often.
+
+The validator wants each `why` and text filled in, prices from 1 to `max`,
+`promise_turn` inside a term, option gains of 1 to 3, and no option gains
+while the section is off.
+
 ## Breaking news (`urgent`)
 
 A dilemma with `urgent = { seconds, default_option, text }` arrives as a
@@ -640,6 +676,7 @@ effects = { treasury = -8, workers = 10 }
 set_flags = ["caved_selm"]      # remember this decision
 clear_flags = []
 confidence = { finance = -10 }  # direct hit to a minister (e.g. blaming them)
+capital = { gain = 1, why = "..." }  # optional: political capital it earns (1-3)
 followup = "port_strike_return" # queue another dilemma...
 followup_in = 4                 # ...this many turns later (default 1)
 followup_in_months = 0          # or: on the first turn this many months later (0 = off)

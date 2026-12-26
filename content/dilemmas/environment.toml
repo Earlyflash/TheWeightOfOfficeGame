@@ -312,7 +312,7 @@ effects = { treasury = 3 }
 label = "Refuse the dam and restore the wetlands"
 lean = -1
 outcome = "The church bells ring in Oskel. Upstream, the state starts buying riverside fields to let the Varn spread when it floods."
-effects = { treasury = -2, rural = 3, progressives = 4, economy = -2 }
+effects = { treasury = -2, rural = 2, progressives = 4, economy = -2 }
 set_flags = ["wetlands_restored"]
 [dilemma.options.why]
 treasury = "Buying land to give back to the river."

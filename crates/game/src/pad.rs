@@ -12,6 +12,7 @@
 //! | B (east) or Start | Esc | back, or the pause menu |
 //! | X (west) | the sleep-on-it key | sleep on it |
 //! | Y (north) | the put-it-to-cabinet key | put it to cabinet |
+//! | Right bumper | the spend-capital key | spend political capital |
 //!
 //! While the pad is the last thing used, the on-screen prompts name pad
 //! buttons instead of keys ([`prompt`]).
@@ -37,6 +38,8 @@ pub(crate) fn key_for(button: Button, bindings: &Bindings) -> Option<Key> {
         Button::East | Button::Start => Key::Escape,
         Button::West => bindings.defer,
         Button::North => bindings.vote,
+        // gilrs calls the bumper above the trigger "RightTrigger".
+        Button::RightTrigger => bindings.capital,
         _ => return None,
     })
 }
@@ -170,6 +173,8 @@ pub(crate) enum Prompt {
     Defer,
     /// Put it to cabinet.
     Vote,
+    /// Spend political capital.
+    Capital,
     /// Move between options.
     Move,
 }
@@ -186,11 +191,13 @@ pub(crate) fn prompt_for(pad: bool, bindings: &Bindings, p: Prompt) -> String {
         (true, Prompt::Back) => "B".into(),
         (true, Prompt::Defer) => "X".into(),
         (true, Prompt::Vote) => "Y".into(),
+        (true, Prompt::Capital) => "RB".into(),
         (true, Prompt::Move) => "D-pad".into(),
         (false, Prompt::Confirm) => "Enter".into(),
         (false, Prompt::Back) => "Esc".into(),
         (false, Prompt::Defer) => bindings.defer.name().into(),
         (false, Prompt::Vote) => bindings.vote.name().into(),
+        (false, Prompt::Capital) => bindings.capital.name().into(),
         (false, Prompt::Move) => "Up/down".into(),
     }
 }
@@ -213,6 +220,7 @@ mod tests {
         assert_eq!(key_for(Button::DPadDown, &b), Some(Key::ArrowDown));
         assert_eq!(key_for(Button::West, &b), Some(Key::Z));
         assert_eq!(key_for(Button::North, &b), Some(Key::C));
+        assert_eq!(key_for(Button::RightTrigger, &b), Some(Key::X));
         assert_eq!(key_for(Button::Mode, &b), None);
     }
 

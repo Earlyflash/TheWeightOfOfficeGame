@@ -68,14 +68,16 @@ pub(crate) fn danger_note(ui: &mut egui::Ui, game: &Game, m: &MeterDef) {
 }
 
 /// The line on an option slip whose effects would cross a fail line: "Could
-/// bring the government down (Treasury)", in the slip's ink.
+/// bring the government down (Treasury)", in the slip's ink. `spend` is the
+/// political capital set aside for it.
 pub(crate) fn sink_line(
     ui: &mut egui::Ui,
     game: &Game,
     c: &sim::content::Choice,
+    spend: Option<sim::Spend>,
     ink: egui::Color32,
 ) {
-    let sinks = game.would_sink(c);
+    let sinks = game.would_sink_with(c, spend);
     if sinks.is_empty() {
         return;
     }

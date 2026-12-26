@@ -263,7 +263,7 @@ Among the refugees you resettled are 140 doctors and 300 nurses. Rural hospitals
 label = "Fast-track their licences"
 lean = -2
 outcome = "Within months, refugee doctors staff a dozen rural clinics. Waiting lists in the provinces fall by a third."
-effects = { rural = 5, progressives = 3, stability = 2, press = -3 }
+effects = { rural = 4, progressives = 3, stability = 2, press = -3 }
 [dilemma.options.why]
 rural = "The provinces get doctors they haven't had in years."
 progressives = "Integration that works."
@@ -285,9 +285,10 @@ effects = { press = -6, rural = -4 }
 
 [[dilemma.options]]
 label = "Fund an accelerated one-year exam"
+capital = { gain = 1, why = "One standard for every doctor: an argument you can win in any town hall." }
 lean = -1
 outcome = "A special programme: one year of supervised practice, then full licences."
-effects = { treasury = -4, rural = 2, progressives = 1 }
+effects = { treasury = -3, rural = 2, progressives = 1 }
 [dilemma.options.why]
 treasury = "Training places and supervisors."
 rural = "Doctors, eventually."
@@ -343,7 +344,7 @@ text = "Castell's replacement is still learning the bloc's acronyms. The bloc's 
 label = "Sign the treaty"
 lean = 1
 outcome = "The treaty is signed in a gilded hall abroad. In Calder, the tractors start their engines."
-effects = { economy = 6, business = 7, standing = 6, rural = -9, workers = -3 }
+effects = { economy = 6, business = 7, standing = 6, rural = -10, workers = -3 }
 set_flags = ["in_trade_bloc"]
 [dilemma.options.why]
 economy = "Access to a vast market."
@@ -367,9 +368,10 @@ effects = { workers = -4, stability = -2 }
 
 [[dilemma.options]]
 label = "Hold a referendum"
+capital = { gain = 1, why = "You trusted the country with the decision, and the country noticed." }
 lean = -1
 outcome = "The campaign is ugly. It passes 50.6% to 49.4%. Nobody accepts the result."
-effects = { stability = -5, economy = 3, business = 3, rural = -6 }
+effects = { stability = -3, economy = 3, business = 3, rural = -6 }
 set_flags = ["in_trade_bloc"]
 [dilemma.options.why]
 stability = "A country split down the middle."

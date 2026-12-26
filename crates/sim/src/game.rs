@@ -1,6 +1,7 @@
 //! The turn engine. Pure and deterministic: given content + seed + the same
 //! sequence of choices, it always produces the same game. No I/O here.
 
+use crate::capital::Spend;
 use crate::content::{
     Advice, AdvisorDef, Agenda, Callback, Choice, Content, Delayed, Dilemma, Effects, MeterDef,
     MeterRef, PartyDef, PollTier, PromiseDef, Requirements, Stance, SuccessorDef, Temperament,
@@ -253,6 +254,10 @@ pub struct TurnReport {
     /// (see [`crate::vote`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub vote: Option<crate::vote::CabinetVote>,
+    /// Political capital you spent on this decision (see
+    /// [`crate::capital`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub spend: Option<Spend>,
     /// How the papers reported the decision (see [`crate::press`]). Empty
     /// when it was put off or there is no `press.toml`.
     #[serde(default)]
@@ -465,6 +470,9 @@ pub enum GameError {
     /// Leading the opposition isn't on offer (see
     /// [`Game::can_lead_opposition`]).
     NoOpposition,
+    /// Political capital can't be spent like that (see
+    /// [`Game::can_spend`]).
+    CannotSpend,
 }
 
 impl std::fmt::Display for GameError {
@@ -479,6 +487,7 @@ impl std::fmt::Display for GameError {
             GameError::NotForming => write!(f, "no government is being formed"),
             GameError::InvalidGovernment => write!(f, "that government can't be formed"),
             GameError::NoOpposition => write!(f, "leading the opposition is not on offer"),
+            GameError::CannotSpend => write!(f, "political capital can't be spent on this"),
         }
     }
 }
@@ -600,6 +609,12 @@ pub struct GameState {
     /// comes back before its pool runs out (see [`crate::rotation`]).
     #[serde(default, skip_serializing_if = "crate::rotation::Aired::is_empty")]
     pub aired: crate::rotation::Aired,
+    /// Political capital in hand (see [`crate::capital`]).
+    #[serde(default)]
+    pub capital: u32,
+    /// Every change to it, oldest first.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub capital_log: Vec<crate::capital::CapitalChange>,
     scheduled: Vec<Scheduled>,
     /// (due turn, dilemma id)
     queued: Vec<(u32, String)>,
@@ -688,6 +703,8 @@ impl Game {
                 appointing: BTreeSet::new(),
                 opposition: false,
                 aired: Default::default(),
+                capital: content.world.capital.start.min(content.world.capital.max),
+                capital_log: Vec::new(),
                 scheduled: Vec::new(),
                 queued,
                 rng: Rng::new(seed),
@@ -1535,7 +1552,12 @@ impl Game {
     /// Meters whose fail line this option's direct effects (as they would
     /// land now) would cross, ending the game. Callbacks stay hidden.
     pub fn would_sink(&self, c: &Choice) -> Vec<&MeterDef> {
-        let effects = self.option_effects(c);
+        self.would_sink_with(c, None)
+    }
+
+    /// [`Self::would_sink`] with political capital spent on the option.
+    pub fn would_sink_with(&self, c: &Choice, spend: Option<Spend>) -> Vec<&MeterDef> {
+        let effects = self.option_effects_with(c, spend);
         self.content
             .meters()
             .filter(|m| {
@@ -1702,11 +1724,21 @@ impl Game {
     /// the report carries their memo (see [`Self::deputy`]). The dilemma's
     /// own `advisor` goes with you.
     pub fn choose(&mut self, option: usize) -> Result<TurnReport, GameError> {
+        self.take(option, None)
+    }
+
+    /// [`Self::choose`] with political capital spent on it, already checked
+    /// by [`Self::choose_spending`].
+    pub(crate) fn take(
+        &mut self,
+        option: usize,
+        spend: Option<Spend>,
+    ) -> Result<TurnReport, GameError> {
         let away = self
             .current_dilemma()
             .filter(|d| d.options.get(option).is_some_and(|c| c.away))
             .map(|d| d.advisor.clone());
-        let mut report = self.decide(option, true)?;
+        let mut report = self.decide(option, true, spend)?;
         if let Some(travelling) = away {
             self.deputy_turn(travelling.as_deref(), &mut report);
         }
@@ -1799,7 +1831,7 @@ impl Game {
         let name = self.minister_name(&advisor).to_string();
         let title = d.title.clone();
         let choice = d.options[option].label.clone();
-        let Ok(r) = self.decide(option, false) else {
+        let Ok(r) = self.decide(option, false, None) else {
             return;
         };
         let cfg = &self.content.world.deputy;
@@ -1843,7 +1875,12 @@ impl Game {
     /// Decide the pending dilemma. `by_you` is false when your deputy
     /// decides it: no action is recorded, because replaying the choice
     /// that sent you away brings the deputy's decision with it.
-    fn decide(&mut self, option: usize, by_you: bool) -> Result<TurnReport, GameError> {
+    fn decide(
+        &mut self,
+        option: usize,
+        by_you: bool,
+        spend: Option<Spend>,
+    ) -> Result<TurnReport, GameError> {
         if self.is_over() {
             return Err(GameError::GameOver);
         }
@@ -1858,13 +1895,15 @@ impl Game {
             return Err(GameError::InvalidOption(option));
         }
         let choice = &dilemma.options[option];
-        let effects = self.option_effects(choice);
+        let effects = self.option_effects_with(choice, spend);
+        let shielded = self.worst_hit(choice).map(|f| f.name.clone());
         let escalated = self.state.deferred.remove(&id);
         self.state.appointing.clear();
         if by_you {
             self.state.actions.push(Action::Choose {
                 dilemma: dilemma.id.clone(),
                 option,
+                spend,
             });
         }
         let turn = self.state.turn;
@@ -1875,7 +1914,7 @@ impl Game {
             choice: choice.label.clone(),
             deputy: !by_you,
         };
-        let outcome = if choice.outcome.trim().is_empty() {
+        let mut outcome = if choice.outcome.trim().is_empty() {
             choice.label.clone()
         } else {
             choice.outcome.trim().to_string()
@@ -1888,11 +1927,18 @@ impl Game {
             .iter()
             .filter(|c| self.meets(&c.requires))
             .collect();
-        let cabinet = self.cabinet_deltas(dilemma, option);
+        let cabinet = self.cabinet_deltas_with(dilemma, option, spend);
         let warned = self.spoke(choice, Stance::Against);
         let backed = self.spoke(choice, Stance::For);
         let broken = self.broken_promises(choice);
 
+        if let Some(s) = spend {
+            let line = self.pay_capital(s, &dilemma.title, shielded.as_deref());
+            outcome = format!("{outcome} {line}").trim().to_string();
+        }
+        if let Some(g) = &choice.capital {
+            self.change_capital(g.gain as i32, g.why.trim().to_string());
+        }
         let direct = self.apply(&effects);
         let mut consequences: Vec<Consequence> = direct
             .iter()
@@ -1990,6 +2036,7 @@ impl Game {
             callbacks,
             escalated,
             vote,
+            spend,
             papers,
             ..Default::default()
         };
@@ -2724,6 +2771,8 @@ impl Game {
                 return;
             }
 
+            self.earn_capital();
+
             // Election at the end of each term.
             if turn.is_multiple_of(cfg.turns_per_term) {
                 let term = turn / cfg.turns_per_term;
@@ -2813,6 +2862,9 @@ impl Game {
             }
         }
         self.dismiss_partner_ministers(partners, report);
+        let cap = &self.content.world.capital;
+        let (won, why) = (cap.election_win, cap.election_why.trim().to_string());
+        self.change_capital(won as i32, why);
         let ec = &self.content.world.election;
         if ec.honeymoon == 0 {
             return;

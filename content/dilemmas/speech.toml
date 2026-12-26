@@ -82,6 +82,7 @@ effects = { rural = -2, press = -1 }
 
 [[dilemma.options]]
 label = "Claim the win as yours"
+capital = { gain = 1, why = "You claimed a personal mandate, and nobody in the party dared argue." }
 lean = 1
 headline_left = "Victory speech has no room for the losers"
 headline_right = "A mandate, and the nerve to use it"

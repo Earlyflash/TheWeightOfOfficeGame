@@ -574,6 +574,7 @@ fn print_report(r: &BalanceReport) {
     }
     println!("   mean turns {:>6.1}", r.mean_turns);
     println!("   defers/game {:>5.2}", r.mean_defers);
+    println!("   capital/game {:>4.2}", r.mean_spends);
     println!("   endings:");
     let mut endings: Vec<_> = r.endings.iter().collect();
     endings.sort_by(|a, b| b.1.cmp(a.1));
@@ -800,7 +801,15 @@ fn play_loop(content: &Arc<Content>, game: &mut Game, reveal: bool) -> ExitCode 
             .filter(|a| game.in_cabinet(&a.id))
             .map(|a| format!("{} {}", game.minister_name(&a.id), game.confidence(&a.id)))
             .collect();
-        println!("Cabinet confidence: {}\n", cabinet.join(" | "));
+        println!("Cabinet confidence: {}", cabinet.join(" | "));
+        if content.world.capital.max > 0 {
+            println!(
+                "Political capital: {} of {}",
+                game.capital(),
+                content.world.capital.max
+            );
+        }
+        println!();
         println!("## {}", d.title);
         if let Some(a) = d.advisor.as_deref().and_then(|a| content.advisor(a)) {
             println!("   — briefed by {}, {}", game.minister_name(&a.id), a.role);
@@ -837,7 +846,18 @@ fn play_loop(content: &Arc<Content>, game: &mut Game, reveal: bool) -> ExitCode 
         if can_vote {
             println!("  [c] Put it to cabinet (they vote, you carry it out)");
         }
+        if opts
+            .iter()
+            .any(|(i, _)| sim::Spend::ALL.iter().any(|s| game.can_spend(*i, *s)))
+        {
+            println!(
+                "  [1m] Spend {} capital: ministers lose half the confidence. [1v] Spend {}: the worst-hit voters lose half.",
+                game.capital_cost(sim::Spend::Cabinet),
+                game.capital_cost(sim::Spend::Faction)
+            );
+        }
         let mut vote = false;
+        let mut spend = None;
         let pick = loop {
             print!("> ");
             std::io::stdout().flush().ok();
@@ -859,6 +879,18 @@ fn play_loop(content: &Arc<Content>, game: &mut Game, reveal: bool) -> ExitCode 
                 vote = true;
                 break 0;
             }
+            // "2m" or "2v": option 2, softened with political capital.
+            let (number, on) = match line.trim().strip_suffix('m') {
+                Some(n) => (n, sim::Spend::Cabinet),
+                None => (line.trim().trim_end_matches('v'), sim::Spend::Faction),
+            };
+            if let Ok(n) = number.parse::<usize>()
+                && (1..=opts.len()).contains(&n)
+                && game.can_spend(opts[n - 1].0, on)
+            {
+                spend = Some(on);
+                break opts[n - 1].0;
+            }
             println!("pick 1-{} (q to quit)", opts.len());
         };
         let report = if vote {
@@ -868,7 +900,7 @@ fn play_loop(content: &Arc<Content>, game: &mut Game, reveal: bool) -> ExitCode 
         } else if pick == usize::MAX {
             game.defer().expect("deferrable")
         } else {
-            game.choose(pick).expect("valid option")
+            game.choose_spending(pick, spend).expect("valid option")
         };
         println!("\n→ {}", report.outcome);
         for c in &report.consequences {
@@ -1470,6 +1502,7 @@ mod tests {
             gold_rate: None,
             mean_turns: 20.0,
             mean_defers: 0.0,
+            mean_spends: 0.0,
             endings: [("retired".to_string(), 60), ("unrest".to_string(), 40)]
                 .into_iter()
                 .collect(),

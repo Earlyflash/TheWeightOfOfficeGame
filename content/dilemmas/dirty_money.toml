@@ -92,6 +92,7 @@ set_flags = ["donor_exposed"]
 
 [[dilemma.options]]
 label = "Refuse, and publish the offer"
+capital = { gain = 1, why = "Every party now has to answer the question you answered first." }
 lean = -1
 outcome = "You release Abel's notes of the meeting. Venn calls it a misunderstanding; the papers call it a rare thing. Abel tells the party's donors that the campaign will now be fought on goodwill and bake sales."
 effects = { business = -4, press = 3, progressives = 2 }
@@ -263,7 +264,7 @@ headline_left = "What does the chief of staff do all day?"
 headline_right = "Palace keeps its head down"
 lean = 1
 outcome = "A party account pays a 'picture licence' for twice the going rate. The photographer hands over the files and signs a promise. Fenn thanks you, and still won't say what the meeting was about."
-effects = { press = 2, stability = 1, progressives = -1 }
+effects = { press = 1, stability = 1, progressives = -1 }
 set_flags = ["photo_bought"]
 confidence = { chief_of_staff = 6 }
 [dilemma.options.why]
@@ -327,9 +328,10 @@ text = "The property lobby funds half the building in this country. Turning them
 
 [[dilemma.options]]
 label = "Ask Fenn to step back"
+capital = { gain = 1, why = "You acted before anyone made you, and the party knows it." }
 lean = -1
 outcome = "Fenn takes 'leave to spend time with his family'. His deputy runs your office for a month and gets lost twice in the building. The photograph runs anyway, but now it is about a man who has gone."
-effects = { press = 2, stability = -2, progressives = 1 }
+effects = { press = 2, stability = -1, progressives = 1 }
 confidence = { chief_of_staff = -12 }
 [dilemma.options.why]
 press = "Decisive. The papers like decisive."
