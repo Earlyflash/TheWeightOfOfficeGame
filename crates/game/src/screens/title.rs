@@ -23,6 +23,12 @@ use std::time::Duration;
 const FADE: f64 = 0.35;
 /// The animation time used for `--screenshot`, so shots are byte-stable.
 const SHOT_TIME: f64 = 6.0;
+/// Width of the title menu's rows, inside its panel.
+const ROW_WIDTH: f32 = 288.0;
+/// Gap between Credits and Quit, which share the last row.
+const ROW_GAP: f32 = 12.0;
+/// Where a menu button's label starts, leaving room for the cursor.
+const LABEL_INSET: f32 = 30.0;
 
 #[derive(Clone, Copy, PartialEq)]
 enum MenuItem {
@@ -35,6 +41,25 @@ enum MenuItem {
     Options,
     Credits,
     Quit,
+}
+
+impl MenuItem {
+    /// The row's label. With a career to continue, starting another is plainly
+    /// "New game", so nobody mistakes it for carrying on.
+    fn label(self, can_continue: bool) -> &'static str {
+        match self {
+            MenuItem::Continue => "Continue",
+            MenuItem::NewGame if can_continue => "New game",
+            MenuItem::NewGame => "Take the oath",
+            MenuItem::Careers => "Careers",
+            MenuItem::Seeds => "Daily challenge, seeds",
+            MenuItem::HowToPlay => "How to play",
+            MenuItem::Record => "Your record",
+            MenuItem::Options => "Options",
+            MenuItem::Credits => "Credits",
+            MenuItem::Quit => "Quit",
+        }
+    }
 }
 
 impl LeaderApp {
@@ -194,7 +219,7 @@ impl LeaderApp {
                 if menu > 0.0 {
                     ui.set_opacity(menu);
                     let slide = (1.0 - menu) * -24.0;
-                    let width = 320.0;
+                    let width = ROW_WIDTH + 32.0;
                     let left = screen.left() + (screen.width() * 0.06).max(24.0) + slide;
                     // Higher when a long menu (a save, a crash note) needs
                     // the room, but never over the logo.
@@ -211,24 +236,11 @@ impl LeaderApp {
                             .fill(crate::style::veil(palette().night, 215))
                             .margin(12)
                             .show(ui, |ui| {
-                                ui.set_width(width - 32.0);
+                                ui.set_width(ROW_WIDTH);
                                 let focus = &mut self.title.focus;
                                 let mut row = |ui: &mut egui::Ui, n: usize, w: f32| {
                                     let item = items[n];
-                                    let label = match item {
-                                        MenuItem::Continue => "Continue",
-                                        MenuItem::NewGame if items[0] == MenuItem::Continue => {
-                                            "Take the oath (new game)"
-                                        }
-                                        MenuItem::NewGame => "Take the oath",
-                                        MenuItem::Careers => "Careers",
-                                        MenuItem::Seeds => "Daily challenge, seeds",
-                                        MenuItem::HowToPlay => "How to play",
-                                        MenuItem::Record => "Your record",
-                                        MenuItem::Options => "Options",
-                                        MenuItem::Credits => "Credits",
-                                        MenuItem::Quit => "Quit",
-                                    };
+                                    let label = item.label(items[0] == MenuItem::Continue);
                                     let r = menu_button(ui, label, w, *focus == n, true, t);
                                     if r.hovered() {
                                         *focus = n;
@@ -255,9 +267,9 @@ impl LeaderApp {
                                     ui.add_space(4.0);
                                 }
                                 ui.horizontal(|ui| {
-                                    ui.spacing_mut().item_spacing.x = 12.0;
-                                    row(ui, last, (full - 12.0) / 2.0);
-                                    row(ui, last + 1, (full - 12.0) / 2.0);
+                                    ui.spacing_mut().item_spacing.x = ROW_GAP;
+                                    row(ui, last, (full - ROW_GAP) / 2.0);
+                                    row(ui, last + 1, (full - ROW_GAP) / 2.0);
                                 });
                                 ui.add_space(4.0);
                                 if let Some(why) = self.careers.trouble() {
@@ -989,7 +1001,7 @@ pub(super) fn menu_button(
         }
     }
     p.text(
-        pos2(rect.left() + 30.0, rect.center().y),
+        pos2(rect.left() + LABEL_INSET, rect.center().y),
         Align2::LEFT_CENTER,
         text,
         Type::Label.font(),
@@ -1005,4 +1017,39 @@ fn fade(c: Color32, a: f32) -> Color32 {
         c.b(),
         (a.clamp(0.0, 1.0) * c.a() as f32) as u8,
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::style::{BodyFont, fonts};
+
+    #[test]
+    fn every_menu_label_has_room_inside_its_button() {
+        use MenuItem::*;
+        let mut f = egui::epaint::text::Fonts::new(Default::default(), fonts(BodyFont::Readable));
+        let half = (ROW_WIDTH - ROW_GAP) / 2.0;
+        for (item, button) in [
+            (Continue, ROW_WIDTH),
+            (NewGame, ROW_WIDTH),
+            (Careers, ROW_WIDTH),
+            (Seeds, ROW_WIDTH),
+            (HowToPlay, ROW_WIDTH),
+            (Record, ROW_WIDTH),
+            (Options, ROW_WIDTH),
+            (Credits, half),
+            (Quit, half),
+        ] {
+            for can_continue in [false, true] {
+                let label = item.label(can_continue);
+                let text = f.with_pixels_per_point(1.0).layout_no_wrap(
+                    label.into(),
+                    Type::Label.font(),
+                    palette().text,
+                );
+                let clear = button - LABEL_INSET - text.size().x;
+                assert!(clear >= 16.0, "{label:?} ends {clear}px from the edge");
+            }
+        }
+    }
 }
