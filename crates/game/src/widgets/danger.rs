@@ -25,27 +25,42 @@ pub(crate) fn danger_outline(ui: &egui::Ui, rect: egui::Rect) {
 
 /// The minister's warning for one meter in danger: their line in quotes and
 /// who said it, or a plain line when the meter has none (or the minister
-/// has gone and nobody holds the seat).
-pub(crate) fn danger_note(ui: &mut egui::Ui, game: &Game, m: &MeterDef) {
+/// has gone and nobody holds the seat). A `brief` one is the quote's first
+/// sentence alone; its tip has the rest, for when several share the panel.
+pub(crate) fn danger_note(ui: &mut egui::Ui, game: &Game, m: &MeterDef, brief: bool) {
     let speaker = m
         .danger_advisor
         .as_deref()
         .filter(|a| game.in_cabinet(a) && !m.danger_text.trim().is_empty());
+    let quote = m.danger_text.trim();
+    let byline = speaker.map(|a| {
+        let role = game.content.advisor(a).map_or("", |d| d.role.as_str());
+        format!("— {}, {role}", game.minister_name(a))
+    });
+    let mut tip = format!(
+        "{}\n\nOne more typical blow could cross the line. Options that would are marked.",
+        m.fail_text.trim()
+    );
+    if let Some(byline) = byline.as_ref().filter(|_| brief) {
+        tip = format!("“{quote}”\n{byline}\n\n{tip}");
+    }
     ui.horizontal_top(|ui| {
         warn_icon(ui, palette().bad);
-        ui.vertical(|ui| match speaker {
-            Some(a) => {
+        ui.vertical(|ui| match &byline {
+            Some(byline) => {
+                let words = if brief { first_sentence(quote) } else { quote };
                 ui.label(
-                    RichText::new(format!("“{}”", m.danger_text.trim()))
+                    RichText::new(format!("“{words}”"))
                         .ty(Type::Small)
                         .color(palette().bad),
                 );
-                let role = game.content.advisor(a).map_or("", |d| d.role.as_str());
-                ui.label(
-                    RichText::new(format!("— {}, {role}", game.minister_name(a)))
-                        .ty(Type::Caption)
-                        .color(palette().muted),
-                );
+                if !brief {
+                    ui.label(
+                        RichText::new(byline)
+                            .ty(Type::Caption)
+                            .color(palette().muted),
+                    );
+                }
             }
             None => {
                 ui.label(
@@ -60,11 +75,13 @@ pub(crate) fn danger_note(ui: &mut egui::Ui, game: &Game, m: &MeterDef) {
         });
     })
     .response
-    .on_hover_text(format!(
-        "{}\n\nOne more typical blow could cross the line. Options that would are marked.",
-        m.fail_text.trim()
-    ));
+    .on_hover_text(tip);
     ui.add_space(4.0);
+}
+
+/// `text` up to the end of its first sentence.
+fn first_sentence(text: &str) -> &str {
+    text.find(". ").map_or(text, |end| &text[..=end])
 }
 
 /// The line on an option slip whose effects would cross a fail line: "Could
@@ -98,4 +115,15 @@ pub(crate) fn sink_line(
     .on_hover_text(
         "Your ministers warn that this would cross a line the government cannot survive.",
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::first_sentence;
+
+    #[test]
+    fn a_brief_warning_is_its_first_sentence() {
+        assert_eq!(first_sentence("No more. One hit."), "No more.");
+        assert_eq!(first_sentence("Only one here."), "Only one here.");
+    }
 }

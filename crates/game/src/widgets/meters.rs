@@ -27,6 +27,29 @@ const PACKED_SPACING: f32 = 0.0;
 /// is empty below the meter's name.
 const PACKED_TUCK: f32 = 4.0;
 
+/// The panel height, in points, that the dials need beside one minister's
+/// warning, and what each further warning (or a faction's bar, which joins
+/// the panel with its warning) adds. On a shorter panel the dials
+/// fold to slim rows while a warning shows, so the words fit (#528).
+const DIALS_WITH_WARNING: f32 = 820.0;
+const PER_WARNING: f32 = 110.0;
+/// The same with a larger reading font or more line spacing.
+const DIALS_WITH_WARNING_LARGE: f32 = 930.0;
+const PER_WARNING_LARGE: f32 = 150.0;
+/// How much less room the classic layout's bars need than the dials.
+const CLASSIC_SPARE: f32 = 105.0;
+
+/// Whether the dials fold to slim rows to make room for `warnings` ministers'
+/// warnings and warned factions' bars on a panel `height` points tall.
+fn fold_dials(height: f32, warnings: usize, large_text: bool) -> bool {
+    let (one, more) = if large_text {
+        (DIALS_WITH_WARNING_LARGE, PER_WARNING_LARGE)
+    } else {
+        (DIALS_WITH_WARNING, PER_WARNING)
+    };
+    warnings > 0 && height < one + more * (warnings - 1) as f32
+}
+
 /// Height of one slim row, at the least: the voters' legend rows match it.
 const SLIM_ROW: f32 = 16.0;
 /// Width of the trend mark beside a faction's name in the open list.
@@ -86,7 +109,8 @@ impl MeterList {
 /// each nation and faction meter a trend row shows where it is heading. Outside
 /// the classic layout the nation's stats are dial gauges, two to a row, and
 /// the factions are a donut sliced by share of the vote (#71). While a
-/// section is open, the stats are one slim row each.
+/// section is open, or a minister's warning needs the room, the stats are one
+/// slim row each.
 pub(crate) fn meters_panel(
     ui: &mut egui::Ui,
     game: &Game,
@@ -128,6 +152,22 @@ pub(crate) fn meters_panel(
         (true, true) => 0.0,
         _ => 3.0,
     };
+    let danger = game.meters_in_danger();
+    let large = crate::style::large_text();
+    let uneasy = content
+        .world
+        .factions
+        .iter()
+        .filter(|f| game.in_danger(&f.id))
+        .count();
+    // The classic layout's bars are shorter than the dials.
+    let spare = if classic && !large {
+        CLASSIC_SPARE
+    } else {
+        0.0
+    };
+    let height = ui.available_height() + spare;
+    let folded = fold_dials(height, danger.len() + uneasy, large);
     egui::ScrollArea::vertical().show_fit(ui, "nation panel", |ui| {
         // The blotter's frame already keeps the heading off its edging.
         if classic {
@@ -135,7 +175,7 @@ pub(crate) fn meters_panel(
         }
         section(ui, "THE NATION");
         let open = MeterList::open(ui.ctx());
-        if open.is_some() {
+        if open.is_some() || folded {
             ui.scope(|ui| {
                 ui.spacing_mut().item_spacing.y = if short { 0.0 } else { 4.0 };
                 for m in &content.world.stats {
@@ -215,11 +255,14 @@ pub(crate) fn meters_panel(
         }
         // A minister warns about each meter one bad decision from the line.
         // With a list open, its slim row carries the warning sign instead.
-        let danger = game.meters_in_danger();
         if open.is_none() && !danger.is_empty() {
             ui.add_space(4.0);
-            for m in danger {
-                danger_note(ui, game, m);
+            // On a folded panel, several at once keep to their first
+            // sentence, and so does a faction's in large text: its own row
+            // joins the panel too.
+            let brief = folded && (danger.len() > 1 || (large && uneasy > 0));
+            for m in &danger {
+                danger_note(ui, game, m, brief);
             }
         }
         ui.add_space(if packed { 2.0 } else { 8.0 });
@@ -316,7 +359,7 @@ pub(crate) fn meters_panel(
                 if !in_danger(game.value(&f.id), f.fail_below) && !game.in_danger(&f.id) {
                     continue;
                 }
-                if open.is_some() {
+                if open.is_some() || folded {
                     let v = shown(&f.id);
                     let band = hidden.then(|| Band::of(f, v, &FACTION_BANDS));
                     slim_row(ui, game, f, v, band, &faction_tip(f));
@@ -589,7 +632,17 @@ fn slim_row(
 
 #[cfg(test)]
 mod tests {
-    use super::{MeterList, resign_limit, resign_warning};
+    use super::{MeterList, fold_dials, resign_limit, resign_warning};
+
+    #[test]
+    fn the_dials_fold_only_for_a_warning_on_a_short_panel() {
+        assert!(!fold_dials(600.0, 0, true), "no warning, no folding");
+        assert!(fold_dials(720.0, 1, false));
+        assert!(!fold_dials(1000.0, 1, false));
+        // Larger text and further warnings need a taller panel.
+        assert!(fold_dials(900.0, 1, true));
+        assert!(fold_dials(900.0, 2, false));
+    }
 
     #[test]
     fn opening_one_list_shuts_the_other() {
