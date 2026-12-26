@@ -1221,6 +1221,7 @@ impl eframe::App for LeaderApp {
         let now = audio::Now {
             verdict,
             clicked,
+            page_turned: widgets::take_page_turned(ui.ctx()),
             paused: self.pause.open || game.is_some_and(|g| self.handover.due(g)),
         };
         self.audio.update(&self.settings, &self.screen, game, now);

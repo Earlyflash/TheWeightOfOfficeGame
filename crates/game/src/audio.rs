@@ -33,6 +33,8 @@ pub(crate) enum Effect {
     Click,
     /// A new paper lands on the desk.
     PageTurn,
+    /// A month turns on the calendar between turns.
+    CalendarPage,
     /// A decision is made.
     Stamp,
     /// Election night begins.
@@ -44,9 +46,10 @@ pub(crate) enum Effect {
 }
 
 impl Effect {
-    const ALL: [Effect; 6] = [
+    const ALL: [Effect; 7] = [
         Effect::Click,
         Effect::PageTurn,
+        Effect::CalendarPage,
         Effect::Stamp,
         Effect::Election,
         Effect::Resignation,
@@ -185,6 +188,8 @@ pub(crate) struct Now {
     pub verdict: bool,
     /// The mouse was clicked.
     pub clicked: bool,
+    /// A page of the calendar began to turn.
+    pub page_turned: bool,
     /// The pause menu, or a file lying over the paper, holds the voice.
     pub paused: bool,
 }
@@ -277,7 +282,8 @@ impl Audio {
             return;
         }
         let clicks = now.clicked.then_some(Effect::Click);
-        for e in clicks.into_iter().chain(cues) {
+        let page = now.page_turned.then_some(Effect::CalendarPage);
+        for e in clicks.into_iter().chain(page).chain(cues) {
             if let Some((_, b)) = out.effects.iter().find(|(k, _)| *k == e) {
                 out.sink.mixer().add(b.clone().amplify(fx));
             }
@@ -362,6 +368,32 @@ fn effect(e: Effect) -> Vec<f32> {
                     low * (t * std::f32::consts::PI).sin().powi(2) * 0.9
                 })
                 .collect()
+        }
+        Effect::CalendarPage => {
+            // A swish that brightens as the page lifts, then a light slap
+            // as it goes over. Shorter than a page's turn, and softer than
+            // the other sounds because several come in a row.
+            let len = 0.26;
+            let slap = 0.17;
+            let n = (len * RATE as f32) as usize;
+            let mut low = 0.0;
+            let v = noise(n, 23)
+                .enumerate()
+                .map(|(i, x)| {
+                    let t = i as f32 / RATE as f32;
+                    let lift = (t / slap).min(1.0);
+                    low += (0.15 + 0.45 * lift) * (x - low);
+                    let swish = lift * lift * ((len - t) / (len - slap)).min(1.0);
+                    let after = t - slap;
+                    let hit = if after >= 0.0 {
+                        (after / 0.002).min(1.0) * (-after * 70.0).exp()
+                    } else {
+                        0.0
+                    };
+                    low * (0.5 * swish + 0.8 * hit)
+                })
+                .collect();
+            return finish(v, 0.6);
         }
         Effect::Stamp => {
             // A thud: a falling low tone with a click of noise on top.
