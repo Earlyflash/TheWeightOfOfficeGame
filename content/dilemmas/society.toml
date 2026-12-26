@@ -21,13 +21,14 @@ label = "Sack him today"
 capital = { gain = 1, why = "Nobody in your government now doubts where the line is." }
 lean = -1
 outcome = "Wilk is gone by lunchtime. He doesn't go quietly: by dinner he is on the phone to every rural mayor in Calder."
-effects = { rural = -7, progressives = 4, press = 4 }
+effects = { rural = -7, progressives = 4, press = 4, fairness = 3 }
 set_flags = ["wilk_sacked"]
 confidence = { agriculture = -100 }
 [dilemma.options.why]
 rural = "The provinces lose their voice in cabinet."
 progressives = "Zero tolerance for corruption."
 press = "Decisive. The papers like decisive."
+fairness = "A minister lost his job for what would cost anyone else theirs."
 [[dilemma.options.advice]]
 advisor = "justice"
 stance = "for"
@@ -64,13 +65,14 @@ text = "Inquiries find things. Not always the things you sent them to find."
 label = "Stand by him publicly"
 lean = 1
 outcome = "You call the story 'a smear'. Wilk, moved, tells you he won't forget it."
-effects = { rural = 5, progressives = -6, press = -6 }
+effects = { rural = 5, progressives = -6, press = -6, fairness = -3 }
 set_flags = ["backed_wilk"]
 confidence = { agriculture = 15 }
 [dilemma.options.why]
 rural = "Loyalty to their man."
 progressives = "Protecting a crony."
 press = "You've staked your name on a villa you've never seen."
+fairness = "One rule for ministers, another for everyone else."
 [[dilemma.options.advice]]
 advisor = "agriculture"
 stance = "for"
@@ -102,7 +104,7 @@ The inquiry into Wilk's villa is back. It finds 'serious irregularities' — and
 label = "Publish it in full"
 lean = -1
 outcome = "Every page, every name, including yours. Wilk resigns that afternoon."
-effects = { progressives = 6, press = 6, stability = -4, rural = -5 }
+effects = { progressives = 6, press = 6, stability = -4, rural = -5, fairness = 3 }
 set_flags = ["wilk_sacked"]
 confidence = { agriculture = -100 }
 [dilemma.options.why]
@@ -110,6 +112,7 @@ progressives = "Transparency even when it hurts."
 press = "Respect for publishing your own embarrassment."
 stability = "A government in the dock of its own inquiry."
 rural = "Their minister, gone."
+fairness = "The report named you too, and you let it."
 [[dilemma.options.advice]]
 advisor = "justice"
 stance = "for"
@@ -123,12 +126,13 @@ text = "My name is in there. Out of context it'll look like a lot more than it w
 label = "Publish a redacted version"
 lean = 1
 outcome = "Black bars cover two pages. Journalists start guessing what's under them."
-effects = { press = -4, progressives = -3, stability = -2 }
+effects = { press = -4, progressives = -3, stability = -2, fairness = -2 }
 confidence = { justice = -45 }
 [dilemma.options.why]
 press = "Redactions are an invitation to dig."
 progressives = "What are you hiding?"
 stability = "The opposition tables a motion to see what is under the bars."
+fairness = "The powerful got their names blacked out."
 [[dilemma.options.advice]]
 advisor = "chief_of_staff"
 stance = "for"
@@ -276,12 +280,13 @@ text = "They're inventing stories and we're just going to absorb it until the el
 label = "Have the regulator review the licence"
 lean = 3
 outcome = "Kanal Nord's licence is suspended for 'compliance failures'. It returns under new management with a new tone."
-effects = { press = 6, progressives = -9, standing = -6 }
+effects = { press = 6, progressives = -9, standing = -6, fairness = -3 }
 set_flags = ["muzzled_press"]
 [dilemma.options.why]
 press = "The loudest critic goes quiet."
 progressives = "A government silencing a broadcaster."
 standing = "International press-freedom rankings will notice."
+fairness = "The referee now works for one of the teams."
 [[dilemma.options.advice]]
 advisor = "chief_of_staff"
 stance = "for"
@@ -357,7 +362,7 @@ truth = "The stewards' own films show ordinary families in Liberty Square, and e
 label = "Clear the square by force"
 lean = 3
 outcome = "Riot police move in at 3am. By sunrise the square is empty and the hospitals are not."
-effects = { stability = 5, progressives = -10, workers = -4, military = 3, standing = -5, press = -6 }
+effects = { stability = 5, progressives = -10, workers = -4, military = 3, standing = -5, press = -6, security = 4, fairness = -3 }
 [dilemma.options.why]
 stability = "Order restored, for now."
 progressives = "Beatings, live-streamed."
@@ -365,6 +370,8 @@ workers = "Some of their own were in that square."
 military = "The security forces see a leader who backs them."
 standing = "Footage plays on every foreign channel."
 press = "Batons and blood, front page."
+security = "You put order first, and showed what that looks like."
+fairness = "Families were driven off a public square for asking to be heard."
 [dilemma.options.if_right]
 interior = { text = "Some who called you a butcher go quiet.", effects = { stability = 3, press = 2 } }
 labour = { text = "You sent riot police against a picnic.", effects = { workers = -4, standing = -2 } }
@@ -412,11 +419,12 @@ effects = { stability = -4, press = 3, military = 3 }
 label = "Wait them out"
 lean = 0
 outcome = "The tents stay. Shops around the square close. The protest becomes a small town."
-effects = { stability = -5, economy = -2, business = -3 }
+effects = { stability = -5, economy = -2, business = -3, security = -3 }
 [dilemma.options.why]
 stability = "A government that looks paralysed."
 economy = "The city centre stops working."
 business = "Shops and hotels around the square are losing money daily."
+security = "Weeks went by with nobody in charge of the square."
 [dilemma.options.if_right]
 interior = { text = "It had sat there for as long as you waited.", effects = { stability = -4, business = -2 } }
 labour = { text = "Leaving them alone looks like good sense now.", effects = { workers = 2, stability = 3 } }
@@ -472,13 +480,15 @@ A cross-party bill to legalise same-sex marriage has the votes to pass, if you w
 label = "Whip the party in favour"
 lean = -2
 outcome = "The bill passes. Outside Parliament, couples who have waited thirty years kiss in the rain. Two MPs cross the floor."
-effects = { progressives = 10, rural = -8, standing = 3, stability = -2 }
+effects = { progressives = 10, rural = -8, standing = 3, stability = -2, fairness = 4, tradition = -5 }
 set_flags = ["marriage_whipped"]
 [dilemma.options.why]
 progressives = "A generational victory."
 rural = "The churches feel you've declared war on them."
 standing = "Calder joins the bloc's mainstream."
 stability = "A bitter split inside your own party."
+fairness = "The law now treats every couple the same."
+tradition = "You changed what the bishops say can't be changed."
 [[dilemma.options.advice]]
 advisor = "justice"
 stance = "for"
@@ -493,11 +503,13 @@ label = "Allow a free vote"
 capital = { gain = 1, why = "Your own members remember being trusted with their conscience." }
 lean = 0
 outcome = "The bill passes by four votes. Both sides say you were a coward."
-effects = { progressives = 3, rural = -3, press = -2 }
+effects = { progressives = 3, rural = -3, press = -2, fairness = 2, tradition = -2 }
 [dilemma.options.why]
 progressives = "It passed — no thanks to you."
 rural = "You let it happen."
 press = "'A President without convictions.'"
+fairness = "The law changed, and you let it."
+tradition = "You didn't stand in the way of the change."
 [[dilemma.options.advice]]
 advisor = "chief_of_staff"
 stance = "for"
@@ -511,12 +523,14 @@ text = "Neutrality on people's rights is a position, and not a brave one."
 label = "Quietly kill the bill in committee"
 lean = 2
 outcome = "The bill dies of 'procedural irregularities'. Nobody believes the procedure."
-effects = { progressives = -9, rural = 5, press = -3 }
+effects = { progressives = -9, rural = 5, press = -3, tradition = 4, fairness = -3 }
 set_flags = ["marriage_bill_killed"]
 [dilemma.options.why]
 progressives = "Betrayal on a core issue."
 rural = "The churches are grateful."
 press = "A cynical manoeuvre, everyone can see it."
+tradition = "Marriage stays as the churches want it."
+fairness = "Couples who waited thirty years are still waiting."
 [[dilemma.options.advice]]
 advisor = "agriculture"
 stance = "for"
@@ -609,12 +623,13 @@ text = "They were told there was no money for repairs. You're firing them for fo
 label = "Launch an emergency bridge-repair fund"
 lean = -2
 outcome = "Every bridge in Calder will be inspected within a year. Moravec calculates the bill and goes pale."
-effects = { treasury = -11, economy = 2, workers = 3, stability = 3 }
+effects = { treasury = -11, economy = 2, workers = 3, stability = 3, security = 3 }
 [dilemma.options.why]
 treasury = "Four hundred bridges, all inspected and many repaired."
 economy = "Construction jobs everywhere."
 workers = "Good public-works jobs."
 stability = "People feel the state is finally taking it seriously."
+security = "Every bridge in the country will be checked."
 [[dilemma.options.advice]]
 advisor = "labour"
 stance = "for"
@@ -655,13 +670,14 @@ text = "It is the same Varn that drowned the valley farms on your orders. The si
 label = "Farmers first"
 lean = 1
 outcome = "The sluices open for the fields. In August, the capital's taps run dry for four hours a day."
-effects = { rural = 9, progressives = -8, stability = -3, economy = 2 }
+effects = { rural = 9, progressives = -8, stability = -3, economy = 2, tradition = 3 }
 set_flags = ["varn_drought", "drought_farms_first"]
 [dilemma.options.why]
 rural = "The harvest is saved."
 progressives = "The city pays for the countryside, and its taps run dry."
 stability = "Taps running dry in the capital."
 economy = "Food prices stay down."
+tradition = "The land came before the city."
 [[dilemma.options.advice]]
 advisor = "agriculture"
 stance = "for"
@@ -676,13 +692,14 @@ label = "Ration water fairly for everyone"
 capital = { gain = 1, why = "No friends were let off, and your rivals had to admit it." }
 lean = -1
 outcome = "Everyone gets less. Nobody is happy, which Fenn says is the sign of a fair decision."
-effects = { rural = -3, progressives = 2, stability = 1, economy = -2 }
+effects = { rural = -3, progressives = 2, stability = 1, economy = -2, fairness = 3 }
 set_flags = ["varn_drought", "water_rationed"]
 [dilemma.options.why]
 rural = "Half a harvest."
 progressives = "Shared sacrifice."
 stability = "No one's taps run dry."
 economy = "Food prices rise."
+fairness = "Everyone went without a little."
 [[dilemma.options.advice]]
 advisor = "health"
 stance = "for"
