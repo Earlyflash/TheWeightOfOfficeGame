@@ -943,6 +943,7 @@ pub fn validate(c: &Content) -> Vec<Issue> {
         .collect();
     check_newsroom(c, &settable, &mut err);
     check_leaks(c, &settable, &read, &mut err);
+    check_bureau(c, &settable, &mut err);
 
     let mut warnings = Vec::new();
     let mut warn = |loc: String, msg: String| {
@@ -960,6 +961,8 @@ pub fn validate(c: &Content) -> Vec<Issue> {
         let known = *f == crate::vote::RULE_BY_CABINET // for the history books
             || *f == crate::leaks::TOLERATED // the sim reads these two
             || *f == crate::leaks::TRAP_SPRUNG
+            || (c.world.bureau.is_some() // the sim holds the bulletin back
+                && [crate::bureau::HELD, crate::bureau::RELEASED].contains(f))
             || sim_set.iter().any(|p| f.starts_with(p));
         if !read.contains(*f) && !known {
             warn(
@@ -1507,6 +1510,45 @@ fn check_deal(
                 format!("`why` for '{k}' but no effect on it"),
             );
         }
+    }
+}
+
+/// `[bureau]`: publishes known meters, bends them by a sane amount, and
+/// figures held back always come out again.
+fn check_bureau(c: &Content, settable: &BTreeSet<&str>, err: &mut impl FnMut(String, String)) {
+    use crate::bureau::{HELD, RELEASED};
+    let Some(b) = &c.world.bureau else {
+        return;
+    };
+    let mut err = |msg: String| err("world.bureau".into(), msg);
+    if b.name.trim().is_empty() {
+        err("needs a name".into());
+    }
+    if b.meters.is_empty() {
+        err("needs at least one meter to publish".into());
+    }
+    let mut seen: BTreeSet<&str> = BTreeSet::new();
+    for m in &b.meters {
+        if c.meter(m).is_none() {
+            err(format!("unknown meter '{m}'"));
+        }
+        if !seen.insert(m) {
+            err(format!("publishes '{m}' twice"));
+        }
+    }
+    if !(0..=20).contains(&b.tolerance) {
+        err(format!("tolerance is {}; it must be 0..=20", b.tolerance));
+    }
+    if !(0..=30).contains(&b.captured_skew) {
+        err(format!(
+            "captured_skew is {}; it must be 0..=30",
+            b.captured_skew
+        ));
+    }
+    if settable.contains(HELD) && !settable.contains(RELEASED) {
+        err(format!(
+            "'{HELD}' is set but nothing sets '{RELEASED}', so the figures never come out"
+        ));
     }
 }
 

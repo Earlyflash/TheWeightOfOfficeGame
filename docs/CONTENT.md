@@ -376,6 +376,28 @@ vacant the truth is reported. The truth itself never changes: bots and
 0-100, a brief on an unknown meter or a meter on two briefs, and (once any
 advisor briefs) a meter claimed by no minister.
 
+### Statistics bureau (`[bureau]`)
+
+An independent office that publishes the true figures one quarter late
+(#241, `crates/sim/src/bureau.rs`), so a player can check a minister's
+briefing after the fact. It never moves a meter.
+
+```toml
+[bureau]                   # optional; no table = no bulletins
+name = "The Calder Statistics Bureau"
+meters = ["treasury", "economy"]
+tolerance = 1              # 0-20; a briefing this close to the figure isn't remarked on
+captured_skew = 12         # 0-30; a captured bureau adds half to all of this
+```
+
+Each quarter the sim notes the true value of each meter and what its minister
+said. The bulletin (`Game::bulletin`) is the note from the last quarter you
+played. The GUI shows it as a slip beside "The nation" and, with "Ministers
+brief the numbers" on, names any minister whose briefing was off.
+Dilemmas steer it with flags the sim reads: `bureau_held` stops the bulletins
+until `bureau_released` is set too (the validator insists something sets it),
+and `bureau_captured` makes the figures rosier than the truth until cleared.
+
 ### Conflicting briefings (`[briefings.backing]`, `[dilemma.briefings]`)
 
 On some dilemmas two ministers disagree about the *facts* (#210). The player

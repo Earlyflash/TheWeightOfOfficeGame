@@ -637,6 +637,10 @@ pub struct GameState {
     /// The turn of the latest anonymous leak.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_leak: Option<u32>,
+    /// The last two quarters' figures, for the statistics bureau's bulletin
+    /// (see [`crate::bureau`]).
+    #[serde(default)]
+    pub bureau: Vec<crate::bureau::Quarter>,
     scheduled: Vec<Scheduled>,
     /// (due turn, dilemma id)
     queued: Vec<(u32, String)>,
@@ -732,6 +736,7 @@ impl Game {
                 conflicts: Vec::new(),
                 overruled: BTreeMap::new(),
                 last_leak: None,
+                bureau: Vec::new(),
                 scheduled: Vec::new(),
                 queued,
                 rng: Rng::new(seed),
@@ -820,6 +825,7 @@ impl Game {
         {
             *last = now;
         }
+        self.note_figures();
     }
 
     pub fn is_over(&self) -> bool {

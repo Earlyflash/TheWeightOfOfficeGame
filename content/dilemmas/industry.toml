@@ -40,7 +40,7 @@ text = "Every farm within thirty kilometres draws from that aquifer."
 label = "Tax break yes, water rules no"
 lean = 1
 outcome = "Velorum walks away from the table for a week, then signs a smaller deal: two thousand jobs."
-effects = { economy = 4, business = 2, workers = 2, treasury = -2 }
+effects = { economy = 4, business = 3, workers = 2, treasury = -2 }
 set_flags = ["velorum_built"]
 [dilemma.options.why]
 economy = "A real factory, if not the one promised."
