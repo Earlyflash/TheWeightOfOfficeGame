@@ -615,6 +615,10 @@ pub struct GameState {
     /// Every change to it, oldest first.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub capital_log: Vec<crate::capital::CapitalChange>,
+    /// policy id -> where it stands, for the policies you have changed (see
+    /// [`crate::policies`]); the rest are at their starting level.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub policies: BTreeMap<String, crate::policies::PolicySetting>,
     scheduled: Vec<Scheduled>,
     /// (due turn, dilemma id)
     queued: Vec<(u32, String)>,
@@ -705,6 +709,7 @@ impl Game {
                 aired: Default::default(),
                 capital: content.world.capital.start.min(content.world.capital.max),
                 capital_log: Vec::new(),
+                policies: BTreeMap::new(),
                 scheduled: Vec::new(),
                 queued,
                 rng: Rng::new(seed),
@@ -1535,7 +1540,10 @@ impl Game {
             (None, Some(f)) => f - v,
             (None, None) => return false,
         };
-        gap > 0 && gap <= margin
+        // What the policies take off it next turn eats into the gap too.
+        let toward = if m.fail_below.is_some() { -1 } else { 1 };
+        let policy = self.policy_drift(1, None).get(id).copied().unwrap_or(0);
+        gap > 0 && gap <= margin + (policy * toward).max(0)
     }
 
     /// Every meter in danger (see [`Game::in_danger`]), stats then factions.
@@ -2721,16 +2729,20 @@ impl Game {
         let last_turn = self.content.last_turn();
         // Loop handles "quiet" turns where nothing is eligible.
         loop {
+            let policy_drift = self.policy_drift(1, None);
             self.state.turn += 1;
             let turn = self.state.turn;
 
             // Drift.
-            let drift: Effects = self
+            let mut drift: Effects = self
                 .content
                 .meters()
                 .filter(|m| m.per_turn != 0 && turn.is_multiple_of(m.drift_every.max(1)))
                 .map(|m| (m.id.clone(), m.per_turn))
                 .collect();
+            for (id, d) in policy_drift {
+                *drift.entry(id).or_default() += d;
+            }
             if !drift.is_empty() {
                 self.apply(&drift);
             }

@@ -15,6 +15,7 @@ pub mod leader;
 pub mod legacy;
 pub mod newsroom;
 pub mod path;
+pub mod policies;
 pub mod press;
 pub mod recap;
 pub mod replay;
@@ -38,6 +39,7 @@ pub use game::{
     ReshuffleError, Sacking, Seated, Snapshot, Swap, TurnReport, Upcoming,
 };
 pub use leader::{Leader, LeaderChoices, Pronouns};
+pub use policies::{PolicyDef, PolicyError, PolicyLevel, PolicySetting};
 pub use replay::{Action, REPLAY_FORMAT, Replay, ReplayError, Step};
 pub use save::{SAVE_FORMAT, SaveError, SaveGame};
 pub use scenario::{GoalCheck, ScenarioResult};
