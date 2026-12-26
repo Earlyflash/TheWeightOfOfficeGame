@@ -97,6 +97,10 @@ struct Args {
     font: Option<style::BodyFont>,
     /// `--line-spacing normal|relaxed|wide` for this run.
     line_spacing: Option<style::LineSpacing>,
+    /// `--title-building random|old-assembly|river-hall|spire-palace|
+    /// glass-forum|high-senate`: the parliament on the title screen for
+    /// this run. Automated runs show the Old Assembly unless told.
+    title_building: Option<screens::TitleBuilding>,
     /// Start new games in this scenario (an id from content/scenarios).
     scenario: Option<String>,
     /// Every scenario can be picked, whatever the profile says
@@ -261,6 +265,9 @@ impl Args {
                 "--font" => a.font = it.next().and_then(|v| style::BodyFont::parse(&v)),
                 "--line-spacing" => {
                     a.line_spacing = it.next().and_then(|v| style::LineSpacing::parse(&v));
+                }
+                "--title-building" => {
+                    a.title_building = it.next().and_then(|v| screens::TitleBuilding::parse(&v));
                 }
                 "--election-night" => a.election_night = true,
                 "--to-election" => a.to_election = true,
@@ -496,6 +503,9 @@ struct LeaderApp {
     shot_done: Arc<AtomicBool>,
     shot_requested: bool,
     portraits: Portraits,
+    /// The parliament drawn for this launch, shown while the setting is
+    /// Random (#199).
+    launch_building: screens::Building,
     title: screens::TitleState,
     pause: screens::PauseState,
     options: screens::OptionsState,
@@ -548,6 +558,9 @@ impl LeaderApp {
         if let Some(l) = args.line_spacing {
             settings.line_spacing = l;
         }
+        if let Some(b) = args.title_building {
+            settings.title_building = b;
+        }
         if settings.font != style::BodyFont::default() {
             style::set_body_font(&cc.egui_ctx, settings.font);
         }
@@ -586,6 +599,12 @@ impl LeaderApp {
                 None => eprintln!("--scenario {id}: no such scenario"),
             }
         }
+        // Screenshots and other automated runs always see the same one.
+        app.launch_building = if app.args.automated() {
+            screens::Building::default()
+        } else {
+            screens::Building::pick(seed_from_time())
+        };
         app.title.choosing = app.args.choose_start;
         if app.args.your_leader {
             app.open_leader();
@@ -796,6 +815,11 @@ impl LeaderApp {
         ]
     }
 
+    /// The parliament on the title screen (#199).
+    fn title_building(&self) -> screens::Building {
+        self.settings.title_building.resolve(self.launch_building)
+    }
+
     /// Save the settings, gameplay ones taken from the current view.
     fn store_settings(&mut self) {
         let s = &mut self.settings;
@@ -998,6 +1022,7 @@ impl LeaderApp {
                 shot_done: Arc::default(),
                 shot_requested: false,
                 portraits,
+                launch_building: Default::default(),
                 title: Default::default(),
                 pause: Default::default(),
                 options: Default::default(),
@@ -1033,6 +1058,7 @@ impl LeaderApp {
                 shot_done: Arc::default(),
                 shot_requested: false,
                 portraits,
+                launch_building: Default::default(),
                 title: Default::default(),
                 pause: Default::default(),
                 options: Default::default(),

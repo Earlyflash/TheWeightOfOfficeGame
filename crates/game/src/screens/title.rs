@@ -138,7 +138,13 @@ impl LeaderApp {
                 .show(ui, |ui| {
                     let screen = ui.max_rect();
                     let painter = &ui.painter().clone();
-                    title_scene::draw(painter, screen, scene_time as f32, Vec2::ZERO);
+                    title_scene::draw(
+                        painter,
+                        screen,
+                        self.title_building(),
+                        scene_time as f32,
+                        Vec2::ZERO,
+                    );
                     logo(
                         painter,
                         screen,
@@ -191,7 +197,7 @@ impl LeaderApp {
                         .unwrap_or(Vec2::ZERO)
                 };
                 let painter = &ui.painter().clone();
-                title_scene::draw(painter, screen, t, look);
+                title_scene::draw(painter, screen, self.title_building(), t, look);
                 logo(
                     painter,
                     screen,
@@ -449,7 +455,7 @@ impl LeaderApp {
                 let screen = ui.max_rect();
                 let t = now as f32;
                 let painter = &ui.painter().clone();
-                title_scene::draw(painter, screen, t, Vec2::ZERO);
+                title_scene::draw(painter, screen, self.title_building(), t, Vec2::ZERO);
                 painter.rect_filled(screen, 0.0, crate::style::shade(90));
 
                 let width = 940.0_f32.min(screen.width() - 32.0);

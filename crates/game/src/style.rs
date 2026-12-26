@@ -1026,6 +1026,23 @@ pub(crate) mod art {
     pub(crate) const STONE_SHADE: Color32 = Color32::from_rgb(150, 124, 120);
     /// The deep shadow between columns.
     pub(crate) const STONE_DEEP: Color32 = Color32::from_rgb(92, 66, 84);
+    /// Honey-coloured stone, for the River Hall.
+    pub(crate) const SANDSTONE: Color32 = Color32::from_rgb(206, 170, 122);
+    /// Cooler grey stone, for the Glass Forum.
+    pub(crate) const STONE_COOL: Color32 = Color32::from_rgb(188, 178, 176);
+    /// Slate roofs and dark steel.
+    pub(crate) const SLATE: Color32 = Color32::from_rgb(62, 58, 88);
+    /// Slate catching the light.
+    pub(crate) const SLATE_LIT: Color32 = Color32::from_rgb(96, 92, 126);
+    /// Red roof tiles, their sunlit side, and the ribs between them.
+    pub(crate) const TILE: Color32 = Color32::from_rgb(142, 62, 58);
+    pub(crate) const TILE_LIT: Color32 = Color32::from_rgb(186, 92, 72);
+    pub(crate) const TILE_DARK: Color32 = Color32::from_rgb(98, 40, 50);
+    /// A glass dome, cool at the top and lit from the chamber below.
+    pub(crate) const GLASS_COOL: Color32 = Color32::from_rgb(112, 160, 184);
+    pub(crate) const GLASS_WARM: Color32 = Color32::from_rgb(244, 196, 124);
+    /// Light glancing off glass.
+    pub(crate) const GLASS_SHINE: Color32 = Color32::from_rgb(206, 230, 232);
     /// The copper dome.
     pub(crate) const DOME: Color32 = Color32::from_rgb(120, 158, 150);
     /// The dome's sunlit side.
