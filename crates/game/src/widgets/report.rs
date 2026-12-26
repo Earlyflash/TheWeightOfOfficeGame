@@ -95,24 +95,26 @@ impl ReportPage {
         }
     }
 
-    /// `--report-page resignation|front|memo|papers|inside|cabinet|appointment|street`,
-    /// for screenshots.
+    /// What `--report-page` calls it, for screenshots.
+    pub(crate) fn name(self) -> &'static str {
+        match self {
+            ReportPage::Resignation => "resignation",
+            ReportPage::Front => "front",
+            ReportPage::Memo => "memo",
+            ReportPage::Papers => "papers",
+            ReportPage::Street => "street",
+            ReportPage::Inside => "inside",
+            ReportPage::Cabinet => "cabinet",
+            ReportPage::Appointment => "appointment",
+        }
+    }
+
     pub(crate) fn parse(s: &str) -> Option<ReportPage> {
-        Some(match s {
-            "resignation" => ReportPage::Resignation,
-            "front" => ReportPage::Front,
-            "memo" => ReportPage::Memo,
-            "papers" => ReportPage::Papers,
-            "street" => ReportPage::Street,
-            "inside" => ReportPage::Inside,
-            "cabinet" => ReportPage::Cabinet,
-            "appointment" => ReportPage::Appointment,
-            _ => return None,
-        })
+        Self::ALL.into_iter().find(|p| p.name() == s)
     }
 
     /// The pages this report has something to print on.
-    fn shown(game: &Game, r: &TurnReport) -> Vec<ReportPage> {
+    pub(crate) fn shown(game: &Game, r: &TurnReport) -> Vec<ReportPage> {
         let inset = r.election.as_ref().is_some_and(|e| e.count.is_none());
         let papers = !r.papers.is_empty() || inset;
         let street = !game.street_voices(r).is_empty();

@@ -40,4 +40,6 @@ Screenshots, the game's log, its saves and its settings go in
    issue, then fix it or file one (`docs/UI_CHECKLIST.md`, "Filing what you
    find") with the seed and the steps.
 5. Where a screen can be opened directly, add it to `scripts/ui-walk.sh` so
-   the bug can't come back.
+   the bug can't come back. If it is reached by seed, add `--report-page` or
+   `--expect` (`leader --help`), so the walk fails when new content moves
+   the seed; `--find-seed` instead of `--seed` finds another.

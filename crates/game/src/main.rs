@@ -7,6 +7,7 @@ mod assets;
 mod audio;
 mod crash;
 mod daylight;
+mod expect;
 mod fit;
 mod keys;
 mod memory;
@@ -168,8 +169,15 @@ struct Args {
     /// screenshots.
     meters: Option<widgets::MeterList>,
     /// Open the turn report on this page (`resignation`, `front`, `memo`,
-    /// `papers`, `inside`, `cabinet` or `street`), for screenshots.
-    report_page: Option<widgets::ReportPage>,
+    /// `papers`, `inside`, `cabinet`, `appointment` or `street`), for
+    /// screenshots. An "Error:" line if the report has no such page.
+    report_page: Option<Result<widgets::ReportPage, String>>,
+    /// Print an "Error:" line unless this is where autoplay stops
+    /// (`--expect dilemma:ID|warning|record|government|over|win`, #548).
+    expect: Vec<expect::Expect>,
+    /// `--find-seed`: instead of opening the window, look for a seed that
+    /// gives `--report-page` and `--expect` what they ask for.
+    find_seed: bool,
     /// After autoplay, show the calendar between the last two turns held
     /// at this many seconds (`--calendar [S]`), for screenshots.
     calendar: Option<f32>,
@@ -251,8 +259,14 @@ impl Args {
                 "--to-election" => a.to_election = true,
                 "--decision-map" => a.decision_map = true,
                 "--report-page" => {
-                    a.report_page = it.next().and_then(|p| widgets::ReportPage::parse(&p))
+                    let name = it.next().unwrap_or_default();
+                    a.report_page = Some(expect::parse_page(&name));
                 }
+                "--expect" => {
+                    let what = it.next().unwrap_or_default();
+                    a.expect.push(expect::Expect::parse(&what));
+                }
+                "--find-seed" => a.find_seed = true,
                 "--over-page" => a.over_page = it.next().and_then(|p| screens::OverPage::parse(&p)),
                 "--meters" => a.meters = it.next().and_then(|v| widgets::MeterList::parse(&v)),
                 "--phone" => a.phone = true,
@@ -354,7 +368,7 @@ impl Args {
                 },
                 "--help" | "-h" => {
                     println!(
-                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N [--spend cabinet|voters]] [--back ID] [--chronicle] [--classic] [--no-timers] [--meters factions|cabinet] [--phone] [--tray] [--ministries] [--bulletin] [--handover] [--sleep N] [--vote] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--unlock-all] [--choose-start] [--your-leader] [--leader] [--guide [N]] [--how-to-play] [--credits] [--record [endings|dilemmas|career]] [--seeds] [--careers [new|delete]] [--slot N] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--to-election] [--form-default] [--partners N] [--expect-over] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
+                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N [--spend cabinet|voters]] [--back ID] [--chronicle] [--classic] [--no-timers] [--meters factions|cabinet] [--phone] [--tray] [--ministries] [--bulletin] [--handover] [--sleep N] [--vote] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--unlock-all] [--choose-start] [--your-leader] [--leader] [--guide [N]] [--how-to-play] [--credits] [--record [endings|dilemmas|career]] [--seeds] [--careers [new|delete]] [--slot N] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--to-election] [--form-default] [--partners N] [--expect-over] [--report-page NAME] [--expect dilemma:ID|warning|record|government|over|win] [--find-seed] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
                     );
                     println!(
                         "Hidden stats are on by default; --show-stats starts with exact numbers."
@@ -369,7 +383,7 @@ impl Args {
 
     /// Autoplay, screenshot and replay runs: no saving, no settings file.
     fn automated(&self) -> bool {
-        self.autoplay > 0 || self.screenshot.is_some() || self.replay.is_some()
+        self.autoplay > 0 || self.screenshot.is_some() || self.replay.is_some() || self.find_seed
     }
 }
 
@@ -588,7 +602,7 @@ impl LeaderApp {
                 .unwrap_or(0);
             screenshot::OVER_PAGE.store(i, std::sync::atomic::Ordering::Relaxed);
         }
-        if let Some(p) = app.args.report_page {
+        if let Some(Ok(p)) = app.args.report_page {
             let i = widgets::ReportPage::ALL
                 .iter()
                 .position(|q| *q == p)
@@ -604,17 +618,18 @@ impl LeaderApp {
         if let Some(path) = app.args.replay.clone() {
             app.play_replay(&path);
         } else if (app.args.autoplay > 0 || app.args.handover) && app.content.is_some() {
-            if app.game.is_none() {
-                let leader = app
-                    .content
-                    .as_ref()
-                    .filter(|_| app.args.leader)
-                    .map(|c| c.leader_choices.default_leader());
-                app.new_game(leader.as_ref());
+            if app.args.find_seed {
+                app.find_seed();
             }
-            app.autoplay();
+            if app.game.is_none() {
+                app.start_autorun();
+            }
+            for why in app.autoplay() {
+                eprintln!("Error: {why}");
+            }
             app.autosave();
         }
+        app.check_expected();
         if app.args.expect_over {
             app.check_over();
         }
@@ -781,20 +796,36 @@ impl LeaderApp {
         }
     }
 
-    /// Deterministic autoplay: cycles through option indices.
-    fn autoplay(&mut self) {
+    /// Start the game an automated run plays, on `self.seed`.
+    fn start_autorun(&mut self) {
+        let leader = self
+            .content
+            .as_ref()
+            .filter(|_| self.args.leader)
+            .map(|c| c.leader_choices.default_leader());
+        self.new_game(leader.as_ref());
+    }
+
+    /// Deterministic autoplay: cycles through option indices. Returns what
+    /// it was asked to do and couldn't. The UI walk fails on those, so a
+    /// shot that stops landing where it should is caught, not silently
+    /// drifting.
+    #[must_use]
+    fn autoplay(&mut self) -> Vec<String> {
+        let mut unmet = Vec::new();
         let Some(game) = self.game.as_mut() else {
-            return;
+            return unmet;
         };
         let mut sleeps = self.args.sleep;
         let mut found_election = false;
         for step in 0..self.args.autoplay {
             if game.is_over() {
                 if self.args.to_election {
-                    eprintln!("Error: --to-election: the game ended before an election");
+                    let why = "--to-election: the game ended before an election";
+                    unmet.push(expect::at(game, why));
                 }
                 self.screen = Screen::Over;
-                return;
+                return unmet;
             }
             // A hung parliament is the player's call: stop there.
             if game.forming_government().is_some() {
@@ -838,13 +869,10 @@ impl LeaderApp {
                 }
             }
         }
-        // The UI walk fails on a line starting "Error:", so a shot that
-        // stops landing on an election is caught, not silently drifting.
         if self.args.to_election && !found_election {
-            eprintln!(
-                "Error: --to-election: no election within {} decisions",
-                self.args.autoplay
-            );
+            let n = self.args.autoplay;
+            let why = format!("--to-election: no election within {n} decisions");
+            unmet.push(expect::at(game, &why));
         }
         if let Some(tier) = &self.args.poll
             && let Err(e) = game.commission_poll(tier)
@@ -865,7 +893,7 @@ impl LeaderApp {
         if let Some(id) = &self.args.back
             && let Err(e) = game.back(Some(id))
         {
-            eprintln!("Error: --back {id}: {e}");
+            unmet.push(expect::at(game, &format!("--back {id}: {e}")));
         }
         if self.args.vote {
             match game.put_to_cabinet() {
@@ -875,7 +903,7 @@ impl LeaderApp {
                     }
                 }
                 Ok(_) => {}
-                Err(e) => eprintln!("Error: --vote: {e}"),
+                Err(e) => unmet.push(expect::at(game, &format!("--vote: {e}"))),
             }
         }
         if let (Some(n), Some(s), true) =
@@ -883,7 +911,7 @@ impl LeaderApp {
         {
             match game.choose_spending(n, Some(s)) {
                 Ok(r) => self.screen = Screen::Report(Box::new(r)),
-                Err(e) => eprintln!("Error: --spend: {e}"),
+                Err(e) => unmet.push(expect::at(game, &format!("--spend: {e}"))),
             }
         }
         if !self.args.stop_on_report {
@@ -893,6 +921,7 @@ impl LeaderApp {
                 Screen::Playing
             };
         }
+        unmet
     }
 
     /// `--expect-over`: report how the autoplayed game ended, or exit with
