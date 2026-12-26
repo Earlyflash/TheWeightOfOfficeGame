@@ -4,6 +4,7 @@
 {% block title %}{{ section.title }} · {{ config.title }}{% endblock title %}
 {% block description %}{{ section.description }}{% endblock description %}
 {% block content %}
+{% set latest = load_data(path="data/latest.toml") %}
 <div class="banner" style="--banner: url('{{ get_url(path=section.extra.banner) }}')" role="img" aria-label="{{ section.extra.banner_alt }}"></div>
 <article class="page frame paper">
   <h1 class="nameplate">{{ section.title }}</h1>
@@ -19,7 +20,7 @@
         <span class="rings" aria-hidden="true"></span>
         <span class="month">{{ p.date | date(format="%B %Y") }}</span>
         <span class="day">{{ p.date | date(format="%-d") }}</span>
-        <span class="version">v{{ p.extra.version }}{% if loop.first %} <span class="tag new">Latest</span>{% endif %}</span>
+        <span class="version">v{{ p.extra.version }}{% if p.extra.withdrawn %} <span class="tag soon">Withdrawn</span>{% elif p.extra.version == latest.version %} <span class="tag new">Latest</span>{% endif %}</span>
         <span class="counts">
           {% if p.extra.added > 0 %}<span>{{ p.extra.added }} added</span>{% endif %}
           {% if p.extra.changed > 0 %}<span>{{ p.extra.changed }} changed</span>{% endif %}

@@ -42,6 +42,32 @@ else
   : > "$assets"
 fi
 
+# Releases withdrawn by scripts/rollback-release.sh (#287): a plain vX.Y.Z
+# marked as a pre-release. tag_name comes before prerelease in each release,
+# and quotes inside the notes are escaped, so they can't match.
+withdrawn="$CACHE/withdrawn.txt"
+if [ -f "$api" ]; then
+  { grep -oE '"(tag_name": *"[^"]+"|prerelease": *(true|false))' "$api" || true; } \
+    | awk -F'"' '$2 == "tag_name" { tag = $4; next } /true/ && tag ~ /^v[0-9]+\.[0-9]+\.[0-9]+$/ { print tag }' > "$withdrawn"
+else
+  : > "$withdrawn"
+fi
+
+# Each release's own SHA256SUMS.txt, for the checksums beside its downloads.
+if [ "${SITE_OFFLINE:-0}" != 1 ]; then
+  while read -r url; do
+    tag=${url%/*}
+    tag=${tag##*/}
+    sums="$CACHE/sums-$tag.txt"
+    if curl -fsSL -m 20 -o "$sums.new" "$url"; then
+      mv "$sums.new" "$sums"
+    else
+      rm -f "$sums.new"
+      echo "warning: could not read $tag's checksums; using the cache" >&2
+    fi
+  done < <(grep '/SHA256SUMS\.txt$' "$assets" || true)
+fi
+
 # 2. Screenshots: the README pictures at each tag, cached as
 #    <tag>/screenshot-<name>.png, then copied into the site. The build's own
 #    checkout may be shallow and without tags, so the tags are fetched into a
@@ -112,6 +138,7 @@ awk -v out="$OUT" '
   file { print > file }
 ' CHANGELOG.md > "$OUT/versions.txt"
 
+latest=""
 while read -r version date; do
   tag="v$version"
   body="$OUT/$version.body"
@@ -124,18 +151,33 @@ while read -r version date; do
   downloads=""
   while read -r url; do
     [ -n "$url" ] || continue
-    downloads+="  [\"${url##*/}\", \"$url\"],"$'\n'
+    sum=""
+    if [ -f "$CACHE/sums-$tag.txt" ]; then
+      sum=$(awk -v f="${url##*/}" '$2 == f && $1 ~ /^[0-9a-f]+$/ && length($1) == 64 { print $1; exit }' "$CACHE/sums-$tag.txt")
+    fi
+    downloads+="  [\"${url##*/}\", \"$url\", \"$sum\"],"$'\n'
     # v0.0.6 and v0.0.7 also carry their screenshots as release files.
   done < <(grep -F "/releases/download/$tag/" "$assets" | grep -vE '/screenshot-[^/]+\.png$' || true)
+  gone=false
+  if grep -qxF "$tag" "$withdrawn"; then
+    gone=true
+  elif [ -z "$latest" ]; then
+    latest="$version"
+  fi
   {
     printf '+++\ntitle = "v%s"\ndate = %s\npath = "releases/%s"\n' "$version" "$date" "$version"
     printf '[extra]\nversion = "%s"\nadded = %s\nchanged = %s\nfixed = %s\n' \
       "$version" "$(count Added)" "$(count Changed)" "$(count Fixed)"
+    printf 'withdrawn = %s\n' "$gone"
     printf 'shots = [%s]\ndownloads = [\n%s]\n+++\n\n' "${shots%, }" "$downloads"
     cat "$body"
   } > "$OUT/$version.md"
   rm -f "$body"
 done < "$OUT/versions.txt"
+
+# The newest version not withdrawn: the "Latest" tag, and where a withdrawn
+# release's page sends people.
+printf 'version = "%s"\n' "$latest" > site/data/latest.toml
 
 n=$(wc -l < "$OUT/versions.txt")
 rm -f "$OUT/versions.txt"

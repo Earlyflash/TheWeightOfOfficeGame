@@ -30,7 +30,10 @@ its date, its downloads, its screenshots and its changelog section, and
 links to the older and newer release.
 
 Downloads come from the GitHub Releases API (public, unauthenticated, one
-request). Screenshots come from the repo: the README pictures
+request), each with its SHA-256 from that release's own `SHA256SUMS.txt`.
+A `vX.Y.Z` marked as a pre-release has been rolled back
+(`RELEASING.md`): its page and the timeline say "Withdrawn" and "Latest"
+goes to the newest version that isn't. Screenshots come from the repo: the README pictures
 (`docs/images/readme/*.png`, #263) as they were at each release's tag. The
 script fetches the tags into a small bare repo in
 `site/.cache/releases/tags.git` (no history, only the pictures' contents),

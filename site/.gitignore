@@ -8,6 +8,7 @@
 /content/testers.md
 /data/world.toml
 /data/release.toml
+/data/latest.toml
 /content/releases/
 /static/releases/
 /.cache/

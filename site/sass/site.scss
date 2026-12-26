@@ -230,7 +230,9 @@ html.reduced-motion *, html.reduced-motion *::before, html.reduced-motion *::aft
 .downloads { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 0.7rem; }
 .downloads li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 1rem; }
 .downloads .button { min-width: 8.5rem; text-align: center; }
-.downloads .hint { color: var(--ink-faded); font-size: 0.85rem; overflow-wrap: anywhere; }
+.downloads .hint { color: var(--ink-faded); font-size: 0.85rem; flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
+.release .withdrawn { border: 2 * $px solid var(--outline); background: var(--bubble); color: var(--text); padding: 0.6rem 0.8rem; }
+.release .withdrawn a { color: var(--gold); }
 .release-shots { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 0.8rem; }
 .release-shots img { border: 2 * $px solid var(--outline); aspect-ratio: 16 / 10; object-fit: cover; object-position: top; image-rendering: auto; }
 .release-shots span { display: block; font-size: 0.85rem; padding-top: 0.2rem; }

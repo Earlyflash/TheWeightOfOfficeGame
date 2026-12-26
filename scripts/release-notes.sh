@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Print the CHANGELOG.md section for one version, for use as release notes.
 #   scripts/release-notes.sh 0.1.0      (a leading "v" is accepted too)
-# Exits 1 if the section is missing or empty.
+# Exits 1 if the section is missing or has no entries (headings alone don't
+# count).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 VERSION="${1:?usage: release-notes.sh <version>}"
@@ -13,7 +14,7 @@ notes="$(awk -v v="$VERSION" '
 ' CHANGELOG.md)"
 # Trim leading/trailing blank lines.
 notes="$(printf '%s\n' "$notes" | sed -e '/./,$!d' | sed -e ':a' -e '/^\n*$/{$d;N;ba' -e '}')"
-if [[ -z "${notes//[[:space:]]/}" ]]; then
+if ! grep -q '^- [^[:space:]]' <<<"$notes"; then
   echo "error: CHANGELOG.md has no entries under '## [$VERSION]'." >&2
   echo "Run scripts/prepare-release.sh $VERSION first (see RELEASING.md)." >&2
   exit 1
