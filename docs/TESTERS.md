@@ -7,8 +7,10 @@ terms.
 
 ## Running the game
 
-Keep the `content` folder next to the program. The game reads its dilemmas
-and portraits from there and will not start without it.
+Keep the `content` and `audio` folders next to the program. The game reads its
+dilemmas and portraits from `content` and will not start without it. `audio`
+holds the voice that reads the papers aloud: Options, Audio sets its volume or
+turns it off.
 
 ### Windows (10 or 11, 64-bit)
 
