@@ -3,7 +3,7 @@
 
 use sim::game::GameError;
 use sim::validate::{Severity, validate};
-use sim::{Content, Game, Replay, SaveGame};
+use sim::{ClueSource, Content, Game, Replay, SaveGame};
 use std::sync::Arc;
 
 const WORLD: &str = r#"
@@ -21,6 +21,7 @@ right_effects = { press = 2 }
 right_text = "You were ready, thanks to {minister}."
 wrong_effects = { press = -3 }
 wrong_text = "You trusted {minister}."
+clue_text = "You could have seen {clue}."
 
 [cabinet]
 resign_below = 5
@@ -291,4 +292,182 @@ fn the_validator_catches_broken_briefings() {
     let mute = WORLD.replace("text = \"You believe {minister}.\"", "");
     let issues = validate(&content_with(&mute, DILEMMAS));
     assert!(issues.iter().any(|i| i.message == "text is empty"));
+}
+
+/// [`DILEMMAS`] with two clues for each account.
+fn clued() -> String {
+    let clues = |who: &str| {
+        format!(
+            r#"
+[[dilemma.briefings.accounts.clues]]
+source = "paper"
+text = "{who} in print."
+noticed = "the {who} story"
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "{who} in talk."
+by = "Ann, baker"
+noticed = "the {who} talk"
+"#
+        )
+    };
+    DILEMMAS
+        .replace(
+            "truth = \"It was a few hundred.\"",
+            &format!("truth = \"It was a few hundred.\"{}", clues("hawk")),
+        )
+        .replace(
+            "truth = \"It was thousands.\"",
+            &format!("truth = \"It was thousands.\"{}", clues("dove")),
+        )
+}
+
+const WHO: [&str; 2] = ["hawk", "dove"];
+
+#[test]
+fn clues_show_before_the_decision_and_match_the_truth() {
+    let c = content_with(WORLD, &clued());
+    assert!(
+        validate(&c).iter().all(|i| i.severity != Severity::Error),
+        "{:?}",
+        validate(&c)
+    );
+    let mut seen = [0, 0];
+    for seed in 0..40 {
+        let mut g = Game::new(Arc::clone(&c), seed);
+        // The first dilemma has no paper before it, but is in the chronicle.
+        let mut clued: Vec<String> = g.state.log.iter().map(|e| e.text.clone()).collect();
+        for turn in 0..5 {
+            let who = WHO[g.state.facts["crowd"].truth];
+            assert_eq!(
+                clued,
+                [
+                    format!("In the papers: {who} in print."),
+                    format!("Overheard: “{who} in talk.” (Ann, baker)"),
+                ]
+            );
+            let r = g.choose(1).unwrap();
+            let decided = &g.state.conflicts[turn];
+            assert_eq!(WHO[decided.truth], who, "the clues told the truth");
+            seen[decided.truth] += 1;
+            let next = WHO[g.state.facts["crowd"].truth];
+            let texts: Vec<_> = r.clues.iter().map(|c| c.text.as_str()).collect();
+            assert_eq!(
+                texts,
+                [format!("{next} in print."), format!("{next} in talk.")]
+            );
+            assert_eq!(r.clues[0].source, ClueSource::Paper);
+            let n = g.state.log.len();
+            clued = g.state.log[n - 2..]
+                .iter()
+                .map(|e| e.text.clone())
+                .collect();
+        }
+    }
+    assert!(seen[0] > 50 && seen[1] > 50, "truths differ: {seen:?}");
+}
+
+#[test]
+fn the_same_seed_has_the_same_truth_and_clues() {
+    let c = content_with(WORLD, &clued());
+    let run = |seed| {
+        let mut g = Game::new(Arc::clone(&c), seed);
+        let clues: Vec<_> = (0..6).map(|_| g.choose(0).unwrap().clues).collect();
+        (clues, g.state.conflicts)
+    };
+    for seed in 0..10 {
+        assert_eq!(run(seed), run(seed));
+    }
+}
+
+#[test]
+fn the_news_names_a_clue_you_could_have_noticed() {
+    let c = content_with(WORLD, &clued());
+    let (truth, g) = play(&c, 3, None);
+    let e = g.state.log.iter().find(|e| e.origin.is_some()).unwrap();
+    let want = format!("You could have seen the {} story.", WHO[truth]);
+    assert!(e.text.ends_with(&want), "{}", e.text);
+}
+
+#[test]
+fn the_facts_hold_when_a_dilemma_is_put_off_or_a_seat_changes() {
+    let world = format!("{WORLD}\n[defer]\ncost = {{ press = -1 }}\nin_turns = 1\n");
+    let c = content_with(&world, &clued().replace("once = false", "once = true"));
+    for seed in 0..20 {
+        let mut g = Game::new(Arc::clone(&c), seed);
+        let truth = g.state.facts["crowd"].truth;
+        let r = g.defer().unwrap();
+        assert_eq!(g.state.current.as_deref(), Some("crowd"), "it came back");
+        assert!(r.clues.is_empty(), "old news isn't printed twice");
+        // Confidence weighs on the draw, but the draw is over.
+        g.state.confidence.insert(WHO[truth].into(), 6);
+        assert_eq!(g.state.facts["crowd"].truth, truth);
+        g.choose(1).unwrap();
+        assert_eq!(g.state.conflicts[0].truth, truth);
+        assert!(g.state.facts.is_empty());
+    }
+}
+
+#[test]
+fn an_empty_seat_plants_no_clues_and_loses_the_ones_there() {
+    let c = content_with(WORLD, &clued());
+    let mut g = Game::new(Arc::clone(&c), 1);
+    g.state.resigned.push("hawk".into());
+    let r = g.choose(0).unwrap();
+    assert!(g.state.conflicts.is_empty() && g.state.facts.is_empty());
+    assert!(r.clues.is_empty());
+    // Filled before you decide: they disagree after all, without clues.
+    g.state.resigned.clear();
+    g.choose(0).unwrap();
+    assert!(!g.state.conflicts[0].clued);
+    let r = g.choose(0).unwrap();
+    assert!(!r.events[0].text.contains("could have seen"));
+}
+
+#[test]
+fn the_validator_catches_broken_clues() {
+    let good = clued();
+    let from = |old: &str, new: &str| good.replacen(old, new, 1);
+    for (src, want) in [
+        (
+            from("source = \"street\"", "source = \"paper\""),
+            "different sources",
+        ),
+        (from("by = \"Ann, baker\"", ""), "needs `by`"),
+        (from("hawk in print.", ""), "clue text for 'hawk'"),
+        (from("the hawk story", "the story."), "no full stop"),
+        (from("the hawk story", &"x".repeat(71)), "must be 1 to 70"),
+    ] {
+        let issues = validate(&content_with(WORLD, &src));
+        assert!(
+            issues.iter().any(|i| i.message.contains(want)),
+            "{want}: {issues:?}"
+        );
+    }
+    let mute = WORLD.replace("{clue}", "it");
+    let issues = validate(&content_with(&mute, &good));
+    assert!(issues.iter().any(|i| i.message.contains("clue_text")));
+}
+
+/// The real game: each dilemma with clues turns out both ways.
+#[test]
+fn the_real_dilemmas_differ_between_games() {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content");
+    let all = Content::load_dir(dir).unwrap();
+    for id in ["border_incident", "port_strike", "protest_capital"] {
+        // Alone, so it is on the desk in the first quarter.
+        let mut c = all.clone();
+        for d in &mut c.dilemmas {
+            d.requires = Default::default();
+            d.followup_only |= d.id != id;
+        }
+        let c = Arc::new(c);
+        let mut truths = [0, 0];
+        for seed in 0..60 {
+            let g = Game::new(Arc::clone(&c), seed);
+            truths[g.state.facts[id].truth] += 1;
+            assert_eq!(g.state.log.len(), 2, "{id}: two clues");
+        }
+        assert!(truths[0] > 10 && truths[1] > 10, "{id}: {truths:?}");
+    }
 }

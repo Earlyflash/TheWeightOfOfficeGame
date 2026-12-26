@@ -5,9 +5,12 @@
 //! often each minister's account held up is their track record, which the
 //! player can see: trust is earned, not given.
 //!
-//! Who is right is drawn from its own [`Rng`], seeded by the game's seed and
-//! the dilemma and weighted by how straight each of the two briefs, so
-//! nothing here moves the game's random stream.
+//! Who is right is settled when the dilemma reaches your desk, so that clues
+//! to it can turn up before you decide (see [`crate::clues`]). It is drawn
+//! from its own [`Rng`], seeded by the game's seed and the dilemma and
+//! weighted by how straight each of the two briefs, so nothing here moves
+//! the game's random stream. After that it is a fact: it stays as it is if
+//! you put the dilemma off or a seat changes hands.
 
 use crate::briefing::fnv;
 use crate::content::{Choice, Dilemma, Effects};
@@ -40,6 +43,9 @@ pub struct Account {
     pub text: String,
     /// The news line when it turns out they were right.
     pub truth: String,
+    /// What you could notice before deciding, if they are right.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub clues: Vec<crate::clues::Clue>,
 }
 
 /// What an option leads to if one of the accounts was the true one
@@ -61,6 +67,9 @@ pub struct BackingConfig {
     pub doubted: i32,
     /// Added to the outcome. `{minister}` in these texts is who you backed.
     pub text: String,
+    /// Added to the news when the truth comes out: `{clue}` is one you could
+    /// have noticed.
+    pub clue_text: String,
     /// Meters moved when the truth comes out and you backed the right
     /// account. You were also ready for it: the decision's losses from it
     /// are halved.
@@ -89,6 +98,9 @@ pub struct Conflict {
     pub origin: Origin,
     /// The truth has come out.
     pub settled: bool,
+    /// Its clues could be seen before you decided.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub clued: bool,
 }
 
 impl Game {
@@ -98,7 +110,7 @@ impl Game {
         self.current_dilemma().map_or(&[], |d| self.accounts_of(d))
     }
 
-    fn accounts_of<'a>(&self, d: &'a Dilemma) -> &'a [Account] {
+    pub(crate) fn accounts_of<'a>(&self, d: &'a Dilemma) -> &'a [Account] {
         match &d.briefings {
             Some(b) if b.accounts.iter().all(|a| self.in_cabinet(&a.advisor)) => &b.accounts,
             _ => &[],
@@ -163,7 +175,7 @@ impl Game {
 
     /// Which of `d`'s accounts is true. A pure function of the seed, the
     /// dilemma (and how often it has come up before) and the two ministers.
-    fn true_account(&self, d: &Dilemma, accounts: &[Account]) -> usize {
+    pub(crate) fn true_account(&self, d: &Dilemma, accounts: &[Account]) -> usize {
         let before = self
             .state
             .conflicts
@@ -200,6 +212,7 @@ impl Game {
         let accounts = self.accounts_of(d);
         let backed = self.backed_account();
         self.state.backing = None;
+        let fact = self.state.facts.remove(&d.id);
         let b = d.briefings.as_ref().filter(|_| !accounts.is_empty())?;
         let backed_name = backed.map_or(String::new(), |i| {
             self.minister_name(&accounts[i].advisor).to_string()
@@ -215,11 +228,15 @@ impl Game {
                 .iter()
                 .map(|a| self.holder_key(&a.advisor))
                 .collect(),
-            truth: self.true_account(d, accounts),
+            // Not settled yet if a seat was empty when it reached the desk.
+            truth: fact
+                .as_ref()
+                .map_or_else(|| self.true_account(d, accounts), |f| f.truth),
             backed,
             backed_name,
             origin: origin.clone(),
             settled: false,
+            clued: fact.is_some(),
         };
         self.state.conflicts.push(conflict);
         line
@@ -264,6 +281,11 @@ impl Game {
                 let line = line.trim().replace("{minister}", &c.backed_name);
                 text = format!("{text} {line}");
             }
+            if c.clued
+                && let Some(line) = crate::clues::noticed(account, c.origin.turn, &cfg.clue_text)
+            {
+                text = format!("{text} {line}");
+            }
             out.push(LogEntry {
                 turn,
                 text,
@@ -280,7 +302,7 @@ impl Game {
 /// Everything wrong with the conflicting briefings, as (where, what).
 pub(crate) fn check(c: &crate::Content) -> Vec<(String, String)> {
     let mut out = Vec::new();
-    let mut used = false;
+    let (mut used, mut clued) = (false, false);
     for d in &c.dilemmas {
         let at = format!("dilemma '{}'", d.id);
         let mut err = |m: String| out.push((at.clone(), m));
@@ -291,6 +313,8 @@ pub(crate) fn check(c: &crate::Content) -> Vec<(String, String)> {
             continue;
         };
         used = true;
+        clued |= b.accounts.iter().any(|a| !a.clues.is_empty());
+        crate::clues::check(b, &mut err);
         if d.campaign || d.speech || d.urgent.is_some() {
             err("campaign, speech and urgent dilemmas can't have [briefings]".into());
         }
@@ -331,6 +355,9 @@ pub(crate) fn check(c: &crate::Content) -> Vec<(String, String)> {
                 err(format!("{name} is empty"));
             }
         }
+    }
+    if clued && !cfg.clue_text.contains("{clue}") {
+        err("clue_text must contain {clue}".into());
     }
     for (name, v) in [("trusted", cfg.trusted), ("doubted", cfg.doubted)] {
         if !(0..=20).contains(&v) {

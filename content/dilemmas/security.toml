@@ -202,10 +202,28 @@ in_turns = 2
 advisor = "interior"
 text = "That was no lost patrol. They cut our wire in two places and carried no maps at all. They were testing us."
 truth = "A leaked Durmark order names Kessel Pass and the hour: the patrol was sent to test you."
+[[dilemma.briefings.accounts.clues]]
+source = "paper"
+text = "Durmark cancelled all army leave on its side of the border last week. Its embassy calls this routine."
+noticed = "the army leave Durmark had cancelled the week before"
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "There was a lamp on their side of the pass three nights running. Shepherds don't work in shifts."
+by = "Tova, goat farmer, the Kessel border"
+noticed = "the lamp above the pass, three nights running"
 [[dilemma.briefings.accounts]]
 advisor = "foreign"
 text = "They were lost. Their officer was calling for directions on an open radio when the shooting began."
 truth = "The Durmark patrol's radio log is published: they were lost, and calling for directions."
+[[dilemma.briefings.accounts.clues]]
+source = "paper"
+text = "Fog shut the Kessel road twice this week. A bread van from Harl was found in a Durmark village, its driver asking the way home."
+noticed = "the bread van that got lost in the same fog"
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "Half the marker posts up there came down in the storms, and nobody has put them back. My goats are abroad most days."
+by = "Tova, goat farmer, the Kessel border"
+noticed = "the border posts that nobody had put back up"
 
 [[dilemma.options]]
 label = "Demand an apology and reparations"

@@ -8,6 +8,7 @@ pub mod briefing;
 pub mod bureau;
 pub mod calendar;
 pub mod capital;
+pub mod clues;
 pub mod content;
 pub mod dossier;
 pub mod election;
@@ -35,6 +36,7 @@ pub mod vote;
 pub use accounts::{Account, Briefings, Conflict, Reckoning};
 pub use bureau::{Bulletin, Figure};
 pub use capital::{CapitalChange, Spend};
+pub use clues::{Clue, ClueSource};
 pub use content::{
     Choice, Content, ContentError, Difficulty, Dilemma, MeterDef, Scenario, Temperament, UnlockAt,
 };

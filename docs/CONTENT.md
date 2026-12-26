@@ -489,6 +489,7 @@ right_effects = { press = 2 }    # when the truth comes out: you were right...
 right_text = "..."               #   (losses in `if_right` are halved too)
 wrong_effects = { press = -3 }   # ...or wrong
 wrong_text = "..."
+clue_text = "The sign was there: {clue}."   # see "Clues" below
 ```
 
 Which account is true is drawn from its own Rng (game seed and dilemma), so
@@ -502,6 +503,37 @@ wrong) and in the Ministries overview. The validator rejects anything but
 two accounts from different ministers, an option missing an `if_right` entry
 or with the same effects for both, and briefings on campaign, speech or
 urgent dilemmas.
+
+#### Clues (`[[dilemma.briefings.accounts.clues]]`)
+
+Small things a watchful player could notice *before* deciding (#564). Which
+account is true is settled when the dilemma reaches the desk, and stays so
+if it is put off or a seat changes hands. The true account's clues then show
+in the paper read just before the dilemma ("Also this morning" on the papers
+page, "Overheard" on the street page; a page of their own in large text) and in the chronicle.
+
+```toml
+[[dilemma.briefings.accounts]]
+advisor = "finance"
+text = "..."
+truth = "..."
+[[dilemma.briefings.accounts.clues]]
+source = "paper"                 # or "street"
+text = "The dockers' union has put its holiday home up for sale..."  # 150 characters
+noticed = "the union's holiday home, up for sale in a hurry"         # 70, no full stop
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "My brother-in-law asked me if the mill takes men for nights."
+by = "Rena, spinner, the northern mill towns"   # street clues only
+noticed = "a docker asking about night work at the mill"
+```
+
+A clue points towards the truth but doesn't settle it: write something that
+also has an innocent explanation, and never repeat what the minister says.
+The game never tells the player that a line is a clue. When the truth comes
+out, the news names one of them with `clue_text`, whose `{clue}` is
+`noticed`. The validator wants clues on both accounts or neither, and at
+least two for each, from different sources. Bots don't read them.
 
 ### Handover file (`[dossier]`)
 

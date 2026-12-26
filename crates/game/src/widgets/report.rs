@@ -17,7 +17,7 @@ use crate::style::{Type, TypeExt};
 use eframe::egui::{self, Color32, RichText, Sense, Stroke, Vec2};
 use sim::content::{Choice, Dilemma, Effects, Stance};
 use sim::game::Consequence;
-use sim::{Content, Game, TurnReport};
+use sim::{ClueSource, Content, Game, TurnReport};
 
 /// The paper's masthead. Fictional, like everything in Calder.
 const MASTHEAD: &str = "THE CALDER COURIER";
@@ -65,6 +65,10 @@ pub(crate) enum ReportPage {
     /// The appointment alone, when too many ministers have something to say
     /// for it to fit under them.
     Appointment,
+    /// The small items and the talk that have nothing to do with your
+    /// decision (#564), when large text leaves no room for them on the
+    /// papers' and the street's pages.
+    Elsewhere,
     Street,
 }
 
@@ -72,7 +76,7 @@ pub(crate) enum ReportPage {
 const LINES_WITH_APPOINTMENT: usize = 4;
 
 impl ReportPage {
-    pub(crate) const ALL: [ReportPage; 8] = [
+    pub(crate) const ALL: [ReportPage; 9] = [
         ReportPage::Resignation,
         ReportPage::Front,
         ReportPage::Memo,
@@ -80,6 +84,7 @@ impl ReportPage {
         ReportPage::Inside,
         ReportPage::Cabinet,
         ReportPage::Appointment,
+        ReportPage::Elsewhere,
         ReportPage::Street,
     ];
 
@@ -90,6 +95,7 @@ impl ReportPage {
             ReportPage::Memo => "Your deputy",
             ReportPage::Papers => "The papers",
             ReportPage::Street => "The street",
+            ReportPage::Elsewhere => "Elsewhere",
             ReportPage::Inside => "Inside",
             ReportPage::Cabinet => "Cabinet corridors",
             ReportPage::Appointment => "New at the table",
@@ -104,6 +110,7 @@ impl ReportPage {
             ReportPage::Memo => "memo",
             ReportPage::Papers => "papers",
             ReportPage::Street => "street",
+            ReportPage::Elsewhere => "elsewhere",
             ReportPage::Inside => "inside",
             ReportPage::Cabinet => "cabinet",
             ReportPage::Appointment => "appointment",
@@ -117,8 +124,10 @@ impl ReportPage {
     /// The pages this report has something to print on.
     pub(crate) fn shown(game: &Game, r: &TurnReport) -> Vec<ReportPage> {
         let inset = r.election.as_ref().is_some_and(|e| e.count.is_none());
-        let papers = !r.papers.is_empty() || inset;
-        let street = !game.street_voices(r).is_empty();
+        let apart = crate::style::large_text();
+        let from = |s: ClueSource| !apart && r.clues.iter().any(|c| c.source == s);
+        let papers = !r.papers.is_empty() || inset || from(ClueSource::Paper);
+        let street = !game.street_voices(r).is_empty() || from(ClueSource::Street);
         let inside = !r.callbacks.is_empty() || !r.events.is_empty();
         let cabinet = !r.cabinet.is_empty() || !r.appointments.is_empty();
         Self::ALL
@@ -129,6 +138,7 @@ impl ReportPage {
                 ReportPage::Memo => r.deputy.is_some(),
                 ReportPage::Papers => papers,
                 ReportPage::Street => street,
+                ReportPage::Elsewhere => apart && !r.clues.is_empty(),
                 ReportPage::Inside => inside,
                 ReportPage::Cabinet => cabinet,
                 ReportPage::Appointment => appointment_apart(r),
@@ -261,6 +271,9 @@ fn page_body(
         }
         ReportPage::Papers => {
             morning_papers(ui, r);
+            if !crate::style::large_text() {
+                other_news(ui, r);
+            }
             if let Some(el) = &r.election
                 && el.count.is_none()
             {
@@ -270,7 +283,12 @@ fn page_body(
                 election_inset(ui, game, el);
             }
         }
-        ReportPage::Street => super::street::voices_column(ui, game, r, still),
+        ReportPage::Street => super::street::street_page(ui, game, r, still),
+        ReportPage::Elsewhere => {
+            page_rule(ui);
+            other_news(ui, r);
+            super::street::overheard(ui, r);
+        }
         ReportPage::Inside => follow_ups(ui, game, r, hidden),
         ReportPage::Cabinet => cabinet_column(ui, game, portraits, r, hidden),
         ReportPage::Appointment => {
@@ -1050,6 +1068,23 @@ fn morning_papers(ui: &mut egui::Ui, r: &TurnReport) {
     });
 }
 
+/// Small items that have nothing to do with your decision. They bear on the
+/// next one (#564), but the paper doesn't say so, and nor does the game.
+fn other_news(ui: &mut egui::Ui, r: &TurnReport) {
+    let news = r.clues.iter().filter(|c| c.source == ClueSource::Paper);
+    for (n, c) in news.enumerate() {
+        if n == 0 {
+            ui.add_space(if tight(ui) { 4.0 } else { 12.0 });
+            kicker(ui, "Also this morning", palette().ink);
+        }
+        ui.label(
+            RichText::new(c.text.trim())
+                .ty(Type::Small)
+                .color(palette().ink),
+        );
+    }
+}
+
 /// One paper's front page in miniature: masthead, motto, its take, headline
 /// and the opening of its article.
 fn front_page(ui: &mut egui::Ui, p: &sim::press::FrontPage, width: f32) {
@@ -1651,6 +1686,7 @@ mod tests {
                 "inside",
                 "cabinet",
                 "appointment",
+                "elsewhere",
                 "street",
             ][i];
             assert_eq!(ReportPage::parse(name), Some(*p));
@@ -1659,7 +1695,7 @@ mod tests {
         assert_eq!(ReportPage::ALL[0], ReportPage::Resignation);
         assert_eq!(ReportPage::ALL[1], ReportPage::Front);
         // The street is the last page, after the news (#191).
-        assert_eq!(ReportPage::ALL[7], ReportPage::Street);
+        assert_eq!(ReportPage::ALL[8], ReportPage::Street);
         assert_eq!(ReportPage::parse("back"), None);
     }
 

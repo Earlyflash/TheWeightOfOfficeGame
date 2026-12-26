@@ -406,11 +406,13 @@ plotter = 1.5
 # you may back one of them. `trusted` and `doubted` are the confidence the one
 # you back gains and the other loses. When the truth comes out, backing the
 # right account halves what the decision then costs, and moves right_effects;
-# backing the wrong one moves wrong_effects.
+# backing the wrong one moves wrong_effects. `clue_text` then names a clue
+# you could have noticed before you decided.
 [briefings.backing]
 trusted = 2
 doubted = 3
 text = "You tell the cabinet you believe {minister}."
+clue_text = "The sign was there: {clue}."
 right_effects = { press = 2 }
 right_text = "You had believed {minister}, and were ready for it."
 wrong_effects = { press = -3 }

@@ -21,10 +21,28 @@ in_turns = 2
 advisor = "finance"
 text = "All winter? I have seen their bank's figures. The strike fund is empty in three weeks."
 truth = "The dockers' union files its accounts: the strike fund had three weeks left in it."
+[[dilemma.briefings.accounts.clues]]
+source = "paper"
+text = "The dockers' union has put its holiday home in the hills up for sale. The agent says it would take a low offer for a quick one."
+noticed = "the union's holiday home, up for sale in a hurry"
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "My brother-in-law's on the picket. Last week he asked me, very quietly, if the mill takes men for nights."
+by = "Rena, spinner, the northern mill towns"
+noticed = "a docker asking about night work at the mill"
 [[dilemma.briefings.accounts]]
 advisor = "labour"
 text = "They can hold. Every union in Calder is paying in, and the families have already bought their coal."
 truth = "The dockers' union files its accounts: other unions had paid in enough to last until spring."
+[[dilemma.briefings.accounts.clues]]
+source = "paper"
+text = "Rail and print workers have voted for a levy of a crown a week. Their unions call it a hardship fund and won't say whose hardship."
+noticed = "the rail and print workers' levy of a crown a week"
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "Never sold so much this early in the year. Every cellar on Dock Street is full, and they paid in cash."
+by = "Piet, coal merchant, Selm"
+noticed = "the full coal cellars on Dock Street"
 
 [[dilemma.options]]
 label = "Meet the union's demands"

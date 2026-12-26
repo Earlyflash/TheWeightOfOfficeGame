@@ -962,6 +962,12 @@ fn play_loop(content: &Arc<Content>, game: &mut Game, reveal: bool) -> ExitCode 
                 println!("      {}", p.opening);
             }
         }
+        for c in &report.clues {
+            match c.source {
+                sim::ClueSource::Paper => println!("   📰 Also in the papers: {}", c.text),
+                sim::ClueSource::Street => println!("   🗣 {}: “{}”", c.by, c.text),
+            }
+        }
         for r in &report.cabinet {
             let verb = if r.delta >= 0 {
                 "approves"

@@ -353,10 +353,28 @@ in_turns = 1
 advisor = "interior"
 text = "Take away the onlookers and it is a few hundred agitators, with petrol under the stage."
 truth = "Police find petrol and a list of targets under the stage in Liberty Square."
+[[dilemma.briefings.accounts.clues]]
+source = "paper"
+text = "Filling stations around Liberty Square have sold out of small cans. The owners put it down to camping stoves."
+noticed = "the petrol cans sold out around Liberty Square"
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "Three lads paid me double for the lock-up behind the stage. No banners, no drums. Just crates, and they carried them slowly."
+by = "Edda, caretaker, Liberty Square"
+noticed = "the crates in the lock-up behind the stage"
 [[dilemma.briefings.accounts]]
 advisor = "labour"
 text = "Those are ordinary workers. I know half the stewards, and they search every bag themselves."
 truth = "The stewards' own films show ordinary families in Liberty Square, and every bag being searched."
+[[dilemma.briefings.accounts.clues]]
+source = "paper"
+text = "The city's bus depots are redrawing their rosters: too many drivers have asked for the same evenings off."
+noticed = "the bus drivers who had all asked for the same evenings off"
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "Ten minutes it took to get my mother in, with a pot of soup. They had the lid off and a spoon in it."
+by = "Edda, caretaker, Liberty Square"
+noticed = "the stewards who searched a pot of soup"
 
 [[dilemma.options]]
 label = "Clear the square by force"
