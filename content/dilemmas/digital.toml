@@ -136,7 +136,7 @@ text = "Durmark's hawks say this proves your earlier concessions bought nothing.
 label = "Accuse Durmark publicly"
 lean = 1
 outcome = "You name Durmark from the podium. Its ambassador walks out of the briefing room in front of the cameras."
-effects = { military = 2, workers = 2, standing = -3 }
+effects = { military = 2, workers = 1, standing = -3 }
 set_flags = ["named_durmark"]
 [dilemma.options.why]
 military = "The services feel their work has been backed in public."

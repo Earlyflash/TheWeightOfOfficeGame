@@ -219,6 +219,37 @@ vote_effects = { press = -4 }
 vote_why = { press = "Columnists ask whether the {leader} can decide anything without a show of hands" }
 collapse_text = "A third minister walks out, and this time the others follow. By evening the coalition partners have withdrawn support; by morning Parliament has passed a motion of no confidence. Your government is over."
 
+# Anonymous leaks (#211, crates/sim/src/leaks.rs): a minister you overrule
+# `overruled` times more often than you heed them may brief the Courier. Each
+# leak is something only two ministers had seen, and starts that pair's hunt
+# in dilemmas/leaks.toml. You are never told who it was; the story's clue
+# points at the right one clue_accuracy percent of the time.
+[cabinet.leaks]
+overruled = 4
+chance = 30           # percent a quarter, once somebody is that fed up
+again_chance = 60     # ...while a leaker is at large or you let one go
+cooldown = 4          # quarters between leaks
+clue_accuracy = 75
+effects = { press = -2 }
+why = { press = "Somebody in your cabinet is talking, and it isn't to you." }
+caught = "leak_caught"
+[[cabinet.leaks.pairs]]
+suspects = ["finance", "labour"]
+text = "The Calder Courier prints the most you would pay in the wage talks. Its source is 'someone at the cabinet table'."
+dilemma = "leak_pay_figure"
+[[cabinet.leaks.pairs]]
+suspects = ["interior", "justice"]
+text = "The Calder Courier prints your draft plan for emergency detention. Its source is 'someone at the cabinet table'."
+dilemma = "leak_detention_plan"
+[[cabinet.leaks.pairs]]
+suspects = ["health", "agriculture"]
+text = "The Calder Courier prints a map of the village clinics you might close. Its source is 'someone at the cabinet table'."
+dilemma = "leak_clinics"
+[[cabinet.leaks.pairs]]
+suspects = ["foreign", "chief_of_staff"]
+text = "The Calder Courier prints your private joke about the Durmark ambassador. Its source is 'someone close to the leader'."
+dilemma = "leak_ambassador_joke"
+
 # --------------------------------------------------- political capital ---
 # Goodwill you bank and spend on hard calls (#81, crates/sim/src/capital.rs).
 # Earned by winning elections, by popular quarters (approval averaged over
