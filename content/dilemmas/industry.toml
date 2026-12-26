@@ -16,7 +16,7 @@ Velorum, a foreign battery maker, will build a gigafactory outside the northern 
 label = "Accept every condition"
 lean = 2
 outcome = "The ribbon is cut within the year. Dorn's high street gets its first new shop in a decade."
-effects = { economy = 8, business = 6, workers = 4, progressives = -8 }
+effects = { economy = 8, business = 6, workers = 4, progressives = -9 }
 set_flags = ["velorum_built", "velorum_full"]
 [dilemma.options.why]
 economy = "The biggest foreign investment in Calder's history."
