@@ -86,6 +86,7 @@ screens=(
   "options|--options"
   "consent|--consent"
   "privacy|--privacy"
+  "privacy-consent|--privacy --consent"
   "handover|--seed 3 --handover"
   "handover-window|--seed 3 --autoplay 2 --handover"
   "first-guide|--seed 3 --autoplay 1 --guide 0"
