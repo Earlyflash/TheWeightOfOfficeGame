@@ -130,8 +130,9 @@ impl LeaderApp {
         let Some(game) = &self.game else {
             return;
         };
-        // The notes point at the desk, so they wait for the handover file.
-        if self.handover.due(game) {
+        // The notes point at the desk, so they wait for the handover file
+        // and the year's budget.
+        if self.handover.due(game) || crate::widgets::budget_open(ctx, game) {
             return;
         }
         let turn = game.state.turn;
@@ -219,7 +220,7 @@ impl LeaderApp {
     }
 
     /// Whether a guide note is on screen now (so Enter means "Got it").
-    pub(crate) fn guide_due(&self) -> bool {
+    pub(crate) fn guide_due(&self, ctx: &egui::Context) -> bool {
         let Some(game) = &self.game else {
             return false;
         };
@@ -227,6 +228,7 @@ impl LeaderApp {
         self.guide_state.on
             && matches!(self.screen, Screen::Playing)
             && !self.handover.due(game)
+            && !crate::widgets::budget_open(ctx, game)
             && turn <= LAST_TURN
             && self
                 .guide

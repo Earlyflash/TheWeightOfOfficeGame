@@ -121,6 +121,11 @@ struct Args {
     ministries: bool,
     /// Start with the statistics bureau's bulletin open (#241).
     bulletin: bool,
+    /// `--budget [ID:LEVEL,..]`: play with the policy levels switched on
+    /// (#203; they are off in world.toml until #204), so each year opens on
+    /// the budget. The levels, counted from 1, are where its sliders start,
+    /// for screenshots.
+    budget: Option<Vec<(String, usize)>>,
     /// Open on a new game's handover file, or with `--autoplay` its window
     /// (`--handover`, #446), for screenshots.
     handover: bool,
@@ -177,7 +182,7 @@ struct Args {
     /// screenshots. An "Error:" line if the report has no such page.
     report_page: Option<Result<widgets::ReportPage, String>>,
     /// Print an "Error:" line unless this is where autoplay stops
-    /// (`--expect dilemma:ID|warning|record|government|over|win`, #548).
+    /// (`--expect dilemma:ID|warning|record|government|budget|over|win`, #548).
     expect: Vec<expect::Expect>,
     /// `--find-seed`: instead of opening the window, look for a seed that
     /// gives `--report-page` and `--expect` what they ask for.
@@ -287,6 +292,13 @@ impl Args {
                 "--tray" => a.tray = true,
                 "--ministries" => a.ministries = true,
                 "--bulletin" => a.bulletin = true,
+                "--budget" => {
+                    let picks = it.peek().filter(|t| !t.starts_with("--")).cloned();
+                    if picks.is_some() {
+                        it.next();
+                    }
+                    a.budget = Some(parse_budget(picks.as_deref()));
+                }
                 "--handover" => a.handover = true,
                 "--vote" => a.vote = true,
                 "--sleep" => a.sleep = it.next().and_then(|v| v.parse().ok()).unwrap_or(0),
@@ -386,7 +398,7 @@ impl Args {
                 },
                 "--help" | "-h" => {
                     println!(
-                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N [--spend cabinet|voters]] [--back ID] [--chronicle] [--classic] [--no-timers] [--meters factions|cabinet] [--phone] [--tray] [--ministries] [--bulletin] [--handover] [--sleep N] [--vote] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--unlock-all] [--choose-start] [--your-leader] [--leader] [--guide [N]] [--how-to-play] [--credits] [--record [endings|dilemmas|career]] [--seeds] [--careers [new|delete]] [--slot N] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--to-election] [--form-default] [--partners N] [--expect-over] [--report-page NAME] [--expect dilemma:ID|warning|record|government|over|win] [--find-seed] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
+                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N [--spend cabinet|voters]] [--back ID] [--chronicle] [--classic] [--no-timers] [--meters factions|cabinet] [--phone] [--tray] [--ministries] [--bulletin] [--budget [ID:LEVEL,..]] [--handover] [--sleep N] [--vote] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--unlock-all] [--choose-start] [--your-leader] [--leader] [--guide [N]] [--how-to-play] [--credits] [--record [endings|dilemmas|career]] [--seeds] [--careers [new|delete]] [--slot N] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--to-election] [--form-default] [--partners N] [--expect-over] [--report-page NAME] [--expect dilemma:ID|warning|record|government|budget|over|win] [--find-seed] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
                     );
                     println!(
                         "Hidden stats are on by default; --show-stats starts with exact numbers."
@@ -418,6 +430,18 @@ fn parse_consent(v: Option<&str>) -> telemetry::Consent {
     let share = answer();
     let crashes = answer();
     telemetry::Consent { share, crashes }
+}
+
+/// `--budget tax:5,welfare:1`: policy ids and levels, counted from 1.
+fn parse_budget(v: Option<&str>) -> Vec<(String, usize)> {
+    v.unwrap_or("")
+        .split(',')
+        .filter(|s| !s.is_empty())
+        .map(|s| {
+            let (id, level) = s.split_once(':').unwrap_or((s, ""));
+            (id.to_string(), level.parse().unwrap_or(0))
+        })
+        .collect()
 }
 
 /// `1280x720` -> `[1280.0, 720.0]`.
@@ -687,6 +711,13 @@ impl LeaderApp {
         if let Some(t) = app.args.red_box {
             widgets::fix_red_box_time(&cc.egui_ctx, t);
         }
+        if let (Some(picks), Some(game)) = (&app.args.budget, &app.game) {
+            for (id, level) in picks {
+                if let Err(why) = widgets::draft_budget(&cc.egui_ctx, game, id, *level) {
+                    eprintln!("Error: --budget {id}:{level}: {why}");
+                }
+            }
+        }
         if let Some(id) = &app.args.sack_pick {
             widgets::preselect_sacking(&cc.egui_ctx, id);
         }
@@ -778,8 +809,9 @@ impl LeaderApp {
         let in_game = !matches!(self.screen, Screen::Title | Screen::Error(_));
         if let (true, Some(game)) = (in_game, self.game.as_ref()) {
             let focused = ctx.input(|i| i.viewport().focused.unwrap_or(true));
-            // Reading the handover file is not time spent on the dilemma.
-            let reading = self.handover.due(game);
+            // Reading the handover file or setting the budget is not time
+            // spent on the dilemma.
+            let reading = self.handover.due(game) || widgets::budget_open(ctx, game);
             self.telemetry
                 .tick(game, dt, focused && !self.pause.open && !reading);
         }
@@ -1001,7 +1033,11 @@ impl LeaderApp {
         let credits = screens::Credits::load(dir.as_deref());
         let loaded = dir
             .ok_or_else(|| "Could not find the content/ folder.".to_string())
-            .and_then(|d| Content::load_dir(d).map_err(|e| e.to_string()));
+            .and_then(|d| Content::load_dir(d).map_err(|e| e.to_string()))
+            .map(|c| match args.budget {
+                Some(_) => c.with_policies(true),
+                None => c,
+            });
         match loaded {
             Ok(c) => Self {
                 content: Some(Arc::new(c)),
@@ -1233,7 +1269,7 @@ impl eframe::App for LeaderApp {
                 } else {
                     keys::Keys::read(ui.ctx())
                 };
-                if keys.confirm && self.guide_due() {
+                if keys.confirm && self.guide_due(ui.ctx()) {
                     keys.confirm = false;
                     self.advance_guide();
                 }
@@ -1263,7 +1299,8 @@ impl eframe::App for LeaderApp {
             verdict,
             clicked,
             page_turned: widgets::take_page_turned(ui.ctx()),
-            paused: self.pause.open || game.is_some_and(|g| self.handover.due(g)),
+            paused: self.pause.open
+                || game.is_some_and(|g| self.handover.due(g) || widgets::budget_open(ui.ctx(), g)),
         };
         self.audio.update(&self.settings, &self.screen, game, now);
         self.handle_screenshot(ui.ctx());

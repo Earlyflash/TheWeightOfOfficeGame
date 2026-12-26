@@ -99,6 +99,8 @@ screens=(
   "privacy-consent|--privacy --consent"
   "handover|--seed 3 --handover"
   "handover-window|--seed 3 --autoplay 2 --handover"
+  "budget|--seed 3 --autoplay 5 --budget --expect budget"
+  "budget-changed|--seed 3 --autoplay 5 --budget tax:5,welfare:2,defence:4,infrastructure:4 --expect budget"
   "first-guide|--seed 3 --autoplay 1 --guide 0"
   "desk|--seed 3 --autoplay 2"
   "title-continue|"

@@ -19,7 +19,7 @@ const MARK_W: f32 = 34.0;
 
 /// Whether a change is good news for this meter: up is good unless the
 /// government falls when it rises too high.
-fn good_news(m: &MeterDef, delta: i32) -> bool {
+pub(super) fn good_news(m: &MeterDef, delta: i32) -> bool {
     if m.fail_above.is_some() && m.fail_below.is_none() {
         delta < 0
     } else {
@@ -203,10 +203,12 @@ fn tip(ui: &mut egui::Ui, game: &Game, m: &MeterDef, hidden: bool) {
         line(ui, *d, what);
     }
     if q.unexplained != 0 {
-        let why = if m.per_turn != 0 {
-            "steady drift"
-        } else {
-            "held at the edge of the scale"
+        let budget = game.policy_drift(QUARTERS as u32, &[]).contains_key(&m.id);
+        let why = match (m.per_turn != 0, budget) {
+            (true, true) => "steady drift and your budget",
+            (true, false) => "steady drift",
+            (false, true) => "your budget",
+            (false, false) => "held at the edge of the scale",
         };
         line(ui, q.unexplained, why);
     }

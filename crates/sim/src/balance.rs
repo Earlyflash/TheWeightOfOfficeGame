@@ -311,7 +311,7 @@ fn set_budget(game: &mut Game, policy: Policy, rng: &mut Rng) {
         };
         let value = |level: usize| {
             let mut projected = game.state.values.clone();
-            let drift = game.policy_drift(year, Some((id.as_str(), level)));
+            let drift = game.policy_drift(year, &[(id.as_str(), level)]);
             score_effects(game, &drift, policy, &mut projected) - danger(game, &projected)
         };
         let mut best = (value(now), now);

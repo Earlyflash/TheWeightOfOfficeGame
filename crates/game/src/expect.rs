@@ -24,6 +24,8 @@ pub(crate) enum Expect {
     Record,
     /// `government`: a hung parliament is waiting for a deal.
     Government,
+    /// `budget`: the year's budget is still to be set (`--budget`, #203).
+    Budget,
     /// `over`: the game has ended.
     Over,
     /// `win`: it has ended well.
@@ -38,6 +40,7 @@ impl Expect {
             "warning" => Expect::Warning,
             "record" => Expect::Record,
             "government" => Expect::Government,
+            "budget" => Expect::Budget,
             "over" => Expect::Over,
             "win" => Expect::Win,
             _ => match s.strip_prefix("dilemma:") {
@@ -80,6 +83,7 @@ impl Expect {
                 game.forming_government().is_some(),
                 "--expect government".into(),
             ),
+            Expect::Budget => (game.budget_due(), "--expect budget".into()),
             Expect::Over => (game.is_over(), "--expect over".into()),
             Expect::Win => (
                 game.state.ending.as_ref().is_some_and(|e| e.is_win()),
@@ -193,7 +197,15 @@ mod tests {
     #[test]
     fn a_new_game_meets_nothing_else() {
         let g = game();
-        for what in ["warning", "record", "government", "over", "win", "typo"] {
+        for what in [
+            "warning",
+            "record",
+            "government",
+            "budget",
+            "over",
+            "win",
+            "typo",
+        ] {
             assert!(Expect::parse(what).unmet(&g).is_some(), "{what}");
         }
     }

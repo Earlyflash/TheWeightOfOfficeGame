@@ -136,12 +136,12 @@ fn a_level_drifts_the_meters_on_top_of_their_own_drift() {
 #[test]
 fn drift_every_spaces_it_out_and_the_projection_matches() {
     let mut g = game();
-    let trial = g.policy_drift(4, Some(("tax", 2)));
+    let trial = g.policy_drift(4, &[("tax", 2)]);
     assert_eq!((trial["treasury"], trial["town"]), (6, -2));
-    assert!(g.policy_drift(4, None).is_empty());
+    assert!(g.policy_drift(4, &[]).is_empty());
     g.set_policy("tax", 2).unwrap();
-    assert_eq!(g.policy_drift(4, None), trial);
-    assert!(g.policy_drift(1, None).is_empty(), "nothing on odd turns");
+    assert_eq!(g.policy_drift(4, &[]), trial);
+    assert!(g.policy_drift(1, &[]).is_empty(), "nothing on odd turns");
     turns(&mut g, 1);
     assert_eq!(meters(&g), (49, 60));
     turns(&mut g, 1);
@@ -218,6 +218,36 @@ fn refusals_change_nothing() {
 }
 
 #[test]
+fn a_whole_budget_can_be_projected_at_once() {
+    let mut g = game();
+    let trial = [("tax", 2), ("welfare", 1)];
+    let both = g.policy_drift(4, &trial);
+    assert_eq!((both["treasury"], both["town"]), (6 - 4, -2 + 4));
+    for (id, level) in trial {
+        g.set_policy(id, level).unwrap();
+    }
+    assert_eq!(g.policy_drift(4, &[]), both);
+}
+
+#[test]
+fn the_budget_is_due_once_a_year_until_a_decision_or_a_change() {
+    // Three months a turn: turn 4 opens the second year.
+    let mut g = game();
+    assert!(g.budget_due());
+    turns(&mut g, 1);
+    assert!(!g.budget_due(), "the year has begun");
+    turns(&mut g, 3);
+    assert_eq!(g.month(), 12);
+    assert!(g.budget_due());
+    g.set_policy("tax", 0).unwrap();
+    assert!(!g.budget_due(), "it is set");
+    turns(&mut g, 4);
+    assert!(g.budget_due());
+    assert!(!Game::new(real(false), 1).budget_due());
+    assert!(Game::new(real(true), 1).budget_due());
+}
+
+#[test]
 fn policy_drift_toward_a_fail_line_warns_a_turn_sooner() {
     // The margin is 5 (no option hits the treasury) plus 1 for its drift.
     let mut g = game();
@@ -265,7 +295,7 @@ fn switched_off_it_does_nothing() {
     let mut g = Game::new(c, 1);
     assert_eq!(g.set_policy("tax", 0).unwrap_err(), PolicyError::Off);
     assert_eq!(g.policy_level("tax"), None);
-    assert!(g.policy_drift(12, Some(("tax", 0))).is_empty());
+    assert!(g.policy_drift(12, &[("tax", 0)]).is_empty());
     turns(&mut g, 2);
     assert_eq!(meters(&g), (48, 60));
     assert!(!g.to_save().to_json().contains("policies"));
@@ -282,7 +312,7 @@ fn the_shipped_policies_are_valid_and_off() {
     assert_ne!(on.version(), c.version());
     // Taking office changes nothing: every starting level is neutral.
     let g = Game::new(Arc::new(on), 1);
-    assert!(g.policy_drift(24, None).is_empty());
+    assert!(g.policy_drift(24, &[]).is_empty());
 }
 
 #[test]
