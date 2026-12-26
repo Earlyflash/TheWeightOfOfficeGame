@@ -468,6 +468,34 @@ The validator wants each `why` and text filled in, prices from 1 to `max`,
 `promise_turn` inside a term, option gains of 1 to 3, and no option gains
 while the section is off.
 
+## `world.toml`: policies (`[[policies]]`)
+
+Standing choices that feed the drift (`crates/sim/src/policies.rs`), step 1
+of the yearly budget room (#77). **Switched off** by `policies_enabled =
+false`, a top-level key that has to come before `[game]`: until it is `true`
+the policies are checked but do nothing.
+
+```toml
+[[policies]]
+id = "tax"                # unique across meters, ministers and dilemmas
+name = "Taxes"
+description = "What the state takes."
+start = 3                 # the level you take office with, counted from 1
+[[policies.levels]]       # 3 to 5, lowest first
+name = "Lower"
+drift = { treasury = -1, business = 1 }  # optional; 1 to 5 points either way
+drift_every = 2           # ...applied every N turns (default 1)
+why = { treasury = "Less tax comes in.", business = "Lower bills." }
+```
+
+Policy drift is added to the meters' own `per_turn`. `Game::set_policy` moves
+a policy between decisions, takes no turn, and works once per policy per
+calendar year (January to December on the game's calendar).
+`Game::policy_drift` gives the drift over the next turns, also for a level
+you are only considering. A level with drift must both help and hurt
+something, and every drift needs a `why`. The balance bots set a budget only
+while the switch is on. Tests switch it on with `Content::with_policies`.
+
 ## Breaking news (`urgent`)
 
 A dilemma with `urgent = { seconds, default_option, text }` arrives as a

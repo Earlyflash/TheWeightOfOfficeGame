@@ -35,6 +35,8 @@ Between dilemmas, once a year, set a few sliders (tax rate, welfare,
 defence, infrastructure). Sliders feed per-turn drift, so policy creates the
 pressures that dilemmas then test.
 
+- **Status:** the sim half is built and switched off (#202, `[[policies]]` in
+  `docs/CONTENT.md`); the screen is #203 and the rebalance #204.
 - **Engine work needed:** derived drift (`per_turn` computed from policy
   levels), a policy screen in the GUI.
 - **Question:** does a systemic layer add depth or just friction?

@@ -123,6 +123,7 @@ pub fn run_with(
             };
             let id = d.id.clone();
             maybe_reshuffle(&mut game, policy, &mut bot);
+            set_budget(&mut game, policy, &mut bot);
             let opts = game.available_options();
             let pick = match policy {
                 Policy::Random => opts[bot.below(opts.len() as u64) as usize].0,
@@ -280,6 +281,52 @@ fn maybe_reshuffle(game: &mut Game, policy: Policy, rng: &mut Rng) {
     let _ = game.reshuffle(&pick);
 }
 
+/// The yearly budget, while the policies are switched on. A careful bot
+/// moves each policy it may still change this year to the level whose next
+/// year looks best from here. The random floor sometimes moves one for no
+/// reason.
+fn set_budget(game: &mut Game, policy: Policy, rng: &mut Rng) {
+    let defs: Vec<(String, usize)> = game
+        .content
+        .policies()
+        .iter()
+        .map(|p| (p.id.clone(), p.levels.len()))
+        .collect();
+    if defs.is_empty() {
+        return;
+    }
+    if policy == Policy::Random {
+        if rng.below(4) == 0 {
+            let (id, levels) = &defs[rng.below(defs.len() as u64) as usize];
+            // Refused if it has changed this year or is there already.
+            let _ = game.set_policy(id, rng.below(*levels as u64) as usize);
+        }
+        return;
+    }
+    let year = 12_u32.div_ceil(game.content.world.game.months_per_turn.max(1));
+    for (id, levels) in defs {
+        let Some(now) = game.policy_level(&id) else {
+            continue;
+        };
+        let value = |level: usize| {
+            let mut projected = game.state.values.clone();
+            let drift = game.policy_drift(year, Some((id.as_str(), level)));
+            score_effects(game, &drift, policy, &mut projected) - danger(game, &projected)
+        };
+        let mut best = (value(now), now);
+        for level in 0..levels {
+            let v = value(level);
+            if v > best.0 && game.can_set_policy(&id, level).is_ok() {
+                best = (v, level);
+            }
+        }
+        if best.1 != now {
+            // Can't fail: `can_set_policy` just passed.
+            let _ = game.set_policy(&id, best.1);
+        }
+    }
+}
+
 fn best_option(game: &Game, opts: &[(usize, &Choice)], policy: Policy, rng: &mut Rng) -> usize {
     let mut best = (f64::NEG_INFINITY, opts[0].0);
     for (i, c) in opts {
@@ -426,7 +473,6 @@ fn score_effects(
 /// Heuristic value of a choice: weighted meter deltas plus a steep penalty
 /// for approaching a fail line. Delayed effects are discounted.
 fn score(game: &Game, c: &Choice, effects: &Effects, policy: Policy) -> f64 {
-    let content = &game.content;
     let mut projected = game.state.values.clone();
     let add = |effects: &Effects, factor: f64, projected: &mut BTreeMap<String, i32>| {
         factor * score_effects(game, effects, policy, projected)
@@ -441,8 +487,13 @@ fn score(game: &Game, c: &Choice, effects: &Effects, policy: Policy) -> f64 {
             s += add(&d.effects, 0.6 * d.chance as f64, &mut projected);
         }
     }
-    // Danger: distance to any fail line after the move.
-    for m in content.meters() {
+    s - danger(game, &projected)
+}
+
+/// Steep penalty for each meter `projected` leaves near its fail line.
+fn danger(game: &Game, projected: &BTreeMap<String, i32>) -> f64 {
+    let mut s = 0.0;
+    for m in game.content.meters() {
         let v = projected.get(&m.id).copied().unwrap_or(m.start);
         let gap = match (m.fail_below, m.fail_above) {
             (Some(lo), _) if v - lo < 15 => Some(v - lo),
@@ -451,7 +502,7 @@ fn score(game: &Game, c: &Choice, effects: &Effects, policy: Policy) -> f64 {
         };
         if let Some(g) = gap {
             let g = g.max(0) as f64;
-            s -= (15.0 - g).powi(2) * 0.4;
+            s += (15.0 - g).powi(2) * 0.4;
         }
     }
     s

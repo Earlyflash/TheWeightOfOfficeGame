@@ -64,6 +64,8 @@ pub enum Action {
     /// Reshuffle night: the ministers in seats `a` and `b` swapped
     /// departments.
     Swap { a: String, b: String },
+    /// Moved `policy` to `level`, counted from 0 (see [`crate::policies`]).
+    Policy { policy: String, level: usize },
     /// After losing an election, chose to lead the opposition.
     LeadOpposition,
 }
@@ -127,6 +129,8 @@ pub enum Step {
     Swapped(Box<crate::game::LogEntry>),
     /// The cabinet voted on the pending dilemma.
     Voted(Box<crate::vote::CabinetVote>),
+    /// A policy moved to another level.
+    PolicySet(Box<crate::game::LogEntry>),
     /// Took up the offer to lead the opposition.
     Opposition,
 }
@@ -232,6 +236,10 @@ impl Replay {
                 .swap(a, b)
                 .map(|e| Step::Swapped(Box::new(e)))
                 .map_err(|e| diverged(format!("swap `{a}` and `{b}`: {e}"))),
+            Action::Policy { policy, level } => game
+                .set_policy(policy, *level)
+                .map(|e| Step::PolicySet(Box::new(e)))
+                .map_err(|e| diverged(format!("policy `{policy}`: {e}"))),
             Action::LeadOpposition => game
                 .lead_opposition()
                 .map(|()| Step::Opposition)

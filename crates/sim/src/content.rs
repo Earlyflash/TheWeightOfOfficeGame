@@ -512,6 +512,9 @@ pub struct Advice {
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct World {
+    /// Whether the policy levels are in play (see [`crate::policies`]).
+    #[serde(default)]
+    pub policies_enabled: bool,
     pub game: GameConfig,
     #[serde(default)]
     pub stats: Vec<MeterDef>,
@@ -545,6 +548,9 @@ pub struct World {
     /// Political capital to spend on hard calls (see [`crate::capital`]).
     #[serde(default)]
     pub capital: crate::capital::CapitalConfig,
+    /// Yearly policy levels and their drift (see [`crate::policies`]).
+    #[serde(default)]
+    pub policies: Vec<crate::policies::PolicyDef>,
 }
 
 impl DeputyConfig {

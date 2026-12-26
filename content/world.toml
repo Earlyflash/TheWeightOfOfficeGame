@@ -1,6 +1,10 @@
 # World definition. Meter ids (stats + factions) are what dilemma effects
 # reference. See docs/CONTENT.md for the full schema.
 
+# The yearly policy levels ([[policies]] below) are built but switched off
+# until the game is rebalanced around them (#204).
+policies_enabled = false
+
 [game]
 title = "The Weight of Office"
 country = "the Republic of Calder"
@@ -238,6 +242,108 @@ cabinet_cost = 2
 cabinet_text = "You see the unhappy ministers one by one and call in old favours. It takes the edge off."
 faction_cost = 3
 faction_text = "You use up favours to soften the blow with {faction}."
+
+# ------------------------------------------------------------ policies ---
+# The yearly budget (#77, crates/sim/src/policies.rs). Each policy stands at
+# one level, `start` when you take office (counted from 1), and may move once
+# per calendar year. A level's `drift` lands every `drift_every` turns.
+# Switched off by `policies_enabled` at the top of this file; the starting
+# levels drift nothing, so today's meters are the "as it stands" country.
+# The numbers are a first draft, to be balanced when it is switched on (#204).
+
+[[policies]]
+id = "tax"
+name = "Taxes"
+description = "What the state takes out of pay packets, tills and profits."
+start = 3
+[[policies.levels]]
+name = "Deep cuts"
+drift = { treasury = -1, business = 1 }
+why = { treasury = "The state gives up revenue every quarter.", business = "Firms keep more of what they earn." }
+[[policies.levels]]
+name = "Lower"
+drift_every = 2
+drift = { treasury = -1, business = 1 }
+why = { treasury = "Less tax comes in.", business = "Lower bills for every employer." }
+[[policies.levels]]
+name = "As they stand"
+[[policies.levels]]
+name = "Higher"
+drift_every = 2
+drift = { treasury = 1, business = -1 }
+why = { treasury = "More tax comes in.", business = "Employers pay more and hire less." }
+[[policies.levels]]
+name = "Steep"
+drift = { treasury = 1, business = -1 }
+why = { treasury = "The state takes a much bigger share.", business = "Investors look at offices in Durmark." }
+
+[[policies]]
+id = "welfare"
+name = "Welfare"
+description = "Pensions, benefits and the clinics people wait in."
+start = 3
+[[policies.levels]]
+name = "Bare minimum"
+drift = { treasury = 1, workers = -1 }
+why = { treasury = "Benefit bills fall sharply.", workers = "Families lose support they had planned around." }
+[[policies.levels]]
+name = "Tighter"
+drift_every = 2
+drift = { treasury = 1, workers = -1 }
+why = { treasury = "Stricter rules trim the benefit bill.", workers = "Claimants wait longer and get less." }
+[[policies.levels]]
+name = "As it stands"
+[[policies.levels]]
+name = "More generous"
+drift_every = 2
+drift = { treasury = -1, workers = 1 }
+why = { treasury = "Higher benefits have to be paid for.", workers = "Pensions and benefits go further." }
+
+[[policies]]
+id = "defence"
+name = "Defence"
+description = "Soldiers, ships and the border posts."
+start = 2
+[[policies.levels]]
+name = "Slimmed down"
+drift_every = 3
+drift = { treasury = 1, military = -1 }
+why = { treasury = "Fewer units, smaller bills.", military = "Regiments are merged and officers retired early." }
+[[policies.levels]]
+name = "As it stands"
+[[policies.levels]]
+name = "Reinforced"
+drift_every = 3
+drift = { treasury = -1, military = 1 }
+why = { treasury = "New equipment is paid for by the quarter.", military = "The kit arrives and the barracks get a roof." }
+[[policies.levels]]
+name = "Rearmament"
+drift_every = 2
+drift = { treasury = -1, military = 1, progressives = -1 }
+why = { treasury = "An army this size costs money every month.", military = "The generals have not been asked for a wish list in years.", progressives = "The young ask why tanks come before homes." }
+
+[[policies]]
+id = "infrastructure"
+name = "Infrastructure"
+description = "Roads, rails, pipes and power lines."
+start = 2
+[[policies.levels]]
+name = "Patch and mend"
+drift_every = 3
+drift = { treasury = 1, economy = -1 }
+why = { treasury = "Big repairs are put off.", economy = "Lorries queue at bridges with weight limits." }
+[[policies.levels]]
+name = "As it stands"
+[[policies.levels]]
+name = "Rebuild"
+drift_every = 3
+drift = { treasury = -1, economy = 1 }
+why = { treasury = "Every crew and crane is on the public bill.", economy = "Goods and people move faster." }
+[[policies.levels]]
+name = "Grand works"
+drift_every = 2
+drift = { treasury = -1, economy = 1, rural = -1 }
+why = { treasury = "Several big projects run at once.", economy = "New lines open up towns that work had left.", rural = "The new routes cut through farmland." }
 
 # ------------------------------------------------------------ briefings ---
 # "You only see the world through your ministers" (docs/DESIGN_PILLAR.md).
