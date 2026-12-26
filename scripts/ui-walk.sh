@@ -86,6 +86,8 @@ screens=(
   "record-endings|--seed 3 --autoplay 60 --form-default --record endings --expect over"
   "record-dilemmas|--seed 3 --autoplay 60 --form-default --record dilemmas --expect over"
   "record-career|--seed 3 --autoplay 60 --form-default --record career --expect over"
+  "record-compare|--record compare --past-games 9"
+  "record-compare-none|--record compare"
   "seeds|--seeds"
   "options|--options"
   "consent|--consent"
@@ -137,6 +139,9 @@ screens=(
   "game-over-score|--seed 3 --autoplay 30 --report --form-default --over-page score --expect over"
   "game-over-truth|--seed 3 --autoplay 30 --report --form-default --over-page truth --briefed --expect over"
   "game-over-history|--seed 3 --autoplay 30 --report --form-default --over-page history --expect over"
+  "game-over-record|--seed 3 --autoplay 30 --report --form-default --over-page record --expect over"
+  "game-over-compare|--seed 3 --autoplay 30 --report --form-default --over-page record --compare --past-games 7 --expect over"
+  "game-over-chart|--seed 3 --autoplay 30 --report --form-default --over-page record --past-games 7 --expect over"
   "game-over-unlock|--seed 4 --autoplay 30 --form-default --scenario after_the_crash --expect win"
   "game-over-leader|--seed 3 --autoplay 30 --report --form-default --leader --expect over"
 )

@@ -12,8 +12,12 @@ use serde::{Deserialize, Serialize};
 use sim::{Content, Game, Reward, Scenario, ScenarioResult, Unlocks};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
+use std::sync::Arc;
 
 const FILE: &str = "profile.json";
+
+/// How many finished games are kept to compare.
+pub(crate) const RUNS: usize = 8;
 
 /// Everything in the file. Missing keys take their defaults, so new ones
 /// never break an old profile.
@@ -30,6 +34,39 @@ pub(crate) struct Profile {
     /// Daily challenges started, by date (`YYYY-MM-DD`) -> the best score,
     /// once one was finished (#83).
     pub(crate) daily: BTreeMap<String, Option<u32>>,
+    /// The last [`RUNS`] games finished, oldest first (#82).
+    pub(crate) runs: Vec<Run>,
+}
+
+/// A finished game in outline, to set beside others.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub(crate) struct Run {
+    pub(crate) seed: u64,
+    pub(crate) scenario: Option<String>,
+    /// How it ended (`Ending::cause`), and the day (UTC, `YYYY-MM-DD`).
+    pub(crate) ending: String,
+    pub(crate) date: String,
+    /// Months in office.
+    pub(crate) months: u32,
+    /// The average lean of a decision, -3 to 3.
+    pub(crate) lean: f32,
+    /// The projected vote at each turn, 0 to 100.
+    pub(crate) vote: Vec<f32>,
+    /// Meter id -> its value at the end.
+    pub(crate) meters: BTreeMap<String, i32>,
+}
+
+impl Run {
+    /// Whether this is `game`. Its last point is left out: going on into
+    /// opposition replaces it.
+    pub(crate) fn is(&self, game: &Game) -> bool {
+        let trend = &game.state.trend;
+        let before = self.vote.len().saturating_sub(1);
+        self.seed == game.state.seed
+            && before < trend.len()
+            && (self.vote[..before].iter().zip(trend)).all(|(v, s)| *v == s.vote)
+    }
 }
 
 /// One dilemma, across every finished game.
@@ -188,6 +225,27 @@ impl Profile {
         }
     }
 
+    /// Keep a finished game to compare with later ones. One that went on
+    /// into opposition is already there.
+    pub(crate) fn keep_run(&mut self, game: &Game, today: &str) {
+        let st = &game.state;
+        let Some(ending) = st.ending.as_ref().filter(|_| !st.opposition) else {
+            return;
+        };
+        self.runs.push(Run {
+            seed: st.seed,
+            scenario: game.content.active_scenario().map(|s| s.id.clone()),
+            ending: ending.cause(),
+            date: today.to_string(),
+            months: game.month(),
+            lean: game.lean(),
+            vote: st.trend.iter().map(|s| s.vote).collect(),
+            meters: (st.trend.last()).map_or_else(BTreeMap::new, |s| s.values.clone()),
+        });
+        let spare = self.runs.len().saturating_sub(RUNS);
+        self.runs.drain(..spare);
+    }
+
     /// Keep a finished daily challenge's score if it is that day's best.
     pub(crate) fn finish_daily(&mut self, game: &Game) {
         let date = seeds::daily_of(self, game).map(str::to_string);
@@ -239,6 +297,16 @@ impl LeaderApp {
         }
     }
 
+    /// Fill the profile with `n` games played out by the computer
+    /// (`--past-games`), for screenshots of the comparison.
+    pub(crate) fn invent_past_games(&mut self, n: u64) {
+        let Some(content) = &self.content else { return };
+        for seed in 1..=n {
+            let game = play_out(content, seed);
+            self.profile.keep_run(&game, &crate::telemetry::today());
+        }
+    }
+
     /// Whether `sc` can be started from "Choose your start".
     pub(crate) fn can_start(&self, sc: &Scenario) -> bool {
         self.args.unlock_all || self.profile.unlocked(sc)
@@ -258,6 +326,7 @@ impl LeaderApp {
         if self.recorded != cause {
             self.profile.add_game(game, content);
             self.profile.finish_daily(game);
+            self.profile.keep_run(game, &crate::telemetry::today());
             self.recorded = cause;
         }
         if let (Some(result), Some(sc)) = (game.scenario_result(), game.content.active_scenario()) {
@@ -303,12 +372,30 @@ impl LeaderApp {
     }
 }
 
+/// Play `seed` to its end like `--autoplay --form-default`.
+fn play_out(content: &Arc<Content>, seed: u64) -> Game {
+    let mut g = Game::new(Arc::clone(content), seed);
+    for step in 0..200 {
+        if g.is_over() {
+            break;
+        }
+        if g.forming_government().is_some() {
+            let deal = g.default_government();
+            g.form_government(deal).unwrap();
+            continue;
+        }
+        let opts = g.available_options();
+        let pick = opts[step % opts.len()].0;
+        g.choose(pick).unwrap();
+    }
+    g
+}
+
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
     use ScenarioResult::{Failed, Gold, Met};
     use sim::UnlockAt;
-    use std::sync::Arc;
 
     fn ladder() -> Vec<Scenario> {
         let rung = |id: &str, by: Option<&str>, unlock| Scenario {
@@ -369,22 +456,9 @@ pub(crate) mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// Play `seed` to its end like `--autoplay --form-default`.
+    /// [`play_out`], for tests that need the game to have ended.
     pub(crate) fn finished(content: &Arc<Content>, seed: u64) -> Game {
-        let mut g = Game::new(Arc::clone(content), seed);
-        for step in 0..200 {
-            if g.is_over() {
-                break;
-            }
-            if g.forming_government().is_some() {
-                let deal = g.default_government();
-                g.form_government(deal).unwrap();
-                continue;
-            }
-            let opts = g.available_options();
-            let pick = opts[step % opts.len()].0;
-            g.choose(pick).unwrap();
-        }
+        let g = play_out(content, seed);
         assert!(g.is_over(), "seed {seed} never ended");
         g
     }
@@ -447,15 +521,36 @@ pub(crate) mod tests {
             .expect("a loss that leaves enough seats");
         let mut p = Profile::default();
         p.add_game(&g, &c);
+        p.keep_run(&g, "2026-12-26");
         let (career, met) = (p.career.clone(), p.dilemmas.clone());
         g.lead_opposition().unwrap();
         g.choose(g.available_options()[0].0).unwrap();
         assert!(g.is_over());
         p.add_game(&g, &c);
+        p.keep_run(&g, "2026-12-26");
+        assert!(p.runs.len() == 1 && p.runs[0].is(&g));
         assert_eq!(p.career, career);
         assert_eq!(p.endings.get("opposition"), Some(&1));
         assert_eq!(p.dilemmas.len(), met.len() + 1);
         assert!(met.iter().all(|(id, m)| p.dilemmas[id] == *m));
+    }
+
+    #[test]
+    fn the_last_games_are_kept_to_compare() {
+        let c = Arc::new(shipped());
+        let mut p = Profile::default();
+        let games: Vec<Game> = (1..=RUNS as u64 + 1).map(|s| finished(&c, s)).collect();
+        for g in &games {
+            p.keep_run(g, "2026-12-26");
+        }
+        assert_eq!(p.runs.len(), RUNS);
+        assert_eq!(p.runs[0].seed, 2, "the oldest goes first");
+        let (run, g) = (p.runs.last().unwrap(), games.last().unwrap());
+        assert!(run.is(g) && !run.is(&games[0]));
+        assert_eq!(run.months, g.month());
+        assert_eq!(run.meters.len(), c.meters().count());
+        let text = serde_json::to_string(&p).unwrap();
+        assert_eq!(serde_json::from_str::<Profile>(&text).unwrap(), p);
     }
 
     #[test]
