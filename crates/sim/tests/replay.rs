@@ -99,6 +99,7 @@ fn replay_refuses_other_content_and_divergence() {
             dilemma: "no_such_dilemma".into(),
             option: 0,
             spend: None,
+            back: None,
         },
     );
     assert!(matches!(

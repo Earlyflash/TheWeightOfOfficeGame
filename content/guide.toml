@@ -67,7 +67,9 @@ text = """
 A dilemma lands on your desk. Read what your ministers say for and against \
 each option, then choose. There is rarely a right answer: someone gets hurt \
 whichever way you go. You may sleep on some decisions, at a price, or spend \
-political capital (the pips at the top right) to soften one."""
+political capital (the pips at the top right) to soften one. When two \
+ministers disagree about the facts, you may say whom you believe: the truth \
+comes out later, and each minister's record shows on their card."""
 
 [[how_to_play]]
 heading = "How you lose"

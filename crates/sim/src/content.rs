@@ -992,6 +992,10 @@ pub struct Choice {
     /// Political capital this option earns you (see [`crate::capital`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub capital: Option<crate::capital::CapitalGain>,
+    /// On a dilemma with `briefings`: what this leads to, by the minister
+    /// whose account turns out to be true.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub if_right: BTreeMap<String, crate::accounts::Reckoning>,
 }
 
 /// A campaign promise (`[dilemma.options.promise]`). Making it sets `flag`;
@@ -1076,6 +1080,10 @@ pub struct Dilemma {
     /// not part of [`Content::version`] and new art never breaks a save.
     #[serde(default, skip_serializing)]
     pub image: Option<String>,
+    /// Two ministers who disagree about the facts (see
+    /// [`crate::accounts`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub briefings: Option<crate::accounts::Briefings>,
     pub options: Vec<Choice>,
     /// Filled in by the loader, not authored.
     #[serde(skip)]

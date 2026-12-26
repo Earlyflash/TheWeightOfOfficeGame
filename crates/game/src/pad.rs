@@ -13,6 +13,7 @@
 //! | X (west) | the sleep-on-it key | sleep on it |
 //! | Y (north) | the put-it-to-cabinet key | put it to cabinet |
 //! | Right bumper | the spend-capital key | spend political capital |
+//! | Left bumper | the believe-a-minister key | pick whose account to believe |
 //!
 //! While the pad is the last thing used, the on-screen prompts name pad
 //! buttons instead of keys ([`prompt`]).
@@ -40,6 +41,7 @@ pub(crate) fn key_for(button: Button, bindings: &Bindings) -> Option<Key> {
         Button::North => bindings.vote,
         // gilrs calls the bumper above the trigger "RightTrigger".
         Button::RightTrigger => bindings.capital,
+        Button::LeftTrigger => bindings.believe,
         _ => return None,
     })
 }
@@ -175,6 +177,8 @@ pub(crate) enum Prompt {
     Vote,
     /// Spend political capital.
     Capital,
+    /// Pick whose account to believe.
+    Believe,
     /// Move between options.
     Move,
 }
@@ -192,12 +196,14 @@ pub(crate) fn prompt_for(pad: bool, bindings: &Bindings, p: Prompt) -> String {
         (true, Prompt::Defer) => "X".into(),
         (true, Prompt::Vote) => "Y".into(),
         (true, Prompt::Capital) => "RB".into(),
+        (true, Prompt::Believe) => "LB".into(),
         (true, Prompt::Move) => "D-pad".into(),
         (false, Prompt::Confirm) => "Enter".into(),
         (false, Prompt::Back) => "Esc".into(),
         (false, Prompt::Defer) => bindings.defer.name().into(),
         (false, Prompt::Vote) => bindings.vote.name().into(),
         (false, Prompt::Capital) => bindings.capital.name().into(),
+        (false, Prompt::Believe) => bindings.believe.name().into(),
         (false, Prompt::Move) => "Up/down".into(),
     }
 }

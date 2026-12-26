@@ -333,6 +333,7 @@ impl LeaderApp {
         let mut play_next: Option<String> = None;
         let mut appointed = false;
         let mut voted = false;
+        let mut backed = false;
         let mut phone = egui::Rect::NOTHING;
         let mut tray = egui::Rect::NOTHING;
         let mut desk_top = f32::INFINITY;
@@ -341,8 +342,8 @@ impl LeaderApp {
             // so the whole paper fits without scrolling (#173).
             // Large text over a paper with a long memory fills a full HD
             // window too (#488).
-            let long_memory = crate::widgets::long_memory(game);
-            let limit = if long_memory && crate::style::large_text() {
+            let full_paper = crate::widgets::full_paper(game);
+            let limit = if full_paper && crate::style::large_text() {
                 COMPACT_BELOW_LARGE
             } else {
                 COMPACT_BELOW
@@ -352,11 +353,12 @@ impl LeaderApp {
                 compact,
                 // Wide line spacing makes the briefing and speeches so tall
                 // that a short desk needs the tighter packing too (#289), as
-                // does a paper that recalls a lot of your past (#480).
+                // does a paper that recalls a lot of your past (#480) or holds two
+                // accounts of the facts (#210).
                 narrow: compact
                     && (ui.available_width() < NARROW_BELOW
                         || crate::style::line_spacing() == crate::style::LineSpacing::Wide
-                        || long_memory),
+                        || full_paper),
                 ..view
             };
             // The dilemma card is wider than the report and game-over cards.
@@ -426,6 +428,11 @@ impl LeaderApp {
                                 Decision::Choose(i, spend) => Some(game.choose_spending(i, spend)),
                                 Decision::Defer => Some(game.defer()),
                                 Decision::TimeOut => Some(game.time_out()),
+                                // Free to change until you decide.
+                                Decision::Back(who) => {
+                                    backed = game.back(who.as_deref()).is_ok();
+                                    None
+                                }
                                 // The paper stays on the desk, showing how
                                 // they voted, until you carry it out.
                                 Decision::Vote => {
@@ -617,7 +624,7 @@ impl LeaderApp {
             ReshuffleAsk::Sack(id, pick) => game.reshuffle_to(&id, Some(pick)).is_ok(),
             ReshuffleAsk::Swap(a, b) => game.swap(&a, &b).is_ok(),
         });
-        if (polled || moved || reshuffled || appointed || voted) && next.is_none() {
+        if (polled || moved || reshuffled || appointed || voted || backed) && next.is_none() {
             self.autosave();
         }
         if let Some(id) = play_next {

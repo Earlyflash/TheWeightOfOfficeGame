@@ -36,6 +36,9 @@ pub enum Action {
         /// Political capital spent on it (see [`crate::capital`]).
         #[serde(default, skip_serializing_if = "Option::is_none")]
         spend: Option<crate::capital::Spend>,
+        /// The minister whose account you backed (see [`crate::accounts`]).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        back: Option<String>,
     },
     /// Commissioned a poll of this tier.
     Poll { tier: String },
@@ -183,12 +186,17 @@ impl Replay {
                 dilemma,
                 option,
                 spend,
+                back,
             } => {
                 let current = game.state.current.clone().unwrap_or_default();
                 if &current != dilemma {
                     return Err(diverged(format!(
                         "expected dilemma `{dilemma}`, the game is on `{current}`"
                     )));
+                }
+                if let Some(id) = back {
+                    game.back(Some(id))
+                        .map_err(|e| diverged(format!("back `{id}`: {e}")))?;
                 }
                 game.choose_spending(*option, *spend)
                     .map(|r| Step::Chose(Box::new(r)))

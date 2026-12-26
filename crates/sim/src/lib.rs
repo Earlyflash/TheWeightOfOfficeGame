@@ -2,6 +2,7 @@
 //! Every front-end (desktop GUI, terminal, balance bots, a future Godot
 //! front-end via godot-rust) drives the same [`Game`].
 
+pub mod accounts;
 pub mod balance;
 pub mod briefing;
 pub mod calendar;
@@ -28,6 +29,7 @@ pub mod validate;
 pub mod voices;
 pub mod vote;
 
+pub use accounts::{Account, Briefings, Conflict, Reckoning};
 pub use capital::{CapitalChange, Spend};
 pub use content::{
     Choice, Content, ContentError, Difficulty, Dilemma, MeterDef, Scenario, Temperament, UnlockAt,

@@ -820,6 +820,15 @@ fn play_loop(content: &Arc<Content>, game: &mut Game, reveal: bool) -> ExitCode 
             println!("\n{para}");
         }
         println!();
+        for a in game.accounts() {
+            let (right, all) = game.track_record(&a.advisor);
+            println!(
+                "  {} ({right} of {all} accounts right): \"{}\"\n  [b {}] Believe them",
+                game.minister_name(&a.advisor),
+                a.text,
+                a.advisor
+            );
+        }
         let opts = game.available_options();
         for (n, (_, c)) in opts.iter().enumerate() {
             let fx = if reveal {
@@ -860,6 +869,7 @@ fn play_loop(content: &Arc<Content>, game: &mut Game, reveal: bool) -> ExitCode 
         }
         let mut vote = false;
         let mut spend = None;
+        let mut back: Option<String> = None;
         let pick = loop {
             print!("> ");
             std::io::stdout().flush().ok();
@@ -881,6 +891,14 @@ fn play_loop(content: &Arc<Content>, game: &mut Game, reveal: bool) -> ExitCode 
                 vote = true;
                 break 0;
             }
+            // "b finance": believe Finance's account, then pick an option.
+            if let Some(id) = line.trim().strip_prefix("b ")
+                && game.accounts().iter().any(|a| a.advisor == id.trim())
+            {
+                println!("You believe {}.", game.minister_name(id.trim()));
+                back = Some(id.trim().to_string());
+                continue;
+            }
             // "2m" or "2v": option 2, softened with political capital.
             let (number, on) = match line.trim().strip_suffix('m') {
                 Some(n) => (n, sim::Spend::Cabinet),
@@ -895,6 +913,8 @@ fn play_loop(content: &Arc<Content>, game: &mut Game, reveal: bool) -> ExitCode 
             }
             println!("pick 1-{} (q to quit)", opts.len());
         };
+        // Sleeping on it drops the choice with the dilemma.
+        game.back(back.as_deref()).expect("gave an account");
         let report = if vote {
             let v = game.put_to_cabinet().expect("can be put to cabinet");
             println!("\n{}", cabinet_vote(game, &v));

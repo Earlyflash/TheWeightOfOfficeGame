@@ -142,6 +142,7 @@ pub fn run_with(
             if let Some(v) = picks.get_mut(&id) {
                 v[pick] += 1;
             }
+            take_sides(&mut game, policy, &mut bot);
             let spend = worth_spending(&game, pick, policy);
             spends += u64::from(spend.is_some());
             if game.choose_spending(pick, spend).is_err() {
@@ -327,6 +328,31 @@ fn set_budget(game: &mut Game, policy: Policy, rng: &mut Rng) {
     }
 }
 
+/// Conflicting accounts: a careful bot backs the minister whose accounts
+/// have held up better so far, if either has. The random floor backs one of
+/// them, or neither, by chance.
+fn take_sides(game: &mut Game, policy: Policy, rng: &mut Rng) {
+    let who: Vec<String> = game.accounts().iter().map(|a| a.advisor.clone()).collect();
+    let [a, b] = who.as_slice() else {
+        return;
+    };
+    let pick = if policy == Policy::Random {
+        who.get(rng.below(3) as usize)
+    } else {
+        let score = |id: &str| {
+            let (right, all) = game.track_record(id);
+            2 * right as i32 - all as i32
+        };
+        match score(a).cmp(&score(b)) {
+            std::cmp::Ordering::Greater => Some(a),
+            std::cmp::Ordering::Less => Some(b),
+            std::cmp::Ordering::Equal => None,
+        }
+    };
+    // Can't fail: both just gave their accounts.
+    let _ = game.back(pick.map(String::as_str));
+}
+
 fn best_option(game: &Game, opts: &[(usize, &Choice)], policy: Policy, rng: &mut Rng) -> usize {
     let mut best = (f64::NEG_INFINITY, opts[0].0);
     for (i, c) in opts {
@@ -480,6 +506,9 @@ fn score(game: &Game, c: &Choice, effects: &Effects, policy: Policy) -> f64 {
     let mut s = add(effects, 1.0, &mut projected);
     for d in &c.delayed {
         s += add(&d.effects, 0.6 * d.chance as f64, &mut projected);
+    }
+    for r in c.if_right.values() {
+        s += add(&r.effects, 0.6 * 0.5, &mut projected);
     }
     for cb in game.active_callbacks(c) {
         s += add(&cb.effects, 1.0, &mut projected);

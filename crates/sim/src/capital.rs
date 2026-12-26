@@ -94,7 +94,7 @@ pub struct CapitalChange {
 }
 
 /// Half a loss, rounded against you (-7 becomes -4).
-fn halve(loss: i32) -> i32 {
+pub(crate) fn halve(loss: i32) -> i32 {
     -((-loss + 1) / 2)
 }
 
