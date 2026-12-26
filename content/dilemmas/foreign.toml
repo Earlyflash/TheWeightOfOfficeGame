@@ -263,8 +263,9 @@ Among the refugees you resettled are 140 doctors and 300 nurses. Rural hospitals
 label = "Fast-track their licences"
 lean = -2
 outcome = "Within months, refugee doctors staff a dozen rural clinics. Waiting lists in the provinces fall by a third."
-effects = { rural = 4, progressives = 3, stability = 2, press = -4 }
+effects = { rural = 4, progressives = 3, stability = 2, press = -4, security = -3 }
 [dilemma.options.why]
+security = "You let people practise before their papers were checked."
 rural = "The provinces get doctors they haven't had in years."
 progressives = "Integration that works."
 stability = "Public services improve where it matters."
@@ -288,8 +289,9 @@ label = "Fund an accelerated one-year exam"
 capital = { gain = 1, why = "One standard for every doctor: an argument you can win in any town hall." }
 lean = -1
 outcome = "A special programme: one year of supervised practice, then full licences."
-effects = { treasury = -3, rural = 2, progressives = 1 }
+effects = { treasury = -3, rural = 2, progressives = 1, fairness = 4 }
 [dilemma.options.why]
+fairness = "The same exam for everyone, and a fair chance to sit it."
 treasury = "Training places and supervisors."
 rural = "Doctors, eventually."
 progressives = "A sensible compromise."
@@ -306,8 +308,9 @@ text = "A bespoke programme for 440 people? The four-year route already exists a
 label = "Let the Medical Association decide"
 lean = 1
 outcome = "The four-year process stands. Some of the refugee doctors move on to Durmark, which licenses them in six months."
-effects = { rural = -3, standing = -2 }
+effects = { rural = -3, standing = -2, tradition = 2 }
 [dilemma.options.why]
+tradition = "The profession keeps the keys to its own door."
 rural = "Clinics stay empty."
 standing = "Durmark gets the doctors."
 [[dilemma.options.advice]]
