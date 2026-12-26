@@ -7,7 +7,7 @@ use crate::LeaderApp;
 use crate::keys::{self, Action};
 use crate::save::{SLOTS, SaveSlot};
 use crate::seeds::Pick;
-use crate::style::{Menu, Type, TypeExt, menu_look, palette};
+use crate::style::{Menu, Type, TypeExt, menu_look, menu_painter, palette};
 use crate::widgets::{Kind, Pixel, plaque};
 use eframe::egui::{self, Align2, Key, RichText, Sense, pos2, vec2};
 use std::sync::Arc;
@@ -179,15 +179,20 @@ impl LeaderApp {
                     _ => Menu::Rest,
                 };
                 let ink = boxed(ui, rect, look);
+                // A slot that can't be opened fades like any switched-off
+                // button, but the reason under its name stays readable.
+                let faded = menu_painter(ui, look);
                 let number = pos2(rect.left() + NUMBER / 2.0, rect.center().y);
                 let (centre, font) = (Align2::CENTER_CENTER, Type::Label.font());
-                ui.painter()
-                    .text(number, centre, (i + 1).to_string(), font.clone(), ink);
+                faded.text(number, centre, (i + 1).to_string(), font.clone(), ink);
                 let mut at = pos2(rect.left() + NUMBER, rect.center().y - tall(&galleys) / 2.0);
                 for (n, g) in galleys.into_iter().enumerate() {
-                    let ink = if n == 0 { ink } else { palette().parchment };
+                    let (ink, p) = match n {
+                        0 => (ink, &faded),
+                        _ => (palette().parchment, ui.painter()),
+                    };
                     let down = g.size().y;
-                    ui.painter().galley(at, g, ink);
+                    p.galley(at, g, ink);
                     at.y += down;
                 }
                 if resp.clicked() {
@@ -344,7 +349,7 @@ fn row_text(ui: &egui::Ui, slot: &SaveSlot, width: f32) -> Vec<Arc<egui::Galley>
 /// A menu box with its hard shadow; returns the ink for words on it.
 fn boxed(ui: &egui::Ui, rect: egui::Rect, state: Menu) -> egui::Color32 {
     let look = menu_look(state);
-    let p = ui.painter();
+    let p = menu_painter(ui, state);
     p.rect_filled(
         rect.translate(vec2(4.0, 4.0)),
         0.0,
