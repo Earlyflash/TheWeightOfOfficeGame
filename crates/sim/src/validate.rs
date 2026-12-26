@@ -1572,13 +1572,18 @@ fn check_newsroom(c: &Content, settable: &BTreeSet<&str>, err: &mut impl FnMut(S
 /// tone each paper can take, an article opening of two or more sentences
 /// for every tone written for each paper's side, only known placeholders,
 /// and option headline overrides that aren't blank or too long for a front
-/// page.
+/// page. A `secret` option writes all three headlines, none of them naming
+/// it, and every paper has a neutral `secret` opening that doesn't either.
 fn check_press(c: &Content, err: &mut impl FnMut(String, String)) {
     use crate::press::{Side, Tone};
     const PLACEHOLDERS: [&str; 4] = ["{choice}", "{title}", "{leader}", "{country}"];
     const MAX_HEADLINE: usize = 110;
     const MAX_OPENING: usize = 320;
     let p = &c.press;
+    let any_secret = c
+        .dilemmas
+        .iter()
+        .any(|d| d.options.iter().any(|o| o.secret));
     let mut ids = BTreeSet::new();
     for paper in &p.paper {
         let loc = format!("press paper '{}'", paper.id);
@@ -1599,8 +1604,11 @@ fn check_press(c: &Content, err: &mut impl FnMut(String, String)) {
             if !ok {
                 err(loc.clone(), format!("no {tone:?} template for its side"));
             }
-            let has_opening =
-                |side: Side| p.opening.iter().any(|t| t.tone == tone && t.side == side);
+            let has_opening = |side: Side| {
+                p.opening
+                    .iter()
+                    .any(|t| !t.secret && t.tone == tone && t.side == side)
+            };
             if !p.opening.is_empty() && !has_opening(paper.side()) {
                 // Openings are written for one side, so rival papers never
                 // print the same article on the same story.
@@ -1609,6 +1617,16 @@ fn check_press(c: &Content, err: &mut impl FnMut(String, String)) {
                     format!("no {tone:?} opening written for its side"),
                 );
             }
+        }
+        let has_secret = p
+            .opening
+            .iter()
+            .any(|t| t.secret && t.tone == Tone::Neutral && t.side == paper.side());
+        if any_secret && !p.opening.is_empty() && !has_secret {
+            err(
+                loc.clone(),
+                "no neutral secret opening written for its side".into(),
+            );
         }
     }
     if !p.paper.is_empty() && p.press_step < 1 {
@@ -1625,6 +1643,12 @@ fn check_press(c: &Content, err: &mut impl FnMut(String, String)) {
         let loc = format!("press {kind} {n}");
         if t.text.trim().is_empty() {
             err(loc.clone(), "empty text".into());
+        }
+        if t.secret && (kind != "opening" || t.tone != Tone::Neutral) {
+            err(loc.clone(), "only a neutral opening can be `secret`".into());
+        }
+        if t.secret && t.text.contains("{choice}") {
+            err(loc.clone(), "a secret opening can't name {choice}".into());
         }
         if kind == "opening" {
             // An article's start: at least two sentences, short enough to
@@ -1652,12 +1676,31 @@ fn check_press(c: &Content, err: &mut impl FnMut(String, String)) {
     }
     for d in &c.dilemmas {
         for (i, o) in d.options.iter().enumerate() {
-            for h in [&o.headline_left, &o.headline_right].into_iter().flatten() {
-                let loc = format!("dilemma '{}' option {}", d.id, i + 1);
+            let loc = format!("dilemma '{}' option {}", d.id, i + 1);
+            let headlines = [&o.headline, &o.headline_left, &o.headline_right];
+            if o.secret && headlines.iter().any(|h| h.is_none()) {
+                err(
+                    loc.clone(),
+                    "a secret option needs `headline`, `headline_left` and `headline_right`: \
+                     what the public can see"
+                        .into(),
+                );
+            }
+            if !o.secret && o.headline.is_some() {
+                err(loc.clone(), "`headline` is only for a secret option".into());
+            }
+            for h in headlines.into_iter().flatten() {
+                let label = o.label.trim().trim_end_matches('.').to_lowercase();
+                if o.secret && h.to_lowercase().contains(&label) {
+                    err(
+                        loc.clone(),
+                        "a headline names the secret option it covers".into(),
+                    );
+                }
                 let n = h.trim().chars().count();
                 if n == 0 || n > MAX_HEADLINE {
                     err(
-                        loc,
+                        loc.clone(),
                         format!("a headline override must be 1..{MAX_HEADLINE} chars"),
                     );
                 }
@@ -1770,6 +1813,14 @@ fn check_voices(c: &Content, err: &mut impl FnMut(String, String)) {
                         && dl.options.iter().all(|o| &o.label != ch)
                     {
                         err(loc.clone(), format!("'{d}' has no option '{ch}'"));
+                    }
+                    if let Some(ch) = choice
+                        && dl.options.iter().any(|o| &o.label == ch && o.secret)
+                    {
+                        err(
+                            loc.clone(),
+                            format!("'{ch}' is secret: the street can't have an opinion on it"),
+                        );
                     }
                 }
             },

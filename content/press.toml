@@ -262,3 +262,55 @@ text = "Good intentions are not a budget. By choosing \"{choice}\", the {leader}
 tone = "harsh"
 side = "right"
 text = "It was a decision made for the cameras. \"{choice}\" may play well with the activists outside the gates, but the people who run shops, farms and firms in {country} were left out of the room. They will remember at the ballot box."
+
+# ── After a secret option ─────────────────────────────────────────────────
+# Nobody outside the room knows what you chose (`secret = true` on the
+# option), so these never say a decision was taken. Neutral only.
+
+[[opening]]
+secret = true
+tone = "neutral"
+side = "left"
+text = "The facts are above. How they came about is harder to say. The {leader}'s office told the Beacon it had \"nothing to add\", twice, and then stopped answering the telephone."
+
+[[opening]]
+secret = true
+tone = "neutral"
+side = "left"
+text = "Ordinary people are usually the last to be told why things happen in {country}. The Beacon put six questions to the government yesterday. It answered none of them, politely."
+
+[[opening]]
+secret = true
+tone = "neutral"
+side = "left"
+text = "The {leader} made no statement yesterday and took no questions. That may mean there is nothing to tell. Our readers have been governed long enough to wonder."
+
+[[opening]]
+secret = true
+tone = "neutral"
+side = "left"
+text = "There was no announcement, no press conference and no minister willing to be named. The Beacon will keep asking. Somebody always knows somebody who was there."
+
+[[opening]]
+secret = true
+tone = "neutral"
+side = "right"
+text = "The Sentinel asked the {leader}'s office for the background to this story. A spokesman said there was none. In our experience there is always a background, and it usually has a price."
+
+[[opening]]
+secret = true
+tone = "neutral"
+side = "right"
+text = "Officials would not be drawn yesterday on what the government knew or when. Discretion has its place in public life. So do receipts, and the Sentinel would like to see them."
+
+[[opening]]
+secret = true
+tone = "neutral"
+side = "right"
+text = "The {leader}'s diary for the week lists a school visit and \"private meetings\". No further detail was offered. Readers may make of that what they will; the Opposition certainly does."
+
+[[opening]]
+secret = true
+tone = "neutral"
+side = "right"
+text = "Good government need not explain itself every morning. It should be able to when asked. Yesterday the Sentinel asked, and was offered a cup of tea."

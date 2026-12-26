@@ -11,6 +11,11 @@
 //! that paper's tone where a neutral press would put it. Under the
 //! headline each paper prints the opening of its article, picked from
 //! `[[opening]]` the same way.
+//!
+//! A `secret` option is one nobody outside the room knows about. The papers
+//! can't judge what they haven't heard of, so both stay neutral, run the
+//! option's own headlines (what the public can see) and open with one of
+//! the openings marked `secret`, which never name the choice.
 
 use crate::content::Choice;
 use crate::rotation::Aired;
@@ -71,6 +76,9 @@ pub struct Template {
     #[serde(default)]
     pub side: Side,
     pub text: String,
+    /// An opening for the morning after a `secret` option, kept for those.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub secret: bool,
 }
 
 /// `content/press.toml`. Empty when the file is missing.
@@ -160,12 +168,15 @@ pub fn as_headline(s: &str) -> String {
     }
 }
 
-/// The templates (by index) a paper on `side` can print in `tone`.
-fn pool(templates: &[Template], tone: Tone, side: Side) -> Vec<usize> {
+/// The templates (by index) a paper on `side` can print in `tone`, after a
+/// `secret` option or an ordinary one.
+fn pool(templates: &[Template], tone: Tone, side: Side, secret: bool) -> Vec<usize> {
     templates
         .iter()
         .enumerate()
-        .filter(|(_, t)| t.tone == tone && (t.side == Side::Any || t.side == side))
+        .filter(|(_, t)| {
+            t.secret == secret && t.tone == tone && (t.side == Side::Any || t.side == side)
+        })
         .map(|(i, _)| i)
         .collect()
 }
@@ -191,7 +202,11 @@ pub fn front_pages(
         .iter()
         .filter_map(|p| {
             let g = goodwill.get(&p.id).copied().unwrap_or(0);
-            let tone = tone_with(p.slant, choice.lean, press, press_def.press_step, g);
+            let tone = if choice.secret {
+                Tone::Neutral
+            } else {
+                tone_with(p.slant, choice.lean, press, press_def.press_step, g)
+            };
             // An authored headline is written for a press that's neither
             // warm nor hostile; once the meter moves the tone, templates
             // take over so the words match the mood.
@@ -202,11 +217,11 @@ pub fn front_pages(
                 Side::Any => None,
             }
             .map(str::trim)
-            .filter(|s| !s.is_empty() && tone == usual);
+            .filter(|s| !s.is_empty() && (choice.secret || tone == usual));
             let text = match authored {
                 Some(t) => t.to_string(),
                 None => {
-                    let pool = pool(&press_def.template, tone, p.side());
+                    let pool = pool(&press_def.template, tone, p.side(), false);
                     let i = aired.next(seed, "headline", &pool, &headlines)?;
                     headlines.push(i);
                     press_def.template[i].text.clone()
@@ -219,7 +234,7 @@ pub fn front_pages(
                 }
                 t
             };
-            let pool = pool(&press_def.opening, tone, p.side());
+            let pool = pool(&press_def.opening, tone, p.side(), choice.secret);
             let opening = aired
                 .next(seed, "opening", &pool, &openings)
                 .map(|i| {

@@ -121,6 +121,10 @@ effects = { press = -3, treasury = -2 }
 
 [[dilemma.options]]
 label = "Bury it under a bigger story"
+secret = true
+headline = "Questions over opposition leader's tax affairs"
+headline_left = "Opposition leader's taxes: one rule for them?"
+headline_right = "Two scandals in one day. How convenient"
 lean = 0
 outcome = "By noon a rival paper has an exclusive on the opposition leader's tax affairs, and nobody remembers where it came from. Yet."
 effects = { press = 2, standing = -1 }
@@ -300,6 +304,10 @@ effects = { press = -3, standing = -1 }
 
 [[dilemma.options]]
 label = "Apologise to their leader in private"
+secret = true
+headline = "Parties agree to pair votes again"
+headline_left = "Parliament back to work after whips make peace"
+headline_right = "Truce in the whips' offices. Nobody says why"
 lean = -1
 outcome = "You meet in an office with no windows and say sorry. Pairing resumes the following week."
 effects = { stability = 1, press = -1 }

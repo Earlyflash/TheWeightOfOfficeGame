@@ -633,6 +633,8 @@ label = "Meet their demands"
 lean = -2                       # hidden: -3 left .. +3 right
 headline_left = "..."           # optional: the left paper's headline
 headline_right = "..."          # optional: the right paper's (press.toml)
+secret = false                  # true: nobody outside the room knows (see press.toml)
+headline = "..."                # secret options only: the Courier's headline
 outcome = "Narrative shown after choosing."
 effects = { treasury = -8, workers = 10 }
 set_flags = ["caved_selm"]      # remember this decision
@@ -868,6 +870,18 @@ template for each tone, only known placeholders, and overrides of
 1..110 characters. Once there are any `[[opening]]`s, every paper needs one
 for each tone written for its own side (so rivals never print the same
 article), each of two or more sentences and at most 320 characters.
+
+**Secret options.** `secret = true` marks an option nobody outside the room
+knows you took ("Pay quietly"). No paper may name it the next morning, so it
+must write three headlines about what the public *can* see: `headline` for
+the Courier, whose front page then puts the outcome under "For your eyes
+only", and `headline_left` / `headline_right` for its rivals. Both rivals
+stay neutral and open with a `[[opening]]` marked `secret = true` (neutral,
+at least one per side, never `{choice}` and never hinting that a decision was
+taken). The validator checks all of this, and rejects a `voices.toml` line
+tied to a secret option. Write the leak as a `delayed` effect or a
+`[[newsroom.story]]`. Don't mark an option secret when its `outcome` or `why`
+shows the public finding out at once.
 
 ## `leader.toml`
 

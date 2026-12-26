@@ -23,6 +23,10 @@ text = "Dario Kell, the informant you kept out of court, has sent word through h
 
 [[dilemma.options]]
 label = "Pay, quietly, through intermediaries"
+secret = true
+headline = "Nurse Lena Sorr comes home"
+headline_left = "Lena is home: a mother gets her daughter back"
+headline_right = "Hostage freed. What did it take?"
 lean = -1
 outcome = "A shipping firm in a third country transfers the money. Lena Sorr lands at the capital's airport twelve days later, thinner, and alive. She thanks you on camera."
 effects = { treasury = -6, standing = -3, progressives = 3, workers = 2 }
@@ -117,6 +121,10 @@ text = "After your budget review, St. Aurel's waiting list has grown by a third.
 
 [[dilemma.options]]
 label = "Accept: forty lives a year for one place in line"
+secret = true
+headline = "New transplant unit for St. Aurel's"
+headline_left = "Forty operations a year, with a rich man's name on the door"
+headline_right = "Raske's gift: a hospital unit without a tax bill"
 lean = 1
 outcome = "Alva Raske has her transplant in March. The Raske Unit opens in the autumn. Somebody who was thirty-first on the list is now thirty-second."
 effects = { treasury = 3, business = 2, progressives = -3, workers = -2 }
@@ -233,6 +241,10 @@ effects = { stability = -3, workers = -2 }
 
 [[dilemma.options]]
 label = "Quietly let the case go cold"
+secret = true
+headline = "Varga murder: DNA retest 'inconclusive'"
+headline_left = "Nine years on, still no justice for Teo Varga"
+headline_right = "Shopkeeper's killer still free as DNA test fails"
 lean = 2
 outcome = "The sample is 'retested', and the result is 'inconclusive'. Kell keeps talking. Varga's widow is told the investigation remains open."
 effects = { stability = 2, military = 1, progressives = -2 }

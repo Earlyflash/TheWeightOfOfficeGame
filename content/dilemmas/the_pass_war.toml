@@ -136,6 +136,10 @@ text = "I have thirty thousand veterans who followed that man through the pass. 
 
 [[dilemma.options]]
 label = "Take the letters to Thale first"
+secret = true
+headline = "What was in the tin from the pass?"
+headline_left = "Mothers of the lost patrol ask to see the tin"
+headline_right = "A car outside the Marshal's house, and no comment"
 lean = 0
 outcome = "The Marshal reads them all with a magnifying glass, in a room full of clocks. Then he says he remembers the dog, and asks for some time."
 effects = { stability = 3, military = 2, progressives = -2, press = -2 }
@@ -163,6 +167,10 @@ effects = { press = -3, progressives = -3 }
 
 [[dilemma.options]]
 label = "Seal the letters until he dies"
+secret = true
+headline = "What was in the tin from the pass?"
+headline_left = "Two mothers, still told to wait"
+headline_right = "Old soldiers ask what the archive is keeping"
 lean = 2
 outcome = "The tin goes into the state archive under a number. The two mothers are told that inquiries continue."
 effects = { military = 5, stability = 4, progressives = -5, standing = -2 }

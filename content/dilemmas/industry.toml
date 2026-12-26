@@ -152,6 +152,10 @@ text = "Honest and responsible. Expensive, but it's the only version that surviv
 
 [[dilemma.options]]
 label = "Bury the report until there is proof"
+secret = true
+headline = "Dorn parents still waiting for answers"
+headline_left = "What is making the children of Dorn ill?"
+headline_right = "Dorn plant at full capacity as health studies go on"
 lean = 2
 outcome = "The report is classified 'preliminary'. Lind is told to commission further studies. He looks at you for a long time."
 effects = { economy = 2, business = 3 }

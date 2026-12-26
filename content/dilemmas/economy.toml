@@ -168,6 +168,10 @@ effects = { economy = 7, workers = 3 }
 
 [[dilemma.options]]
 label = "Lean on the governor in private"
+secret = true
+headline = "Rates rise by less than expected"
+headline_left = "Mortgage holders spared the worst"
+headline_right = "Did the governor blink? Markets wonder"
 lean = -1
 outcome = "The rise is smaller than planned. The governor's resignation letter is drafted, but not sent."
 effects = { standing = -4, economy = 1, workers = 4, rural = 1 }
