@@ -3,6 +3,7 @@
 //! automated changes — it catches "solved" dilemmas, dead content and
 //! difficulty drift that a static validator can't see.
 
+use crate::capital::Spend;
 use crate::content::{Choice, Content, Effects, MeterRef};
 use crate::game::Game;
 use crate::rng::Rng;
@@ -59,6 +60,8 @@ pub struct BalanceReport {
     pub mean_turns: f64,
     /// Mean "Sleep on it" deferrals per game.
     pub mean_defers: f64,
+    /// Mean decisions per game softened with political capital.
+    pub mean_spends: f64,
     pub endings: BTreeMap<String, u64>,
     pub mean_final: BTreeMap<String, f64>,
     pub dilemmas: BTreeMap<String, DilemmaStats>,
@@ -97,6 +100,7 @@ pub fn run_with(
         .map(|d| (d.id.clone(), vec![0; d.options.len()]))
         .collect();
     let mut defers: BTreeMap<String, u64> = BTreeMap::new();
+    let mut spends = 0u64;
 
     let mut seeder = Rng::new(seed);
     for _ in 0..runs {
@@ -137,7 +141,9 @@ pub fn run_with(
             if let Some(v) = picks.get_mut(&id) {
                 v[pick] += 1;
             }
-            if game.choose(pick).is_err() {
+            let spend = worth_spending(&game, pick, policy);
+            spends += u64::from(spend.is_some());
+            if game.choose_spending(pick, spend).is_err() {
                 break;
             }
         }
@@ -220,6 +226,7 @@ pub fn run_with(
             .and_then(|g| g.gold.as_ref())
             .map(|_| gold as f64 / n),
         mean_turns: turns as f64 / n,
+        mean_spends: spends as f64 / n,
         mean_defers: defers.values().sum::<u64>() as f64 / n,
         endings,
         mean_final: final_sum.into_iter().map(|(k, v)| (k, v / n)).collect(),
@@ -278,7 +285,10 @@ fn best_option(game: &Game, opts: &[(usize, &Choice)], policy: Policy, rng: &mut
     for (i, c) in opts {
         // Tiny jitter breaks ties without biasing to option 0.
         let s = score(game, c, &game.option_effects(c), policy)
-            + cabinet_score(game, *i, policy)
+            + cabinet_score(game, *i, policy, None)
+            + c.capital
+                .as_ref()
+                .map_or(0.0, |g| g.gain as f64 * CAPITAL_POINT)
             + rng.unit() * 0.01;
         if s > best.0 {
             best = (s, *i);
@@ -307,21 +317,60 @@ fn should_defer(game: &Game, opts: &[(usize, &Choice)], pick: usize, policy: Pol
     let Some(&(_, chosen)) = opts.iter().find(|(i, _)| *i == pick) else {
         return false;
     };
-    let now = score(game, chosen, &chosen.effects, policy) + cabinet_score(game, pick, policy);
+    let now =
+        score(game, chosen, &chosen.effects, policy) + cabinet_score(game, pick, policy, None);
     let later = opts
         .iter()
         .map(|(i, c)| {
             score(game, c, &Game::escalate(&c.effects, factor), policy)
-                + cabinet_score(game, *i, policy)
+                + cabinet_score(game, *i, policy, None)
         })
         .fold(f64::NEG_INFINITY, f64::max);
     let cost = score_effects(game, &cfg.cost, policy, &mut game.state.values.clone());
     cost + 0.85 * later > now
 }
 
+/// What a point of political capital is worth to a careful bot, on the
+/// scale of [`score`]: high, so that it spends only on the hard calls.
+const CAPITAL_POINT: f64 = 3.0;
+
+/// What a careful bot spends political capital on when it takes `option`:
+/// whichever use saves most over keeping the capital for a worse day, if
+/// any does. With the purse nearly full there is less to
+/// save it for. The random floor never spends.
+fn worth_spending(game: &Game, option: usize, policy: Policy) -> Option<Spend> {
+    if policy == Policy::Random {
+        return None;
+    }
+    let c = game.current_dilemma()?.options.get(option)?;
+    let value = |spend| {
+        score(game, c, &game.option_effects_with(c, spend), policy)
+            + cabinet_score(game, option, policy, spend)
+    };
+    let full = game.capital() + 2 >= game.content.world.capital.max;
+    let bar = if full {
+        CAPITAL_POINT / 2.0
+    } else {
+        CAPITAL_POINT
+    };
+    let plain = value(None);
+    let mut best: Option<(Spend, f64)> = None;
+    for spend in Spend::ALL {
+        if !game.can_spend(option, spend) {
+            continue;
+        }
+        let price = bar * game.capital_cost(spend) as f64;
+        let net = value(Some(spend)) - plain - price;
+        if net >= 0.0 && best.is_none_or(|(_, n)| net > n) {
+            best = Some((spend, net));
+        }
+    }
+    best.map(|(s, _)| s)
+}
+
 /// Keeping ministers on side: small value per point, steep penalty for
 /// pushing someone toward resignation (worse the closer to collapse).
-fn cabinet_score(game: &Game, option: usize, policy: Policy) -> f64 {
+fn cabinet_score(game: &Game, option: usize, policy: Policy, spend: Option<Spend>) -> f64 {
     let Some(d) = game.current_dilemma() else {
         return 0.0;
     };
@@ -329,7 +378,7 @@ fn cabinet_score(game: &Game, option: usize, policy: Policy) -> f64 {
     let weight = if policy == Policy::Populist { 0.1 } else { 0.4 };
     let pressure = 1.0 + game.state.resigned.len() as f64;
     let mut s = 0.0;
-    for (adv, delta) in game.cabinet_deltas(d, option) {
+    for (adv, delta) in game.cabinet_deltas_with(d, option, spend) {
         s += delta as f64 * weight;
         let after = game.confidence(&adv) + delta;
         let gap = (after - cfg.resign_below) as f64;

@@ -73,6 +73,9 @@ struct Args {
     size: Option<[f32; 2]>,
     /// Select this option (0-based) of the current dilemma, for screenshots.
     select: Option<usize>,
+    /// With `--select`: political capital set aside for it, for screenshots
+    /// (`--spend cabinet|voters`, #81); with `--report`, take it too.
+    spend: Option<sim::Spend>,
     /// Start with the chronicle panel shown.
     chronicle: bool,
     /// Start in the classic (plain) layout.
@@ -215,6 +218,13 @@ impl Args {
                 "--ui-scale" => a.ui_scale = it.next().and_then(|v| v.parse().ok()),
                 "--size" => a.size = it.next().and_then(|v| parse_size(&v)),
                 "--select" => a.select = it.next().and_then(|v| v.parse().ok()),
+                "--spend" => {
+                    a.spend = match it.next().as_deref() {
+                        Some("cabinet") => Some(sim::Spend::Cabinet),
+                        Some("voters") => Some(sim::Spend::Faction),
+                        _ => None,
+                    }
+                }
                 "--chronicle" => a.chronicle = true,
                 "--classic" => a.classic = true,
                 "--no-timers" => a.no_timers = true,
@@ -331,7 +341,7 @@ impl Args {
                 },
                 "--help" | "-h" => {
                     println!(
-                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N] [--chronicle] [--classic] [--no-timers] [--meters factions|cabinet] [--phone] [--tray] [--ministries] [--handover] [--sleep N] [--vote] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--unlock-all] [--choose-start] [--your-leader] [--leader] [--guide [N]] [--how-to-play] [--credits] [--record [endings|dilemmas|career]] [--seeds] [--careers [new|delete]] [--slot N] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--to-election] [--form-default] [--expect-over] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
+                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N [--spend cabinet|voters]] [--chronicle] [--classic] [--no-timers] [--meters factions|cabinet] [--phone] [--tray] [--ministries] [--handover] [--sleep N] [--vote] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--unlock-all] [--choose-start] [--your-leader] [--leader] [--guide [N]] [--how-to-play] [--credits] [--record [endings|dilemmas|career]] [--seeds] [--careers [new|delete]] [--slot N] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--to-election] [--form-default] [--expect-over] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
                     );
                     println!(
                         "Hidden stats are on by default; --show-stats starts with exact numbers."
@@ -620,6 +630,7 @@ impl LeaderApp {
         }
         if let (Some(n), Some(game)) = (app.args.select, &app.game) {
             widgets::select_option(&cc.egui_ctx, game, n);
+            widgets::set_spend(&cc.egui_ctx, game, n, app.args.spend);
         }
         app.settings = settings;
         if !app.args.automated() {
@@ -828,6 +839,14 @@ impl LeaderApp {
                 }
                 Ok(_) => {}
                 Err(e) => eprintln!("Error: --vote: {e}"),
+            }
+        }
+        if let (Some(n), Some(s), true) =
+            (self.args.select, self.args.spend, self.args.stop_on_report)
+        {
+            match game.choose_spending(n, Some(s)) {
+                Ok(r) => self.screen = Screen::Report(Box::new(r)),
+                Err(e) => eprintln!("Error: --spend: {e}"),
             }
         }
         if !self.args.stop_on_report {

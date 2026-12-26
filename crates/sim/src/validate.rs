@@ -317,6 +317,9 @@ pub fn validate(c: &Content) -> Vec<Issue> {
             }
         }
     }
+    for (at, message) in crate::capital::check(c) {
+        err(at, message);
+    }
     let cab = &c.world.cabinet;
     for (k, v) in &cab.reshuffle_effects {
         if c.meter(k).is_none() {

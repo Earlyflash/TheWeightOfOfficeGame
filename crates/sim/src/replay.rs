@@ -30,7 +30,13 @@ pub enum Action {
     /// Took option `option` (index into the dilemma's options) of `dilemma`.
     /// The dilemma id is a check: replaying fails loudly if the game has
     /// drifted to a different dilemma.
-    Choose { dilemma: String, option: usize },
+    Choose {
+        dilemma: String,
+        option: usize,
+        /// Political capital spent on it (see [`crate::capital`]).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        spend: Option<crate::capital::Spend>,
+    },
     /// Commissioned a poll of this tier.
     Poll { tier: String },
     /// Put `dilemma` off ("Sleep on it").
@@ -169,14 +175,18 @@ impl Replay {
             .get(step)
             .ok_or_else(|| diverged("there is no such action".into()))?;
         match action {
-            Action::Choose { dilemma, option } => {
+            Action::Choose {
+                dilemma,
+                option,
+                spend,
+            } => {
                 let current = game.state.current.clone().unwrap_or_default();
                 if &current != dilemma {
                     return Err(diverged(format!(
                         "expected dilemma `{dilemma}`, the game is on `{current}`"
                     )));
                 }
-                game.choose(*option)
+                game.choose_spending(*option, *spend)
                     .map(|r| Step::Chose(Box::new(r)))
                     .map_err(|e: GameError| diverged(e.to_string()))
             }

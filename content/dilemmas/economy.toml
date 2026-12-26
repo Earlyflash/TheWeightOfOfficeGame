@@ -251,6 +251,7 @@ text = "We were elected to protect these people, and you're handing their pensio
 
 [[dilemma.options]]
 label = "Negotiate softer terms"
+capital = { gain = 1, why = "You stood up to the lenders, and Parliament saw you do it." }
 lean = 0
 outcome = "After six weeks: a smaller loan, a longer timeline, and conditions that are merely painful."
 effects = { treasury = 11, workers = -4, standing = -1, press = -2 }

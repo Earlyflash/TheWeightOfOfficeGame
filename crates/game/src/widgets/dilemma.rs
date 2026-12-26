@@ -15,7 +15,7 @@ use crate::style::{Type, TypeExt};
 use eframe::egui::{self, Align, Align2, Layout, Pos2, RichText, Shape, Stroke};
 use eframe::egui::{Rect, Vec2, epaint::TextShape};
 use sim::content::{Choice, Effects, FACTION_BANDS, STAT_BANDS, Stance};
-use sim::{CabinetVote, Game};
+use sim::{CabinetVote, Game, Spend};
 
 /// Widest the event picture may be drawn, in points: 48px art at 2x.
 const PICTURE_WIDTH: f32 = 96.0;
@@ -24,8 +24,9 @@ const PICTURE_COMPACT: f32 = 64.0;
 
 /// What the player decided on the dilemma card.
 pub(crate) enum Decision {
-    /// Took this option (index into the dilemma's options).
-    Choose(usize),
+    /// Took this option (index into the dilemma's options), spending
+    /// political capital on it or not.
+    Choose(usize, Option<Spend>),
     /// "Sleep on it": put the dilemma off for now.
     Defer,
     /// Put it to a cabinet vote, which then binds the player.
@@ -202,7 +203,16 @@ pub(crate) fn dilemma_card(
     }
     // Enter takes the selected option, as the Decide button does.
     if picked.is_none() && keys.confirm {
-        picked = selected.filter(|s| order.contains(s)).map(Decision::Choose);
+        picked = selected
+            .filter(|s| order.contains(s))
+            .map(|s| Decision::Choose(s, None));
+    }
+    if let Some(s) = selected.filter(|_| keys.capital) {
+        super::capital::cycle(ui.ctx(), game, s);
+    }
+    // Both ways of deciding spend what was set aside for the option.
+    if let Some(Decision::Choose(option, spend)) = &mut picked {
+        *spend = super::capital::chosen_spend(ui.ctx(), game, *option);
     }
     ui.data_mut(|m| match selected {
         Some(s) => {
@@ -231,7 +241,7 @@ fn paragraphs(mut briefing: Vec<String>) -> Vec<String> {
 }
 
 /// Where the selected option of the current dilemma is kept in egui memory.
-fn selection_key(game: &Game) -> egui::Id {
+pub(super) fn selection_key(game: &Game) -> egui::Id {
     let id = game.current_dilemma().map(|d| d.id.as_str());
     egui::Id::unique(("selected-option", id, game.state.turn))
 }
@@ -442,7 +452,7 @@ fn footer(
                         tip = format!("{tip}\n\n{}", c.description);
                     }
                     if resp.on_hover_text(tip).clicked() {
-                        picked = Some(Decision::Choose(index));
+                        picked = Some(Decision::Choose(index, None));
                     }
                 }
                 None => {
@@ -457,7 +467,9 @@ fn footer(
             }
             if hint {
                 ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
-                    key_hint(ui, game, options.len(), chosen.is_some());
+                    let spend =
+                        selected.is_some_and(|s| !super::capital::open_to(game, s).is_empty());
+                    key_hint(ui, game, options.len(), chosen.is_some(), spend);
                 });
             }
         });
@@ -467,7 +479,7 @@ fn footer(
 
 /// The quiet words beside the buttons naming the keys, for playing without
 /// a mouse.
-fn key_hint(ui: &mut egui::Ui, game: &Game, options: usize, selected: bool) {
+fn key_hint(ui: &mut egui::Ui, game: &Game, options: usize, selected: bool, can_spend: bool) {
     use crate::pad::{Prompt, active, prompt};
     let ctx = ui.ctx().clone();
     if let Some(v) = game.vote() {
@@ -489,7 +501,12 @@ fn key_hint(ui: &mut egui::Ui, game: &Game, options: usize, selected: bool) {
     if game.can_put_to_cabinet() {
         parts.push(format!("{} for a vote", prompt(&ctx, Prompt::Vote)));
     }
-    parts.push(format!("{} for the menu", prompt(&ctx, Prompt::Back)));
+    if can_spend {
+        parts.push(format!("{} for capital", prompt(&ctx, Prompt::Capital)));
+    } else {
+        // One or the other: together they wrap at 1280 points wide.
+        parts.push(format!("{} for the menu", prompt(&ctx, Prompt::Back)));
+    }
     ui.add(
         egui::Label::new(
             RichText::new(parts.join(" · "))
@@ -594,9 +611,17 @@ fn option_row(
     } else {
         palette().parchment.gamma_multiply(0.9)
     };
+    let spend = super::capital::chosen_spend(ui.ctx(), game, index).filter(|_| selected);
+    let mut capital = None;
     let estimates = |ui: &mut egui::Ui| {
         let ink = (palette().ink_good, palette().ink_bad);
-        changes_row_in(ui, content, &game.option_effects(c), view.hidden_stats, ink);
+        changes_row_in(
+            ui,
+            content,
+            &game.option_effects_with(c, spend),
+            view.hidden_stats,
+            ink,
+        );
     };
     let frame = Pixel::new(Kind::Paper)
         .fill(paper)
@@ -666,6 +691,12 @@ fn option_row(
                         ui.add_space(6.0);
                     }
                 }
+                if selected {
+                    capital = super::capital::capital_button(ui, game, index, face_h);
+                    if capital.is_some() {
+                        ui.add_space(6.0);
+                    }
+                }
                 ui.with_layout(Layout::top_down(Align::Min), |ui| {
                     ui.spacing_mut().item_spacing = spacing;
                     // Packed slips keep their lines close (#173).
@@ -707,7 +738,7 @@ fn option_row(
                         }
                         line(ui, inline);
                     });
-                    super::danger::sink_line(ui, game, c, palette().ink_bad);
+                    super::danger::sink_line(ui, game, c, spend, palette().ink_bad);
                     if view.estimates && !inline {
                         estimates(ui);
                     }
@@ -725,8 +756,14 @@ fn option_row(
             egui::StrokeKind::Inside,
         );
     }
-    resp.on_hover_cursor(egui::CursorIcon::PointingHand)
-        .clicked()
+    let clicked = resp
+        .on_hover_cursor(egui::CursorIcon::PointingHand)
+        .clicked();
+    // Registered after the slip, so the button wins where they overlap.
+    if let Some(rect) = capital {
+        super::capital::capital_menu(ui, game, (index, c), rect, view.estimates);
+    }
+    clicked
 }
 
 /// Where [`folder`] keeps the free wall beside its tab, for the frame it

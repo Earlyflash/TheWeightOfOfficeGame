@@ -174,6 +174,10 @@ impl LeaderApp {
                         .on_hover_text(&why);
                 }
                 let words = ui.min_rect().width() - before;
+                if content.world.capital.max > 0 {
+                    ui.separator();
+                    crate::widgets::capital_pips(ui, game);
+                }
                 ui.separator();
                 // Spell it out on the first turn; after that the mark is enough.
                 let party = &content.world.election.party;
@@ -411,7 +415,7 @@ impl LeaderApp {
                             })
                             .inner
                             .and_then(|d| match d {
-                                Decision::Choose(i) => Some(game.choose(i)),
+                                Decision::Choose(i, spend) => Some(game.choose_spending(i, spend)),
                                 Decision::Defer => Some(game.defer()),
                                 Decision::TimeOut => Some(game.time_out()),
                                 // The paper stays on the desk, showing how

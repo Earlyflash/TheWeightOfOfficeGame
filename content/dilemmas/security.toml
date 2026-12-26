@@ -69,7 +69,7 @@ effects = { stability = -10, press = -6, military = 3 }
 label = "Reject the law"
 lean = -2
 outcome = "You tell Parliament that Calder will not trade its freedoms for a feeling of safety. Brand doesn't applaud."
-effects = { progressives = 6, military = -5, stability = -2 }
+effects = { progressives = 5, military = -5, stability = -2 }
 [dilemma.options.why]
 progressives = "Civil liberties defended."
 military = "The security services feel you've tied their hands."
