@@ -232,6 +232,7 @@ pub fn validate(c: &Content) -> Vec<Issue> {
         .map(|m| (m.id.as_str(), "stat"))
         .chain(c.world.factions.iter().map(|m| (m.id.as_str(), "faction")))
         .chain(c.world.advisors.iter().map(|a| (a.id.as_str(), "advisor")))
+        .chain(c.world.policies.iter().map(|p| (p.id.as_str(), "policy")))
         .chain(c.dilemmas.iter().map(|d| (d.id.as_str(), "dilemma")));
     for (id, kind) in all_ids {
         if !is_ident(id) {
@@ -318,6 +319,9 @@ pub fn validate(c: &Content) -> Vec<Issue> {
         }
     }
     for (at, message) in crate::capital::check(c) {
+        err(at, message);
+    }
+    for (at, message) in crate::policies::check(c) {
         err(at, message);
     }
     let cab = &c.world.cabinet;

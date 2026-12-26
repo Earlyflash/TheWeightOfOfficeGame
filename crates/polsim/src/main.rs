@@ -676,7 +676,9 @@ fn cmd_replay(content: Arc<Content>, file: &std::path::Path, turns: Option<usize
                 a.replaces, a.role, a.name
             ),
             Ok(sim::Step::Voted(v)) => println!("{header} · {}", cabinet_vote(&game, &v)),
-            Ok(sim::Step::Swapped(e)) => println!("{header} · {}", e.text),
+            Ok(sim::Step::Swapped(e) | sim::Step::PolicySet(e)) => {
+                println!("{header} · {}", e.text)
+            }
             Ok(sim::Step::Opposition) => println!("{header} · you lead the opposition"),
             Ok(sim::Step::Chose(report)) => {
                 decisions += 1;
