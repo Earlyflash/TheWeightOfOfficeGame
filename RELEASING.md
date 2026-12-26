@@ -104,7 +104,7 @@ with `scripts/rc-soak.sh check origin/main`.
    and `SHA256SUMS.txt`, nothing else. The website shows each version's
    screenshots, read from `docs/images/readme/` at its tag
    (`docs/WEBSITE.md`). The notes are the version's `CHANGELOG.md` section
-   (`scripts/release-notes.sh`) plus a short note for testers. A tag with a
+   (`scripts/release-notes.sh`, which fails if it has no entries) plus a short note for testers. A tag with a
    suffix such as `v0.2.0-rc.1` is marked as a pre-release.
 
 ## Cutting a release
@@ -170,8 +170,44 @@ version alone and does the other three steps. Same steps as above.
   new merge commit and push it again.
 - **build failed**: the gate broke on that commit; fix on `main` and retag
   as above. No release is created if any build fails.
-- **Bad release already published**: delete it on GitHub (and the tag), or
-  publish a patch version. Prefer a new patch version once testers have it.
+- **Bad release already published**: roll it back (below), then publish a
+  fixed patch version. Don't delete it or its tag.
+
+## Rolling back a bad release
+
+**Actions → Roll back a release → Run workflow**, with the bad tag (such as
+`v0.0.8`) and, if you like, one sentence for testers on what is wrong. Tick
+**dry run** first to see which release would become the latest. In under a
+minute it:
+
+1. makes the newest other good release "latest", so the website's download
+   button and `/releases/latest` lead there straight away;
+2. marks the bad release as a pre-release, with a warning and a link to the
+   good one at the top of its notes.
+
+It deletes nothing: the tag, the release and its files stay. Running it twice
+is safe, and rolling back an older release leaves "latest" alone. With no
+other good release it stops without changing anything. The same thing from a
+terminal: `scripts/rollback-release.sh v0.0.8 --reason "It crashes on start."`
+
+The website's page for the bad version says "Withdrawn" from the site's next
+build (any push to `main` that touches its files). To show it at once, retry
+the latest build in Cloudflare under **Workers & Pages → site → Deployments**.
+
+Rolled back the wrong one? Untick **Set as a pre-release**, tick **Set as the
+latest release** and delete the warning, on the release's Edit page.
+
+## Release checklist
+
+- [ ] The batch PR is merged into `main`, and the last soak was green (no
+  **NOT SOAKED** warning).
+- [ ] `scripts/changelog.sh` reads well: it is what testers will see.
+- [ ] The tag's **Release builds** run is green, including the smoke tests.
+- [ ] The release page has the Windows zip, the Linux tar.gz and
+  `SHA256SUMS.txt`, and is marked **Latest**.
+- [ ] The website's download button leads to it.
+- [ ] Something badly wrong? [Roll it back](#rolling-back-a-bad-release),
+  then fix it in a patch version.
 
 ## Unsigned binaries
 

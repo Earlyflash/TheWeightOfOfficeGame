@@ -1,0 +1,49 @@
+name: Roll back a release
+
+# A published release turned out to be broken: run this by hand (Actions >
+# Roll back a release > Run workflow) with its tag. It points "latest", and
+# so the website's download button, back at the newest good release, and
+# marks the broken one as a pre-release with a warning at the top of its
+# notes. Tags, releases and files are never deleted.
+# RELEASING.md, "Rolling back a bad release".
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "The bad release's tag, e.g. v0.0.8"
+        required: true
+      reason:
+        description: "One sentence for testers on what is wrong (optional)"
+        required: false
+        default: ""
+      dry_run:
+        description: "Only say what would happen"
+        type: boolean
+        default: false
+
+concurrency:
+  group: rollback
+  cancel-in-progress: false
+
+permissions:
+  contents: write # editing a release
+
+jobs:
+  rollback:
+    name: Withdraw the release
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out the scripts
+        uses: actions/checkout@v4
+      - name: Point latest at the last good release and mark the bad one
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          REASON: ${{ inputs.reason }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          args=(--reason "$REASON")
+          if [[ "$DRY_RUN" == true ]]; then args+=(--dry-run); fi
+          scripts/rollback-release.sh "$TAG" "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"

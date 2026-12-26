@@ -45,6 +45,15 @@ Redistributable. Every release is launched on Windows Server 2022 and 2025.
 
 macOS is not supported yet.
 
+### Checking a download
+
+If an archive won't open or the game acts strangely, check that it arrived
+whole. Each release has a `SHA256SUMS.txt`, and the website shows the same
+checksums beside its downloads. The long code must match:
+
+- Windows (PowerShell): `Get-FileHash <the zip>`
+- Linux: `sha256sum <the tar.gz>`
+
 ## Saves
 
 The game autosaves after every decision; **Continue** on the title screen

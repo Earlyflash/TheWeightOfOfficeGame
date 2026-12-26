@@ -210,6 +210,7 @@ jobs:
             echo "**Testers:** download the zip (Windows) or tar.gz (Linux), extract it and run \`leader\`."
             echo "Windows 10 or 11 (64-bit) needs nothing extra. Linux (x86_64) needs a desktop with X11 or Wayland, Vulkan or OpenGL drivers, ALSA and libudev; it is tested on stock Ubuntu 22.04/24.04, Debian 12 and Fedora."
             echo "Windows shows a SmartScreen warning because the build is not code-signed yet: click **More info**, then **Run anyway**."
+            echo "\`SHA256SUMS.txt\` lists each archive's SHA-256 checksum, to check that a download arrived intact: \`sha256sum -c --ignore-missing SHA256SUMS.txt\` on Linux, \`Get-FileHash <file>\` in PowerShell."
             echo "The README.md inside the archive covers running, saves and how to [report bugs](https://github.com/${GITHUB_REPOSITORY}/issues/new/choose)."
           } > notes.md
           cat notes.md
