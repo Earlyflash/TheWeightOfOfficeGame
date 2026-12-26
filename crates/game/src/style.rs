@@ -689,6 +689,7 @@ pub(crate) enum Menu {
     Lit,
     /// Picked (a ticked choice).
     Chosen,
+    /// Switched off: a row at rest, faded by [`menu_painter`].
     Disabled,
 }
 
@@ -697,13 +698,23 @@ pub(crate) enum Menu {
 pub(crate) fn menu_look(state: Menu) -> MenuLook {
     let p = palette();
     let (fill, border, ink) = match state {
-        Menu::Rest => (p.plum, p.menu_edge, p.parchment),
+        Menu::Rest | Menu::Disabled => (p.plum, p.menu_edge, p.parchment),
         Menu::Hover => (p.menu_hover, veil(p.gold, 153), p.parchment),
         Menu::Lit => (p.menu_lit, p.gold, p.gold),
         Menu::Chosen => (p.menu_chosen, p.gold, p.gold),
-        Menu::Disabled => (p.plum, p.menu_edge, p.muted),
     };
     MenuLook { fill, border, ink }
+}
+
+/// What to draw a pixel menu row with. A switched-off row is faded whole
+/// (fill, edge, shadow and text), exactly as `add_enabled_ui(false, ..)`
+/// fades the title's buttons, so it reads the same on every screen (#523).
+pub(crate) fn menu_painter(ui: &egui::Ui, state: Menu) -> egui::Painter {
+    let mut p = ui.painter().clone();
+    if state == Menu::Disabled {
+        p.multiply_opacity(ui.visuals().disabled_alpha());
+    }
+    p
 }
 
 /// A button in the one button style: [`Type::Label`] pixel text. Use it
