@@ -66,7 +66,9 @@ get past `main`'s ruleset and a tag it pushes doesn't start other workflows.
 night (05:10 UTC, though GitHub often starts it hours late) it packages
 `next` for Linux and Windows as `vX.Y.Z-rc.<run>`, plus `main` while a merged
 batch waits there for its release. It launches each package, walks its
-screens, plays whole games and loads every past release's saves. The packages
+screens (three window sizes on Linux; one on Windows, whose runners take 20
+seconds a screen), plays whole games and loads every past release's saves. It
+takes about 15 minutes. The packages
 are workflow artifacts, kept for 7 days and never published. No agent is
 involved; look at it only when it fails, or run it by hand from
 **Actions -> Release candidate soak**.
