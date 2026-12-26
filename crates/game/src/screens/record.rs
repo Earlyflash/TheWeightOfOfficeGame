@@ -2,6 +2,7 @@
 //! reached, a codex of the dilemmas you have met and your career in figures.
 //! All of it comes from the player's `profile.json` (see `crate::profile`).
 
+use super::privacy::button;
 use crate::LeaderApp;
 use crate::fit::ShowFit;
 use crate::keys::{self, Action};
@@ -107,10 +108,10 @@ impl LeaderApp {
                     pick = pick.checked_sub(1).unwrap_or(last);
                 }
                 if i.key_pressed(Key::PageDown) {
-                    pick = turn_page(pick, true, order.len());
+                    pick = turn_page(pick, true, order.len()).unwrap_or(pick);
                 }
                 if i.key_pressed(Key::PageUp) {
-                    pick = turn_page(pick, false, order.len());
+                    pick = turn_page(pick, false, order.len()).unwrap_or(pick);
                 }
             }
         });
@@ -454,11 +455,11 @@ fn codex_order(c: &Content) -> Vec<&Dilemma> {
     all
 }
 
-/// The first dilemma on the next or previous page, going round at the ends.
-fn turn_page(pick: usize, on: bool, len: usize) -> usize {
-    let pages = len.div_ceil(PER_PAGE).max(1);
-    let by = if on { 1 } else { pages - 1 };
-    (pick / PER_PAGE + by) % pages * PER_PAGE
+/// The first dilemma on the next or previous page, if there is one.
+fn turn_page(pick: usize, on: bool, len: usize) -> Option<usize> {
+    let page = pick / PER_PAGE;
+    let to = if on { page + 1 } else { page.checked_sub(1)? };
+    (to * PER_PAGE < len).then_some(to * PER_PAGE)
 }
 
 fn codex_page(
@@ -521,21 +522,26 @@ fn codex_page(
     });
 }
 
-/// "Previous", the page number and "Next", under the list.
+/// "Previous", the page number and "Next", under the list: the same buttons
+/// as on "What we collect", greyed out where there is no page to turn to.
 fn page_buttons(ui: &mut egui::Ui, pick: &mut usize, len: usize) {
-    let (row, _) = ui.allocate_exact_size(vec2(LIST, ROW), Sense::hover());
-    let w = 120.0;
-    let ends = [
-        (Align2::LEFT_CENTER, "Previous", false),
-        (Align2::RIGHT_CENTER, "Next", true),
-    ];
-    for (align, label, on) in ends {
-        let r = align.align_size_within_rect(vec2(w, ROW), row);
-        let button = crate::style::button(label).min_size(r.size());
-        if ui.put(r, button).clicked() {
-            *pick = turn_page(*pick, on, len);
-        }
-    }
+    let size = vec2(120.0, ROW);
+    let (back, on) = (turn_page(*pick, false, len), turn_page(*pick, true, len));
+    let row = ui
+        .horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = 0.0;
+            let previous = button(ui, "Previous", size, false, false, back.is_some());
+            ui.add_space(LIST - 2.0 * size.x);
+            let next = button(ui, "Next", size, false, false, on.is_some());
+            if previous.clicked() {
+                *pick = back.unwrap_or(*pick);
+            }
+            if next.clicked() {
+                *pick = on.unwrap_or(*pick);
+            }
+        })
+        .response
+        .rect;
     ui.painter().text(
         row.center(),
         Align2::CENTER_CENTER,
@@ -834,11 +840,12 @@ mod tests {
     }
 
     #[test]
-    fn pages_go_round() {
-        assert_eq!(turn_page(3, true, 25), 10);
-        assert_eq!(turn_page(24, true, 25), 0);
-        assert_eq!(turn_page(3, false, 25), 20);
-        assert_eq!(turn_page(3, true, 5), 0);
+    fn pages_stop_at_the_ends() {
+        assert_eq!(turn_page(3, true, 25), Some(10));
+        assert_eq!(turn_page(24, false, 25), Some(10));
+        assert_eq!(turn_page(24, true, 25), None);
+        assert_eq!(turn_page(3, false, 25), None);
+        assert_eq!(turn_page(3, true, 10), None);
     }
 
     #[test]

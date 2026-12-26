@@ -449,7 +449,7 @@ fn mini_question(
 
 /// A pixel button. `chosen` marks a picked answer (a tick and gold); both
 /// answers look alike until then.
-fn button(
+pub(super) fn button(
     ui: &mut egui::Ui,
     text: &str,
     size: egui::Vec2,
@@ -463,6 +463,7 @@ fn button(
         Sense::hover()
     };
     let (rect, resp) = ui.allocate_exact_size(size, sense);
+    resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, enabled, chosen, text));
     let on = enabled && (focused || resp.hovered());
     let p = ui.painter();
     use crate::style::{Menu, menu_look};
