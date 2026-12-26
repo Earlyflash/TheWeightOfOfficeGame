@@ -23,7 +23,7 @@ png = "0.18"
 serde.workspace = true
 toml.workspace = true
 gilrs = "0.11.2"
-rodio = { version = "0.23.0", default-features = false, features = ["playback"] }
+rodio = { version = "0.23.0", default-features = false, features = ["playback", "lewton"] }
 ureq = { version = "3", default-features = false, features = ["rustls"] }
 uuid = { version = "1.29.3", features = ["v4"] }
 hmac = "0.13.0"

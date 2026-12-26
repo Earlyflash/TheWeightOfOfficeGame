@@ -114,6 +114,9 @@ enum Cmd {
     },
     /// List all dilemmas.
     List,
+    /// Print the lines narration reads aloud as JSON, one `{file, text}` per
+    /// clip. `scripts/gen-voice.sh` turns them into sound (docs/VOICE.md).
+    VoiceLines,
     /// Print the decision tree (followups + flag links) as Mermaid.
     Graph,
     /// Pull players' uploaded games and report on them (docs/TELEMETRY.md).
@@ -198,6 +201,11 @@ fn main() -> ExitCode {
         } => cmd_play(content, seed, reveal, record.as_deref()),
         Cmd::Replay { file, turns } => cmd_replay(content, &file, turns),
         Cmd::Graph => cmd_graph(&content),
+        Cmd::VoiceLines => {
+            let lines = voice_lines(&content);
+            println!("{}", serde_json::to_string_pretty(&lines).unwrap());
+            ExitCode::SUCCESS
+        }
         Cmd::Telemetry(cmd) => telemetry::run(content, cmd),
         Cmd::List => {
             for d in &content.dilemmas {
@@ -1071,6 +1079,42 @@ fn play_loop(content: &Arc<Content>, game: &mut Game, reveal: bool) -> ExitCode 
 
 /// Mermaid diagram of the decision tree: followups (solid) and flag links
 /// (dashed: an option sets a flag that another dilemma reads).
+/// One narration clip: where it goes under `audio/voice/` (no extension)
+/// and the words it speaks, exactly as the game shows them.
+#[derive(Debug, Serialize)]
+struct VoiceLine {
+    file: String,
+    text: String,
+}
+
+/// Every line the narrator reads, in content order. Empty texts are skipped.
+fn voice_lines(content: &Content) -> Vec<VoiceLine> {
+    let mut out = Vec::new();
+    let mut add = |file: String, text: &str| {
+        let text = text.trim().to_string();
+        if !text.is_empty() {
+            out.push(VoiceLine { file, text });
+        }
+    };
+    add(
+        "_shared/returning".into(),
+        &content.world.defer.returning_text,
+    );
+    for d in &content.dilemmas {
+        add(format!("{}/briefing", d.id), &d.text);
+        if let Some(later) = &d.deferred {
+            add(format!("{}/returning", d.id), &later.text);
+        }
+        for (i, c) in d.callbacks.iter().enumerate() {
+            add(format!("{}/memory-{}", d.id, i + 1), &c.text);
+        }
+        for (i, o) in d.options.iter().enumerate() {
+            add(format!("{}/option-{}", d.id, i + 1), &o.outcome);
+        }
+    }
+    out
+}
+
 fn cmd_graph(content: &Content) -> ExitCode {
     use std::collections::{BTreeMap, BTreeSet};
     let mut setters: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
@@ -1471,6 +1515,20 @@ fn cabinet_vote(game: &Game, v: &sim::CabinetVote) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn voice_lines_are_unique_and_cover_every_dilemma() {
+        let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../content");
+        let content = Content::load_dir(root).expect("content loads");
+        let lines = voice_lines(&content);
+        let files: std::collections::BTreeSet<&str> =
+            lines.iter().map(|l| l.file.as_str()).collect();
+        assert_eq!(files.len(), lines.len(), "two lines share a file");
+        assert!(lines.iter().all(|l| !l.text.trim().is_empty()));
+        for d in &content.dilemmas {
+            assert!(files.contains(format!("{}/briefing", d.id).as_str()));
+        }
+    }
 
     #[test]
     fn civil_date_known_days() {

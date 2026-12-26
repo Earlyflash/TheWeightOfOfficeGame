@@ -153,7 +153,7 @@ impl Tab {
     fn note(self) -> &'static str {
         match self {
             Tab::Video => "Saved as you change them. VSync applies on restart.",
-            Tab::Audio => "Saved as you change them. Voice waits for narration.",
+            Tab::Audio => "Saved as you change them. Voice needs its voice files.",
             Tab::Gameplay => "Saved as you change them.",
             Tab::Access => "Colour is never the only sign: arrows and words show it too.",
             Tab::Keys => "Arrows, Enter, 1-9, Esc and a gamepad always work as well.",
@@ -262,7 +262,10 @@ impl Row {
             Row::Master => "The volume of everything at once.",
             Row::Music => "The volume of the music.",
             Row::Effects => "The volume of clicks, paper, phones and other sounds.",
-            Row::Voice => "The volume of spoken lines, once narration arrives.",
+            Row::Voice => {
+                "The volume of the voice that reads papers and outcomes aloud, if you \
+                 have added the voice files."
+            }
             Row::Mute => "On silences the game without losing your volume levels.",
             Row::HiddenStats => {
                 "On: the country's meters show words and bands, as your ministers \
