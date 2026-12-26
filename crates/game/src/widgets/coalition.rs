@@ -5,7 +5,7 @@ use super::{View, changes_row_in};
 use crate::keys::Keys;
 use crate::style::palette;
 use crate::style::{Type, TypeExt};
-use eframe::egui::{self, RichText, Stroke, Vec2};
+use eframe::egui::{self, Align, Layout, RichText, Stroke, Vec2};
 use sim::{Game, Government};
 
 /// Returns the government the player settled on, once they confirm it.
@@ -66,14 +66,35 @@ pub(crate) fn coalition_card(
             .sum::<u32>();
     let party = &content.world.election.party;
     let mut chosen = None;
+    // Large text on a short window packs the card tighter still (#488).
+    let tight = view.compact && crate::style::large_text();
 
     let margin = if view.compact { 14.0 } else { 28.0 };
-    super::card_sized(ui, super::DILEMMA_WIDTH, margin, |ui| {
+    let key_hint = |ui: &mut egui::Ui| {
         ui.label(
-            RichText::new("Form a government")
-                .ty(Type::Heading)
-                .color(palette().accent),
+            RichText::new(format!(
+                "1–{} or {} to pick partners · {} to sign · {} for the menu",
+                offers.len(),
+                crate::pad::prompt(ui.ctx(), crate::pad::Prompt::Move),
+                crate::pad::prompt(ui.ctx(), crate::pad::Prompt::Confirm),
+                crate::pad::prompt(ui.ctx(), crate::pad::Prompt::Back),
+            ))
+            .ty(Type::Small)
+            .color(palette().muted.gamma_multiply(0.8)),
         );
+    };
+    super::card_sized(ui, super::DILEMMA_WIDTH, margin, |ui| {
+        ui.horizontal(|ui| {
+            ui.label(
+                RichText::new("Form a government")
+                    .ty(Type::Heading)
+                    .color(palette().accent),
+            );
+            // The keys go up beside the heading, a line less at the bottom.
+            if tight {
+                ui.with_layout(Layout::right_to_left(Align::Center), key_hint);
+            }
+        });
         ui.add_space(4.0);
         ui.label(
             RichText::new(format!(
@@ -130,7 +151,12 @@ pub(crate) fn coalition_card(
                         }
                         None => o.ask.clone(),
                     };
-                    ui.label(RichText::new(ask).ty(Type::Body));
+                    let size = if tight { Type::Small } else { Type::Body };
+                    // Not justified, as columns set text: the gaps it opens
+                    // between words are hard to read.
+                    ui.with_layout(Layout::top_down(Align::Min), |ui| {
+                        ui.label(RichText::new(ask).ty(size));
+                    });
                     changes_row_in(
                         ui,
                         content,
@@ -157,13 +183,13 @@ pub(crate) fn coalition_card(
         }
 
         ui.add_space(6.0);
-        ui.vertical_centered(|ui| {
-            let names: Vec<&str> = offers
-                .iter()
-                .filter(|o| picked.contains(&o.party))
-                .map(|o| o.name.as_str())
-                .collect();
-            let ready = !names.is_empty() && seats >= count.majority;
+        let names: Vec<&str> = offers
+            .iter()
+            .filter(|o| picked.contains(&o.party))
+            .map(|o| o.name.as_str())
+            .collect();
+        let ready = !names.is_empty() && seats >= count.majority;
+        let sign = |ui: &mut egui::Ui| {
             let label = if names.is_empty() {
                 "Pick partners to form a coalition".to_string()
             } else if ready {
@@ -182,42 +208,32 @@ pub(crate) fn coalition_card(
                 )
                 .stroke(Stroke::new(1.5, palette().accent))
                 .selected(row == Some(Row::Sign));
-            if ui.add_enabled(ready, button).clicked() || (ready && confirm_on(Row::Sign)) {
-                chosen = Some(Government::Coalition {
-                    partners: picked.clone(),
-                });
-            }
-            if game.minority_possible()
-                && let Some(f) = &content.world.election.forming
-            {
-                ui.add_space(8.0);
-                let button =
-                    egui::Button::new(RichText::new("Govern alone as a minority").ty(Type::Label))
-                        .selected(row == Some(Row::Minority));
-                if ui
-                    .add(button)
-                    .on_hover_text(f.minority.ask.as_str())
-                    .clicked()
-                    || (row == Some(Row::Minority) && keys.confirm)
-                {
-                    chosen = Some(Government::Minority);
-                }
-                ui.label(
-                    RichText::new(f.minority.ask.as_str())
-                        .ty(Type::Small)
-                        .color(palette().muted),
+            let clicked = ui.add_enabled(ready, button).clicked();
+            (clicked || (ready && confirm_on(Row::Sign))).then(|| Government::Coalition {
+                partners: picked.clone(),
+            })
+        };
+        let alone = |ui: &mut egui::Ui| {
+            let f = content.world.election.forming.as_ref()?;
+            let ask = f.minority.ask.as_str();
+            let button =
+                egui::Button::new(RichText::new("Govern alone as a minority").ty(Type::Label))
+                    .selected(row == Some(Row::Minority));
+            let clicked = ui.add(button).on_hover_text(ask).clicked();
+            ui.label(RichText::new(ask).ty(Type::Small).color(palette().muted));
+            centred(ui, key.with("minority-effects"), |ui| {
+                changes_row_in(
+                    ui,
+                    content,
+                    &f.minority.effects,
+                    view.hidden_stats,
+                    (palette().good, palette().bad),
                 );
-                centred(ui, key.with("minority-effects"), |ui| {
-                    changes_row_in(
-                        ui,
-                        content,
-                        &f.minority.effects,
-                        view.hidden_stats,
-                        (palette().good, palette().bad),
-                    );
-                });
-            }
-            ui.add_space(8.0);
+            });
+            (clicked || (row == Some(Row::Minority) && keys.confirm))
+                .then_some(Government::Minority)
+        };
+        let refuse = |ui: &mut egui::Ui| {
             let sure_key = key.with("refuse");
             let sure: bool = ui.data(|m| m.get_temp(sure_key)).unwrap_or(false);
             let text = if sure {
@@ -228,26 +244,41 @@ pub(crate) fn coalition_card(
             let button =
                 egui::Button::new(RichText::new(text).ty(Type::Small).color(palette().muted))
                     .selected(row == Some(Row::Refuse));
-            if ui.add(button).clicked() || (row == Some(Row::Refuse) && keys.confirm) {
-                if sure {
-                    chosen = Some(Government::Opposition);
-                } else {
-                    ui.data_mut(|m| m.insert_temp(sure_key, true));
-                }
+            if !(ui.add(button).clicked() || (row == Some(Row::Refuse) && keys.confirm)) {
+                return None;
             }
+            if !sure {
+                ui.data_mut(|m| m.insert_temp(sure_key, true));
+            }
+            sure.then_some(Government::Opposition)
+        };
+        if tight && minority {
+            // Signing and refusing on the left, governing alone and its
+            // price on the right (#488).
+            ui.columns(2, |cols| {
+                let [left, right] = cols else { return };
+                left.vertical_centered(|ui| {
+                    chosen = sign(ui);
+                    ui.add_space(4.0);
+                    chosen = chosen.take().or(refuse(ui));
+                });
+                right.vertical_centered(|ui| chosen = chosen.take().or(alone(ui)));
+            });
+        } else {
+            ui.vertical_centered(|ui| {
+                chosen = sign(ui);
+                if minority {
+                    ui.add_space(8.0);
+                    chosen = chosen.take().or(alone(ui));
+                }
+                ui.add_space(8.0);
+                chosen = chosen.take().or(refuse(ui));
+            });
+        }
+        if !tight {
             ui.add_space(4.0);
-            ui.label(
-                RichText::new(format!(
-                    "1–{} or {} to pick partners · {} to sign · {} for the menu",
-                    offers.len(),
-                    crate::pad::prompt(ui.ctx(), crate::pad::Prompt::Move),
-                    crate::pad::prompt(ui.ctx(), crate::pad::Prompt::Confirm),
-                    crate::pad::prompt(ui.ctx(), crate::pad::Prompt::Back),
-                ))
-                .ty(Type::Small)
-                .color(palette().muted.gamma_multiply(0.8)),
-            );
-        });
+            ui.vertical_centered(key_hint);
+        }
     });
 
     ui.data_mut(|m| m.insert_temp(key, picked));
