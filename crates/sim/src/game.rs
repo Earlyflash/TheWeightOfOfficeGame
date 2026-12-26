@@ -2050,7 +2050,7 @@ impl Game {
             .map(|(k, v)| Consequence {
                 meter: k.clone(),
                 delta: *v,
-                why: choice.why.get(k).cloned().unwrap_or_default(),
+                why: self.content.reason(k, *v, &effects, &choice.why),
             })
             .collect();
         let mut changes = direct;

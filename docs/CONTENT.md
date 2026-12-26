@@ -199,9 +199,14 @@ trait. The faction approval everyone sees is the average over its groups.
 
 An effect can name a trait like any meter, with its `why`:
 `effects = { fairness = 3 }`. The player never sees a record: reports show the
-approval it moved with each faction instead. `requires.min`/`max` can read a
-record too, but scenarios and the statistics bureau can't. No shipped content
-moves a record yet (#232 adds the first).
+approval it moved with each faction instead, with the trait's `why` for any
+faction the option doesn't also move directly. `requires.min`/`max` can read a
+record too, but scenarios and the statistics bureau can't.
+
+Add a trait effect where a decision says what you stand for, not just who it
+helps; leave it out where it only picks between groups. 2 to 6 points, on one
+or two traits an option: 5 points moves a group that fully wants the trait by
+1.5. `environment.toml` is the example.
 
 Elections count the groups. Your vote is the sum over groups, by size, of
 `approval x conversion`; each group's other voters split between parties by

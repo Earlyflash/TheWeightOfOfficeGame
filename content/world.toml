@@ -731,7 +731,7 @@ start = 50
 # trait (security, fairness, tradition, prosperity, environment) is off 50,
 # times its stance: -1 hates the trait, 1 wants it. A group's stance is the
 # sum of its faction's, its region's and its band's. Each faction's `wealth`
-# says how its voters split across the bands. No effect moves a record yet.
+# says how its voters split across the bands.
 [electorate]
 k = 0.3
 

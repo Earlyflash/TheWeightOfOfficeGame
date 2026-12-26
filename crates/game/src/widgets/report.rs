@@ -16,6 +16,7 @@ use crate::style::palette;
 use crate::style::{Type, TypeExt};
 use eframe::egui::{self, Color32, RichText, Sense, Stroke, Vec2};
 use sim::content::{Choice, Dilemma, Effects, Stance};
+use sim::game::Consequence;
 use sim::{Content, Game, TurnReport};
 
 /// The paper's masthead. Fictional, like everything in Calder.
@@ -793,12 +794,7 @@ fn lead_story(
         );
         vote(ui);
     }
-    let paragraphs: Vec<&str> = r
-        .consequences
-        .iter()
-        .map(|c| c.why.trim())
-        .filter(|w| !w.is_empty())
-        .collect();
+    let paragraphs = reasons(&r.consequences);
     // No minister talks to the paper about a secret.
     let quote = origin
         .filter(|_| secret.is_none())
@@ -995,15 +991,25 @@ fn deputy_memo(ui: &mut egui::Ui, game: &Game, m: &sim::DeputyMemo, hidden: bool
     // What it did, as one paragraph rather than a line per effect, so the
     // note fits with large fonts and wide spacing (#289).
     let mut story = m.outcome.trim().to_string();
-    for c in &m.consequences {
-        let why = c.why.trim();
-        if !why.is_empty() {
-            story.push(' ');
-            story.push_str(&sentence(why));
-        }
+    for why in reasons(&m.consequences) {
+        story.push(' ');
+        story.push_str(&sentence(why));
     }
     ui.label(RichText::new(story.trim_start()).ty(Type::Small));
     tally(ui, &game.content, &m.changes, hidden);
+}
+
+/// Why things moved, each reason once: a change to your record can move
+/// several voter types for the same one.
+fn reasons(consequences: &[Consequence]) -> Vec<&str> {
+    let mut out: Vec<&str> = Vec::new();
+    for c in consequences {
+        let why = c.why.trim();
+        if !why.is_empty() && !out.contains(&why) {
+            out.push(why);
+        }
+    }
+    out
 }
 
 /// "What the papers say": each rival paper's front page on the decision,
