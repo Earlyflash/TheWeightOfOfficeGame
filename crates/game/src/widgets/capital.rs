@@ -141,6 +141,39 @@ pub(super) fn capital_button(
     Some(rect)
 }
 
+/// The same button up beside Decide on the folder's tab, for slips too
+/// narrow to hold it (#550), in the look of the buttons there.
+pub(super) fn tab_button(ui: &mut egui::Ui, game: &Game, option: usize) -> Option<Rect> {
+    if open_to(game, option).is_empty() {
+        return None;
+    }
+    let spend = chosen_spend(ui.ctx(), game, option);
+    let text = RichText::new(label(game, spend)).ty(Type::Label).strong();
+    let (text, fill, edge) = if spend.is_some() {
+        (text.color(palette().ink), palette().gold, palette().gold)
+    } else {
+        (
+            text.color(palette().muted),
+            palette().muted.gamma_multiply(0.12),
+            palette().muted.gamma_multiply(0.7),
+        )
+    };
+    let button = egui::Button::new(text)
+        .fill(fill)
+        .stroke(Stroke::new(1.5, edge))
+        .sense(Sense::hover());
+    Some(ui.add(button).rect)
+}
+
+/// The width of the button's longest words, so it keeps its place whatever
+/// is set aside.
+pub(super) fn widest_label(ui: &egui::Ui, game: &Game) -> f32 {
+    [None, Some(Spend::Cabinet), Some(Spend::Faction)]
+        .map(|s| super::dilemma::text_width(ui, &label(game, s)))
+        .into_iter()
+        .fold(0.0, f32::max)
+}
+
 /// The menu under the slip's button: the two ways to spend, and what each
 /// does. `named` says which voters are hit hardest (with estimates on).
 pub(super) fn capital_menu(
