@@ -132,6 +132,7 @@ screens=(
   "game-over|--seed 3 --autoplay 30 --report --form-default"
   "game-over-score|--seed 3 --autoplay 30 --report --form-default --over-page score"
   "game-over-truth|--seed 3 --autoplay 30 --report --form-default --over-page truth --briefed"
+  "game-over-history|--seed 3 --autoplay 30 --report --form-default --over-page history"
   "game-over-unlock|--seed 4 --autoplay 30 --form-default --scenario after_the_crash"
   "game-over-leader|--seed 3 --autoplay 30 --report --form-default --leader"
 )

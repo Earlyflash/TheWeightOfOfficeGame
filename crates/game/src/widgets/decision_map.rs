@@ -180,32 +180,7 @@ pub(crate) fn decision_map(ui: &mut egui::Ui, game: &Game) {
     // Page buttons, only when the road runs over more than one page.
     ui.add_space(6.0);
     if pages > 1 {
-        ui.horizontal(|ui| {
-            let w = crate::style::button_group_width(ui, &["Earlier", "Later"]);
-            if ui
-                .add_enabled(
-                    page > 0,
-                    crate::style::button("Earlier").min_size(Vec2::new(w, 0.0)),
-                )
-                .clicked()
-            {
-                page -= 1;
-            }
-            ui.label(
-                RichText::new(format!("Page {} of {pages}", page + 1))
-                    .ty(Type::Caption)
-                    .color(pal.muted),
-            );
-            if ui
-                .add_enabled(
-                    page + 1 < pages,
-                    crate::style::button("Later").min_size(Vec2::new(w, 0.0)),
-                )
-                .clicked()
-            {
-                page += 1;
-            }
-        });
+        page = super::page_turner(ui, ["Earlier", "Later"], page, pages);
     }
     crate::memory::game(ui.ctx()).set(id, page);
 
