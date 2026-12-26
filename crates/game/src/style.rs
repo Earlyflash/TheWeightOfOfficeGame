@@ -443,6 +443,12 @@ fn reading_font() -> BodyFont {
     }
 }
 
+/// Whether the player's font or line spacing sets running text taller than
+/// the standard look, so a full screen has to pack tighter (#488).
+pub(crate) fn large_text() -> bool {
+    line_spacing() != LineSpacing::Normal || reading_font() == BodyFont::Dyslexic
+}
+
 /// Switch the reading font. egui rebuilds its font atlas on the next frame.
 pub(crate) fn set_body_font(ctx: &egui::Context, body: BodyFont) {
     READING_FONT.store(body == BodyFont::Dyslexic, Ordering::Relaxed);

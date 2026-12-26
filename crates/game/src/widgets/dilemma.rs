@@ -5,13 +5,13 @@
 
 use super::cabinet::{Line, cabinet_room};
 use super::frame::{self, Kind, Pixel};
-use super::icons::Icon;
+use super::icons::{ICON, Icon, icon_px, paint_icon};
 use super::{View, advisor_name, changes_row_in};
 use crate::assets::whole_scale;
 use crate::keys::Keys;
 use crate::portraits::{NATIVE, Portraits};
-use crate::style::palette;
 use crate::style::{Type, TypeExt};
+use crate::style::{large_text, palette};
 use eframe::egui::{self, Align, Align2, Layout, Pos2, RichText, Shape, Stroke};
 use eframe::egui::{Rect, Vec2, epaint::TextShape};
 use sim::content::{Choice, Effects, FACTION_BANDS, STAT_BANDS, Stance};
@@ -21,6 +21,10 @@ use sim::{CabinetVote, Game, Spend};
 const PICTURE_WIDTH: f32 = 96.0;
 /// The picture's width in the packed layout for short windows (#173).
 const PICTURE_COMPACT: f32 = 64.0;
+
+/// Below this window height, in points, a paper's longest memories are set a
+/// size smaller in large text (#488).
+const SHORT_WINDOW: f32 = 900.0;
 
 /// What the player decided on the dilemma card.
 pub(crate) enum Decision {
@@ -88,6 +92,11 @@ pub(crate) fn dilemma_card(
         } else {
             PICTURE_WIDTH
         };
+        // The longest memories drop a size in large text on a short window
+        // (#488); a full HD one has room for them.
+        let short = ui.ctx().content_rect().height() < SHORT_WINDOW;
+        let crowded = short && large_text() && game.briefing().len() > 4;
+        let recalled = if crowded { Type::Caption } else { Type::Small };
         let briefing = |ui: &mut egui::Ui| {
             for (i, para) in paragraphs(game.briefing()).iter().enumerate() {
                 if i == 0 {
@@ -96,7 +105,7 @@ pub(crate) fn dilemma_card(
                     ui.add_space(4.0);
                     ui.label(
                         RichText::new(para)
-                            .ty(Type::Small)
+                            .ty(recalled)
                             .italics()
                             .color(palette().echo),
                     );
@@ -224,9 +233,9 @@ pub(crate) fn dilemma_card(
 }
 
 /// Whether this paper recalls so much of your past that a short desk has to
-/// pack it tighter (#480).
+/// pack it tighter (#480). Large text gets there a line sooner (#488).
 pub(crate) fn long_memory(game: &Game) -> bool {
-    game.briefing().len() > 3
+    game.briefing().len() > if large_text() { 2 } else { 3 }
 }
 
 /// The briefing and the lines that recall your past, two or more of those
@@ -264,17 +273,29 @@ fn option_list(
         if view.compact {
             ui.spacing_mut().item_spacing.y = 4.0;
         }
-        for (n, (i, c)) in options.iter().enumerate() {
-            if option_row(
-                ui,
-                game,
-                portraits,
-                (*i, c),
-                n + 1,
-                view,
-                *selected == Some(*i),
-            ) {
-                *selected = Some(*i);
+        // A long memory in large text leaves no height for a long list, so
+        // its slips lie two abreast (#488).
+        let abreast = if view.compact && options.len() > 3 && large_text() && long_memory(game) {
+            2
+        } else {
+            1
+        };
+        let mut slip = |ui: &mut egui::Ui, n: usize| {
+            let (i, c) = options[n];
+            let on = *selected == Some(i);
+            if option_row(ui, game, portraits, (i, c), n + 1, view, on) {
+                *selected = Some(i);
+            }
+        };
+        for first in (0..options.len()).step_by(abreast) {
+            if abreast == 1 {
+                slip(ui, first);
+            } else {
+                ui.columns(abreast, |cols| {
+                    for (n, col) in (first..options.len()).zip(cols) {
+                        slip(col, n);
+                    }
+                });
             }
             if !view.compact {
                 ui.add_space(6.0);
@@ -623,6 +644,12 @@ fn option_row(
             ink,
         );
     };
+    let stamp_word = match vote {
+        Some(v) if v.tied => "CARRIED BY LOT",
+        Some(_) => "CARRIED",
+        None => "CHOSEN",
+    };
+    let mut squeezed = false;
     let frame = Pixel::new(Kind::Paper)
         .fill(paper)
         .outline(stroke)
@@ -703,21 +730,27 @@ fn option_row(
                     if view.compact {
                         ui.spacing_mut().item_spacing.y = 2.0;
                     }
+                    // A slip half the paper wide may be too narrow for the
+                    // label and its stamp: the label wraps clear of the faces
+                    // and the stub takes a tick instead (#488).
+                    let label_w = text_width(ui, &c.label);
+                    let stamp_w = if selected {
+                        text_width(ui, stamp_word) + STAMP_PAD + ui.spacing().item_spacing.x
+                    } else {
+                        0.0
+                    };
+                    squeezed = label_w + stamp_w > ui.available_width();
                     // The label, its stamp and (packed) the estimates, on one line.
                     let line = |ui: &mut egui::Ui, inline: bool| {
-                        ui.label(
+                        let label = egui::Label::new(
                             RichText::new(&c.label)
                                 .ty(Type::Label)
                                 .strong()
                                 .color(palette().ink),
                         );
-                        if selected {
-                            let word = match vote {
-                                Some(v) if v.tied => "CARRIED BY LOT",
-                                Some(_) => "CARRIED",
-                                None => "CHOSEN",
-                            };
-                            stamp(ui, word);
+                        ui.add(if squeezed { label.wrap() } else { label });
+                        if selected && !squeezed {
+                            stamp(ui, stamp_word);
                         }
                         if inline {
                             ui.add_space(12.0);
@@ -746,7 +779,7 @@ fn option_row(
             });
         })
         .response;
-    tear_off_stub(ui.painter(), frame.rect, number);
+    tear_off_stub(ui.painter(), frame.rect, number, selected && squeezed);
     let resp = ui.interact(frame.rect, frame.id.with("click"), egui::Sense::click());
     if resp.hovered() && !selected {
         ui.painter().rect_stroke(
@@ -790,8 +823,20 @@ fn one_line_width(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui)) -> f32 {
 /// Width of the numbered tear-off stub at the left of each option slip.
 const STUB: f32 = 30.0;
 
-/// The slip's numbered stub, cut off by a perforated line.
-fn tear_off_stub(painter: &egui::Painter, slip: Rect, number: usize) {
+/// How much wider the stamp is than its word: its border and slant.
+const STAMP_PAD: f32 = 22.0;
+
+/// The width of `text` as a slip's label, on one line.
+fn text_width(ui: &egui::Ui, text: &str) -> f32 {
+    ui.painter()
+        .layout_no_wrap(text.to_string(), Type::Label.font(), palette().ink)
+        .size()
+        .x
+}
+
+/// The slip's stub, cut off by a perforated line: its number, or a tick in
+/// stamp ink when it is chosen and has no room for the stamp.
+fn tear_off_stub(painter: &egui::Painter, slip: Rect, number: usize, ticked: bool) {
     let x = slip.min.x + STUB;
     let mut y = slip.min.y + 3.0;
     while y < slip.max.y - 3.0 {
@@ -802,8 +847,16 @@ fn tear_off_stub(painter: &egui::Painter, slip: Rect, number: usize) {
         );
         y += 6.0;
     }
+    let centre = Pos2::new(slip.min.x + STUB / 2.0, slip.center().y);
+    if ticked {
+        let ppp = painter.ctx().pixels_per_point();
+        let px = icon_px(16.0, ppp);
+        let at = centre - Vec2::splat(ICON as f32 * px / 2.0);
+        paint_icon(painter, Icon::Tick, palette().stamp, at, px, ppp);
+        return;
+    }
     painter.text(
-        Pos2::new(slip.min.x + STUB / 2.0, slip.center().y),
+        centre,
         Align2::CENTER_CENTER,
         number.to_string(),
         Type::Small.font(),
@@ -816,7 +869,7 @@ fn stamp(ui: &mut egui::Ui, text: &str) {
     let galley = ui
         .painter()
         .layout_no_wrap(text.to_string(), Type::Label.font(), palette().stamp);
-    let size = galley.size() + Vec2::new(14.0, 6.0);
+    let size = galley.size() + Vec2::new(STAMP_PAD - 8.0, 6.0);
     // Only as tall as the label it sits beside: the stamp's border may
     // overhang the line, so picking an option doesn't grow its slip (#343).
     let (rect, _) = ui.allocate_exact_size(
