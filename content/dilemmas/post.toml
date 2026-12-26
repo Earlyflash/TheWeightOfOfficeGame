@@ -176,6 +176,10 @@ text = "A refund is not a sentence. People went to prison over less than these d
 
 [[dilemma.options]]
 label = "Settle quietly with the board"
+secret = true
+headline = "Calder Post board resigns together"
+headline_left = "Post board walks away. Will anyone answer for this?"
+headline_right = "Calder Post board goes as inquiry continues"
 lean = 1
 outcome = "The board resigns with confidentiality agreements and a settlement. Halvard retires 'for family reasons'. The inquiry gets fewer witnesses than it hoped."
 effects = { treasury = -3, stability = 3, business = 2 }

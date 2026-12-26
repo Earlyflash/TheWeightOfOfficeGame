@@ -23,6 +23,10 @@ text = "The stolen files include the benefits data the fraud algorithm runs on. 
 
 [[dilemma.options]]
 label = "Pay quietly"
+secret = true
+headline = "Hospital screens come back overnight"
+headline_left = "Hospitals back online. Who left them unguarded?"
+headline_right = "Records restored, but who will pay for the damage?"
 lean = 0
 outcome = "The money moves through three brokers in a night. By morning the screens come back. Nobody outside the room is told."
 effects = { treasury = -5, stability = 3, workers = 2 }
@@ -153,6 +157,10 @@ effects = { standing = -2 }
 
 [[dilemma.options]]
 label = "Brief allies, attribute together later"
+secret = true
+headline = "No word on who attacked the hospitals"
+headline_left = "Patients still waiting to hear who did this"
+headline_right = "Everyone knows who did it. Why the silence?"
 lean = -1
 outcome = "Mira Castell shows the evidence privately to six capitals. In four months, they promise, a joint statement."
 effects = { standing = 4, military = -2, press = -2 }
@@ -176,6 +184,10 @@ effects = { standing = 2, stability = 1 }
 
 [[dilemma.options]]
 label = "Say nothing, harden defences"
+secret = true
+headline = "No word on who attacked the hospitals"
+headline_left = "Hospital attack: the questions nobody will answer"
+headline_right = "Attacked, and not a word from the palace"
 lean = 0
 outcome = "No accusation, no statement. The budget gets a new line for cyber defence, and the rest stays secret."
 effects = { treasury = -4, press = -2, stability = 3 }
@@ -194,6 +206,10 @@ text = "Defending every system at once is the most expensive way to do this."
 
 [[dilemma.options]]
 label = "Retaliate in secret"
+secret = true
+headline = "Durmark's trains stop for a weekend"
+headline_left = "Durmark families stranded as rail signals fail"
+headline_right = "Signal failure halts Durmark freight for two days"
 lean = 2
 outcome = "Durmark's rail signalling fails for a weekend. Nobody in Calder says a word about it."
 effects = { military = 4, standing = -2, stability = -1 }

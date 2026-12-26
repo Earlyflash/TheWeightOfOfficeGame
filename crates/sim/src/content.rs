@@ -958,6 +958,15 @@ pub struct Choice {
     /// The right-leaning paper's headline on this option.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub headline_right: Option<String>,
+    /// Nobody outside the room knows you chose this: the papers and the
+    /// street never name it. The papers lead on what the public can see
+    /// instead, so a secret option writes `headline`, `headline_left` and
+    /// `headline_right` (see [`crate::press`]).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub secret: bool,
+    /// The Courier's headline the morning after a `secret` option.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub headline: Option<String>,
     /// An election promise this option makes (campaign cards only): the sim
     /// sets its flag, and an option that `breaks` it later pays its cost.
     #[serde(default, skip_serializing_if = "Option::is_none")]

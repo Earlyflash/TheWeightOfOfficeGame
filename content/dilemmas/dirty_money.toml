@@ -56,6 +56,10 @@ set_flags = ["donor_exposed"]
 
 [[dilemma.options]]
 label = "Take it through the Calder Forum, off the books"
+secret = true
+headline = "Parties file their quarterly accounts"
+headline_left = "Who will pay for the next campaign?"
+headline_right = "Party accounts: nothing to see, says treasurer"
 lean = 2
 outcome = "The money arrives as two hundred memberships of a dining club nobody has heard of, each just under the reporting limit. Abel calls it 'tidy'. Your accounts show nothing at all."
 effects = { business = 4, stability = 1, progressives = -1 }
@@ -116,6 +120,10 @@ effects = { business = -2, workers = -1 }
 
 [[dilemma.options]]
 label = "Stall: tell Abel to keep Venn warm"
+secret = true
+headline = "Selm waterfront still waiting for a plan"
+headline_left = "Selm tenants ask what happens to their waterfront"
+headline_right = "Developers still waiting for an answer in Selm"
 lean = 0
 outcome = "Abel tells Venn the party is 'very interested' and that the paperwork takes time. Venn is a patient man, for now. The money stays in his account and the question stays on your desk."
 effects = { business = 1, stability = -1 }
@@ -249,6 +257,10 @@ text = "The photographer says no broadcaster will touch it under the new licence
 
 [[dilemma.options]]
 label = "Buy the photograph"
+secret = true
+headline = "A quiet week at the palace"
+headline_left = "What does the chief of staff do all day?"
+headline_right = "Palace keeps its head down"
 lean = 1
 outcome = "A party account pays a 'picture licence' for twice the going rate. The photographer hands over the files and signs a promise. Fenn thanks you, and still won't say what the meeting was about."
 effects = { press = 2, stability = 1, progressives = -1 }
@@ -293,6 +305,10 @@ effects = { press = -2, business = 1 }
 
 [[dilemma.options]]
 label = "Leak it yourself, with your own story"
+secret = true
+headline = "Lobbyist accused of 'pressure campaign' on official"
+headline_left = "Property lobby caught leaning on the palace"
+headline_right = "A photograph, a lobbyist and a very tidy story"
 lean = 0
 outcome = "Your office gets the picture to a friendly paper first, under a headline about a lobbyist's 'pressure campaign' on an honest official. It is not quite true. It is true enough to print."
 effects = { press = 1, business = -3 }

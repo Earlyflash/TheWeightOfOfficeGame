@@ -267,6 +267,10 @@ text = "If we let this go, the next patrol won't make a 'map error'. It'll make 
 
 [[dilemma.options]]
 label = "Open a secret back channel"
+secret = true
+headline = "No word yet on Kessel Pass"
+headline_left = "A boy is dead at Kessel. Who will speak to his mother?"
+headline_right = "Shots at Kessel, silence from the capital"
 lean = 0
 outcome = "Mira Castell flies to a neutral capital with no press. What she brings back is not an apology, but it is a phone number."
 effects = { military = -4, standing = 3, press = -2 }
@@ -648,6 +652,10 @@ effects = { stability = 3, workers = 1 }
 
 [[dilemma.options]]
 label = "Broker a quiet truce with the gang leaders"
+secret = true
+headline = "Harbour Rise falls quiet"
+headline_left = "Children play outside again at Harbour Rise"
+headline_right = "Shootings stop at Harbour Rise. Police can't say why"
 lean = 0
 outcome = "A priest and two ex-prisoners carry messages between the gangs. Within a month the killing stops. Nobody in government is ever in the room, officially."
 effects = { stability = 3, military = -3, press = -2 }

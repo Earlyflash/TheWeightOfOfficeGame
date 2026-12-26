@@ -552,6 +552,10 @@ effects = { stability = -2 }
 
 [[dilemma.options]]
 label = "Let him think you haven't noticed"
+secret = true
+headline = "Ashby still hunting for signatures"
+headline_left = "Leadership plot: Ashby says he is twelve names short"
+headline_right = "Ashby counts his names as the party holds its breath"
 lean = 0
 outcome = "You keep Fenn close and give him nothing he can use. It is exhausting, and the briefings he sees get very short."
 effects = { stability = -2, press = -1 }
