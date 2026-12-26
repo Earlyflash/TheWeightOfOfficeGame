@@ -465,14 +465,14 @@ pub(super) fn button(
     let (rect, resp) = ui.allocate_exact_size(size, sense);
     resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, enabled, chosen, text));
     let on = enabled && (focused || resp.hovered());
-    let p = ui.painter();
-    use crate::style::{Menu, menu_look};
-    let look = menu_look(match (enabled, chosen, on) {
+    use crate::style::{Menu, menu_look, menu_painter};
+    let state = match (enabled, chosen, on) {
         (false, _, _) => Menu::Disabled,
         (true, true, _) => Menu::Chosen,
         (true, false, true) => Menu::Lit,
         (true, false, false) => Menu::Rest,
-    });
+    };
+    let (look, p) = (menu_look(state), &menu_painter(ui, state));
     let (fill, border, ink) = (look.fill, look.border, look.ink);
     p.rect_filled(
         rect.translate(vec2(4.0, 4.0)),
@@ -796,6 +796,44 @@ fn markdown_blocks(ui: &mut egui::Ui, blocks: &[Block]) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Everything a card draws for one frame, as (fill, edge) of its boxes.
+    fn boxes(add: impl FnMut(&mut egui::Ui)) -> Vec<(egui::Color32, egui::Color32)> {
+        let ctx = egui::Context::default();
+        crate::style::setup_style(&ctx);
+        let mut add = add;
+        let mut out = ctx.run_ui(egui::RawInput::default(), |ui| add(ui));
+        out.textures_delta.clear();
+        let rects = out.shapes.iter().filter_map(|s| match &s.shape {
+            egui::Shape::Rect(r) => Some((r.fill, r.stroke.color)),
+            _ => None,
+        });
+        rects.collect()
+    }
+
+    #[test]
+    fn switched_off_buttons_match_the_title_screens_and_look_dimmer() {
+        let size = vec2(200.0, 44.0);
+        let ours = |enabled| {
+            boxes(|ui| {
+                button(ui, "Go", size, false, false, enabled);
+            })
+        };
+        let title = |enabled| {
+            boxes(|ui| {
+                ui.add_enabled_ui(enabled, |ui| {
+                    super::super::title::menu_button(ui, "Go", 200.0, false, false, 0.0);
+                });
+            })
+        };
+        // The shadow, the fill and the edge.
+        assert_eq!(ours(true).len(), 3);
+        assert_eq!(ours(true), title(true));
+        assert_eq!(ours(false), title(false));
+        for (off, on) in ours(false).iter().zip(ours(true)) {
+            assert!(off.0.a() < on.0.a() || off.1.a() < on.1.a());
+        }
+    }
 
     #[test]
     fn reads_the_privacy_pages_markdown() {
