@@ -1,9 +1,10 @@
 # Voiced narration
 
 A voice can read the paper on the desk, and what came of your decision (#76).
-The game plays clips that you make on your own machine. No voice actors, no
-paid or online service, and no clips in the repository: without them the game
-is simply silent.
+The game plays clips made ahead of time. Releases carry them; in a copy built
+from source you make them on your own machine. No voice actors, no paid or
+online service, and no clips in the repository: without them the game is
+simply silent.
 
 ## Making the clips
 
@@ -11,6 +12,7 @@ is simply silent.
 scripts/gen-voice.sh                       # every line that is new or was edited
 scripts/gen-voice.sh --only selm_memorial  # one dilemma
 scripts/gen-voice.sh --force               # all of them again
+scripts/gen-voice.sh --check               # make nothing, fail if one is missing
 ```
 
 The first run downloads the engine and the voice (63 MB, checked against a
@@ -33,8 +35,19 @@ volume, and "Mute all" silences it with everything else.
   and stops when you move on.
 - Not read: headlines, ministers' advice, newspapers, and sentences the game
   puts together as you play, such as what your political capital bought.
+- A full run also deletes clips for lines the game no longer has.
 - `scripts/package.sh` copies the clips into a release folder if they are
-  there. Releases built by CI have none.
+  there.
+
+## In releases
+
+`.github/workflows/voice-clips.yml` makes the clips once per release, from the
+words being released, and both archives get the same ones (#555). The nightly
+release candidate soak does the same. Clips whose words haven't changed come
+from the Actions cache, so only new and edited lines are spoken; changing
+either `gen-voice` script speaks them all again (about 7 minutes). If a line
+has no clip, or an archive has no narration, the release stops. Packages built
+by other CI jobs have no clips, because nothing there listens.
 
 ## Why Piper
 
