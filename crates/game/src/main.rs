@@ -190,9 +190,16 @@ struct Args {
     scene_time: Option<f32>,
     /// Open the credits page on the title screen.
     credits: bool,
-    /// Open "Your record" on this tab (`--record [endings|dilemmas|career]`)
+    /// Open "Your record" on this tab (`--record
+    /// [endings|dilemmas|career|compare]`)
     /// on the title screen, after any `--autoplay`, for screenshots.
     record: Option<screens::RecordTab>,
+    /// Games to have finished already (`--past-games N`, seeds 1 to N), for
+    /// screenshots of the comparison.
+    past_games: u64,
+    /// Open the game-over card's Record page on the comparison
+    /// (`--compare`), for screenshots.
+    compare: bool,
     /// Open "Play a seed" on the title screen (`--seeds`), for screenshots.
     seeds: bool,
     /// Open the Careers card on the title screen (`--careers
@@ -305,6 +312,10 @@ impl Args {
                     }
                     a.record = Some(tab.unwrap_or_default());
                 }
+                "--past-games" => {
+                    a.past_games = it.next().and_then(|v| v.parse().ok()).unwrap_or(0);
+                }
+                "--compare" => a.compare = true,
                 "--seeds" => a.seeds = true,
                 "--careers" => {
                     let page = it.peek().and_then(|t| screens::CareersState::parse(t));
@@ -587,6 +598,10 @@ impl LeaderApp {
         app.migrate_save();
         app.refresh_careers();
         app.load_profile();
+        if app.args.screenshot.is_some() {
+            app.invent_past_games(app.args.past_games);
+        }
+        screenshot::COMPARE.store(app.args.compare, std::sync::atomic::Ordering::Relaxed);
         let over_page = match app.args.over_page {
             Some(p) => Some(p),
             None if app.args.decision_map => Some(screens::OverPage::Road),

@@ -72,9 +72,9 @@ fn hidden(ui: &egui::Ui, game: &Game) -> BTreeSet<String> {
         .unwrap_or_else(|| factions().collect())
 }
 
-/// The whole chart: toggle chips, then the plot. Nothing if the game has
+/// The whole chart: toggle chips, then the plot, `height` tall. Nothing if the game has
 /// no record (a save from before the record existed).
-pub(crate) fn run_chart(ui: &mut egui::Ui, game: &Game) {
+pub(crate) fn run_chart(ui: &mut egui::Ui, game: &Game, height: f32) {
     if game.state.trend.len() < 2 {
         return;
     }
@@ -90,7 +90,7 @@ pub(crate) fn run_chart(ui: &mut egui::Ui, game: &Game) {
             } else {
                 palette().muted.gamma_multiply(0.6)
             };
-            if chip(ui, &s.name, ink, on).clicked() {
+            if chart_chip(ui, &s.name, ink, on, egui::Role::CheckBox).clicked() {
                 if on {
                     off.insert(s.id.clone());
                 } else {
@@ -104,12 +104,18 @@ pub(crate) fn run_chart(ui: &mut egui::Ui, game: &Game) {
     }
     ui.add_space(6.0);
     let shown: Vec<&Series> = all.iter().filter(|s| !off.contains(&s.id)).collect();
-    plot(ui, game, &shown);
+    plot(ui, game, &shown, height);
 }
 
 /// A legend chip: the series' pixel dot from the icon sheet and its name,
-/// filled while the line is showing. Click to show or hide the line.
-fn chip(ui: &mut egui::Ui, name: &str, ink: Color32, on: bool) -> egui::Response {
+/// filled while it is `on`.
+pub(crate) fn chart_chip(
+    ui: &mut egui::Ui,
+    name: &str,
+    ink: Color32,
+    on: bool,
+    role: egui::Role,
+) -> egui::Response {
     let font = Type::Caption.font();
     let ppp = ui.ctx().pixels_per_point();
     let side = icons::ICON as f32 * icons::icon_px(font.size, ppp);
@@ -120,9 +126,7 @@ fn chip(ui: &mut egui::Ui, name: &str, ink: Color32, on: bool) -> egui::Response
     let pad = ui.spacing().button_padding;
     let size = Vec2::new(side + gap + galley.size().x, galley.size().y.max(side)) + pad * 2.0;
     let (rect, response) = ui.allocate_exact_size(size, Sense::click());
-    response.widget_info(|| {
-        egui::WidgetInfo::selected(egui::Role::CheckBox, ui.is_enabled(), on, name)
-    });
+    response.widget_info(|| egui::WidgetInfo::selected(role, ui.is_enabled(), on, name));
     if ui.is_rect_visible(rect) {
         let visuals = ui.style().interact(&response);
         let fill = if on {
@@ -147,22 +151,17 @@ fn chip(ui: &mut egui::Ui, name: &str, ink: Color32, on: bool) -> egui::Response
     response
 }
 
-fn plot(ui: &mut egui::Ui, game: &Game, shown: &[&Series]) {
-    let width = ui.available_width();
-    let (rect, resp) = ui.allocate_exact_size(Vec2::new(width, 260.0), Sense::hover());
-    let painter = ui.painter_at(rect);
+/// The empty chart in `rect`: its backing, and a line every 25 points of a
+/// 0 to 100 scale. Returns the part the lines go in.
+pub(crate) fn chart_grid(painter: &egui::Painter, rect: Rect) -> Rect {
     // Room for the y labels on the left and quarter labels underneath.
     let area = Rect::from_min_max(
         rect.min + Vec2::new(30.0, 16.0),
         rect.max - Vec2::new(8.0, 22.0),
     );
     painter.rect_filled(area, 0.0, palette().night.gamma_multiply(0.6));
-    let n = game.state.trend.len();
-    let last = (n - 1).max(1) as f32;
-    let x_of = |i: usize| area.left() + area.width() * i as f32 / last;
     let y_of = |v: f32| area.bottom() - area.height() * (v.clamp(0.0, 100.0) / 100.0);
     let small = Type::Caption.font();
-
     // Grid: every 25 points.
     for v in [0, 25, 50, 75, 100] {
         let y = y_of(v as f32);
@@ -178,6 +177,19 @@ fn plot(ui: &mut egui::Ui, game: &Game, shown: &[&Series]) {
             palette().muted,
         );
     }
+    area
+}
+
+fn plot(ui: &mut egui::Ui, game: &Game, shown: &[&Series], height: f32) {
+    let width = ui.available_width();
+    let (rect, resp) = ui.allocate_exact_size(Vec2::new(width, height), Sense::hover());
+    let painter = ui.painter_at(rect);
+    let area = chart_grid(&painter, rect);
+    let n = game.state.trend.len();
+    let last = (n - 1).max(1) as f32;
+    let x_of = |i: usize| area.left() + area.width() * i as f32 / last;
+    let y_of = |v: f32| area.bottom() - area.height() * (v.clamp(0.0, 100.0) / 100.0);
+    let small = Type::Caption.font();
 
     // Terms and elections.
     let tpt = game.content.world.game.turns_per_term.max(1) as usize;
