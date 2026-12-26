@@ -55,7 +55,7 @@ effects = { press = -4, standing = -2 }
 label = "Come clean and apologise"
 lean = -1
 outcome = "You stand at the podium and say it was wrong. The questions go on for an hour. By evening, some of the columnists are calling it brave."
-effects = { press = 3, standing = -2, stability = -2 }
+effects = { press = 4, standing = -1, stability = -2 }
 [dilemma.options.why]
 press = "Papers can't run a cover-up story once there's no cover-up."
 standing = "Partners abroad hear the admission, not the apology."
@@ -142,9 +142,9 @@ stance = "against"
 text = "Leaking a private citizen's tax file is a crime in my department's own statute book. I'd be prosecuting it."
 [[dilemma.options.delayed]]
 in_turns = 3
-chance = 0.3
+chance = 0.4
 text = "The opposition leader's accountant tells a magazine who rang him the night before the exclusive ran."
-effects = { press = -2 }
+effects = { press = -3 }
 
 # ----------------------------------------------------------------------
 
