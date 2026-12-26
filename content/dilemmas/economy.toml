@@ -670,6 +670,9 @@ text = "Tessel's letter quotes the central bank governor you leaned on. The two 
 [[dilemma.callbacks]]
 requires = { flags = ["fiscal_rule"] }
 text = "Your own fiscal rule is judged on the bureau's deficit figure. Without it, nobody can say whether you have kept it."
+[[dilemma.callbacks]]
+requires = { flags = ["figures_inquiry_held"] }
+text = "You let a judge go through every ministry's sums. These would be the first figures held back since."
 
 [[dilemma.options]]
 label = "Hold the figures back for a year"

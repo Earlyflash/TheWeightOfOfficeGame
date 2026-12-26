@@ -1,0 +1,519 @@
+# ARC: The figures. A minister is caught massaging the numbers, and then
+# another one is. Flags:
+# figures_published, figures_buried, figures_fixed_quietly (exactly one, from
+#   ward_figures; read by second_spreadsheet, figures_inquiry and history.toml)
+# figures_second_published, figures_amnesty, figures_second_buried (exactly
+#   one, from second_spreadsheet; read by figures_inquiry)
+# figures_leaked (the ward figures got out; stops them leaking twice)
+# figures_inquiry_held (read by late_figures in economy.toml and history.toml).
+# The more you have buried, the more `delayed` leaks can go off.
+# Also reads: bureau_held, bureau_released, bureau_captured (late_figures),
+# prosecuted_leaker (whistleblower).
+
+[[dilemma]]
+id = "ward_figures"
+title = "The Ward Figures"
+advisor = "chief_of_staff"
+requires = { min_turn = 3 }
+weight = 12
+image = "events/health.png"
+tags = ["scandal", "health", "arc:figures"]
+text = """
+Dorte Falk, who counts hospital waiting lists, asks to see you alone. The Health Ministry has been logging patients as treated while 'pending assessment'. Eleven thousand people think they are in a queue that has dropped them, and the list looks a third too short. The Health Minister signed it, in a pile of forty.
+"""
+[[dilemma.callbacks]]
+requires = { flags = ["bureau_captured"] }
+text = "She says she would once have taken this to the Statistics Bureau."
+
+[[dilemma.options]]
+label = "Sack the Health Minister and publish"
+headline_left = "Eleven thousand patients vanished from the list. A minister follows"
+headline_right = "Health Minister sacked over waiting-list fiddle"
+lean = 0
+outcome = "The true list goes up at nine and the Health Minister is out by ten. The hospitals lose the one person in the cabinet who knew how they worked."
+effects = { press = 4, stability = -3, progressives = -2 }
+confidence = { health = -100 }
+set_flags = ["figures_published"]
+followup = "second_spreadsheet"
+followup_in = 3
+[dilemma.options.why]
+press = "A false number, a true one and a resignation, all before lunch."
+stability = "Hospitals run for a month with nobody to sign for anything."
+progressives = "Health campaigners lose a minister who took their calls."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "for"
+text = "The signature is on the page. If a minister isn't answerable for that, I don't know what the word is for."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "against"
+text = "Hospital staff will learn that owning up costs you your job. You'll never hear about the next one."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.5
+text = "The new Health Minister orders a recount of everything. Two hospitals close their clinics for a week to do it, and four hundred operations are put off."
+effects = { workers = -2, stability = -2 }
+
+[[dilemma.options]]
+label = "Publish, and keep the minister"
+headline_left = "Waiting list was a third too short, government admits"
+headline_right = "Government owns up on hospital list, but nobody goes"
+lean = 0
+outcome = "You read out the real number yourself, with the Health Minister standing beside you. The first question is why there are still two of you."
+effects = { press = -2, workers = -2, standing = 2, progressives = 2 }
+set_flags = ["figures_published"]
+followup = "second_spreadsheet"
+followup_in = 3
+capital = { gain = 1, why = "You owned a bad number that nobody had caught." }
+[dilemma.options.why]
+press = "An apology with nobody sacked is only half a story, so they go looking for the rest."
+workers = "Eleven thousand families learn they were never in the queue."
+standing = "Health agencies abroad can use Calder's numbers again."
+progressives = "The patients are back on the list, and someone said sorry."
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "for"
+text = "I signed it and I should have read it. Let me be the one who rings the hospitals."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "against"
+text = "The public will forgive a mistake or a minister. You're asking them to forgive both, on the same day."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.6
+text = "Eleven thousand letters go out, asking patients if they still need treatment. Three hundred and twelve come back marked 'deceased'."
+effects = { press = -2, progressives = -1 }
+[[dilemma.options.delayed]]
+in_turns = 5
+chance = 0.7
+text = "With the true list to work from, the hospitals find that a third of the longest waits are at Selm, and send two surgeons there. The queue starts to move."
+effects = { workers = 5, progressives = 2, stability = 2 }
+
+[[dilemma.options]]
+label = "Have the counting fixed, quietly"
+secret = true
+headline = "Hospitals told to check their lists"
+headline_left = "How long is too long to wait for a hip?"
+headline_right = "Hospitals want more money. Again"
+lean = 0
+outcome = "A one-page memo changes the definition back. The patients return to the list over four months, a few hundred at a time, so that no single week looks odd."
+effects = { treasury = -2, workers = -1, progressives = 2 }
+confidence = { health = 3 }
+set_flags = ["figures_fixed_quietly"]
+followup = "second_spreadsheet"
+followup_in = 3
+[dilemma.options.why]
+treasury = "Patients who are back on the list have to be treated, and paid for."
+workers = "Waits are getting longer and no one will say why."
+progressives = "People who had been told they weren't on any list find that they are."
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "for"
+text = "What the patients need is their place back. A press conference doesn't get anyone an operation."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "against"
+text = "Some of these people came to harm while we had them down as treated. They have a right to be told, and lawyers to tell them so."
+[[dilemma.options.delayed]]
+in_turns = 4
+chance = 0.45
+requires = { not_flags = ["figures_leaked"] }
+text = "A trainee doctor plots the waiting list for a dissertation and finds that it grew by almost the same number every week for four months. Lists don't do that."
+effects = { press = -5, progressives = -2 }
+set_flags = ["figures_leaked"]
+
+[[dilemma.options]]
+label = "Thank her, and leave the count alone"
+secret = true
+headline = "Waiting lists hold steady for a third quarter"
+headline_left = "The list is shorter. So why is the queue at Selm longer?"
+headline_right = "Hospital waits down: is the medicine working?"
+lean = 0
+outcome = "You thank Falk for her diligence. She waits for the rest of the sentence, and then she picks up her folder. The list stays a third too short."
+effects = { treasury = 2, workers = 1, progressives = -3 }
+confidence = { justice = -5 }
+set_flags = ["figures_buried"]
+followup = "second_spreadsheet"
+followup_in = 3
+[dilemma.options.why]
+treasury = "Nobody has to fund beds for patients who are down as treated."
+workers = "The official waits are the shortest in ten years."
+progressives = "Patients' groups have members who aren't in any queue, and nobody will tell them why."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "for"
+text = "It's an old rule, from someone else's government. We found it, we'll look into it, and we needn't say when."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "against"
+text = "Until today this was a mistake. From today it's a decision, and Falk has a note of the time."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.6
+text = "A bus driver from Harl, logged as treated in the spring, dies waiting for the operation. The local paper gives him four lines. Falk sends you the page, with no note."
+effects = { workers = -3, progressives = -2 }
+[[dilemma.options.delayed]]
+in_turns = 5
+chance = 0.35
+requires = { not_flags = ["figures_leaked"] }
+text = "The ward figures reach the Calder Courier, along with the date you were told about them."
+effects = { press = -7, stability = -3, workers = -3 }
+set_flags = ["figures_leaked"]
+
+# ----------------------------------------------------------------------
+
+[[dilemma]]
+id = "second_spreadsheet"
+title = "The Second Spreadsheet"
+advisor = "justice"
+followup_only = true
+requires = { any_flags = ["figures_published", "figures_buried", "figures_fixed_quietly"] }
+image = "events/scandal.png"
+tags = ["scandal", "security", "arc:figures"]
+text = """
+Burglary in Calder fell by a fifth last year, but only on paper. An Interior Ministry spreadsheet counts a break-in as solved once the victim is sent a leaflet on locks. Stations that counted honestly had their budgets cut, and two in the villages have closed. The Interior Minister says every force does it.
+"""
+[[dilemma.callbacks]]
+requires = { flags = ["figures_buried"], not_flags = ["figures_leaked"] }
+text = "The spreadsheet came from Dorte Falk. If you do nothing by Friday, she says, the Courier gets this and the wards."
+[[dilemma.callbacks]]
+requires = { flags = ["figures_buried", "figures_leaked"] }
+text = "The spreadsheet came from Dorte Falk. You know what happens, she says, when one stays in a drawer."
+[[dilemma.callbacks]]
+requires = { flags = ["figures_published"] }
+text = "Four departments have owned up since the ward figures. Their staff want an amnesty."
+[[dilemma.callbacks]]
+requires = { flags = ["figures_fixed_quietly"] }
+text = "The clerk who found it saw the hospital list creep back up, and asks if this will be fixed the same way."
+
+[[dilemma.options]]
+label = "Publish the real burglary count"
+headline_left = "Solved by leaflet: the burglaries that never went away"
+headline_right = "Burglary up a fifth overnight as police count comes clean"
+lean = -1
+outcome = "Overnight, on paper, Calder has its worst year for burglary since records began. The two village stations reopen with a coat of paint and one officer each."
+effects = { stability = -4, military = -3, rural = 3, press = 2 }
+confidence = { interior = -8 }
+set_flags = ["figures_second_published"]
+followup = "figures_inquiry"
+followup_in = 3
+[dilemma.options.why]
+stability = "People who felt safe on Monday are buying locks on Tuesday."
+military = "The police hear their government call them cheats."
+rural = "The villages said the thieves had never left, and now the state agrees."
+press = "Every local paper gets a map of its own streets."
+[[dilemma.options.advice]]
+advisor = "agriculture"
+stance = "for"
+text = "Two of my villages lost their police station for telling the truth. I'd like to be able to visit them again."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "against"
+text = "You'll frighten old people behind their doors over a change of column. There won't be one burglar fewer for it."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.5
+text = "Insurers read the new burglary map before anyone else does. Premiums in Selm double, and corner shops there start to close at dusk."
+effects = { business = -3, workers = -2 }
+[[dilemma.options.delayed]]
+in_turns = 4
+chance = 0.7
+text = "Patrols are sent to where the burglaries really are. By the end of the year the count is falling, and this time so are the burglaries. Insurers cut their premiums."
+effects = { stability = 4, rural = 3, business = 3, workers = 3 }
+
+[[dilemma.options]]
+label = "Grant every department an amnesty"
+requires = { flags = ["figures_published"] }
+headline_left = "Own up by Friday and keep your job, ministries told"
+headline_right = "Amnesty for the civil servants who cooked the books"
+lean = -1
+outcome = "Officials have thirty days to confess to any false figure without punishment. The inbox takes sixty-one messages on the first morning. One is from your own office."
+effects = { standing = 3, press = -3, stability = -2, business = -2 }
+set_flags = ["figures_amnesty"]
+followup = "figures_inquiry"
+followup_in = 3
+[dilemma.options.why]
+standing = "Few countries have ever checked all their sums at once."
+press = "Sixty-one scandals, and not one name to print."
+stability = "For a month, nobody trusts any number the state puts out."
+business = "Firms have planned on some of those figures."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "for"
+text = "The clerks did what they were told. Promise them their jobs and they will tell you who did the telling."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "against"
+text = "You'd be pardoning people before we know what they did. Somewhere in that pile is a case where somebody died."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.5
+text = "One of the amnesty confessions comes from the bridge inspectors. Forty bridges were passed by telephone. All forty now have to be closed and looked at."
+effects = { treasury = -4, rural = -2, stability = 2 }
+
+[[dilemma.options]]
+label = "Fix it quietly and pay the stations back"
+secret = true
+headline = "Village police stations to reopen after review"
+headline_left = "Two stations saved. Who closed them, and why?"
+headline_right = "At last, police return to the villages"
+lean = 1
+outcome = "The leaflet rule is dropped in a footnote. The two stations get their money back under the heading 'rural resilience', and nobody asks what that means."
+effects = { treasury = -3, rural = 2, progressives = -1 }
+confidence = { justice = -4 }
+set_flags = ["figures_second_buried"]
+followup = "figures_inquiry"
+followup_in = 3
+[dilemma.options.why]
+treasury = "Two stations, with two years of back pay."
+rural = "There is a light on in the station again."
+progressives = "Burglary creeps up again, and campaigners get no answer when they ask why."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "for"
+text = "My officers get their budgets, the villages get their officers, and no one has to be made an example of."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "I'm being asked to pay for something under a false name in order to correct a false number. The auditors do read footnotes."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.35
+text = "An auditor asks what 'rural resilience' is. The answer takes eleven days, and by then the Courier is asking too."
+effects = { press = -5, standing = -2 }
+
+[[dilemma.options]]
+label = "Promote Falk to a post abroad"
+requires = { flags = ["figures_buried"], not_flags = ["figures_leaked"] }
+secret = true
+headline = "Long-serving health official takes post abroad"
+headline_left = "A quiet week at the Assembly, for once"
+headline_right = "New faces at the ministries this spring"
+lean = 1
+outcome = "Falk is offered a statistical mission overseas, with a house and a good salary. She takes three days to accept. The burglary count stays where it is."
+effects = { treasury = -1, military = 2, rural = -2 }
+confidence = { justice = -8 }
+set_flags = ["figures_second_buried"]
+followup = "figures_inquiry"
+followup_in = 3
+[dilemma.options.why]
+treasury = "A house overseas and a salary to go with it."
+military = "The police keep the best clear-up rate they have ever had."
+rural = "The two village stations stay shut."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "for"
+text = "She has earned a promotion. It happens that the job is a very long way from the Courier."
+[[dilemma.options.advice]]
+advisor = "foreign"
+stance = "against"
+text = "You want me to give a senior post abroad to someone with a grievance, a good memory and two of our spreadsheets."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.45
+requires = { not_flags = ["figures_leaked"] }
+text = "Dorte Falk resigns from the post abroad and gives her first interview. She brings the ward figures, the burglary figures and the offer letter."
+effects = { press = -8, stability = -4, standing = -3 }
+set_flags = ["figures_leaked"]
+
+[[dilemma.options]]
+label = "Leave the burglary count alone"
+secret = true
+headline = "Burglary at its lowest for a decade, says ministry"
+headline_left = "Fewer burglaries? Tell that to the victims"
+headline_right = "Safer streets: the numbers are in"
+lean = 1
+outcome = "The Interior Minister thanks you for your sense of proportion. In the two villages with no station, people have started to leave a light on when they go out."
+effects = { stability = 2, military = 2, rural = -3 }
+set_flags = ["figures_second_buried"]
+followup = "figures_inquiry"
+followup_in = 3
+[dilemma.options.why]
+stability = "People feel safer than they are."
+military = "The police keep the best clear-up rate they have ever had."
+rural = "The villages can count their own burglaries."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "for"
+text = "Fear of crime does more harm than crime. This is the first year in ten that people have walked home at night."
+[[dilemma.options.advice]]
+advisor = "agriculture"
+stance = "against"
+text = "The thieves can read as well. They know which two valleys have nobody to call."
+[[dilemma.options.delayed]]
+in_turns = 1
+chance = 0.7
+requires = { flags = ["figures_buried"], not_flags = ["figures_leaked"] }
+text = "Friday comes and goes. On Saturday, Dorte Falk's two spreadsheets fill the first five pages of the Calder Courier."
+effects = { press = -8, stability = -4, workers = -3 }
+set_flags = ["figures_leaked"]
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.5
+text = "A farmer near Harl shoots a burglar in his kitchen. The nearest open police station is fifty minutes away. The burglar was seventeen."
+effects = { rural = -3, stability = -3 }
+
+# ----------------------------------------------------------------------
+
+[[dilemma]]
+id = "figures_inquiry"
+title = "The Inquiry"
+advisor = "justice"
+followup_only = true
+requires = { any_flags = ["figures_second_published", "figures_amnesty", "figures_second_buried"] }
+image = "events/justice.png"
+tags = ["scandal", "rights", "arc:figures"]
+text = """
+An opposition researcher has laid five years of official figures side by side, and they don't add up. The opposition wants a public inquiry with the power to question ministers under oath and to read their messages. It would take two years and cost as much as a small hospital. Twelve of your own members say they will vote for it, and most of the officials it would question are clerks who did as they were told.
+"""
+[[dilemma.callbacks]]
+requires = { flags = ["figures_buried"], not_flags = ["figures_leaked"] }
+text = "Nobody outside this building has seen Dorte Falk's ward figures. An inquiry would have them within a day."
+[[dilemma.callbacks]]
+requires = { any_flags = ["figures_buried", "figures_fixed_quietly"], flags = ["figures_leaked"] }
+text = "The families of patients who were dropped from the hospital list have taken the front row of the public gallery. They hold up appointment cards."
+[[dilemma.callbacks]]
+requires = { flags = ["figures_fixed_quietly"], not_flags = ["figures_leaked"] }
+text = "The hospital list is right today. The inquiry would ask when it was wrong, and who knew."
+[[dilemma.callbacks]]
+requires = { flags = ["figures_published"] }
+text = "The motion quotes your own words from the day you published the ward figures, and asks you to live up to them."
+[[dilemma.callbacks]]
+requires = { flags = ["bureau_captured"] }
+text = "The Statistics Bureau says all the figures are sound. Since you chose its chief, that has not helped."
+[[dilemma.callbacks]]
+requires = { flags = ["bureau_held"], not_flags = ["bureau_captured"] }
+text = "The researcher's first page is the year when you held back the Statistics Bureau's figures."
+[[dilemma.callbacks]]
+requires = { flags = ["prosecuted_leaker"] }
+text = "You charged Lena Ostrova with treason for telling the truth about a ministry. The clerks have not forgotten, and they want lawyers."
+
+[[dilemma.options]]
+label = "Back a full public inquiry"
+lean = -1
+outcome = "You vote for the motion yourself. A retired judge takes a hall in the capital and asks for every spreadsheet since the last government but one."
+effects = { treasury = -3, stability = -2, progressives = 5, standing = 2 }
+confidence = { interior = -6 }
+set_flags = ["figures_inquiry_held"]
+[dilemma.options.why]
+treasury = "Two years of lawyers, clerks and hired halls."
+stability = "Ministries stop deciding things and start keeping notes."
+progressives = "The state has agreed to answer questions under oath."
+standing = "Lenders like a country that audits itself."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "for"
+text = "The only people who can end this are ones we don't employ. Let them read everything."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "For that money I can hire a thousand nurses, and I wouldn't need a judge to tell me where they had gone."
+[[dilemma.options.callbacks]]
+requires = { flags = ["figures_buried"], not_flags = ["figures_leaked"] }
+text = "The judge's first request is for Dorte Falk's file. It has your initials on it."
+effects = { press = -6, workers = -3 }
+[[dilemma.options.callbacks]]
+requires = { flags = ["figures_published"] }
+text = "You published the ward figures before anyone made you, and the judge says so on the first day."
+effects = { press = 3 }
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.5
+text = "A records clerk who had moved patients off the hospital list on instructions gives evidence for two days. The papers print the clerk's address. A week later the clerk is found dead."
+effects = { stability = -3, workers = -3, press = -2 }
+
+[[dilemma.options]]
+label = "A judge, in private, with a short report"
+headline_left = "Behind closed doors: the inquiry you won't be allowed to see"
+headline_right = "Judge to look into figures row without the circus"
+lean = 1
+outcome = "One judge, six months and no gallery. The clerks are heard without their names in the papers, and the public will get twelve pages."
+effects = { treasury = -1, press = -4, progressives = -2, stability = 1 }
+set_flags = ["figures_inquiry_held"]
+[dilemma.options.why]
+treasury = "One judge and a small room."
+press = "Reporters are left in a corridor to photograph a door."
+progressives = "Twelve pages, chosen by the people they are about."
+stability = "Ministries can get on with their work."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "for"
+text = "I have clerks on sick leave who are frightened of having their faces on the news. In private they'll talk."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "against"
+text = "A private inquiry into secrecy will be believed by nobody, the judge included."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.5
+text = "The judge's twelve pages come out with nine lines blacked out. The Courier prints only the nine lines."
+effects = { press = -4, progressives = -2 }
+[[dilemma.options.delayed]]
+in_turns = 4
+chance = 0.6
+text = "Because the clerks could speak in private, forty of them did. Ministries have started to count honestly, and to stop paying for things that never happened."
+effects = { stability = 3, workers = 2, treasury = 3 }
+
+[[dilemma.options]]
+label = "Vote the inquiry down"
+headline_left = "Nothing to see: government votes to keep its sums to itself"
+headline_right = "Costly inquiry blocked. Now give us the numbers"
+lean = 1
+outcome = "The motion fails by three votes. Two of your members resign the whip on the steps, and the researcher goes back to the library."
+effects = { stability = 2, business = 2, progressives = -5, press = -3 }
+[dilemma.options.why]
+stability = "The government keeps governing instead of testifying."
+business = "Firms would rather not spend two years finding out which figures were wrong."
+progressives = "The people who wrote the numbers have voted not to be asked about them."
+press = "A door shut that loudly gets noticed."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "for"
+text = "Two years of my best people in a witness box. The gangs would send the judge flowers."
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "against"
+text = "There are patients who still don't know why they were never called. This was the last place left for them to ask."
+[[dilemma.options.callbacks]]
+requires = { flags = ["figures_published"] }
+text = "People remember that you published the ward figures of your own accord. They ask what is different this time."
+effects = { press = -3 }
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.45
+requires = { flags = ["figures_buried"], not_flags = ["figures_leaked"] }
+text = "With the inquiry voted down, Dorte Falk holds one of her own, on the steps of the Health Ministry, with a folding table and the ward figures."
+effects = { press = -8, workers = -4, stability = -3 }
+set_flags = ["figures_leaked"]
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.45
+requires = { flags = ["figures_second_buried"] }
+text = "The researcher comes back from the library with the burglary count, and the vote you won looks like the reason you called it."
+effects = { press = -5, stability = -3 }
+
+[[dilemma.options]]
+label = "Give every count to the Statistics Bureau"
+requires = { not_flags = ["bureau_captured", "bureau_held"] }
+lean = 0
+outcome = "No inquiry, but no ministry will mark its own work again. Three hundred statisticians change employer by Monday, and your ministers find out how they are doing from the news."
+effects = { treasury = -2, standing = 4, progressives = 2, press = -2 }
+confidence = { interior = -5, finance = -3 }
+[dilemma.options.why]
+treasury = "Three hundred desks moved, and the old computers left behind."
+standing = "Calder's figures are now some of the hardest to bend anywhere."
+progressives = "The next fiddle will be harder, even if nobody answers for the last one."
+press = "The papers wanted names and got an organisation chart."
+[[dilemma.options.advice]]
+advisor = "foreign"
+stance = "for"
+text = "Every lender I meet asks who checks our numbers. I would like to have an answer."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "against"
+text = "If I have to wait three months to be told where the burglaries are, I will be sending officers to where they were."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.5
+text = "The bureau's first hospital count shows a flu wave two weeks after it began. The ministry's old one, bent as it was, came out every morning."
+effects = { stability = -3, workers = -2 }
