@@ -144,23 +144,28 @@ pub(crate) fn game_over_card(
             OverPage::Road => decision_map(ui, game),
         }
         ui.add_space(10.0);
-        if let Some(o) = game
-            .content
-            .world
-            .election
+        let election = &game.content.world.election;
+        let offer = election
             .opposition
             .as_ref()
-            .filter(|_| game.can_lead_opposition())
+            .filter(|_| game.can_lead_opposition());
+        // In large text there is only room for it on hover.
+        if let Some(o) = offer
+            && !crate::style::large_text()
         {
             ui.label(RichText::new(o.offer.trim()).ty(Type::Body));
             ui.add_space(4.0);
-            if big_button(ui, "Lead the opposition").clicked() {
-                choice = OverChoice::Opposition;
-            }
-            ui.add_space(4.0);
         }
         let enter = crate::pad::prompt(ui.ctx(), crate::pad::Prompt::Confirm);
+        // Side by side, so the card fits at 150% in the largest text.
         ui.horizontal(|ui| {
+            if let Some(o) = offer
+                && big_button(ui, "Lead the opposition")
+                    .on_hover_text(o.offer.trim())
+                    .clicked()
+            {
+                choice = OverChoice::Opposition;
+            }
             if big_button(ui, &format!("Return to title ({enter})")).clicked() {
                 choice = OverChoice::Title;
             }
