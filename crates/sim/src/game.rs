@@ -257,6 +257,9 @@ pub struct TurnReport {
     /// when it was put off or there is no `press.toml`.
     #[serde(default)]
     pub papers: Vec<crate::press::FrontPage>,
+    /// Who the street quotes on this turn (see [`Game::street_voices`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub voices: Vec<crate::voices::Heard>,
     /// You were away (an `away` option): your deputy decided the next
     /// dilemma too. Its net effects are already in `changes`, its events,
     /// cabinet moves and any election in the rest of this report; its
@@ -593,6 +596,10 @@ pub struct GameState {
     /// [`Game::lead_opposition`]).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub opposition: bool,
+    /// Headlines, article openings and street lines used so far, so none
+    /// comes back before its pool runs out (see [`crate::rotation`]).
+    #[serde(default, skip_serializing_if = "crate::rotation::Aired::is_empty")]
+    pub aired: crate::rotation::Aired,
     scheduled: Vec<Scheduled>,
     /// (due turn, dilemma id)
     queued: Vec<(u32, String)>,
@@ -680,6 +687,7 @@ impl Game {
                 forming: false,
                 appointing: BTreeSet::new(),
                 opposition: false,
+                aired: Default::default(),
                 scheduled: Vec::new(),
                 queued,
                 rng: Rng::new(seed),
@@ -1627,6 +1635,7 @@ impl Game {
             ..Default::default()
         };
         self.advance(&mut report);
+        self.hear_street(&mut report);
         self.snapshot_turns();
         Ok(report)
     }
@@ -1701,6 +1710,7 @@ impl Game {
         if let Some(travelling) = away {
             self.deputy_turn(travelling.as_deref(), &mut report);
         }
+        self.hear_street(&mut report);
         Ok(report)
     }
 
@@ -1966,7 +1976,12 @@ impl Game {
         self.state.lean_total += choice.lean;
         self.state.current = None;
 
-        let papers = self.front_pages(dilemma, choice, turn);
+        // The papers lead on your decision; the deputy's gets a memo.
+        let papers = if by_you {
+            self.front_pages(dilemma, choice)
+        } else {
+            Vec::new()
+        };
         let mut report = TurnReport {
             dilemma: dilemma.id.clone(),
             outcome,
@@ -2044,12 +2059,7 @@ impl Game {
 
     /// The papers' headlines on `choice`, judged by the Press meter as the
     /// choice left it (before the quarter's drift).
-    fn front_pages(
-        &self,
-        dilemma: &Dilemma,
-        choice: &Choice,
-        turn: u32,
-    ) -> Vec<crate::press::FrontPage> {
+    fn front_pages(&mut self, dilemma: &Dilemma, choice: &Choice) -> Vec<crate::press::FrontPage> {
         let cfg = &self.content.world.game;
         let press = if self.content.meter("press").is_some() {
             self.value("press")
@@ -2059,14 +2069,14 @@ impl Game {
         crate::press::front_pages(
             &self.content.press,
             &[("leader", &cfg.leader_title), ("country", &cfg.country)],
-            &dilemma.id,
             &dilemma.title,
             choice,
-            turn,
             crate::press::Mood {
                 press,
                 goodwill: &self.state.press_goodwill,
             },
+            self.state.seed,
+            &mut self.state.aired,
         )
     }
 

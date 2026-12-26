@@ -4,15 +4,16 @@
 //! Each paper has a slant. Its headline is friendly, neutral or harsh
 //! depending on how far the option's `lean` agrees with that slant and on
 //! the Press meter after the choice. A hostile press shows as harsh
-//! headlines from both sides. Templates are picked by a hash of the turn,
-//! dilemma and paper, not by the game's RNG, so adding papers never changes
-//! how a seed plays. An option may override a side's headline with
+//! headlines from both sides. Templates take turns in an order drawn from
+//! the seed (see [`crate::rotation`]), not from the game's RNG, so adding
+//! papers never changes how a seed plays. An option may override a side's headline with
 //! `headline_left` / `headline_right`, used while the Press meter leaves
 //! that paper's tone where a neutral press would put it. Under the
 //! headline each paper prints the opening of its article, picked from
 //! `[[opening]]` the same way.
 
 use crate::content::Choice;
+use crate::rotation::Aired;
 use serde::{Deserialize, Serialize};
 
 /// How a paper took the decision.
@@ -149,18 +150,6 @@ pub fn tone_with(slant: i32, lean: i32, press: i32, step: i32, goodwill: i32) ->
     }
 }
 
-/// FNV-1a over the parts, for a stable template pick.
-fn pick(parts: &[&str], n: usize) -> usize {
-    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
-    for p in parts {
-        for b in p.bytes().chain([0]) {
-            h ^= u64::from(b);
-            h = h.wrapping_mul(0x0000_0100_0000_01b3);
-        }
-    }
-    (h % n.max(1) as u64) as usize
-}
-
 /// An option label as a headline: first letter capitalised, no full stop.
 pub fn as_headline(s: &str) -> String {
     let t = s.trim().trim_end_matches('.');
@@ -171,25 +160,36 @@ pub fn as_headline(s: &str) -> String {
     }
 }
 
-/// Every paper's front page on `choice` in dilemma `title`, taken on
-/// `turn`, in the press's `mood`. Empty without press content.
+/// The templates (by index) a paper on `side` can print in `tone`.
+fn pool(templates: &[Template], tone: Tone, side: Side) -> Vec<usize> {
+    templates
+        .iter()
+        .enumerate()
+        .filter(|(_, t)| t.tone == tone && (t.side == Side::Any || t.side == side))
+        .map(|(i, _)| i)
+        .collect()
+}
+
+/// Every paper's front page on `choice` in dilemma `title`, in the press's
+/// `mood`. `seed` and `aired` keep the papers from repeating themselves:
+/// whatever is printed is marked there. Empty without press content.
 pub fn front_pages(
     press_def: &Press,
     vars: &[(&str, &str)],
-    dilemma: &str,
     title: &str,
     choice: &Choice,
-    turn: u32,
     mood: Mood,
+    seed: u64,
+    aired: &mut Aired,
 ) -> Vec<FrontPage> {
     let Mood { press, goodwill } = mood;
-    let turn_s = turn.to_string();
     let label = as_headline(&choice.label);
+    // Today's lines, so rivals sharing a pool never print the same words.
+    let (mut headlines, mut openings) = (Vec::new(), Vec::new());
     press_def
         .paper
         .iter()
-        .enumerate()
-        .filter_map(|(i, p)| {
+        .filter_map(|p| {
             let g = goodwill.get(&p.id).copied().unwrap_or(0);
             let tone = tone_with(p.slant, choice.lean, press, press_def.press_step, g);
             // An authored headline is written for a press that's neither
@@ -206,19 +206,10 @@ pub fn front_pages(
             let text = match authored {
                 Some(t) => t.to_string(),
                 None => {
-                    let pool: Vec<&Template> = press_def
-                        .template
-                        .iter()
-                        .filter(|t| t.tone == tone && (t.side == Side::Any || t.side == p.side()))
-                        .collect();
-                    if pool.is_empty() {
-                        return None;
-                    }
-                    // Offset by the paper's place, so rivals sharing a
-                    // template pool never print the same words.
-                    pool[(pick(&[&turn_s, dilemma], pool.len()) + i) % pool.len()]
-                        .text
-                        .clone()
+                    let pool = pool(&press_def.template, tone, p.side());
+                    let i = aired.next(seed, "headline", &pool, &headlines)?;
+                    headlines.push(i);
+                    press_def.template[i].text.clone()
                 }
             };
             let fill = |t: &str| {
@@ -228,17 +219,14 @@ pub fn front_pages(
                 }
                 t
             };
-            let openings: Vec<&Template> = press_def
-                .opening
-                .iter()
-                .filter(|t| t.tone == tone && (t.side == Side::Any || t.side == p.side()))
-                .collect();
-            let opening = if openings.is_empty() {
-                String::new()
-            } else {
-                let k = (pick(&[&turn_s, dilemma, "opening"], openings.len()) + i) % openings.len();
-                fill(&openings[k].text)
-            };
+            let pool = pool(&press_def.opening, tone, p.side());
+            let opening = aired
+                .next(seed, "opening", &pool, &openings)
+                .map(|i| {
+                    openings.push(i);
+                    fill(&press_def.opening[i].text)
+                })
+                .unwrap_or_default();
             Some(FrontPage {
                 paper: p.name.clone(),
                 motto: p.motto.clone(),

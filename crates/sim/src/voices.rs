@@ -4,13 +4,14 @@
 //!
 //! Lines live in `content/voices.toml`: a pool per faction and mood, plus
 //! optional lines for one dilemma (or one option of it) that take the
-//! pool's place. Picking is pure and deterministic: it uses its own
-//! [`Rng`] seeded from the game's seed and the turn, so it never touches
-//! the game's random stream and the same game always hears the same voices.
+//! pool's place. Lines take turns in an order drawn from the game's seed
+//! (see [`crate::rotation`]), so nobody repeats themselves until their pool
+//! runs out. Picking never touches the game's random stream, and the same
+//! game always hears the same voices.
 
 use crate::content::Content;
 use crate::game::{Game, TurnReport};
-use crate::rng::Rng;
+use crate::rotation::Aired;
 use serde::{Deserialize, Serialize};
 
 /// Most voices shown after one decision.
@@ -75,6 +76,16 @@ pub struct Voices {
     pub line: Vec<Line>,
 }
 
+/// A voice as a [`TurnReport`] keeps it.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+pub struct Heard {
+    pub faction: String,
+    /// How far the faction moved.
+    pub delta: i32,
+    /// Index into [`Voices::line`].
+    pub line: usize,
+}
+
 /// A voice picked for a report.
 #[derive(Debug, Clone, PartialEq)]
 pub struct StreetVoice<'a> {
@@ -87,15 +98,30 @@ pub struct StreetVoice<'a> {
 }
 
 impl Game {
-    /// Up to [`MAX_VOICES`] people from the factions this turn's decision
-    /// moved most, biggest move first (falls before rises on a tie).
+    /// The people this turn's report quotes, biggest move first (falls
+    /// before rises on a tie).
     pub fn street_voices(&self, r: &TurnReport) -> Vec<StreetVoice<'_>> {
+        r.voices
+            .iter()
+            .filter_map(|h| {
+                Some(StreetVoice {
+                    faction: self.content.meter(&h.faction)?.id.as_str(),
+                    mood: Mood::of(h.delta),
+                    delta: h.delta,
+                    line: self.content.voices.line.get(h.line)?,
+                })
+            })
+            .collect()
+    }
+
+    /// Ask the street about a finished turn: up to [`MAX_VOICES`] people
+    /// from the factions it moved most go into `r`.
+    pub(crate) fn hear_street(&mut self, r: &mut TurnReport) {
         let decision = if r.deferred {
             None
         } else {
             self.state.history.last()
         };
-        let turn = decision.map_or(self.state.turn, |o| o.turn);
         let mut moved: Vec<(usize, &str, i32)> = self
             .content
             .world
@@ -109,74 +135,66 @@ impl Game {
             .collect();
         moved.sort_by_key(|&(i, _, d)| (std::cmp::Reverse(d.abs()), d, i));
         moved.truncate(MAX_VOICES);
-        moved
+        r.voices = moved
             .into_iter()
-            .filter_map(|(i, faction, delta)| {
-                let mood = Mood::of(delta);
-                let seed = self.state.seed
-                    ^ (turn as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15)
-                    ^ (i as u64 + 1).wrapping_mul(0xD1B5_4A32_D192_ED03);
+            .filter_map(|(_, faction, delta)| {
                 let line = pick(
                     &self.content,
                     decision.map(|o| (o.dilemma.as_str(), o.choice.as_str())),
                     faction,
-                    mood,
-                    &mut Rng::new(seed),
+                    Mood::of(delta),
+                    self.state.seed,
+                    &mut self.state.aired,
                 )?;
-                Some(StreetVoice {
-                    faction,
-                    mood,
+                Some(Heard {
+                    faction: faction.to_string(),
                     delta,
                     line,
                 })
             })
-            .collect()
+            .collect();
     }
 }
 
-/// A line for `faction` in `mood`: the decision's own lines if it has any
-/// for this faction (an option's lines before the dilemma's), else the pool.
-fn pick<'a>(
-    content: &'a Content,
+/// A line (by index) for `faction` in `mood`: the decision's own lines if it
+/// has any for this faction (an option's lines before the dilemma's), else
+/// the pool.
+fn pick(
+    content: &Content,
     decision: Option<(&str, &str)>,
     faction: &str,
     mood: Mood,
-    rng: &mut Rng,
-) -> Option<&'a Line> {
-    let lines = &content.voices.line;
-    let fits = |l: &&Line| l.faction == faction && l.mood.is_none_or(|m| m == mood);
-    let mut candidates: Vec<&Line> = Vec::new();
-    if let Some((dilemma, choice)) = decision {
-        let own = |l: &&Line| l.dilemma.as_deref() == Some(dilemma);
-        candidates = lines
+    seed: u64,
+    aired: &mut Aired,
+) -> Option<usize> {
+    let lines = |tied: &dyn Fn(&Line) -> bool| -> Vec<usize> {
+        content
+            .voices
+            .line
             .iter()
-            .filter(own)
-            .filter(fits)
-            .filter(|l| l.choice.as_deref() == Some(choice))
-            .collect();
+            .enumerate()
+            .filter(|(_, l)| l.faction == faction && l.mood.is_none_or(|m| m == mood) && tied(l))
+            .map(|(i, _)| i)
+            .collect()
+    };
+    let mut candidates = Vec::new();
+    if let Some((dilemma, choice)) = decision {
+        let own = |l: &Line| l.dilemma.as_deref() == Some(dilemma);
+        candidates = lines(&|l| own(l) && l.choice.as_deref() == Some(choice));
         if candidates.is_empty() {
-            candidates = lines
-                .iter()
-                .filter(own)
-                .filter(fits)
-                .filter(|l| l.choice.is_none())
-                .collect();
+            candidates = lines(&|l| own(l) && l.choice.is_none());
         }
     }
     if candidates.is_empty() {
-        candidates = lines
-            .iter()
-            .filter(|l| l.dilemma.is_none())
-            .filter(fits)
-            .collect();
+        candidates = lines(&|l| l.dilemma.is_none());
     }
-    let n = candidates.len() as u64;
-    (n > 0).then(|| candidates[rng.below(n) as usize])
+    aired.next(seed, "voice", &candidates, &[])
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::collections::BTreeMap;
     use std::path::Path;
     use std::sync::Arc;
 
@@ -224,6 +242,47 @@ mod tests {
     }
 
     #[test]
+    fn no_street_line_comes_back_until_its_pool_runs_out() {
+        let content = content();
+        let lines = &content.voices.line;
+        for seed in 0..60 {
+            let mut g = Game::new(content.clone(), seed);
+            let mut heard: BTreeMap<(String, Mood), Vec<usize>> = BTreeMap::new();
+            let mut turn = seed as usize;
+            while !g.is_over() {
+                let r = if g.forming_government().is_some() {
+                    g.form_government(g.default_government()).expect("forms")
+                } else {
+                    let options = g.available_options();
+                    let option = options[turn % options.len()].0;
+                    g.choose(option).expect("choice")
+                };
+                turn += 1;
+                for v in &r.voices {
+                    // A dilemma's own lines answer that decision alone.
+                    if lines[v.line].dilemma.is_some() {
+                        continue;
+                    }
+                    let mood = Mood::of(v.delta);
+                    let pool = lines
+                        .iter()
+                        .filter(|l| {
+                            l.dilemma.is_none() && l.faction == v.faction && l.mood == Some(mood)
+                        })
+                        .count();
+                    let heard = heard.entry((v.faction.clone(), mood)).or_default();
+                    assert!(
+                        !heard.iter().rev().take(pool - 1).any(|&x| x == v.line),
+                        "seed {seed}: line {} again after {heard:?}",
+                        v.line
+                    );
+                    heard.push(v.line);
+                }
+            }
+        }
+    }
+
+    #[test]
     fn a_dilemma_line_replaces_the_pool() {
         let mut c = (*content()).clone();
         let d = c.dilemmas[0].id.clone();
@@ -240,12 +299,16 @@ mod tests {
         };
         c.voices.line.push(line(None, "any option"));
         c.voices.line.push(line(Some(&label), "this option"));
-        let mut rng = Rng::new(1);
-        let got = pick(&c, Some((&d, &label)), "workers", Mood::Angry, &mut rng).unwrap();
+        let mut aired = Aired::default();
+        let mut hear = |decision, mood| {
+            let i = pick(&c, decision, "workers", mood, 1, &mut aired).unwrap();
+            &c.voices.line[i]
+        };
+        let got = hear(Some((&d, &label)), Mood::Angry);
         assert_eq!(got.text, "this option");
-        let got = pick(&c, Some((&d, "other")), "workers", Mood::Pleased, &mut rng).unwrap();
+        let got = hear(Some((&d, "other")), Mood::Pleased);
         assert_eq!(got.text, "any option");
-        let got = pick(&c, None, "workers", Mood::Pleased, &mut rng).unwrap();
+        let got = hear(None, Mood::Pleased);
         assert!(got.dilemma.is_none());
     }
 }
