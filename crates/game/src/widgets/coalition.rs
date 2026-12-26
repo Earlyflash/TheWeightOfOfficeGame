@@ -3,10 +3,17 @@
 
 use super::{View, changes_row_in};
 use crate::keys::Keys;
-use crate::style::palette;
-use crate::style::{Type, TypeExt};
+use crate::style::{self, Type, TypeExt, button_group_width, palette};
 use eframe::egui::{self, Align, Layout, RichText, Stroke, Vec2};
 use sim::{Game, Government};
+
+// The three buttons' labels.
+const PICK: &str = "Pick partners to form a coalition";
+const ALONE: &str = "Govern alone as a minority";
+const REFUSE: &str = "Refuse every deal and go into opposition";
+/// After a first click on [`REFUSE`]. About as long, so the button and the
+/// card keep their size (#495).
+const REFUSE_SURE: &str = "Click again: the game ends in opposition";
 
 /// Returns the government the player settled on, once they confirm it.
 pub(crate) fn coalition_card(
@@ -189,9 +196,14 @@ pub(crate) fn coalition_card(
             .map(|o| o.name.as_str())
             .collect();
         let ready = !names.is_empty() && seats >= count.majority;
+        // One width for the three, unless a deal's names need more (#495).
+        let width = button_group_width(ui, &[PICK, ALONE, REFUSE, REFUSE_SURE]);
+        let sized = |ui: &egui::Ui, b: egui::Button<'static>| {
+            b.min_size(Vec2::new(width.min(ui.available_width()), 0.0))
+        };
         let sign = |ui: &mut egui::Ui| {
             let label = if names.is_empty() {
-                "Pick partners to form a coalition".to_string()
+                PICK.to_string()
             } else if ready {
                 format!("Sign with {} ({seats} seats)", names.join(" and "))
             } else {
@@ -200,7 +212,7 @@ pub(crate) fn coalition_card(
                     count.majority - seats
                 )
             };
-            let button = egui::Button::new(RichText::new(label).ty(Type::Label).strong())
+            let button = sized(ui, style::button(label))
                 .fill(
                     palette()
                         .accent
@@ -216,9 +228,7 @@ pub(crate) fn coalition_card(
         let alone = |ui: &mut egui::Ui| {
             let f = content.world.election.forming.as_ref()?;
             let ask = f.minority.ask.as_str();
-            let button =
-                egui::Button::new(RichText::new("Govern alone as a minority").ty(Type::Label))
-                    .selected(row == Some(Row::Minority));
+            let button = sized(ui, style::button(ALONE)).selected(row == Some(Row::Minority));
             let clicked = ui.add(button).on_hover_text(ask).clicked();
             ui.label(RichText::new(ask).ty(Type::Small).color(palette().muted));
             centred(ui, key.with("minority-effects"), |ui| {
@@ -236,14 +246,8 @@ pub(crate) fn coalition_card(
         let refuse = |ui: &mut egui::Ui| {
             let sure_key = key.with("refuse");
             let sure: bool = ui.data(|m| m.get_temp(sure_key)).unwrap_or(false);
-            let text = if sure {
-                "Click again to refuse every deal: the game ends in opposition"
-            } else {
-                "Refuse every deal and go into opposition"
-            };
-            let button =
-                egui::Button::new(RichText::new(text).ty(Type::Small).color(palette().muted))
-                    .selected(row == Some(Row::Refuse));
+            let text = if sure { REFUSE_SURE } else { REFUSE };
+            let button = sized(ui, style::button(text)).selected(row == Some(Row::Refuse));
             if !(ui.add(button).clicked() || (row == Some(Row::Refuse) && keys.confirm)) {
                 return None;
             }
