@@ -263,7 +263,7 @@ Among the refugees you resettled are 140 doctors and 300 nurses. Rural hospitals
 label = "Fast-track their licences"
 lean = -2
 outcome = "Within months, refugee doctors staff a dozen rural clinics. Waiting lists in the provinces fall by a third."
-effects = { rural = 4, progressives = 3, stability = 2, press = -3 }
+effects = { rural = 4, progressives = 3, stability = 2, press = -4 }
 [dilemma.options.why]
 rural = "The provinces get doctors they haven't had in years."
 progressives = "Integration that works."

@@ -429,3 +429,78 @@ fn the_validator_checks_the_electorate() {
         assert!(errs.iter().any(|e| e.contains(want)), "{want}: {errs:?}");
     }
 }
+
+/// An institution has a meter and a fail line, but no votes: no groups, no
+/// seats, no poll, no shield, and your record doesn't move it.
+#[test]
+fn an_institution_matters_without_voting() {
+    let world = WORLD
+        .replace(", guard = 1.0 }", " }")
+        .replace(
+            "weight = 1.0\nfail_below = 10",
+            "fail_below = 10",
+        )
+        .replace(
+            "stances = { security = 1.0, environment = -0.5 }\nwealth = { low = 0.5, high = 0.5 }\n",
+            "",
+        )
+        + "\n[polls]\nstale_after = 1\n[[polls.tiers]]\nid = \"p\"\nname = \"P\"\nmargin = 2.0\n";
+    let errs = errors(&world);
+    assert!(errs.iter().all(|e| e.starts_with("dilemma")), "{errs:?}");
+    let c = Arc::new(Content::from_strs(&world, &[DILEMMA]).unwrap());
+    let share: f32 = c.groups().iter().map(|g| g.share).sum();
+    assert!((share - 1.0).abs() < 1e-6);
+    assert!(c.groups().iter().all(|g| g.faction == "town"));
+
+    let mut g = Game::new(Arc::clone(&c), 1);
+    let poll = g.commission_poll("p").unwrap();
+    assert!(poll.factions.contains_key("town") && !poll.factions.contains_key("guard"));
+    let vote = |g: &Game| sim::election::count(&c, &g.group_approvals(), 0.0);
+    let before = vote(&g);
+    // Its meter moves no votes...
+    g.state.values.insert("guard".into(), 90);
+    assert_eq!(vote(&g).yours().votes, before.yours().votes);
+    // ...and a record moves the voters, but not the institution.
+    g.state.records.insert("security".into(), 0);
+    assert_eq!(g.value("guard"), 90);
+    // The fail line still ends the game.
+    g.state.values.insert("guard".into(), 5);
+    g.choose(2).unwrap();
+    assert!(g.is_over());
+}
+
+#[test]
+fn the_validator_keeps_institutions_out_of_elections() {
+    let world = WORLD.replace("weight = 1.0\nfail_below = 10\n", "");
+    let world = world.replace(
+        "[electorate]",
+        "[[election.parties]]\nid = \"boots\"\nname = \"Boots\"\nappeal = { guard = 1.0 }\n\n[electorate]",
+    );
+    let errs = errors(&world);
+    for want in [
+        "'guard': has no weight, so no votes: give it one, or a fail line",
+        "'guard': stances and wealth are for factions with votes",
+        "'guard': its voters across the regions add up to 1, not its weight 0",
+        "appeal to 'guard', which has no votes",
+    ] {
+        assert!(errs.iter().any(|e| e.contains(want)), "{want}: {errs:?}");
+    }
+    let nobody = WORLD
+        .replace("weight = 3.0\n", "")
+        .replace("weight = 1.0\n", "");
+    assert!(
+        errors(&nobody)
+            .iter()
+            .any(|e| e.contains("no faction has any votes"))
+    );
+}
+
+/// Paul's decision (5 Dec): the Military keeps its coup and its minister,
+/// and has no votes.
+#[test]
+fn the_shipped_military_is_an_institution() {
+    let c = Content::load_dir(sim::find_content_dir().unwrap()).unwrap();
+    let m = c.meter("military").unwrap();
+    assert!(!m.votes() && m.fail_below.is_some());
+    assert!(c.groups().iter().all(|g| g.faction != "military"));
+}

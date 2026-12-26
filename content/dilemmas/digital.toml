@@ -190,11 +190,12 @@ headline_left = "Hospital attack: the questions nobody will answer"
 headline_right = "Attacked, and not a word from the palace"
 lean = 0
 outcome = "No accusation, no statement. The budget gets a new line for cyber defence, and the rest stays secret."
-effects = { treasury = -4, press = -2, stability = 3 }
+effects = { treasury = -4, press = -2, stability = 3, workers = 2 }
 [dilemma.options.why]
 treasury = "New defences for every ministry and hospital."
 press = "Silence looks to the papers like you don't know who did it."
 stability = "Systems are visibly tougher; the next attack bounces off."
+workers = "Hospital staff can put the paper charts away and trust their screens."
 [[dilemma.options.advice]]
 advisor = "chief_of_staff"
 stance = "for"
