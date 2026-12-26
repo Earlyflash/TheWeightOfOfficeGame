@@ -60,6 +60,24 @@ get past `main`'s ruleset and a tag it pushes doesn't start other workflows.
 5. Test it: **Actions -> Weekly release -> Run workflow**. With nothing new on
    `main` it reports "No release this week" and stops; that proves the token.
 
+## Release candidate soak
+
+`.github/workflows/rc-soak.yml` tries the build before you release it. Every
+night (05:10 UTC, though GitHub often starts it hours late) it packages
+`next` for Linux and Windows as `vX.Y.Z-rc.<run>`, plus `main` while a merged
+batch waits there for its release. It launches each package, walks its
+screens, plays whole games and loads every past release's saves. The packages
+are workflow artifacts, kept for 7 days and never published. No agent is
+involved; look at it only when it fails, or run it by hand from
+**Actions -> Release candidate soak**.
+
+`prepare-release.sh` looks for a green soak from the last 24 hours, on both
+systems, of the same game files (`crates/`, `content/`, `Cargo.toml`,
+`Cargo.lock`) as the commit being released. Without one it prints a red
+**NOT SOAKED** warning (an annotation and a summary line in the weekly
+release) and carries on, so a late cron can't block a release. Check by hand
+with `scripts/rc-soak.sh check origin/main`.
+
 ## What the workflow does
 
 1. **verify**: the tag (e.g. `v0.1.0`) must be SemVer, must equal the

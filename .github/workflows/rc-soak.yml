@@ -1,0 +1,174 @@
+name: Release candidate soak
+
+# Build the package the next release would ship and run it the way the
+# release does, before the release instead of after it (#283). Every night
+# next is soaked, and main too while it holds an unreleased batch
+# (scripts/rc-soak.sh candidates). Each candidate is packaged on Linux and
+# Windows as vX.Y.Z-rc.<run number>, a workflow artifact that is never
+# published, then launched (scripts/smoke-test.sh), walked for scrolling
+# panels (scripts/ui-walk.sh), played to the end over several seeds
+# (scripts/autoplay-matrix.sh) and made to load every past release's saves.
+# scripts/prepare-release.sh warns loudly if the commit it releases has no
+# green soak from the last 24 hours. Run it by hand from Actions.
+# A PR that edits the soak itself runs it once on that PR's code, which
+# never counts as a release soak.
+on:
+  schedule:
+    - cron: "10 5 * * *" # 05:10 UTC, after the overnight builds stop
+  workflow_dispatch:
+  pull_request:
+    branches: [main, next]
+    paths:
+      - ".github/workflows/rc-soak.yml"
+      - "scripts/rc-soak.sh"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rc-soak-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  plan:
+    name: Choose the candidates
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      candidates: ${{ steps.plan.outputs.candidates }}
+    steps:
+      - name: Check out every branch and tag
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Pick the commits and the rc version
+        id: plan
+        shell: bash
+        run: |
+          set -euo pipefail
+          candidates="$(scripts/rc-soak.sh candidates)"
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            echo "Would soak: $candidates"
+            candidates="[{\"branch\":\"pr\",\"sha\":\"$GITHUB_SHA\"}]"
+          fi
+          latest="$(git tag --list 'v[0-9]*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n1 || true)"
+          IFS=. read -r major minor patch <<< "${latest#v}"
+          version="${major:-0}.${minor:-0}.$((${patch:-0} + 1))-rc.$GITHUB_RUN_NUMBER"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "candidates=$candidates" >> "$GITHUB_OUTPUT"
+          echo "Soaking v$version: $candidates" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  soak:
+    name: Soak ${{ matrix.candidate.branch }} (${{ matrix.target }})
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix:
+        candidate: ${{ fromJSON(needs.plan.outputs.candidates) }}
+        target: [linux, windows]
+    # The same machines release.yml builds on.
+    runs-on: ${{ matrix.target == 'linux' && 'ubuntu-22.04' || 'windows-latest' }}
+    timeout-minutes: 90
+    env:
+      PKG: the-weight-of-office-v${{ needs.plan.outputs.version }}-${{ matrix.candidate.branch }}-${{ matrix.target }}-x86_64
+    steps:
+      - name: Check out the candidate
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.candidate.sha }}
+      - name: Install Rust (stable)
+        uses: dtolnay/rust-toolchain@stable
+      - name: Restore Rust build cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          save-if: false
+      - name: Install Linux GUI libraries and a virtual display
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libx11-dev libxcursor-dev libxrandr-dev libxi-dev libgl1-mesa-dev libudev-dev libasound2-dev xvfb libxkbcommon-x11-0 mesa-vulkan-drivers
+      - name: Build and package the release candidate
+        shell: bash
+        run: ./scripts/package.sh
+      - name: Archive (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          mv dist/linux "dist/$PKG"
+          tar -C dist -czf "dist/$PKG.tar.gz" "$PKG"
+          echo "ASSET=dist/$PKG.tar.gz" >> "$GITHUB_ENV"
+          echo "EXE=dist/$PKG/leader" >> "$GITHUB_ENV"
+      - name: Archive (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Move-Item dist/windows "dist/$env:PKG"
+          Compress-Archive -Path "dist/$env:PKG" -DestinationPath "dist/$env:PKG.zip"
+          "ASSET=dist/$env:PKG.zip" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "EXE=dist/$env:PKG/leader.exe" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Upload the release candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.PKG }}
+          path: ${{ env.ASSET }}
+          if-no-files-found: error
+          retention-days: 7
+      # The runner's desktop is 1024x768, so Windows shrinks the walk's
+      # 1280x800 window to fit and the walk measures the wrong size.
+      - name: Make the desktop big enough for a 1280x800 window
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          Add-Type -AssemblyName System.Windows.Forms
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          "Desktop is now $($b.Width)x$($b.Height)"
+          if ($b.Width -lt 1280 -or $b.Height -lt 900) { throw "desktop is too small for the 1280x800 walk" }
+      # Each check runs even if an earlier one failed, so one night shows
+      # everything that is wrong.
+      - name: Launch the archive as a tester would
+        shell: bash
+        run: |
+          run=(); [[ "$RUNNER_OS" == Linux ]] && run=(xvfb-run -a -s "-screen 0 1920x1200x24")
+          "${run[@]}" scripts/smoke-test.sh "$ASSET"
+      - name: Walk its screens
+        if: ${{ !cancelled() && env.EXE != '' }}
+        shell: bash
+        run: |
+          run=(); [[ "$RUNNER_OS" == Linux ]] && run=(xvfb-run -a -s "-screen 0 1920x1200x24")
+          "${run[@]}" scripts/ui-walk.sh --exe "$EXE" --out "$RUNNER_TEMP/soak/ui-walk"
+      - name: Play whole games on it
+        if: ${{ !cancelled() && env.EXE != '' }}
+        shell: bash
+        run: scripts/autoplay-matrix.sh --exe "$EXE" --out "$RUNNER_TEMP/soak/autoplay"
+      - name: Load every past release's saves, replays and settings
+        if: ${{ !cancelled() && env.EXE != '' }}
+        shell: bash
+        run: |
+          cargo test --release -p sim --test fixtures
+          cargo test --release -p game -- settings::tests
+      - name: Summary
+        if: always()
+        shell: bash
+        run: |
+          for f in ui-walk autoplay; do cat "$RUNNER_TEMP/soak/$f/summary.md" >> "$GITHUB_STEP_SUMMARY" || true; done
+      - name: Upload the screenshots and any failing games
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: soak-${{ matrix.candidate.branch }}-${{ matrix.target }}
+          path: ${{ runner.temp }}/soak/
+          retention-days: 7
+      # What scripts/rc-soak.sh check looks for.
+      - name: Record the green soak
+        if: ${{ success() && github.event_name != 'pull_request' }}
+        shell: bash
+        run: echo "https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > "$RUNNER_TEMP/pass.txt"
+      - name: Upload the green-soak marker
+        if: ${{ success() && github.event_name != 'pull_request' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: rc-soak-pass-${{ matrix.target }}-${{ matrix.candidate.sha }}
+          path: ${{ runner.temp }}/pass.txt
+          retention-days: 7
