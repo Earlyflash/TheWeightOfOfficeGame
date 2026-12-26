@@ -60,7 +60,7 @@ pub(crate) fn dilemma_card(
     let options = game.available_options();
     // Remember the selection per dilemma (and turn, for repeatable ones).
     let key = selection_key(game);
-    let mut selected: Option<usize> = ui.data(|m| m.get_temp(key));
+    let mut selected: Option<usize> = crate::memory::game(ui.ctx()).get(key).flatten();
     // Once the cabinet has voted, only what carried is open.
     let vote = game.vote();
     let order: Vec<usize> = match vote {
@@ -183,7 +183,7 @@ pub(crate) fn dilemma_card(
         }
         // A narrow packed desk puts Decide and Sleep on it up beside the
         // tab, a row less at the bottom (#173); the keys stay in the tips.
-        let strip = ui.data(|d| d.get_temp::<Rect>(tab_strip_id()));
+        let strip = crate::memory::sitting(ui.ctx()).get::<Rect>(tab_strip_id());
         let decided = match strip {
             Some(strip) if view.compact && view.narrow && !view.classic => {
                 let mut row = ui.new_child(
@@ -230,12 +230,7 @@ pub(crate) fn dilemma_card(
     if let Some(Decision::Choose(option, spend)) = &mut picked {
         *spend = super::capital::chosen_spend(ui.ctx(), game, *option);
     }
-    ui.data_mut(|m| match selected {
-        Some(s) => {
-            m.insert_temp(key, s);
-        }
-        None => m.remove::<usize>(key),
-    });
+    crate::memory::game(ui.ctx()).set(key, selected);
     picked
 }
 
@@ -262,7 +257,7 @@ fn paragraphs(mut briefing: Vec<String>) -> Vec<String> {
     briefing
 }
 
-/// Where the selected option of the current dilemma is kept in egui memory.
+/// Where the selected option of the current dilemma is kept (per game).
 pub(super) fn selection_key(game: &Game) -> egui::Id {
     let id = game.current_dilemma().map(|d| d.id.as_str());
     egui::Id::unique(("selected-option", id, game.state.turn))
@@ -270,7 +265,7 @@ pub(super) fn selection_key(game: &Game) -> egui::Id {
 
 /// Select option `index` of the current dilemma (for `--select`).
 pub(crate) fn select_option(ctx: &egui::Context, game: &Game, index: usize) {
-    ctx.data_mut(|m| m.insert_temp(selection_key(game), index));
+    crate::memory::game(ctx).set(selection_key(game), Some(index));
 }
 
 fn option_list(
@@ -951,7 +946,7 @@ fn folder(
             Pos2::new(left + 18.0 + galley.size().x + 28.0 + 12.0, top),
             Pos2::new(left + width - f32::from(EDGE), top + TAB_H),
         );
-        ui.data_mut(|d| d.insert_temp(tab_strip_id(), strip));
+        crate::memory::sitting(ui.ctx()).set(tab_strip_id(), strip);
         let outer = egui::Frame::new()
             .inner_margin(egui::Margin {
                 left: EDGE,
@@ -1007,5 +1002,37 @@ mod tests {
         assert_eq!(p(1), ["Line 0."]);
         assert_eq!(p(2), ["Line 0.", "Line 1."]);
         assert_eq!(p(4), ["Line 0.", "Line 1. Line 2. Line 3."]);
+    }
+
+    #[test]
+    fn a_second_game_starts_with_no_option_picked() {
+        let ctx = egui::Context::default();
+        crate::style::setup_style(&ctx);
+        let dir = sim::find_content_dir().expect("content");
+        let content = std::sync::Arc::new(sim::Content::load_dir(dir).expect("loads"));
+        let mut portraits = Portraits::new(None);
+        let mut press = |game: &Game, keys: Keys| {
+            let mut picked = None;
+            let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+                picked = dilemma_card(ui, game, &mut portraits, View::default(), keys);
+            });
+            out.textures_delta.clear();
+            matches!(picked, Some(Decision::Choose(..)))
+        };
+        let down = Keys {
+            step: 1,
+            ..Keys::default()
+        };
+        let confirm = Keys {
+            confirm: true,
+            ..Keys::default()
+        };
+        let first = Game::new(content.clone(), 1);
+        assert!(!press(&first, down));
+        assert!(press(&first, confirm));
+        // The same dilemma on the same turn of another game: Enter has
+        // nothing to decide.
+        crate::memory::new_game(&ctx);
+        assert!(!press(&Game::new(content, 1), confirm));
     }
 }

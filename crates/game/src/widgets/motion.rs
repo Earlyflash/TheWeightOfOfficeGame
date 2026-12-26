@@ -21,23 +21,21 @@ fn still_key() -> egui::Id {
 
 /// Screenshots (`--screenshot`) capture the settled state: no motion.
 pub(crate) fn set_still(ctx: &egui::Context, on: bool) {
-    ctx.data_mut(|m| m.insert_temp(still_key(), on));
+    crate::memory::sitting(ctx).set(still_key(), on);
 }
 
 /// No motion now: the player asked for reduced motion, or this is a
 /// screenshot run.
 pub(crate) fn calm(ctx: &egui::Context) -> bool {
-    ctx.data(|m| {
-        m.get_temp::<bool>(super::hemicycle::calm_key())
-            .unwrap_or(false)
-            || m.get_temp::<bool>(still_key()).unwrap_or(false)
-    })
+    let on = |key| crate::memory::sitting(ctx).get(key).unwrap_or(false);
+    on(super::hemicycle::calm_key()) || on(still_key())
 }
 
-/// `target` eased in over [`GLIDE`] seconds from wherever `id` last was.
+/// `target` eased in over [`GLIDE`] seconds from wherever `id` last was
+/// in this game.
 pub(crate) fn glide(ctx: &egui::Context, id: egui::Id, target: f32) -> f32 {
     let time = if calm(ctx) { 0.0 } else { GLIDE };
-    ctx.animate_value_with_time(id, target, time)
+    crate::memory::game(ctx).animate(id, target, time)
 }
 
 /// What a meter last read, the change that got it there and when.
@@ -50,11 +48,11 @@ struct Seen {
 
 /// A change to the meter `id` that is still floating: its size and how far
 /// through its life it is (0 = just happened, 1 = gone). The first reading
-/// of a meter is never a change.
+/// of a meter in a game is never a change.
 pub(crate) fn change(ctx: &egui::Context, id: egui::Id, value: i32) -> Option<(i32, f32)> {
     let now = ctx.input(|i| i.time);
     let key = id.with("change");
-    let seen = ctx.data(|m| m.get_temp::<Seen>(key));
+    let seen = crate::memory::game(ctx).get::<Seen>(key);
     let seen = match seen {
         None => Seen {
             value,
@@ -68,7 +66,7 @@ pub(crate) fn change(ctx: &egui::Context, id: egui::Id, value: i32) -> Option<(i
         },
         Some(s) => s,
     };
-    ctx.data_mut(|m| m.insert_temp(key, seen));
+    crate::memory::game(ctx).set(key, seen);
     let age = life(now, seen.at, FLOAT)?;
     if seen.change == 0 || calm(ctx) {
         return None;
@@ -139,11 +137,11 @@ pub(crate) fn paint_change(ui: &egui::Ui, rect: Rect, change: i32, age: f32, hid
 pub(crate) fn arrival(ctx: &egui::Context, slot: &str, key: egui::Id) -> f32 {
     let now = ctx.input(|i| i.time);
     let id = egui::Id::unique(("arrival", slot));
-    let (last, at) = ctx
-        .data(|m| m.get_temp::<(egui::Id, f64)>(id))
+    let (last, at) = crate::memory::sitting(ctx)
+        .get::<(egui::Id, f64)>(id)
         .unwrap_or((key, f64::NEG_INFINITY));
     let at = if last == key { at } else { now };
-    ctx.data_mut(|m| m.insert_temp(id, (key, at)));
+    crate::memory::sitting(ctx).set(id, (key, at));
     if calm(ctx) {
         return 1.0;
     }
@@ -206,5 +204,20 @@ mod tests {
         assert_eq!(arrival(&ctx, "screen", b), 0.0);
         set_still(&ctx, true);
         assert_eq!(arrival(&ctx, "screen", a), 1.0);
+    }
+
+    #[test]
+    fn a_second_game_shows_no_change_from_the_first() {
+        let ctx = egui::Context::default();
+        let id = egui::Id::unique("treasury");
+        assert_eq!(change(&ctx, id, 20), None);
+        assert_eq!(glide(&ctx, id, 0.2), 0.2);
+        // The next game's meters start where they are: no flash, no glide.
+        crate::memory::new_game(&ctx);
+        assert_eq!(change(&ctx, id, 50), None);
+        assert_eq!(glide(&ctx, id, 0.5), 0.5);
+        // In the same game, both move.
+        assert_eq!(change(&ctx, id, 45), Some((-5, 0.0)));
+        assert!(glide(&ctx, id, 0.4) > 0.4);
     }
 }

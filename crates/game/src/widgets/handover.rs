@@ -51,12 +51,13 @@ fn request_id() -> egui::Id {
 
 /// Asks for the file's window (the button in the Ministries window).
 pub(crate) fn request_handover(ctx: &egui::Context) {
-    ctx.data_mut(|d| d.insert_temp(request_id(), true));
+    crate::memory::game(ctx).set(request_id(), true);
 }
 
 /// Whether the file was asked for since the last call.
 pub(crate) fn take_handover_request(ctx: &egui::Context) -> bool {
-    ctx.data_mut(|d| d.remove_temp::<bool>(request_id()))
+    crate::memory::game(ctx)
+        .take::<bool>(request_id())
         .unwrap_or(false)
 }
 

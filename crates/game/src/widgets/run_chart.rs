@@ -59,24 +59,17 @@ fn series(game: &Game) -> Vec<Series> {
     out
 }
 
-/// Which lines are hidden. Starts with the factions hidden, so the first
+/// Which lines are hidden: the player's choice, so it outlives a game. Starts with the factions hidden, so the first
 /// view is the vote and the state of the nation.
 fn hidden_key() -> egui::Id {
     egui::Id::unique("run_chart_hidden")
 }
 
 fn hidden(ui: &egui::Ui, game: &Game) -> BTreeSet<String> {
-    ui.ctx().data_mut(|m| {
-        m.get_temp_mut_or_insert_with(hidden_key(), || {
-            game.content
-                .world
-                .factions
-                .iter()
-                .map(|f| f.id.clone())
-                .collect::<BTreeSet<String>>()
-        })
-        .clone()
-    })
+    let factions = || game.content.world.factions.iter().map(|f| f.id.clone());
+    crate::memory::sitting(ui.ctx())
+        .get(hidden_key())
+        .unwrap_or_else(|| factions().collect())
 }
 
 /// The whole chart: toggle chips, then the plot. Nothing if the game has
@@ -107,8 +100,7 @@ pub(crate) fn run_chart(ui: &mut egui::Ui, game: &Game) {
         }
     });
     if off != before {
-        ui.ctx()
-            .data_mut(|m| m.insert_temp(hidden_key(), off.clone()));
+        crate::memory::sitting(ui.ctx()).set(hidden_key(), off.clone());
     }
     ui.add_space(6.0);
     let shown: Vec<&Series> = all.iter().filter(|s| !off.contains(&s.id)).collect();

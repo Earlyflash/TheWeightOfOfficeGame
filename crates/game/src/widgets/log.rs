@@ -119,7 +119,10 @@ pub(crate) fn log_panel(ui: &mut egui::Ui, game: &Game, hidden: bool, notebook: 
     let pages = crate::screens::paginate(&heights, room);
     let last = pages.len().saturating_sub(1);
     let key = egui::Id::unique("chronicle-page");
-    let mut page = ui.data(|d| d.get_temp::<usize>(key)).unwrap_or(0).min(last);
+    let mut page = crate::memory::game(ui.ctx())
+        .get::<usize>(key)
+        .unwrap_or(0)
+        .min(last);
     let shown = pages.get(page).cloned().unwrap_or(0..0);
     let out = egui::ScrollArea::vertical()
         .max_height(room)
@@ -178,7 +181,7 @@ pub(crate) fn log_panel(ui: &mut egui::Ui, game: &Game, hidden: bool, notebook: 
             }
         });
     }
-    ui.data_mut(|d| d.insert_temp(key, page));
+    crate::memory::game(ui.ctx()).set(key, page);
 }
 
 /// Height kept under the entries for the page turner.

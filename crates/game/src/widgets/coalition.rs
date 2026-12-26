@@ -25,10 +25,10 @@ pub(crate) fn coalition_card(
     let count = game.forming_government()?;
     let content = &game.content;
     let offers = game.coalition_offers();
-    // Kept per game (its seed): a second game in the same sitting starts
-    // with nobody picked and the cursor unset (#500).
-    let key = egui::Id::unique(("forming", game.state.seed, game.state.turn));
-    let mut picked: Vec<String> = ui.data(|m| m.get_temp(key)).unwrap_or_default();
+    // Kept per game: a second game in the same sitting starts with nobody
+    // picked and the cursor unset (#500).
+    let key = egui::Id::unique(("forming", game.state.turn));
+    let mut picked: Vec<String> = crate::memory::game(ui.ctx()).get(key).unwrap_or_default();
     let toggle = |picked: &mut Vec<String>, id: &str| {
         if let Some(i) = picked.iter().position(|p| p == id) {
             picked.remove(i);
@@ -47,7 +47,7 @@ pub(crate) fn coalition_card(
         minority,
     };
     let cursor_key = key.with("cursor");
-    let mut cursor: Option<usize> = ui.data(|m| m.get_temp(cursor_key)).flatten();
+    let mut cursor: Option<usize> = crate::memory::game(ui.ctx()).get(cursor_key).flatten();
     if keys.step != 0 {
         let all: Vec<usize> = (0..rows.len()).collect();
         let step = Keys {
@@ -55,7 +55,7 @@ pub(crate) fn coalition_card(
             ..Keys::default()
         };
         cursor = crate::keys::select(&all, cursor, step);
-        ui.data_mut(|m| m.insert_temp(cursor_key, cursor));
+        crate::memory::game(ui.ctx()).set(cursor_key, cursor);
     }
     let row = cursor.map(|c| rows.row(c));
     if keys.confirm
@@ -245,14 +245,14 @@ pub(crate) fn coalition_card(
         };
         let refuse = |ui: &mut egui::Ui| {
             let sure_key = key.with("refuse");
-            let sure: bool = ui.data(|m| m.get_temp(sure_key)).unwrap_or(false);
+            let sure: bool = crate::memory::game(ui.ctx()).get(sure_key).unwrap_or(false);
             let text = if sure { REFUSE_SURE } else { REFUSE };
             let button = sized(ui, style::button(text)).selected(row == Some(Row::Refuse));
             if !(ui.add(button).clicked() || (row == Some(Row::Refuse) && keys.confirm)) {
                 return None;
             }
             if !sure {
-                ui.data_mut(|m| m.insert_temp(sure_key, true));
+                crate::memory::game(ui.ctx()).set(sure_key, true);
             }
             sure.then_some(Government::Opposition)
         };
@@ -285,13 +285,13 @@ pub(crate) fn coalition_card(
         }
     });
 
-    ui.data_mut(|m| m.insert_temp(key, picked));
+    crate::memory::game(ui.ctx()).set(key, picked);
     chosen
 }
 
 /// Centres a row of small widgets, by its width on the last frame.
 fn centred(ui: &mut egui::Ui, id: egui::Id, add: impl FnOnce(&mut egui::Ui)) {
-    let last: f32 = ui.data(|d| d.get_temp(id)).unwrap_or(0.0);
+    let last: f32 = crate::memory::game(ui.ctx()).get(id).unwrap_or(0.0);
     let room = ui.available_width();
     let used = ui
         .horizontal(|ui| {
@@ -300,7 +300,7 @@ fn centred(ui: &mut egui::Ui, id: egui::Id, add: impl FnOnce(&mut egui::Ui)) {
         })
         .inner;
     if (used - last).abs() > 0.5 {
-        ui.data_mut(|d| d.insert_temp(id, used));
+        crate::memory::game(ui.ctx()).set(id, used);
         ui.ctx().request_repaint();
     }
 }
@@ -432,10 +432,9 @@ mod tests {
             .find_map(|seed| Some((seed, hung(seed)?)))
             .expect("a seed reaches a hung parliament");
         // The same hung parliament on the same turn, in other games.
-        let another = |n: u64| {
-            let mut g = hung(seed).expect("the same path again");
-            g.state.seed = seed + n;
-            g
+        let another = || {
+            crate::memory::new_game(&ctx);
+            hung(seed).expect("the same path again")
         };
 
         // Every partner picked: Enter signs.
@@ -447,7 +446,7 @@ mod tests {
             Some(Government::Coalition { .. })
         ));
         // The next game has nobody picked, so Enter has nothing to sign.
-        let second = another(1);
+        let second = another();
         assert_eq!(press(&second, confirm), None);
 
         // Up from the top lands on Refuse, which asks twice.
@@ -455,7 +454,7 @@ mod tests {
         assert_eq!(press(&second, confirm), None);
         assert_eq!(press(&second, confirm), Some(Government::Opposition));
         // The cursor and the first ask don't carry over either.
-        let third = another(2);
+        let third = another();
         assert_eq!(press(&third, confirm), None);
         press(&third, up);
         assert_eq!(press(&third, confirm), None);

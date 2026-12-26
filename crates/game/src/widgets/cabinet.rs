@@ -94,7 +94,10 @@ fn head_room_id() -> egui::Id {
 /// Notes how much height the desk's main panel had left this frame, so the
 /// next frame's portraits grow only as far as the panel still fits.
 pub(crate) fn note_spare(ctx: &egui::Context, spare: f32) {
-    ctx.data_mut(|d| d.get_temp_mut_or_default::<HeadRoom>(head_room_id()).spare = spare);
+    let kept = crate::memory::sitting(ctx);
+    let mut room: HeadRoom = kept.get(head_room_id()).unwrap_or_default();
+    room.spare = spare;
+    kept.set(head_room_id(), room);
 }
 
 /// Draws the room across the full available width. `alternatives` are the
@@ -140,9 +143,8 @@ pub(crate) fn cabinet_room(
         }
         reserve
     };
-    let room: HeadRoom = ui
-        .ctx()
-        .data(|d| d.get_temp(head_room_id()))
+    let room: HeadRoom = crate::memory::sitting(ui.ctx())
+        .get(head_room_id())
         .unwrap_or_default();
     // What the panel would have spare with the smallest heads and no
     // bubbles, tails or bottom margin.
@@ -230,12 +232,13 @@ pub(crate) fn cabinet_room(
     // The heads grow into what the bubbles leave.
     let step = NATIVE as f32 / ppp * HEAD_SHOWN;
     let scale = head_scale(least, most, step, slack - reserve - tail - foot);
-    ui.ctx().data_mut(|d| {
-        let room = d.get_temp_mut_or_default::<HeadRoom>(head_room_id());
-        room.extra = (scale - least) * step;
-        room.bubbles = reserve + tail + foot;
-        room.seen = true;
-    });
+    let noted = HeadRoom {
+        extra: (scale - least) * step,
+        bubbles: reserve + tail + foot,
+        seen: true,
+        ..room
+    };
+    crate::memory::sitting(ui.ctx()).set(head_room_id(), noted);
     let head = NATIVE as f32 * scale / ppp;
     let table_top = heads_top + head * HEAD_SHOWN;
     let table_front = table_top + 8.0;

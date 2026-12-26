@@ -199,7 +199,9 @@ impl LeaderApp {
                     // Higher when a long menu (a save, a crash note) needs
                     // the room, but never over the logo.
                     let tall = egui::Id::unique("title_menu_height");
-                    let height = ui.data(|d| d.get_temp::<f32>(tall)).unwrap_or(0.0);
+                    let height = crate::memory::sitting(ui.ctx())
+                        .get::<f32>(tall)
+                        .unwrap_or(0.0);
                     let top = (screen.top() + screen.height() * 0.38)
                         .min(screen.bottom() - height - 16.0)
                         .max(screen.top() + screen.height() * 0.25);
@@ -270,7 +272,7 @@ impl LeaderApp {
                             });
                     });
                     let menu = menu.response.rect;
-                    ui.data_mut(|d| d.insert_temp(tall, menu.height()));
+                    crate::memory::sitting(ui.ctx()).set(tall, menu.height());
                     // No scroll area here, so tell the UI walk if it spills.
                     crate::fit::note("title menu", menu.bottom() - screen.bottom());
                 }

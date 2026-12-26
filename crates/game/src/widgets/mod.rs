@@ -135,6 +135,16 @@ pub(crate) struct View {
     pub narrow: bool,
 }
 
+impl View {
+    /// Shuts the windows that open over the desk.
+    pub(crate) fn close_windows(&mut self) {
+        self.phone = false;
+        self.tray = false;
+        self.ministries = false;
+        self.handover = false;
+    }
+}
+
 /// A meter reduced to a word: which of `count` bands it is in (0 = worst).
 pub(crate) struct Band<'a> {
     pub word: &'a str,

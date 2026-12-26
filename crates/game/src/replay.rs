@@ -69,7 +69,7 @@ impl LeaderApp {
                 Screen::Playing
             };
         }
-        self.game = Some(game);
+        self.put_in_play(game);
     }
 }
 

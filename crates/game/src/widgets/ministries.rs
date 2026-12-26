@@ -26,12 +26,13 @@ fn request_id() -> egui::Id {
 
 /// Asks for the Ministries window (a name card was clicked).
 pub(crate) fn request_ministries(ctx: &egui::Context) {
-    ctx.data_mut(|d| d.insert_temp(request_id(), true));
+    crate::memory::game(ctx).set(request_id(), true);
 }
 
 /// Whether a name card asked for the Ministries window since the last call.
 pub(crate) fn take_ministries_request(ctx: &egui::Context) -> bool {
-    ctx.data_mut(|d| d.remove_temp::<bool>(request_id()))
+    crate::memory::game(ctx)
+        .take::<bool>(request_id())
         .unwrap_or(false)
 }
 

@@ -189,12 +189,14 @@ impl Bindings {
 
 /// The bindings in force, as set by [`set_bindings`].
 pub(crate) fn bindings(ctx: &egui::Context) -> Bindings {
-    ctx.data(|m| m.get_temp(bindings_id())).unwrap_or_default()
+    crate::memory::sitting(ctx)
+        .get(bindings_id())
+        .unwrap_or_default()
 }
 
 /// Put `b` in force for every screen.
 pub(crate) fn set_bindings(ctx: &egui::Context, b: Bindings) {
-    ctx.data_mut(|m| m.insert_temp(bindings_id(), b));
+    crate::memory::sitting(ctx).set(bindings_id(), b);
 }
 
 fn bindings_id() -> egui::Id {

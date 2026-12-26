@@ -182,7 +182,7 @@ pub(crate) fn report_card(
     cont
 }
 
-/// Where the page the report is open at is kept in egui memory.
+/// Where the page the report is open at is kept (per game).
 fn page_id(game: &Game) -> egui::Id {
     let s = &game.state;
     egui::Id::unique(("report_page", s.seed, s.turn, s.history.len()))
@@ -190,7 +190,9 @@ fn page_id(game: &Game) -> egui::Id {
 
 /// The page the report is open at: the front page when it is new.
 fn open_page(ctx: &egui::Context, id: egui::Id) -> ReportPage {
-    ctx.data(|d| d.get_temp(id))
+    crate::memory::game(ctx)
+        .get(id)
+        .flatten()
         .unwrap_or_else(crate::screenshot::report_page)
 }
 
@@ -199,13 +201,7 @@ fn open_page(ctx: &egui::Context, id: egui::Id) -> ReportPage {
 /// it, and so does a second game on the same seed: both must start at the
 /// front page, not where the last paper was left (#479).
 fn keep_page(ctx: &egui::Context, id: egui::Id, page: ReportPage, done: bool) {
-    ctx.data_mut(|d| {
-        if done {
-            d.remove::<ReportPage>(id);
-        } else {
-            d.insert_temp(id, page);
-        }
-    });
+    crate::memory::game(ctx).set(id, (!done).then_some(page));
 }
 
 /// The masthead, folio and story of one page: everything above its buttons.
@@ -275,7 +271,7 @@ fn tallest_page(
 ) -> f32 {
     let width = ui.available_width();
     let key = id.with(("tallest", width.round() as i32, tight(ui)));
-    if let Some(h) = ui.data(|d| d.get_temp::<f32>(key)) {
+    if let Some(h) = crate::memory::game(ui.ctx()).get::<f32>(key) {
         return h;
     }
     let mut tallest: f32 = 0.0;
@@ -294,7 +290,7 @@ fn tallest_page(
         // after the last line counts the same in both.
         tallest = tallest.max(probe.cursor().top() - top);
     }
-    ui.data_mut(|d| d.insert_temp(key, tallest));
+    crate::memory::game(ui.ctx()).set(key, tallest);
     tallest
 }
 
@@ -1381,7 +1377,7 @@ fn appoint_request_id() -> egui::Id {
 /// The seat and successor (index into its `successors`) the player asked
 /// to appoint instead, since the last call.
 pub(crate) fn take_appoint_request(ctx: &egui::Context) -> Option<(String, usize)> {
-    ctx.data_mut(|d| d.remove_temp::<(String, usize)>(appoint_request_id()))
+    crate::memory::game(ctx).take::<(String, usize)>(appoint_request_id())
 }
 
 /// The appointment card's other half: while the seat a resignation just
@@ -1419,8 +1415,7 @@ fn appointment_choice(ui: &mut egui::Ui, game: &Game, portraits: &mut Portraits,
                 ui.label(RichText::new(s.blurb()).ty(Type::Caption).italics());
                 if b.clicked() {
                     let ask = (advisor.to_string(), i);
-                    ui.ctx()
-                        .data_mut(|d| d.insert_temp(appoint_request_id(), ask));
+                    crate::memory::game(ui.ctx()).set(appoint_request_id(), ask);
                 }
             });
         });

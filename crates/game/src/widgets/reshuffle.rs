@@ -15,7 +15,7 @@ fn pick_id() -> egui::Id {
 
 /// Start with `advisor` picked in the list (for screenshots).
 pub(crate) fn preselect_sacking(ctx: &egui::Context, advisor: &str) {
-    ctx.data_mut(|d| d.insert_temp(pick_id(), Some(advisor.to_string())));
+    crate::memory::game(ctx).set(pick_id(), Some(advisor.to_string()));
 }
 
 /// What the player asked for on Reshuffle night.
@@ -69,7 +69,7 @@ pub(crate) fn reshuffle_section(ui: &mut egui::Ui, game: &Game) -> Option<Reshuf
         .collect();
     // The minister picked in the list, kept between frames.
     let memory = pick_id();
-    let mut chosen: Option<String> = ui.data(|d| d.get_temp(memory)).flatten();
+    let mut chosen: Option<String> = crate::memory::game(ui.ctx()).get(memory).flatten();
     if chosen
         .as_ref()
         .is_some_and(|p| !seats.iter().any(|a| &a.id == p))
@@ -78,7 +78,8 @@ pub(crate) fn reshuffle_section(ui: &mut egui::Ui, game: &Game) -> Option<Reshuf
     }
     // Who you mean to bring in, kept between frames with the seat it's for.
     let pick_memory = egui::Id::unique("reshuffle-candidate");
-    let mut pick: Option<(String, usize)> = ui.data(|d| d.get_temp(pick_memory)).flatten();
+    let mut pick: Option<(String, usize)> =
+        crate::memory::game(ui.ctx()).get(pick_memory).flatten();
     let in_line = chosen
         .as_deref()
         .map(|id| game.candidates(id))
@@ -174,10 +175,9 @@ pub(crate) fn reshuffle_section(ui: &mut egui::Ui, game: &Game) -> Option<Reshuf
             swap_row(ui, game, id, &seats).map(|other| ReshuffleAsk::Swap(id.to_string(), other));
     }
     pick = chosen.clone().zip(candidate);
-    ui.data_mut(|d| {
-        d.insert_temp(memory, chosen);
-        d.insert_temp(pick_memory, pick);
-    });
+    let kept = crate::memory::game(ui.ctx());
+    kept.set(memory, chosen);
+    kept.set(pick_memory, pick);
     asked
 }
 
@@ -191,7 +191,7 @@ fn swap_row(
     seats: &[&sim::content::AdvisorDef],
 ) -> Option<String> {
     let memory = egui::Id::unique("reshuffle-swap");
-    let mut other: Option<String> = ui.data(|d| d.get_temp(memory)).flatten();
+    let mut other: Option<String> = crate::memory::game(ui.ctx()).get(memory).flatten();
     if other
         .as_deref()
         .is_some_and(|o| o == id || !seats.iter().any(|a| a.id == o))
@@ -245,7 +245,7 @@ fn swap_row(
             asked = other.take();
         }
     });
-    ui.data_mut(|d| d.insert_temp(memory, other));
+    crate::memory::game(ui.ctx()).set(memory, other);
     asked
 }
 
