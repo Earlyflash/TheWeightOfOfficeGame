@@ -291,6 +291,42 @@ minister who minds being ignored is one way to catch them out. Write advice as u
 on a single minister being the only voice against an option, since a plotter
 may stay silent and that option then looks unopposed. That trap is the point.
 
+### Anonymous leaks (`[cabinet.leaks]`)
+
+A minister you keep overruling may brief the Calder Courier, and the player
+has to work out who (#211, `crates/sim/src/leaks.rs`).
+
+```toml
+[cabinet.leaks]
+overruled = 4          # leaks once overruled this many times more than heeded (0 = off)
+chance = 30            # percent a quarter, once somebody is that fed up
+again_chance = 60      # ...while a leaker is at large or `leak_tolerated` is set
+cooldown = 4           # quarters between leaks
+clue_accuracy = 75     # percent of clues that point at the leaker
+effects = { press = -2 }  # what a leak costs (never positive), with a why each
+why = { press = "..." }
+caught = "leak_caught" # queued when an option's delayed effect sets leak_trap_sprung
+[[cabinet.leaks.pairs]]   # a seat is in at most one pair
+suspects = ["finance", "labour"]
+text = "The news line when it leaks."
+dilemma = "leak_pay_figure"   # the hunt; followup_only, queued the same quarter
+```
+
+The most overruled minister leaks (a tie is drawn by lot); loyal allies never
+do, and decisions put to a cabinet vote or left to a deputy don't count. The
+rolls use their own Rng. The sim keeps these flags, and content reads them:
+
+- `leaker_<id>`: at large. Hidden, so use it only in `requires` of the hunt
+  and of `delayed` effects, never for text shown before the hunt is over.
+- `leak_clue_<id>`: whom the clue points at. Give each hunt a callback for
+  both suspects, and word them so that neither sounds more certain.
+- `leaker_gone_<id>`: the leaker lost their seat, so a sacking was right.
+
+A swap moves the leaker with the person. In an option's `confidence`, the
+name `leaker` stands for whoever it is. Clear every `leaker_<id>` once the
+matter is settled, or the leaks go on. `content/dilemmas/leaks.toml` has the
+shipped hunts.
+
 ### Ministries overview (`remit`, `cares`)
 
 The Ministries window (#97, opened from a name card on the cabinet table)

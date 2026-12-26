@@ -17,6 +17,9 @@ text = """
 Three papers carry the same anonymous line this morning: a 'senior cabinet source' says the Treasury has lost faith in your economic judgement. Everyone in the capital knows it is Ines Moravec. She hasn't denied it, and the bond desks are reading every word.
 """
 [[dilemma.callbacks]]
+requires = { flags = ["leaker_caught_finance"] }
+text = "You caught her leaking once before, and kept her. This time she has not bothered to hide it."
+[[dilemma.callbacks]]
 requires = { flags = ["vos_took_fall"] }
 text = "Moravec has watched Amara Vos take a fall for you. She has let it be known that she does not intend to be next."
 [[dilemma.callbacks]]
@@ -128,6 +131,9 @@ text = """
 A classified Interior Ministry memo warning that your border budget 'leaves Calder blind' has reached the opposition. Only a dozen people saw it, and Tomas Brand wrote it. The opposition leader will read it aloud in Parliament on Thursday.
 """
 [[dilemma.callbacks]]
+requires = { flags = ["leaker_caught_interior"] }
+text = "You caught him leaking once before, and kept him. He knows what you did about it then."
+[[dilemma.callbacks]]
 requires = { flags = ["party_vote"] }
 text = "Since the party confidence vote, Brand knows you will pick a public fight if pushed. He is counting on you not wanting two."
 
@@ -208,6 +214,9 @@ tags = ["cabinet", "arc:agendas"]
 text = """
 Petra Halloran told the union congress last night that 'this government has forgotten who elected it', to a standing ovation. She hasn't resigned. She doesn't need to: the clip is already the most-shared video in Calder, and three backbenchers have shared it.
 """
+[[dilemma.callbacks]]
+requires = { flags = ["leaker_caught_labour"] }
+text = "You caught her leaking once before, and kept her. Now she says it into a microphone."
 [[dilemma.callbacks]]
 requires = { flags = ["leak_hunt"] }
 text = "With your leak inquiry still running, half the cabinet assumes their phones are being read. Halloran says so on the radio."
@@ -380,6 +389,9 @@ text = """
 Three thousand doctors have signed an open letter saying Calder's hospitals are 'one bad winter from collapse'. The four hundredth name on it is Dr. Oskar Lind, your own Minister of Health. He says he signed as a doctor, not a minister. The papers have decided that is not a distinction.
 """
 [[dilemma.callbacks]]
+requires = { flags = ["leaker_caught_health"] }
+text = "You caught him leaking once before, and kept him. At least this time he signed it."
+[[dilemma.callbacks]]
 requires = { flags = ["fiscal_rule"] }
 text = "The letter quotes Moravec's borrowing cap by its section number. Lind helped them find it."
 [[dilemma.callbacks]]
@@ -475,6 +487,9 @@ tags = ["cabinet", "arc:agendas"]
 text = """
 Your Chief of Staff, Aldo Fenn, has been seen three times this month with Corin Ashby, the backbencher collecting signatures for a leadership challenge. Fenn has read every memo you have written since you took office. Ashby says he needs twelve more names.
 """
+[[dilemma.callbacks]]
+requires = { flags = ["leaker_caught_chief_of_staff"] }
+text = "You caught him leaking once before, and kept him. He has had plenty of practice."
 [[dilemma.callbacks]]
 requires = { flags = ["party_vote"] }
 text = "You already made the party vote on you once. Ashby is betting it will not want to do it again."
