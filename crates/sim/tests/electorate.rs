@@ -155,7 +155,7 @@ fn neutral_records_change_nothing() {
     let g = Game::new(Arc::new(content()), 1);
     assert_eq!(g.records(), [RECORD_START; TRAITS.len()]);
     assert_eq!((g.value("town"), g.value("guard")), (50, 20));
-    for (group, approval) in g.group_approvals() {
+    for (group, approval) in g.content.groups().iter().zip(g.group_approvals()) {
         assert_eq!(approval, g.value(&group.faction) as f32);
     }
     assert_eq!(g.meter_values(), g.state.values);
@@ -168,7 +168,7 @@ fn a_record_moves_each_group_by_its_stance_and_the_type_by_the_mean() {
     let r = g.choose(0).unwrap();
     assert_eq!(g.value("fairness"), 60);
     // 10 points x k 0.5 x stance: 1.0, 0.2 and 1.0 for the town.
-    let a: Vec<f32> = g.group_approvals().iter().map(|(_, a)| *a).collect();
+    let a = g.group_approvals();
     assert_eq!(a[..3], [55.0, 51.0, 55.0]);
     // Their mean by share is 53. The meter underneath hasn't moved.
     assert_eq!(g.value("town"), 53);
@@ -238,6 +238,137 @@ weight = 3.0
         (&None, &None)
     );
     assert_eq!(c.groups()[0].share, 1.0);
+}
+
+/// A bot weighs a trait by the approval it lands as; the election counts it
+/// group by group. Both must come to the same change in the vote.
+#[test]
+fn a_trait_is_worth_the_same_to_the_bots_as_in_the_count() {
+    let mut g = Game::new(Arc::new(content()), 1);
+    let before = g.projected_vote();
+    let fx = [("fairness".to_string(), 10)].into_iter().collect();
+    let c = &g.content.world;
+    let total: f32 = c.factions.iter().map(|f| f.weight).sum();
+    let landed: f64 = (g.content.landed(&fx).iter())
+        .map(|(id, d)| d * f64::from(g.content.meter(id).unwrap().weight / total))
+        .sum();
+    let expect = landed as f32 * c.election.conversion;
+    assert!(expect > 0.5);
+    g.state.records.insert("fairness".into(), 60);
+    let moved = g.projected_vote() - before;
+    assert!((moved - expect).abs() < 1e-3, "{moved} vs {expect}");
+}
+
+#[test]
+fn a_record_makes_regions_vote_differently() {
+    let mut g = Game::new(Arc::new(content()), 1);
+    let votes = |g: &Game| -> Vec<f32> {
+        let r = g.projected_regions(0.0);
+        r.iter().map(|r| r.votes[0]).collect()
+    };
+    let before = votes(&g);
+    g.state.records.insert("environment".into(), 100);
+    let after = votes(&g);
+    // The city wants it, except its guards; the hills don't care.
+    let city = 50.0 * 0.5 * 0.5 * (2.0 / 3.0) * g.content.world.election.conversion;
+    assert!((after[0] - before[0] - city).abs() < 1e-3, "{after:?}");
+    assert_eq!(after[1], before[1]);
+    // And the regions still add up to the national vote.
+    let national = g.projected_election(0.0);
+    for (i, p) in national.parties.iter().enumerate() {
+        let sum: f32 = (g.projected_regions(0.0).iter())
+            .map(|r| r.size * r.votes[i] / 100.0)
+            .sum();
+        assert!((sum - p.votes).abs() < 0.01, "{}", p.name);
+    }
+}
+
+#[test]
+fn parties_draw_voters_who_want_what_they_stand_for() {
+    let parties = r#"
+[[election.parties]]
+id = "greens"
+name = "Greens"
+appeal = { town = 1.0 }
+appeal_traits = { environment = 2.0 }
+partner_min = 40.0
+
+[[election.parties]]
+id = "others"
+name = "Others"
+appeal = { town = 1.0, guard = 1.0 }
+"#;
+    let count = |world: &str| {
+        let g = Game::new(Arc::new(Content::from_strs(world, &[DILEMMA]).unwrap()), 1);
+        (g.projected_election(0.0), g.projected_regions(0.0))
+    };
+    let world = format!("{WORLD}{parties}");
+    let (with, regions) = count(&world);
+    let (without, _) = count(&world.replace("appeal_traits = { environment = 2.0 }\n", ""));
+    // Your own vote doesn't depend on who else is standing.
+    assert_eq!(with.yours().votes, without.yours().votes);
+    assert!(with.parties[1].votes > without.parties[1].votes);
+    // In the hills nobody cares, so the town there splits evenly.
+    let hills = &regions[1].votes;
+    assert!((hills[1] - hills[2]).abs() < 1e-3, "{hills:?}");
+    // Guards cancel out their region's green streak, so no more are drawn,
+    // and the party speaks for the town alone.
+    assert!((with.parties[1].mood - 50.0).abs() < 1e-3);
+    assert!(with.parties[1].willing);
+
+    for (from, to, want) in [
+        (
+            "environment = 2.0",
+            "ozone = 2.0",
+            "appeal_traits on unknown trait 'ozone'",
+        ),
+        (
+            "environment = 2.0",
+            "environment = -2.0",
+            "negative appeal_traits on 'environment'",
+        ),
+    ] {
+        assert!(!errors(&world).iter().any(|e| e.contains(want)));
+        let errs = errors(&world.replace(from, to));
+        assert!(errs.iter().any(|e| e.contains(want)), "{want}: {errs:?}");
+    }
+}
+
+#[test]
+fn election_night_names_who_moved_most() {
+    let world = WORLD
+        .replace(
+            "turns_per_term = 8",
+            "turns_per_term = 1\nelection_noise = 0.0",
+        )
+        .replace("terms = 1", "terms = 3")
+        .replace(
+            "[election]",
+            "[election]\nseats = 1\nconversion = 1.0\nthreshold = 0.0",
+        )
+        .replace("start = 50\nweight = 3.0", "start = 70\nweight = 3.0");
+    let c = Arc::new(Content::from_strs(&world, &[DILEMMA]).unwrap());
+    let mut g = Game::new(c, 1);
+    // Fairness: the low-paid move by 5 (10 x 0.5 x stance 1), the guard's
+    // low band by 2 and its high band by -3. The hills' low band is bigger
+    // than the city's.
+    let r = g.choose(0).unwrap();
+    let el = r.election.unwrap();
+    assert_eq!(el.groups.len(), g.content.groups().len());
+    assert_eq!(
+        g.explain_moves(&el).unwrap(),
+        "Moved most since you took office: Town in Hills, low (up 5 points); \
+         Guard in City, high (down 3 points)."
+    );
+    // The next one is measured from that election, not from the start.
+    let el = g.choose(2).unwrap().election.unwrap();
+    assert_eq!(
+        g.explain_moves(&el).unwrap(),
+        "Moved most since the last election: Town in City, high (up 4 points)."
+    );
+    // A save from before groups voted has nothing to compare.
+    g.state.elections[0].groups.clear();
+    assert_eq!(g.explain_moves(&el), None);
 }
 
 #[test]

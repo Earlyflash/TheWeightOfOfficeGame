@@ -998,7 +998,11 @@ fn play_loop(content: &Arc<Content>, game: &mut Game, reveal: bool) -> ExitCode 
                 for p in &count.parties {
                     println!("    {:<20} {:>5.1}%  {:>3} seats", p.name, p.votes, p.seats);
                 }
-                for line in count.explain(content) {
+                for line in count
+                    .explain(content)
+                    .into_iter()
+                    .chain(game.explain_moves(el))
+                {
                     println!("  {line}");
                 }
             }
@@ -1575,6 +1579,8 @@ mod tests {
 
     fn report(policy: Policy, win: f64, dominant: usize) -> BalanceReport {
         BalanceReport {
+            lost_by_type: Default::default(),
+            lost_by_region: Default::default(),
             policy,
             runs: 100,
             win_rate: win,

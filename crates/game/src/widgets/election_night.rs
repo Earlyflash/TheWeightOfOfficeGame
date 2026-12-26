@@ -16,6 +16,7 @@
 //! (`suspense_order`): the lead changes hands where the result allows and
 //! the majority is won or lost as late as it can be (#273).
 
+use super::budget::text_height;
 use super::hemicycle::{calm_key, fixed_key, on_side, party_colour, seat_chart};
 use super::results_map::{
     DIAL, declare_order, draw_map, draw_swingometer, has_map, party_name, tally,
@@ -45,6 +46,9 @@ const HOLD: f64 = 3.0;
 /// The night's clock runs from 10 pm to about 4 am.
 const CLOCK_START_MINS: f64 = 22.0 * 60.0;
 const CLOCK_MINS: f64 = 6.0 * 60.0;
+
+/// Above the words under the verdict.
+const WORDS_GAP: f32 = 8.0;
 
 /// One region's turn to declare (or the whole country, without regions).
 struct Step {
@@ -407,9 +411,24 @@ pub(crate) fn election_night(
     go_on |= header(ui, game, el, count, &night, &steps, ending);
     ui.add_space(10.0);
 
-    let foot = if night.done() { 0.0 } else { 50.0 };
-    let body_h = (ui.available_height() - foot).max(200.0);
+    // The words under the verdict get their room from the start, so nothing
+    // moves when they arrive.
     let wide = ui.available_width();
+    let words = explanation(game, el, count);
+    let gap = ui.spacing().item_spacing.y;
+    let row = |ty| text_height(ui, "X", ty, wide) + gap;
+    let words_h: f32 = (words.iter())
+        .map(|w| text_height(ui, w, Type::Body, wide) + gap)
+        .sum();
+    let foot = (words_h + WORDS_GAP + gap).max(50.0);
+    let body_h = (ui.available_height() - foot).max(200.0);
+    // Under the map: the dial and its three lines, or the regions' tally.
+    let regions = el.regions.len() as f32;
+    let under_map = (DIAL.y + gap + row(Type::Label) + row(Type::Body) + row(Type::Caption))
+        .max(row(Type::Caption) + regions * row(Type::Small));
+    // Around the chamber: its two titles, legend and verdict line.
+    let legend = count.parties.len() as f32 * (row(Type::Body) - gap + 3.0);
+    let around_chamber = row(Type::Label) + 2.0 * row(Type::Body) + legend + 52.0 + 2.0 * gap;
     let map_w = if has_map(game, el) { wide * 0.44 } else { 0.0 };
     ui.horizontal_top(|ui| {
         if map_w > 0.0 {
@@ -421,7 +440,7 @@ pub(crate) fn election_night(
                         _ => None,
                     };
                     let pulse = (0.5 + 0.5 * (night.t * 5.0).sin()) as f32;
-                    let max = Vec2::new(map_w, (body_h - DIAL.y - 10.0).min(map_w * 0.6));
+                    let max = Vec2::new(map_w, (body_h - under_map - 8.0 - gap).min(map_w * 0.6));
                     skip |= draw_map(ui, game, el, &declared, counting, pulse, max);
                     ui.add_space(8.0);
                     ui.horizontal_top(|ui| {
@@ -431,22 +450,22 @@ pub(crate) fn election_night(
                         ui.add_space(12.0);
                         ui.vertical(|ui| tally(ui, game, el, count, &declared));
                     });
-                    if night.done() {
-                        explain(ui, game, count);
-                    }
                 });
             });
             ui.add_space(20.0);
         }
         ui.vertical(|ui| {
-            // Room under the chamber for its title, legend and verdict line.
-            let max = (body_h - 230.0) * 2.0;
+            let max = ((body_h - around_chamber) * 2.0).max(120.0);
             skip |= seat_chart(ui, game, el, count, &night.seats, night.done(), max);
-            if night.done() && map_w == 0.0 {
-                explain(ui, game, count);
-            }
         });
     });
+    if night.done() {
+        ui.add_space(WORDS_GAP);
+        for w in words {
+            ui.label(RichText::new(w).ty(Type::Body));
+        }
+        crate::fit::note("election night", ui.min_rect().bottom() - full.bottom());
+    }
 
     // Until the verdict, how to skip; the way on is on the verdict.
     if !night.done() {
@@ -474,18 +493,19 @@ pub(crate) fn election_night(
     go_on && night.done()
 }
 
-/// What the result means, in words, under the verdict.
-fn explain(ui: &mut egui::Ui, game: &Game, count: &Count) {
-    ui.add_space(8.0);
+/// What the result means and whose vote moved, for under the verdict.
+fn explanation(game: &Game, el: &ElectionResult, count: &Count) -> Vec<String> {
     let mut lines = count.explain(&game.content);
     // A hung parliament: who could join you is the next screen's business.
-    if game.forming_government().is_some_and(|c| c == count) {
+    let hung = game.forming_government().is_some_and(|c| c == count);
+    if hung {
         lines.truncate(1);
+    }
+    lines.extend(game.explain_moves(el));
+    if hung {
         lines.push("No party has a majority. Next, you choose how to govern.".into());
     }
-    for line in lines {
-        ui.label(RichText::new(line).ty(Type::Body));
-    }
+    lines
 }
 
 /// Title, studio clock and the line of the moment: the polls closing, who
@@ -751,6 +771,7 @@ mod tests {
             breakdown: Default::default(),
             count: Some(count.clone()),
             regions: vec![region(20.0, 70.0), region(80.0, 45.0)],
+            groups: vec![],
             hung: false,
         };
         let steps: Vec<Step> = [0, 1]
@@ -817,6 +838,7 @@ mod tests {
                 region(20.0, 35.0),
                 region(15.0, 70.0),
             ],
+            groups: vec![],
             hung: false,
         };
         let order = suspense_order(&el, &count);

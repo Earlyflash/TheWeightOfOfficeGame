@@ -7,7 +7,8 @@ use crate::content::{
     MeterRef, PartyDef, PollTier, PromiseDef, Requirements, Stance, SuccessorDef, Temperament,
     UrgentDef,
 };
-use crate::election::{self, Count, RegionResult};
+use crate::election::{self, Count, RegionResult, Shift};
+use crate::electorate::{RECORD_START, TRAITS};
 use crate::newsroom::PressError;
 use crate::replay::Action;
 use crate::rng::Rng;
@@ -87,6 +88,11 @@ pub struct ElectionResult {
     /// regions, or in saves from before regions existed).
     #[serde(default)]
     pub regions: Vec<RegionResult>,
+    /// Each voter group's vote share for you, 0-100, in
+    /// [`Content::groups`](crate::Content::groups) order (empty in saves
+    /// from before groups voted).
+    #[serde(default)]
+    pub groups: Vec<f32>,
     /// No party won a majority alone, so you chose how to govern (see
     /// [`Game::form_government`]).
     #[serde(default)]
@@ -1370,25 +1376,58 @@ impl Game {
         self.projected_election(0.0).yours().votes
     }
 
-    /// Faction approvals as the election model reads them.
-    fn approvals(&self) -> BTreeMap<String, f32> {
-        let records = self.records();
-        self.content
-            .world
-            .factions
-            .iter()
-            .map(|f| (f.id.clone(), self.approval_of(f, &records)))
-            .collect()
-    }
-
     /// The election if it were held now, after a uniform `swing` in approval.
     pub fn projected_election(&self, swing: f32) -> Count {
-        election::count(&self.content, &self.approvals(), swing)
+        election::count(&self.content, &self.group_approvals(), swing)
     }
 
     /// How each region would vote now, after a uniform `swing` in approval.
     pub fn projected_regions(&self, swing: f32) -> Vec<RegionResult> {
-        election::regions(&self.content, &self.approvals(), swing)
+        election::regions(&self.content, &self.group_approvals(), swing)
+    }
+
+    /// The voter groups whose vote moved the result of `el` most since the
+    /// election before it, or since you took office (see
+    /// [`election::moved_most`]). Empty in saves from before groups voted.
+    pub fn moved_most(&self, el: &ElectionResult) -> Vec<Shift<'_>> {
+        let before = match self.state.elections.iter().rfind(|e| e.term < el.term) {
+            Some(last) => last.groups.clone(),
+            None => {
+                let Some(start) = self.state.trend.first() else {
+                    return Vec::new();
+                };
+                // Nobody had judged your record yet.
+                let meter = |id: &str| start.values.get(id).copied().unwrap_or(0);
+                let neutral = [RECORD_START; TRAITS.len()];
+                let approval = self.content.group_approvals(meter, &neutral);
+                election::your_votes(&self.content, &approval, 0.0)
+            }
+        };
+        election::moved_most(&self.content, &before, &el.groups)
+    }
+
+    /// [`Game::moved_most`] in words. `None` when nobody moved.
+    pub fn explain_moves(&self, el: &ElectionResult) -> Option<String> {
+        let moved: Vec<String> = (self.moved_most(el).iter())
+            .map(|s| {
+                let way = if s.points < 0.0 { "down" } else { "up" };
+                let points = s.points.abs().round() as i32;
+                let unit = if points == 1 { "point" } else { "points" };
+                format!(
+                    "{} ({way} {points} {unit})",
+                    s.group.describe(&self.content)
+                )
+            })
+            .collect();
+        if moved.is_empty() {
+            return None;
+        }
+        let since = if self.state.elections.iter().any(|e| e.term < el.term) {
+            "the last election"
+        } else {
+            "you took office"
+        };
+        Some(format!("Moved most since {since}: {}.", moved.join("; ")))
     }
 
     pub fn poll_tier(&self, id: &str) -> Option<&PollTier> {
@@ -1467,8 +1506,14 @@ impl Game {
                 },
             );
         }
+        // The pollster asks about types. Within one, its groups stay as far
+        // apart as they are.
+        let groups = self.group_approvals();
         let vote = |pick: fn(&PollReading) -> f32| {
-            let a = factions.iter().map(|(k, r)| (k.clone(), pick(r))).collect();
+            let off = |id: &str| factions.get(id).map_or(0.0, pick) - self.value(id) as f32;
+            let a: Vec<f32> = (content.groups().iter().zip(&groups))
+                .map(|(g, a)| (a + off(&g.faction)).clamp(0.0, 100.0))
+                .collect();
             election::count(&content, &a, 0.0)
         };
         let (low, est, high) = (vote(|r| r.low), vote(|r| r.estimate), vote(|r| r.high));
@@ -2869,6 +2914,7 @@ impl Game {
                         .collect(),
                     count: Some(count),
                     regions: self.projected_regions(noise),
+                    groups: election::your_votes(&self.content, &self.group_approvals(), noise),
                 };
                 self.state.elections.push(result.clone());
                 report.election = Some(result);

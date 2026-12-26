@@ -21,7 +21,8 @@ election_noise = 3.0
 
 # Elections: approval becomes votes, votes become seats, seats become a
 # government. Only `conversion` of the voters who approve of you vote for you;
-# the rest split between the opposition by `appeal`. You govern with a
+# the rest split between the opposition by `appeal`, and by `appeal_traits`
+# times how much a group of voters wants the trait. You govern with a
 # majority, alone or with partners: a party joins you when the factions it
 # speaks for (weighted by appeal) approve of you at least `partner_min`.
 [election]
@@ -114,6 +115,7 @@ id = "country_league"
 name = "Country League"
 description = "Farmers, small towns, church and flag."
 appeal = { rural = 3.0, military = 1.5, workers = 0.5 }
+appeal_traits = { tradition = 0.5 }
 partner_min = 51.0
 [election.parties.deal]
 ask = "Farm support written into law, and the rural bus fund doubled."
@@ -126,6 +128,7 @@ id = "new_dawn"
 name = "New Dawn"
 description = "Young, green and in a hurry."
 appeal = { progressives = 3.0, workers = 0.5 }
+appeal_traits = { environment = 0.5 }
 partner_min = 51.0
 [election.parties.deal]
 ask = "A date for closing the last coal plant, and a seat for their leader at the cabinet table."

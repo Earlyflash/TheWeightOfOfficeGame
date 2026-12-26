@@ -793,8 +793,13 @@ pub struct PartyDef {
     /// faction id -> how strongly this party draws that faction's voters
     /// who don't vote for you.
     pub appeal: BTreeMap<String, f32>,
-    /// Joins your government when its factions' approval of you (weighted
-    /// by `appeal`) is at least this. None = never.
+    /// trait -> extra appeal to a group of voters per point of its stance on
+    /// that trait, so voters who hate the trait are drawn less (never below
+    /// nothing). See [`crate::electorate::TRAITS`].
+    #[serde(default)]
+    pub appeal_traits: BTreeMap<String, f32>,
+    /// Joins your government when its voters' approval of you (weighted by
+    /// how strongly it draws them) is at least this. None = never.
     #[serde(default)]
     pub partner_min: Option<f32>,
     /// Its price for joining your government (see `[election.forming]`).

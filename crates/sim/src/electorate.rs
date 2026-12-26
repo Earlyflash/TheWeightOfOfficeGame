@@ -79,6 +79,28 @@ pub struct Group {
 }
 
 impl Group {
+    /// Who they are, in words: "Workers in the capital, low income".
+    pub fn describe(&self, content: &Content) -> String {
+        let mut out = (content.meter(&self.faction))
+            .map_or(self.faction.as_str(), |f| f.name.as_str())
+            .to_string();
+        let region =
+            (content.world.election.regions.iter()).find(|r| Some(&r.id) == self.region.as_ref());
+        if let Some(r) = region {
+            let name = match r.name.strip_prefix("The ") {
+                Some(rest) => format!("the {rest}"),
+                None => r.name.clone(),
+            };
+            out += &format!(" in {name}");
+        }
+        let band =
+            (content.world.electorate.wealth.iter()).find(|b| Some(&b.id) == self.wealth.as_ref());
+        if let Some(b) = band {
+            out += &format!(", {}", b.name.to_lowercase());
+        }
+        out
+    }
+
     /// The group's approval of you, when its type's meter reads `meter`.
     pub fn approval(&self, def: &MeterDef, meter: i32, records: &PerTrait<i32>, k: f32) -> f32 {
         let pull: f32 = self
@@ -189,6 +211,24 @@ impl Content {
         .unwrap_or(meter as f32)
     }
 
+    /// Every group's approval, in [`Content::groups`] order, when each type's
+    /// meter reads `meter(type)`.
+    pub fn group_approvals(
+        &self,
+        meter: impl Fn(&str) -> i32,
+        records: &PerTrait<i32>,
+    ) -> Vec<f32> {
+        let k = self.world.electorate.k;
+        self.groups()
+            .iter()
+            .map(|g| {
+                let meter = meter(&g.faction);
+                self.meter(&g.faction)
+                    .map_or(meter as f32, |def| g.approval(def, meter, records, k))
+            })
+            .collect()
+    }
+
     /// `effects` as they land on the meters the player knows: a change to a
     /// record becomes the approval it wins or loses with each voter type
     /// (before clamping); everything else is as written.
@@ -226,18 +266,9 @@ impl Game {
 
     /// Every group's approval of you now, in the order of
     /// [`Content::groups`].
-    pub fn group_approvals(&self) -> Vec<(&Group, f32)> {
-        let records = self.records();
-        let k = self.content.world.electorate.k;
-        self.content
-            .groups()
-            .iter()
-            .filter_map(|g| {
-                let def = self.content.meter(&g.faction)?;
-                let meter = self.state.values.get(&g.faction).copied().unwrap_or(0);
-                Some((g, g.approval(def, meter, &records, k)))
-            })
-            .collect()
+    pub fn group_approvals(&self) -> Vec<f32> {
+        let meter = |id: &str| self.state.values.get(id).copied().unwrap_or(0);
+        self.content.group_approvals(meter, &self.records())
     }
 
     /// Every stat and voter type as the player's world sees it: the types'
