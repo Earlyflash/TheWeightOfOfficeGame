@@ -10,10 +10,10 @@ use crate::keys::Keys;
 use crate::style::palette;
 use crate::style::{Type, TypeExt};
 use crate::widgets::{
-    CARD_WIDTH, DILEMMA_WIDTH, Decision, Outlook, ReportView, ReshuffleAsk, View, calendar,
-    coalition_card, dilemma_card, election_night, log_panel, meters_panel, motion, notebook_frame,
-    polls_section, press_section, red_box, report_card, reshuffle_section, swingometer, vote_word,
-    your_mark,
+    CARD_WIDTH, DILEMMA_WIDTH, Decision, MetersAsk, Outlook, ReportView, ReshuffleAsk, View,
+    calendar, coalition_card, dilemma_card, election_night, log_panel, meters_panel, motion,
+    notebook_frame, polls_section, press_section, red_box, report_card, reshuffle_section,
+    swingometer, vote_word, your_mark,
 };
 use crate::{LeaderApp, Screen};
 use eframe::egui::{self, RichText};
@@ -281,6 +281,7 @@ impl LeaderApp {
                 || self.view.phone
                 || self.view.tray
                 || self.view.ministries
+                || self.view.bulletin
                 || self.view.handover,
             ..self.view
         };
@@ -296,10 +297,10 @@ impl LeaderApp {
         }
         let column = meters.show(ui, |ui| {
             let slot = (ui.layer_id(), ui.painter().add(egui::Shape::Noop));
-            let phone = meters_panel(ui, game, view.hidden_stats, view.classic, view.briefed);
-            (slot, phone)
+            let ask = meters_panel(ui, game, view.hidden_stats, view.classic, view.briefed);
+            (slot, ask)
         });
-        let ((layer, idx), phone) = column.inner;
+        let ((layer, idx), ask) = column.inner;
         if dressed {
             let leather = scenery::blotter(column.response.rect, window_h, ppp);
             ui.ctx()
@@ -307,8 +308,10 @@ impl LeaderApp {
                 .with_clip_rect(column.response.rect)
                 .set(idx, leather);
         }
-        if phone {
-            self.view.phone = !self.view.phone;
+        match ask {
+            Some(MetersAsk::Phone) => self.view.phone = !self.view.phone,
+            Some(MetersAsk::Bulletin) => self.view.bulletin = !self.view.bulletin,
+            None => {}
         }
 
         if view.chronicle {
@@ -578,6 +581,19 @@ impl LeaderApp {
         } else {
             self.view.tray = false;
         }
+        // The statistics bureau's bulletin (#241), beside the slip it opens
+        // from.
+        let mut open = self.view.bulletin;
+        egui::Window::new("The bulletin")
+            .open(&mut open)
+            .collapsible(false)
+            .resizable(false)
+            .default_pos(column.response.rect.right_top() + egui::vec2(8.0, 8.0))
+            .constrain_to(below_bar)
+            .show(ui.ctx(), |ui| {
+                crate::widgets::bulletin_section(ui, game, self.view.briefed);
+            });
+        self.view.bulletin = open;
         // The Ministries overview (#97), opened from a name card.
         if crate::widgets::take_ministries_request(ui.ctx()) {
             self.view.ministries = true;
