@@ -601,8 +601,11 @@ why = { treasury = "Less tax comes in.", business = "Lower bills." }
 Policy drift is added to the meters' own `per_turn`. `Game::set_policy` moves
 a policy between decisions, takes no turn, and works once per policy per
 calendar year (January to December on the game's calendar).
-`Game::policy_drift` gives the drift over the next turns, also for a level
-you are only considering. A level with drift must both help and hurt
+`Game::policy_drift` gives the drift over the next turns, also for levels
+you are only considering, and `Game::budget_due` says when the year's budget
+is still to be set. The game shows it then, before the year's first paper
+(`crates/game/src/widgets/budget.rs`, #203); to see it while the switch is
+off, start the game with `--budget`. A level with drift must both help and hurt
 something, and every drift needs a `why`. The balance bots set a budget only
 while the switch is on. Tests switch it on with `Content::with_policies`.
 

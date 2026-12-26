@@ -1570,7 +1570,7 @@ impl Game {
         };
         // What the policies take off it next turn eats into the gap too.
         let toward = if m.fail_below.is_some() { -1 } else { 1 };
-        let policy = self.policy_drift(1, None).get(id).copied().unwrap_or(0);
+        let policy = self.policy_drift(1, &[]).get(id).copied().unwrap_or(0);
         gap > 0 && gap <= margin + (policy * toward).max(0)
     }
 
@@ -2791,7 +2791,7 @@ impl Game {
         let last_turn = self.content.last_turn();
         // Loop handles "quiet" turns where nothing is eligible.
         loop {
-            let policy_drift = self.policy_drift(1, None);
+            let policy_drift = self.policy_drift(1, &[]);
             self.state.turn += 1;
             let turn = self.state.turn;
 

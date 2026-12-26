@@ -336,6 +336,7 @@ impl LeaderApp {
         let mut appointed = false;
         let mut voted = false;
         let mut backed = false;
+        let mut budgeted = false;
         let mut phone = egui::Rect::NOTHING;
         let mut tray = egui::Rect::NOTHING;
         let mut desk_top = f32::INFINITY;
@@ -412,6 +413,13 @@ impl LeaderApp {
                     // The first box holds the notes on your ministers (#446).
                     Screen::Playing if handover.due(game) => {
                         crate::widgets::handover_card(ui, game, portraits, keys.confirm, handover);
+                    }
+                    // The year's budget comes before its first paper (#203).
+                    Screen::Playing if crate::widgets::budget_open(ui.ctx(), game) => {
+                        let signed = crate::widgets::budget_card(ui, game, view, keys);
+                        for (id, level) in signed.unwrap_or_default() {
+                            budgeted |= game.set_policy(&id, level).is_ok();
+                        }
                     }
                     Screen::Playing => {
                         *shown_turn = game.state.turn;
@@ -639,7 +647,9 @@ impl LeaderApp {
             ReshuffleAsk::Sack(id, pick) => game.reshuffle_to(&id, Some(pick)).is_ok(),
             ReshuffleAsk::Swap(a, b) => game.swap(&a, &b).is_ok(),
         });
-        if (polled || moved || reshuffled || appointed || voted || backed) && next.is_none() {
+        if (polled || moved || reshuffled || appointed || voted || backed || budgeted)
+            && next.is_none()
+        {
             self.autosave();
         }
         if let Some(id) = play_next {

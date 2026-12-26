@@ -184,15 +184,34 @@ impl Game {
         Ok(entry)
     }
 
+    /// Whether this year's budget is still to be set: the policies are in
+    /// play, nothing has been decided yet this calendar year and no policy
+    /// has moved in it. The first turn of a year can pass without a paper on
+    /// the desk, so this asks what was decided, not which turn it is.
+    pub fn budget_due(&self) -> bool {
+        let year = self.policy_year();
+        !self.content.policies().is_empty()
+            && !self.is_over()
+            && !self.state.forming
+            && !self.state.opposition
+            && self.state.current.is_some()
+            && self
+                .state
+                .history
+                .last()
+                .is_none_or(|h| self.month_at(h.turn) / 12 < year)
+            && self.state.policies.values().all(|s| s.year < year)
+    }
+
     /// What the policies add to the meters' drift over the next `turns`
-    /// turns if nothing changes, or if policy `trial.0` moved to level
-    /// `trial.1`. Meters they leave alone are left out.
-    pub fn policy_drift(&self, turns: u32, trial: Option<(&str, usize)>) -> Effects {
+    /// turns if each policy in `trial` moved to the level beside it and the
+    /// rest stayed put. Meters they leave alone are left out.
+    pub fn policy_drift(&self, turns: u32, trial: &[(&str, usize)]) -> Effects {
         let mut out = Effects::new();
         for p in self.content.policies() {
-            let level = match trial {
-                Some((id, level)) if id == p.id => Some(level),
-                _ => self.policy_level(&p.id),
+            let level = match trial.iter().find(|(id, _)| *id == p.id) {
+                Some((_, level)) => Some(*level),
+                None => self.policy_level(&p.id),
             };
             let Some(l) = level.and_then(|l| p.levels.get(l)) else {
                 continue;
