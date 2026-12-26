@@ -15,6 +15,7 @@ pub(crate) mod frame;
 mod gauges;
 mod handover;
 mod hemicycle;
+mod history_books;
 pub(crate) mod icons;
 mod log;
 mod meters;
@@ -49,6 +50,7 @@ pub(crate) use handover::{
     Handover, handover_card, handover_file, handover_verdict, take_handover_request, truth_page,
 };
 pub(crate) use hemicycle::{fix_seat_progress, set_reduced_motion};
+pub(crate) use history_books::history_books;
 pub(crate) use log::{log_panel, notebook_frame};
 pub(crate) use meters::{MeterList, MetersAsk, meters_panel};
 pub(crate) use ministries::{ministries_section, request_ministries, take_ministries_request};
@@ -412,12 +414,40 @@ pub(crate) fn card_sized(
     });
 }
 
+/// Height of [`page_turner`], with the gap above it.
+const TURNER: f32 = 36.0;
+
+/// The buttons under a page of the game-over card, named `[back, on]`, with
+/// the page number between them. Returns the page to show next.
+fn page_turner(ui: &mut egui::Ui, names: [&str; 2], page: usize, pages: usize) -> usize {
+    let mut to = page;
+    ui.horizontal(|ui| {
+        let w = crate::style::button_group_width(ui, &names);
+        let button = |name| crate::style::button(name).min_size(Vec2::new(w, 0.0));
+        if ui.add_enabled(page > 0, button(names[0])).clicked() {
+            to = page - 1;
+        }
+        ui.label(
+            RichText::new(format!("Page {} of {pages}", page + 1))
+                .ty(Type::Caption)
+                .color(palette().muted),
+        );
+        if ui.add_enabled(page + 1 < pages, button(names[1])).clicked() {
+            to = page + 1;
+        }
+    });
+    to
+}
+
+/// Height of a [`big_button`].
+pub(crate) const BIG_BUTTON: f32 = 44.0;
+
 pub(crate) fn big_button(ui: &mut egui::Ui, text: &str) -> egui::Response {
     // At least 260 wide, wider when the label needs it: never wrapped onto
     // two lines (#301).
     ui.add(
         egui::Button::new(RichText::new(text).ty(Type::Label))
             .wrap_mode(egui::TextWrapMode::Extend)
-            .min_size(Vec2::new(260.0, 44.0)),
+            .min_size(Vec2::new(260.0, BIG_BUTTON)),
     )
 }

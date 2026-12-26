@@ -7,11 +7,14 @@ use crate::style::palette;
 use crate::style::{Type, TypeExt};
 use crate::widgets::icons::{self, Icon};
 use crate::widgets::{
-    big_button, card, changes_row_in, decision_map, handover_verdict, run_chart, section,
-    truth_page, when,
+    BIG_BUTTON, big_button, card, changes_row_in, decision_map, handover_verdict, history_books,
+    run_chart, section, truth_page, when,
 };
 use eframe::egui::{self, RichText};
 use sim::{Ending, Game, ScenarioResult};
+
+/// The card's margin under its buttons, and a gap to the window's edge.
+const CARD_FOOT: f32 = 36.0;
 
 /// One page of the game-over card. The card shows one page at a time so it
 /// fits the window without scrolling (#173).
@@ -130,6 +133,15 @@ pub(crate) fn game_over_card(
         }
         crate::memory::game(ui.ctx()).set(id, page);
         ui.add_space(6.0);
+        let election = &game.content.world.election;
+        let offer = election
+            .opposition
+            .as_ref()
+            .filter(|_| game.can_lead_opposition());
+        // In large text there is only room for it on hover.
+        let pitch = offer
+            .filter(|_| !crate::style::large_text())
+            .map(|o| RichText::new(o.offer.trim()).ty(Type::Body));
         match page {
             OverPage::Verdict => {
                 leader_strip(ui, game, portraits);
@@ -137,23 +149,15 @@ pub(crate) fn game_over_card(
             }
             OverPage::Score => seed_and_score(ui, game, profile),
             OverPage::Truth => truth(ui, game, briefed),
-            OverPage::History => history_books(ui, game),
+            OverPage::History => history_books(ui, game, foot(ui, pitch.clone())),
             OverPage::Record => run_chart(ui, game),
             OverPage::Legacy => defining(ui, game),
             OverPage::Politics => politics(ui, game),
             OverPage::Road => decision_map(ui, game),
         }
         ui.add_space(10.0);
-        let election = &game.content.world.election;
-        let offer = election
-            .opposition
-            .as_ref()
-            .filter(|_| game.can_lead_opposition());
-        // In large text there is only room for it on hover.
-        if let Some(o) = offer
-            && !crate::style::large_text()
-        {
-            ui.label(RichText::new(o.offer.trim()).ty(Type::Body));
+        if let Some(pitch) = pitch {
+            ui.label(pitch);
             ui.add_space(4.0);
         }
         let enter = crate::pad::prompt(ui.ctx(), crate::pad::Prompt::Confirm);
@@ -178,6 +182,19 @@ pub(crate) fn game_over_card(
         });
     });
     choice
+}
+
+/// How much of the window the card needs under its page: the offer to lead
+/// the opposition, the buttons and the card's own edge.
+fn foot(ui: &egui::Ui, pitch: Option<RichText>) -> f32 {
+    let gap = ui.spacing().item_spacing.y;
+    let pitch = pitch.map_or(0.0, |text| {
+        let wrap = Some(egui::TextWrapMode::Wrap);
+        let font = egui::FontSelection::Default;
+        let galley = egui::WidgetText::from(text).into_galley(ui, wrap, ui.available_width(), font);
+        galley.size().y + gap + 4.0
+    });
+    10.0 + pitch + BIG_BUTTON + CARD_FOOT
 }
 
 /// The ending's headline and the paragraph under it.
@@ -492,32 +509,6 @@ fn truth(ui: &mut egui::Ui, game: &Game, briefed: bool) {
             }
         }
         None => {}
-    }
-}
-
-/// "History will judge": three rival accounts of your time in office, one
-/// tab each. The chosen tab is screen state; nothing touches the sim.
-fn history_books(ui: &mut egui::Ui, game: &Game) {
-    let accounts = sim::legacy::legacy(game);
-    if accounts.is_empty() {
-        return;
-    }
-    let id = ui.scope_id().with("history_tab");
-    let mut tab = crate::memory::game(ui.ctx()).get::<usize>(id).unwrap_or(0);
-    let labels: Vec<&str> = accounts.iter().map(|a| a.title.as_str()).collect();
-    if let Some(n) = crate::style::tab_strip(ui, &labels, tab) {
-        tab = n;
-    }
-    crate::memory::game(ui.ctx()).set(id, tab);
-    let Some(a) = accounts.get(tab) else {
-        return;
-    };
-    ui.add_space(6.0);
-    ui.label(RichText::new(&a.byline).italics().color(palette().muted));
-    ui.add_space(4.0);
-    for p in &a.paragraphs {
-        ui.label(RichText::new(p).ty(Type::Small));
-        ui.add_space(4.0);
     }
 }
 
