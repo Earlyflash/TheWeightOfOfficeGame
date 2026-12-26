@@ -339,7 +339,15 @@ impl LeaderApp {
         egui::CentralPanel::default().show(ui, |ui| {
             // Short windows (1280x800, or 150% zoom) get the packed layout,
             // so the whole paper fits without scrolling (#173).
-            let compact = ui.available_height() < COMPACT_BELOW;
+            // Large text over a paper with a long memory fills a full HD
+            // window too (#488).
+            let long_memory = crate::widgets::long_memory(game);
+            let limit = if long_memory && crate::style::large_text() {
+                COMPACT_BELOW_LARGE
+            } else {
+                COMPACT_BELOW
+            };
+            let compact = ui.available_height() < limit;
             let view = View {
                 compact,
                 // Wide line spacing makes the briefing and speeches so tall
@@ -348,7 +356,7 @@ impl LeaderApp {
                 narrow: compact
                     && (ui.available_width() < NARROW_BELOW
                         || crate::style::line_spacing() == crate::style::LineSpacing::Wide
-                        || crate::widgets::long_memory(game)),
+                        || long_memory),
                 ..view
             };
             // The dilemma card is wider than the report and game-over cards.
@@ -688,6 +696,9 @@ const TOP_BAR_ONE_ROW: f32 = 1200.0;
 /// Below this desk height, in points, the dilemma paper uses its packed
 /// layout (#173). 1280x800 and 150% zoom are under it; 1920x1080 is not.
 const COMPACT_BELOW: f32 = 900.0;
+/// The same for large text over a paper that recalls a lot of your past,
+/// which needs packing at 1920x1080 as well (#488).
+const COMPACT_BELOW_LARGE: f32 = 1100.0;
 /// The nation panel's least width, and the room its widest row (the "Ring
 /// the pollsters" button) needs inside the blotter's edging.
 const METERS: f32 = 250.0;
