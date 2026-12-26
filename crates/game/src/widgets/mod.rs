@@ -39,7 +39,7 @@ mod voters;
 
 pub(crate) use bureau::bulletin_section;
 pub(crate) use cabinet::note_spare;
-pub(crate) use calendar::{calendar, fix_calendar_time};
+pub(crate) use calendar::{calendar, fix_calendar_time, take_page_turned};
 pub(crate) use capital::{capital_pips, set_spend};
 pub(crate) use coalition::coalition_card;
 pub(crate) use decision_map::decision_map;
