@@ -463,6 +463,9 @@ pub struct CabinetConfig {
     /// The reason for each of `vote_effects`; takes the leader's name and
     /// pronouns like the history books.
     pub vote_why: BTreeMap<String, String>,
+    /// Anonymous leaks by ministers you keep overruling (see
+    /// [`crate::leaks`]). Off when absent.
+    pub leaks: crate::leaks::Leaks,
 }
 
 impl Default for CabinetConfig {
@@ -489,6 +492,7 @@ impl Default for CabinetConfig {
             votes_per_term: 0,
             vote_effects: Effects::new(),
             vote_why: BTreeMap::new(),
+            leaks: Default::default(),
         }
     }
 }

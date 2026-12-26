@@ -864,6 +864,12 @@ pub fn validate(c: &Content) -> Vec<Issue> {
             settable.extend(d.set_flags.iter().cloned());
         }
     }
+    // The hidden leaker (see `crate::leaks`).
+    for id in cab.leaks.pairs.iter().flat_map(|p| &p.suspects) {
+        for kind in ["leaker", "leak_clue", "leaker_gone"] {
+            settable.insert(format!("{kind}_{id}"));
+        }
+    }
     let mut note_reads = |r: &Requirements| {
         read.extend(r.flags.iter().cloned());
         read.extend(r.not_flags.iter().cloned());
@@ -925,6 +931,8 @@ pub fn validate(c: &Content) -> Vec<Issue> {
                 .iter()
                 .map(|o| o.dilemma.as_str()),
         )
+        .chain(cab.leaks.pairs.iter().map(|p| p.dilemma.as_str()))
+        .chain((cab.leaks.overruled > 0).then_some(cab.leaks.caught.as_str()))
         .collect();
     let referenced: BTreeSet<&str> = c
         .dilemmas
@@ -934,6 +942,7 @@ pub fn validate(c: &Content) -> Vec<Issue> {
         .chain(summoned.iter().copied())
         .collect();
     check_newsroom(c, &settable, &mut err);
+    check_leaks(c, &settable, &read, &mut err);
 
     let mut warnings = Vec::new();
     let mut warn = |loc: String, msg: String| {
@@ -949,6 +958,8 @@ pub fn validate(c: &Content) -> Vec<Issue> {
         // The sim sets these for every minister; content needn't read all.
         let sim_set = ["resigned_", "sacked_", "disloyal_", "loyal_", "partner_"];
         let known = *f == crate::vote::RULE_BY_CABINET // for the history books
+            || *f == crate::leaks::TOLERATED // the sim reads these two
+            || *f == crate::leaks::TRAP_SPRUNG
             || sim_set.iter().any(|p| f.starts_with(p));
         if !read.contains(*f) && !known {
             warn(
@@ -1114,7 +1125,8 @@ pub fn validate(c: &Content) -> Vec<Issue> {
                 );
             }
             for k in o.confidence.keys() {
-                if c.advisor(k).is_none() {
+                let leaker = k == crate::leaks::LEAKER && cab.leaks.overruled > 0;
+                if c.advisor(k).is_none() && !leaker {
                     err(
                         oloc.clone(),
                         format!("confidence effect on unknown advisor '{k}'"),
@@ -1494,6 +1506,100 @@ fn check_deal(
                 loc.to_string(),
                 format!("`why` for '{k}' but no effect on it"),
             );
+        }
+    }
+}
+
+/// `[cabinet.leaks]`: sane chances, a reason for every cost, and pairs of
+/// different ministers whose dilemmas exist, only come up after a leak and
+/// carry a clue for each suspect.
+fn check_leaks(
+    c: &Content,
+    settable: &BTreeSet<&str>,
+    read: &BTreeSet<String>,
+    err: &mut impl FnMut(String, String),
+) {
+    let l = &c.world.cabinet.leaks;
+    let loc = || "world.cabinet.leaks".to_string();
+    if l.overruled == 0 {
+        if !l.pairs.is_empty() {
+            err(
+                loc(),
+                "has pairs but overruled is 0, so nobody leaks".into(),
+            );
+        }
+        return;
+    }
+    for (name, v) in [
+        ("chance", l.chance),
+        ("again_chance", l.again_chance),
+        ("clue_accuracy", l.clue_accuracy),
+    ] {
+        if !(1..=100).contains(&v) {
+            err(loc(), format!("{name} is {v}; it must be 1..=100"));
+        }
+    }
+    if l.again_chance < l.chance {
+        err(
+            loc(),
+            "again_chance must be at least chance: a leak let go makes the next likelier".into(),
+        );
+    }
+    if l.cooldown == 0 {
+        err(loc(), "cooldown must be at least 1".into());
+    }
+    if l.pairs.is_empty() {
+        err(loc(), "needs at least one pair of suspects".into());
+    }
+    for (k, v) in &l.effects {
+        if c.meter(k).is_none() {
+            err(loc(), format!("effect on unknown meter '{k}'"));
+        }
+        if *v > 0 {
+            err(loc(), format!("effect on '{k}' must not be positive"));
+        }
+        if l.why.get(k).is_none_or(|w| w.trim().is_empty()) {
+            err(loc(), format!("effect on '{k}' has no why"));
+        }
+    }
+    if !settable.contains(crate::leaks::TRAP_SPRUNG) {
+        err(
+            loc(),
+            format!(
+                "no option sets '{}', so nobody is ever caught",
+                crate::leaks::TRAP_SPRUNG
+            ),
+        );
+    }
+    let mut seats: BTreeSet<&str> = BTreeSet::new();
+    let hunts = l.pairs.iter().map(|p| p.dilemma.as_str());
+    for id in hunts.chain([l.caught.as_str()]) {
+        if !c.dilemma(id).is_some_and(|d| d.followup_only) {
+            err(
+                loc(),
+                format!(
+                    "dilemma '{id}' must exist and be followup_only, so it only follows a leak"
+                ),
+            );
+        }
+    }
+    for p in &l.pairs {
+        if p.text.trim().is_empty() {
+            err(loc(), format!("the leak for '{}' has no text", p.dilemma));
+        }
+        for s in &p.suspects {
+            if c.advisor(s).is_none() {
+                err(loc(), format!("unknown minister '{s}'"));
+            }
+            if !seats.insert(s) {
+                err(loc(), format!("'{s}' is a suspect twice"));
+            }
+            if !read.contains(&format!("leak_clue_{s}")) {
+                err(
+                    loc(),
+                    format!("no callback reads 'leak_clue_{s}', so half the clues are missing"),
+                );
+            }
         }
     }
 }

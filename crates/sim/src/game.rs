@@ -630,6 +630,13 @@ pub struct GameState {
     /// Decisions taken on conflicting accounts, oldest first.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub conflicts: Vec<crate::accounts::Conflict>,
+    /// advisor id -> times overruled, less times heeded, since they last
+    /// leaked (see [`crate::leaks`]).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub overruled: BTreeMap<String, u32>,
+    /// The turn of the latest anonymous leak.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_leak: Option<u32>,
     scheduled: Vec<Scheduled>,
     /// (due turn, dilemma id)
     queued: Vec<(u32, String)>,
@@ -723,6 +730,8 @@ impl Game {
                 policies: BTreeMap::new(),
                 backing: None,
                 conflicts: Vec::new(),
+                overruled: BTreeMap::new(),
+                last_leak: None,
                 scheduled: Vec::new(),
                 queued,
                 rng: Rng::new(seed),
@@ -1714,8 +1723,12 @@ impl Game {
             out.retain(|_, v| *v > 0);
         }
         for (adv, d) in &chosen.confidence {
+            let adv = match self.leaker() {
+                Some(l) if adv == crate::leaks::LEAKER => l,
+                _ => adv.as_str(),
+            };
             if self.in_cabinet(adv) {
-                *out.entry(adv.clone()).or_default() += d;
+                *out.entry(adv.to_string()).or_default() += d;
             }
         }
         // Taking one minister's word is doubting the other's.
@@ -1965,6 +1978,16 @@ impl Game {
         let cabinet = self.cabinet_deltas_with(dilemma, option, spend);
         let warned = self.spoke(choice, Stance::Against);
         let backed = self.spoke(choice, Stance::For);
+        if by_you && vote.is_none() {
+            let who = |stance| -> Vec<String> {
+                self.held_advice(choice)
+                    .filter(|a| a.stance == stance)
+                    .map(|a| a.advisor.clone())
+                    .collect()
+            };
+            let (against, heeded) = (who(Stance::Against), who(Stance::For));
+            self.count_overruled(&against, &heeded);
+        }
         let broken = self.broken_promises(choice);
         if let Some(line) = self.note_conflict(dilemma, option, &origin) {
             outcome = format!("{outcome} {line}");
@@ -2181,6 +2204,7 @@ impl Game {
             if resigned {
                 self.state.resigned.push(advisor.clone());
                 self.state.flags.insert(format!("resigned_{advisor}"));
+                self.leaker_leaves(&advisor);
                 let changes = self.apply(&cfg.resignation_effects);
                 let name = self.minister_name(&advisor).to_string();
                 let authored = match self.successor(&advisor) {
@@ -2400,6 +2424,7 @@ impl Game {
         self.state.high_quarters.remove(advisor);
         self.state.flags.remove(&format!("loyal_{advisor}"));
         self.state.flags.remove(&format!("disloyal_{advisor}"));
+        self.leaker_leaves(advisor);
         self.state
             .agendas
             .insert(advisor.to_string(), next.agenda.unwrap_or(Agenda::Loyalist));
@@ -2703,7 +2728,8 @@ impl Game {
         swap_entries(&mut self.state.agendas, a, b);
         swap_entries(&mut self.state.low_quarters, a, b);
         swap_entries(&mut self.state.high_quarters, a, b);
-        for kind in ["loyal", "disloyal"] {
+        swap_entries(&mut self.state.overruled, a, b);
+        for kind in ["loyal", "disloyal", "leaker", "leaker_caught"] {
             let (fa, fb) = (format!("{kind}_{a}"), format!("{kind}_{b}"));
             let (ha, hb) = (self.state.flags.remove(&fa), self.state.flags.remove(&fb));
             if hb {
@@ -2811,6 +2837,7 @@ impl Game {
             report.events.extend(settled);
 
             self.newsroom(turn, report);
+            self.leaks(turn, report);
 
             if self.check_collapse(report) {
                 return;
@@ -3100,6 +3127,13 @@ impl Game {
         });
         if let Some(d) = &story.dilemma {
             self.state.queued.push((turn, d.clone()));
+        }
+    }
+
+    /// Put a dilemma on the desk for `turn`, unless it is waiting already.
+    pub(crate) fn queue_once(&mut self, turn: u32, dilemma: &str) {
+        if !self.state.queued.iter().any(|(_, d)| d == dilemma) {
+            self.state.queued.push((turn, dilemma.to_string()));
         }
     }
 
