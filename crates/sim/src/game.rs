@@ -637,6 +637,11 @@ pub struct GameState {
     /// The turn of the latest anonymous leak.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_leak: Option<u32>,
+    /// Your hidden record on each trait your decisions have touched (see
+    /// [`crate::electorate`]). A trait that isn't here, as in saves from
+    /// before records existed, stands at its start.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub records: BTreeMap<String, i32>,
     /// The last two quarters' figures, for the statistics bureau's bulletin
     /// (see [`crate::bureau`]).
     #[serde(default)]
@@ -736,6 +741,7 @@ impl Game {
                 conflicts: Vec::new(),
                 overruled: BTreeMap::new(),
                 last_leak: None,
+                records: BTreeMap::new(),
                 bureau: Vec::new(),
                 scheduled: Vec::new(),
                 queued,
@@ -752,7 +758,7 @@ impl Game {
     pub fn snapshot(&self) -> Snapshot {
         Snapshot {
             turn: self.state.turn,
-            values: self.state.values.clone(),
+            values: self.meter_values(),
             vote: self.projected_election(0.0).yours().votes,
             resignations: self.state.resigned.len() as u32,
             log_len: self.state.log.len(),
@@ -832,8 +838,17 @@ impl Game {
         self.state.ending.is_some()
     }
 
+    /// A stat, a voter type's approval (the mean over its groups, see
+    /// [`crate::electorate`]) or a trait record, as it stands.
     pub fn value(&self, id: &str) -> i32 {
-        self.state.values.get(id).copied().unwrap_or(0)
+        match self.content.meter_ref(id) {
+            Some(MeterRef::Faction(i)) if !self.state.records.is_empty() => {
+                let def = &self.content.world.factions[i];
+                self.approval_of(def, &self.records()).round() as i32
+            }
+            Some(MeterRef::Record(i)) => self.records()[i],
+            _ => self.state.values.get(id).copied().unwrap_or(0),
+        }
     }
 
     pub fn confidence(&self, advisor: &str) -> i32 {
@@ -1266,8 +1281,8 @@ impl Game {
     fn projected_effects(&self, c: &Choice) -> Vec<(String, f64)> {
         let mut out = Vec::new();
         let mut add = |fx: &Effects, f: f64| {
-            for (k, d) in fx {
-                out.push((k.clone(), *d as f64 * f));
+            for (k, d) in self.content.landed(fx) {
+                out.push((k.to_string(), d * f));
             }
         };
         add(&self.option_effects(c), 1.0);
@@ -1357,11 +1372,12 @@ impl Game {
 
     /// Faction approvals as the election model reads them.
     fn approvals(&self) -> BTreeMap<String, f32> {
+        let records = self.records();
         self.content
             .world
             .factions
             .iter()
-            .map(|f| (f.id.clone(), self.value(&f.id) as f32))
+            .map(|f| (f.id.clone(), self.approval_of(f, &records)))
             .collect()
     }
 
@@ -1408,15 +1424,8 @@ impl Game {
                 return Err(PollError::Cooldown(ready - turn));
             }
         }
-        for (id, delta) in &t.cost {
-            let Some(m) = self.content.meter(id) else {
-                continue;
-            };
-            let after = (self.value(id) + delta).clamp(m.min, m.max);
-            if m.fail_below.is_some_and(|f| after <= f) || m.fail_above.is_some_and(|f| after >= f)
-            {
-                return Err(PollError::CannotAfford);
-            }
+        if !self.can_afford(&t.cost) {
+            return Err(PollError::CannotAfford);
         }
         Ok(())
     }
@@ -1593,17 +1602,7 @@ impl Game {
 
     /// [`Self::would_sink`] with political capital spent on the option.
     pub fn would_sink_with(&self, c: &Choice, spend: Option<Spend>) -> Vec<&MeterDef> {
-        let effects = self.option_effects_with(c, spend);
-        self.content
-            .meters()
-            .filter(|m| {
-                let Some(delta) = effects.get(&m.id) else {
-                    return false;
-                };
-                let after = (self.value(&m.id) + delta).clamp(m.min, m.max);
-                m.fail_below.is_some_and(|f| after <= f) || m.fail_above.is_some_and(|f| after >= f)
-            })
-            .collect()
+        self.sunk_by(&self.option_effects_with(c, spend))
     }
 
     /// Whether "Sleep on it" is open for the pending dilemma: the world
@@ -1631,13 +1630,7 @@ impl Game {
 
     /// Whether paying `cost` would keep every meter clear of its fail line.
     pub(crate) fn can_afford(&self, cost: &Effects) -> bool {
-        cost.iter().all(|(id, delta)| {
-            let Some(m) = self.content.meter(id) else {
-                return true;
-            };
-            let after = (self.value(id) + delta).clamp(m.min, m.max);
-            !(m.fail_below.is_some_and(|f| after <= f) || m.fail_above.is_some_and(|f| after >= f))
-        })
+        self.sunk_by(cost).is_empty()
     }
 
     /// "Sleep on it": put the pending dilemma off. You pay the world's
@@ -2563,15 +2556,8 @@ impl Game {
         if self.candidates(advisor).is_empty() {
             return Err(ReshuffleError::NoReplacement);
         }
-        for (id, delta) in &cab.reshuffle_effects {
-            let Some(m) = self.content.meter(id) else {
-                continue;
-            };
-            let after = (self.value(id) + delta).clamp(m.min, m.max);
-            if m.fail_below.is_some_and(|f| after <= f) || m.fail_above.is_some_and(|f| after >= f)
-            {
-                return Err(ReshuffleError::CannotAfford);
-            }
+        if !self.can_afford(&cab.reshuffle_effects) {
+            return Err(ReshuffleError::CannotAfford);
         }
         Ok(())
     }
@@ -3428,19 +3414,45 @@ impl Game {
         }
     }
 
-    /// Apply effects with clamping; returns the actual change per meter.
+    /// Apply effects with clamping; returns the actual change per meter. A
+    /// change to a hidden record is returned as what it did to approval.
     pub(crate) fn apply(&mut self, effects: &Effects) -> Effects {
+        let content = Arc::clone(&self.content);
         let mut out = Effects::new();
+        let mut before = BTreeMap::new();
         for (id, delta) in effects {
-            let Some(def) = self.content.meter(id) else {
+            let Some(kind) = content.meter_ref(id) else {
                 continue; // validator catches unknown ids
             };
-            let (lo, hi) = (def.min, def.max);
-            let v = self.state.values.entry(id.clone()).or_insert(def.start);
-            let before = *v;
-            *v = (*v + delta).clamp(lo, hi);
-            if *v != before {
-                *out.entry(id.clone()).or_default() += *v - before;
+            let Some(def) = content.meter(id) else {
+                continue;
+            };
+            match kind {
+                MeterRef::Stat(_) => {}
+                MeterRef::Faction(_) => {
+                    before.entry(id.as_str()).or_insert(self.value(id));
+                }
+                MeterRef::Record(_) => {
+                    for f in &content.world.factions {
+                        before.entry(f.id.as_str()).or_insert(self.value(&f.id));
+                    }
+                }
+            }
+            let meters = match kind {
+                MeterRef::Record(_) => &mut self.state.records,
+                _ => &mut self.state.values,
+            };
+            let v = meters.entry(id.clone()).or_insert(def.start);
+            let old = *v;
+            *v = (*v + delta).clamp(def.min, def.max);
+            if matches!(kind, MeterRef::Stat(_)) && *v != old {
+                out.insert(id.clone(), *v - old);
+            }
+        }
+        for (id, was) in before {
+            let change = self.value(id) - was;
+            if change != 0 {
+                out.insert(id.to_string(), change);
             }
         }
         out

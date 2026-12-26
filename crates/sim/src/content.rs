@@ -7,7 +7,8 @@ use std::collections::{BTreeMap, HashMap};
 use std::fmt;
 use std::path::{Path, PathBuf};
 
-/// A map of meter id -> change. Meter ids are stat or faction ids.
+/// A map of meter id -> change. Meter ids are stat or faction ids, or one of
+/// the [`crate::electorate::TRAITS`] your hidden record is kept on.
 pub type Effects = BTreeMap<String, i32>;
 /// A map of meter id -> the in-world reason that meter moved.
 pub type Reasons = BTreeMap<String, String>;
@@ -55,7 +56,7 @@ fn default_election_noise() -> f32 {
 
 /// A bounded value the player manages. Used for both national stats
 /// (treasury, stability...) and faction approval (unions, military...).
-#[derive(Debug, Clone, Deserialize, Serialize)]
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct MeterDef {
     pub id: String,
@@ -83,6 +84,14 @@ pub struct MeterDef {
     /// Factions only: share of the electorate this faction sways.
     #[serde(default)]
     pub weight: f32,
+    /// Factions only: trait -> how much these voters want it, -1 to 1 (see
+    /// [`crate::electorate`]).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub stances: BTreeMap<String, f32>,
+    /// Factions only: wealth band -> the part of these voters in it, adding
+    /// up to 1.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub wealth: BTreeMap<String, f32>,
     /// Words for the "hidden stats" view, worst first (e.g. `["collapsing",
     /// "strained", "steady", "healthy"]`). Empty = the default words for the
     /// meter's kind ([`STAT_BANDS`] or [`FACTION_BANDS`]).
@@ -534,6 +543,10 @@ pub struct World {
     pub polls: PollConfig,
     #[serde(default)]
     pub election: ElectionConfig,
+    /// Wealth bands, and how much your record moves approval (see
+    /// [`crate::electorate`]).
+    #[serde(default)]
+    pub electorate: crate::electorate::ElectorateConfig,
     #[serde(default)]
     pub defer: DeferConfig,
     /// The press as a second player (see [`crate::newsroom`]).
@@ -760,6 +773,13 @@ pub struct RegionDef {
     /// faction id -> how many of that faction's voters live here, in the
     /// same units as the factions' `weight`.
     pub voters: BTreeMap<String, f32>,
+    /// trait -> what living here adds to a voter's stance, -1 to 1.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub stances: BTreeMap<String, f32>,
+    /// faction id -> its wealth split here, where that differs from the
+    /// faction's own `wealth`.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub wealth: BTreeMap<String, BTreeMap<String, f32>>,
 }
 
 /// An opposition party.
@@ -1300,6 +1320,10 @@ pub struct Content {
     pub root: Option<PathBuf>,
     dilemma_index: HashMap<String, usize>,
     meter_index: HashMap<String, MeterRef>,
+    /// The hidden trait records, in [`crate::electorate::TRAITS`] order.
+    records: Vec<MeterDef>,
+    /// The voters by type, region and wealth band.
+    groups: Vec<crate::electorate::Group>,
     version: String,
 }
 
@@ -1307,6 +1331,9 @@ pub struct Content {
 pub enum MeterRef {
     Stat(usize),
     Faction(usize),
+    /// A hidden trait record (see [`crate::electorate`]): never shown to
+    /// the player as a number.
+    Record(usize),
 }
 
 impl Content {
@@ -1485,6 +1512,13 @@ impl Content {
                 .entry(m.id.clone())
                 .or_insert(MeterRef::Faction(i));
         }
+        let records = crate::electorate::record_defs();
+        for (i, m) in records.iter().enumerate() {
+            meter_index
+                .entry(m.id.clone())
+                .or_insert(MeterRef::Record(i));
+        }
+        let groups = crate::electorate::build_groups(&world);
         let version = fingerprint(&world, &dilemmas, &[], None);
         Self {
             world,
@@ -1499,6 +1533,8 @@ impl Content {
             root: None,
             dilemma_index,
             meter_index,
+            records,
+            groups,
             version,
         }
     }
@@ -1527,13 +1563,22 @@ impl Content {
         match self.meter_index.get(id)? {
             MeterRef::Stat(i) => Some(&self.world.stats[*i]),
             MeterRef::Faction(i) => Some(&self.world.factions[*i]),
+            MeterRef::Record(i) => Some(&self.records[*i]),
         }
+    }
+
+    /// The electorate, one entry per group with voters in it (see
+    /// [`crate::electorate`]).
+    pub fn groups(&self) -> &[crate::electorate::Group] {
+        &self.groups
     }
 
     pub fn meter_ref(&self, id: &str) -> Option<MeterRef> {
         self.meter_index.get(id).copied()
     }
 
+    /// Every meter the player knows about: stats, then factions. The hidden
+    /// trait records are left out.
     pub fn meters(&self) -> impl Iterator<Item = &MeterDef> {
         self.world.stats.iter().chain(self.world.factions.iter())
     }

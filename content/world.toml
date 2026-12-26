@@ -138,37 +138,44 @@ why = { stability = "A fourth voice at the cabinet table makes every decision sl
 # many of each faction's voters live in the region, in the same units as the
 # factions' weight: each faction's voters across the regions add up to its
 # weight (the validator checks), so the regions add up to the national vote.
-# A region declares for whichever party wins most of its votes.
+# A region declares for whichever party wins most of its votes. `stances` and
+# `wealth` are read by [electorate] below.
 
 [[election.regions]]
 id = "capital"
 name = "The capital"
 key = "C"
 voters = { workers = 0.6, business = 1.0, progressives = 1.0, military = 0.3 }
+stances = { environment = 0.2, tradition = -0.2 }
+wealth.workers = { low = 0.35, middle = 0.5, high = 0.15 }   # better paid here
 
 [[election.regions]]
 id = "selm_coast"
 name = "Selm and the coast"
 key = "S"
 voters = { workers = 1.0, business = 0.5, progressives = 0.5, military = 0.2, rural = 0.3 }
+stances = { prosperity = 0.2, environment = 0.1 }
 
 [[election.regions]]
 id = "varn_valley"
 name = "The Varn valley"
 key = "V"
 voters = { workers = 0.4, business = 0.1, progressives = 0.1, military = 0.1, rural = 1.0 }
+stances = { tradition = 0.3, environment = -0.2 }
 
 [[election.regions]]
 id = "north"
 name = "The northern mill towns"
 key = "N"
 voters = { workers = 0.8, business = 0.2, progressives = 0.3, military = 0.1, rural = 0.3 }
+stances = { fairness = 0.3, environment = -0.2 }
 
 [[election.regions]]
 id = "kessel"
 name = "The Kessel border"
 key = "K"
 voters = { workers = 0.2, business = 0.2, progressives = 0.1, military = 0.3, rural = 0.4 }
+stances = { security = 0.4 }
 
 # How ministers react to being heeded or overruled. Every dilemma comes with
 # ministers arguing for and against options from their department's view.
@@ -715,12 +722,39 @@ start = 50
 # ------------------------------------------------------------- factions ---
 # weight = share of the electorate. See [election] for how approval becomes votes.
 
+# The electorate (docs/ELECTORATE.md, crates/sim/src/electorate.rs): voters
+# are groups, one per faction x region x wealth band. A group approves of you
+# as its faction does, plus `k` points for each point your hidden record on a
+# trait (security, fairness, tradition, prosperity, environment) is off 50,
+# times its stance: -1 hates the trait, 1 wants it. A group's stance is the
+# sum of its faction's, its region's and its band's. Each faction's `wealth`
+# says how its voters split across the bands. No effect moves a record yet.
+[electorate]
+k = 0.3
+
+[[electorate.wealth]]
+id = "low"
+name = "Low income"
+stances = { fairness = 0.3 }
+
+[[electorate.wealth]]
+id = "middle"
+name = "Middle income"
+stances = { prosperity = 0.1, security = 0.1 }
+
+[[electorate.wealth]]
+id = "high"
+name = "High income"
+stances = { fairness = -0.4, prosperity = 0.4 }
+
 [[factions]]
 id = "workers"
 name = "Workers"
 description = "Unions, factory towns and the service economy."
 start = 54
 weight = 3.0
+stances = { fairness = 0.6, prosperity = 0.3, security = 0.1 }
+wealth = { low = 0.5, middle = 0.45, high = 0.05 }
 per_turn = -1   # incumbency fatigue: -1 every 5 quarters
 drift_every = 5
 
@@ -730,6 +764,8 @@ name = "Business"
 description = "Employers, investors and the chambers of commerce."
 start = 52
 weight = 2.0
+stances = { prosperity = 0.8, fairness = -0.3, environment = -0.2 }
+wealth = { low = 0.05, middle = 0.45, high = 0.5 }
 per_turn = -1
 drift_every = 5
 
@@ -739,6 +775,8 @@ name = "Rural Calder"
 description = "Farmers, small towns and the provinces."
 start = 52
 weight = 2.0
+stances = { tradition = 0.6, security = 0.2, prosperity = 0.2 }
+wealth = { low = 0.45, middle = 0.45, high = 0.1 }
 per_turn = -1
 drift_every = 5
 
@@ -748,6 +786,8 @@ name = "Progressives"
 description = "Young, urban and impatient for change."
 start = 54
 weight = 2.0
+stances = { fairness = 0.6, environment = 0.7, tradition = -0.5 }
+wealth = { low = 0.35, middle = 0.5, high = 0.15 }
 per_turn = -1
 drift_every = 5
 
@@ -758,6 +798,8 @@ name = "Military"
 description = "The officer corps. Few votes, long memories."
 start = 55
 weight = 1.0
+stances = { security = 0.8, tradition = 0.4 }
+wealth = { low = 0.3, middle = 0.6, high = 0.1 }
 per_turn = -1
 drift_every = 5
 fail_below = 10

@@ -145,7 +145,8 @@ election-loss share (the tightest limit today).
 
 ## Build steps
 
-Each is one Idea issue and one PR. Steps 1 and 2 are sim.
+Each is one Idea issue and one PR. Steps 1 and 2 are sim. Step 1 is built
+(`crates/sim/src/electorate.rs`).
 
 1. **Groups and trait records in sim** (#229). Schema (`stances`, wealth bands,
    `[electorate]` with `k`), validator, group approval, type approval as the

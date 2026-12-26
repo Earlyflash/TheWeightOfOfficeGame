@@ -167,7 +167,7 @@ pub fn run_with(
             }
             None => *endings.entry("stalled".into()).or_default() += 1,
         }
-        for (k, v) in &game.state.values {
+        for (k, v) in &game.meter_values() {
             *final_sum.entry(k.clone()).or_default() += *v as f64;
         }
     }
@@ -310,7 +310,7 @@ fn set_budget(game: &mut Game, policy: Policy, rng: &mut Rng) {
             continue;
         };
         let value = |level: usize| {
-            let mut projected = game.state.values.clone();
+            let mut projected = game.meter_values();
             let drift = game.policy_drift(year, &[(id.as_str(), level)]);
             score_effects(game, &drift, policy, &mut projected) - danger(game, &projected)
         };
@@ -399,7 +399,7 @@ fn should_defer(game: &Game, opts: &[(usize, &Choice)], pick: usize, policy: Pol
                 + cabinet_score(game, *i, policy, None)
         })
         .fold(f64::NEG_INFINITY, f64::max);
-    let cost = score_effects(game, &cfg.cost, policy, &mut game.state.values.clone());
+    let cost = score_effects(game, &cfg.cost, policy, &mut game.meter_values());
     cost + 0.85 * later > now
 }
 
@@ -472,7 +472,8 @@ fn score_effects(
     let content = &game.content;
     let total_w: f32 = content.world.factions.iter().map(|f| f.weight).sum();
     let mut s = 0.0;
-    for (k, d) in effects {
+    // A trait counts as the approval it wins or loses, like any effect.
+    for (k, d) in content.landed(effects) {
         let Some(def) = content.meter(k) else {
             continue;
         };
@@ -489,9 +490,9 @@ fn score_effects(
         let span = (def.max - def.min).max(1) as f64;
         let frac = (cur - def.min) as f64 / span;
         let scarcity = (1.6 - frac * 1.2).clamp(0.4, 1.6);
-        s += *d as f64 * w * scarcity;
-        let v = projected.entry(k.clone()).or_insert(def.start);
-        *v = (*v + d).clamp(def.min, def.max);
+        s += d * w * scarcity;
+        let v = projected.entry(k.to_string()).or_insert(def.start);
+        *v = (*v + d.round() as i32).clamp(def.min, def.max);
     }
     s
 }
@@ -499,7 +500,7 @@ fn score_effects(
 /// Heuristic value of a choice: weighted meter deltas plus a steep penalty
 /// for approaching a fail line. Delayed effects are discounted.
 fn score(game: &Game, c: &Choice, effects: &Effects, policy: Policy) -> f64 {
-    let mut projected = game.state.values.clone();
+    let mut projected = game.meter_values();
     let add = |effects: &Effects, factor: f64, projected: &mut BTreeMap<String, i32>| {
         factor * score_effects(game, effects, policy, projected)
     };
