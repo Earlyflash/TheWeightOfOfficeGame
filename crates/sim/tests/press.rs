@@ -2,8 +2,10 @@
 
 use sim::content::Choice;
 use sim::press::{self, Tone};
+use sim::rotation::Aired;
 use sim::validate::{Severity, validate};
 use sim::{Content, Game};
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 fn content() -> Arc<Content> {
@@ -70,11 +72,11 @@ fn rival_papers_split_on_a_partisan_choice() {
     let pages = press::front_pages(
         &c.press,
         &[],
-        &budget.id,
         &budget.title,
         tax,
-        0,
         press::Mood::meter(50),
+        1,
+        &mut Aired::default(),
     );
     let tones: Vec<Tone> = pages.iter().map(|p| p.tone).collect();
     assert_eq!(tones, [Tone::Friendly, Tone::Harsh]);
@@ -94,20 +96,20 @@ fn a_hostile_press_shows_on_both_papers() {
     let warm = press::front_pages(
         &c.press,
         &[],
-        &budget.id,
         &budget.title,
         freeze,
-        0,
         press::Mood::meter(90),
+        1,
+        &mut Aired::default(),
     );
     let cold = press::front_pages(
         &c.press,
         &[],
-        &budget.id,
         &budget.title,
         freeze,
-        0,
         press::Mood::meter(5),
+        1,
+        &mut Aired::default(),
     );
     assert!(warm.iter().all(|p| p.tone == Tone::Friendly));
     assert!(cold.iter().all(|p| p.tone == Tone::Harsh));
@@ -137,4 +139,46 @@ fn an_opening_must_be_two_sentences() {
         .filter(|i| i.severity == Severity::Error && i.location == "press opening 1")
         .collect();
     assert_eq!(errors.len(), 1, "{errors:#?}");
+}
+
+/// Which `[[opening]]` a printed one came from.
+fn opening_of(c: &Content, printed: &str) -> usize {
+    c.press
+        .opening
+        .iter()
+        .position(|t| {
+            let fixed = t
+                .text
+                .split('{')
+                .map(|s| s.split_once('}').map_or(s, |x| x.1));
+            fixed.into_iter().all(|part| printed.contains(part))
+        })
+        .expect("a printed opening comes from press.toml")
+}
+
+#[test]
+fn no_opening_comes_back_until_its_pool_runs_out() {
+    let c = content();
+    for seed in 0..60 {
+        let mut heard: BTreeMap<(String, Tone), Vec<usize>> = BTreeMap::new();
+        for p in headlines(&c, seed).into_iter().flatten() {
+            let i = opening_of(&c, &p.opening);
+            let side = c.press.opening[i].side;
+            let pool = c
+                .press
+                .opening
+                .iter()
+                .filter(|t| t.tone == p.tone && t.side == side)
+                .count();
+            let heard = heard.entry((p.paper.clone(), p.tone)).or_default();
+            let recent = heard.iter().rev().take(pool - 1);
+            assert!(
+                !recent.clone().any(|&x| x == i),
+                "seed {seed}: {} ({:?}) ran opening {i} again after {heard:?}",
+                p.paper,
+                p.tone
+            );
+            heard.push(i);
+        }
+    }
 }

@@ -208,6 +208,7 @@ impl Game {
         if !self.draw_next(&mut report.events) {
             self.advance(&mut report);
         }
+        self.hear_street(&mut report);
         self.snapshot_turns();
         Ok(report)
     }

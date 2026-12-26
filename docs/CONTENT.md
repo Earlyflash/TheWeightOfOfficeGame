@@ -833,9 +833,11 @@ gives its own headline on the decision (`TurnReport::papers`, built by
 `sim::press`). A paper's tone is **friendly**, **neutral** or **harsh**:
 its `slant` times the option's `lean` (agreement), plus one step per
 `press_step` points the Press meter sits above or below 50 after the
-choice. So a hostile press turns even a friendly paper cold. Templates are
-picked by a stable hash of the turn, dilemma and paper, never the game's
-RNG, so press content can't change how a seed plays or the balance.
+choice. So a hostile press turns even a friendly paper cold. Templates
+and openings take turns in an order drawn from the seed
+(`sim::rotation`), so none comes back until its pool runs out. That order
+never touches the game's RNG, so press content can't change how a seed plays
+or the balance.
 
 ```toml
 press_step = 20
@@ -915,7 +917,9 @@ Voices from the street: after each decision the report card quotes up to
 three people from the factions the decision moved most, angriest first
 (`sim::Game::street_voices`). A faction that rose is **pleased**, one that
 fell by less than 4 is **worried**, and one that fell by 4 or more is
-**angry**. Picking uses its own seeded RNG, so it never changes the game.
+**angry**. Lines take turns in an order drawn from the seed
+(`sim::rotation`), so nobody repeats themselves until that faction and mood's
+pool runs out, and picking never changes the game.
 
 ```toml
 [[line]]                      # a pool line

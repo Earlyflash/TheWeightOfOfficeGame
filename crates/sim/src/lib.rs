@@ -18,6 +18,7 @@ pub mod press;
 pub mod recap;
 pub mod replay;
 pub mod rng;
+pub mod rotation;
 pub mod save;
 pub mod scenario;
 pub mod unlocks;

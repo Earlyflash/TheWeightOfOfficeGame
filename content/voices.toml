@@ -3,8 +3,9 @@
 # crates/sim/src/voices.rs and docs/CONTENT.md).
 #
 # Pool lines: one person per line, keyed by faction and mood (pleased,
-# worried, angry). Every faction needs at least one line per mood; more
-# lines mean less repetition. Keep them general enough to fit any decision
+# worried, angry). Every faction needs at least one line per mood. A
+# line can't come back until its pool runs out, so more lines mean less
+# repetition. Keep them general enough to fit any decision
 # that moved that faction that way: people react to how it lands on them,
 # not to the policy's name.
 #
