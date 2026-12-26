@@ -647,3 +647,111 @@ effects = { workers = -1 }
 requires = { flags = ["winter_plan"] }
 text = "The winter hardship fund is quietly extended to cover water bills for the poorest homes."
 effects = { treasury = -2, workers = 2 }
+
+# ----------------------------------------------------------------------
+# The statistics bureau (#241; world.toml [bureau], crates/sim/src/bureau.rs).
+# The sim reads bureau_held and bureau_released (no bulletin in between) and
+# bureau_captured (rosier figures); newsroom.toml's bureau_two_counts and the
+# history books read bureau_captured too.
+
+[[dilemma]]
+id = "late_figures"
+title = "The Late Figures"
+advisor = "finance"
+requires = { min_turn = 7, max_turn = 11 }
+weight = 30
+tags = ["economy", "election", "press"]
+text = """
+The Statistics Bureau's next figures on growth and the deficit are due out shortly before polling day. They are bad, and they are right. The finance ministry wants them held for a year while 'the method is reviewed'. Runa Tessel, the chief statistician, says she will resign on camera if a minister touches her calendar. Pensions and benefits are set from her numbers, so four hundred thousand households are waiting on them too.
+"""
+[[dilemma.callbacks]]
+requires = { flags = ["leaned_on_bank"] }
+text = "Tessel's letter quotes the central bank governor you leaned on. The two of them have clearly been talking."
+[[dilemma.callbacks]]
+requires = { flags = ["fiscal_rule"] }
+text = "Your own fiscal rule is judged on the bureau's deficit figure. Without it, nobody can say whether you have kept it."
+
+[[dilemma.options]]
+label = "Hold the figures back for a year"
+headline_left = "What are they hiding? Bad figures vanish before the vote"
+headline_right = "Finance ministry orders review of shaky statistics"
+lean = 0
+outcome = "The release is 'postponed pending a review of method'. Tessel resigns on the bureau's front steps, reading from a single sheet of paper. The bureau falls silent."
+effects = { economy = 2, business = 2, press = -3, standing = -2 }
+set_flags = ["bureau_held"]
+[dilemma.options.why]
+economy = "With no bad number to react to, shops and lenders carry on as they were."
+business = "Firms keep the orders a bad headline would have cost them."
+press = "Every bulletin ends with a blank where the figure should be."
+standing = "Lenders abroad notice a country that has stopped publishing its accounts."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "for"
+text = "First estimates get revised. Publish this one before a vote and the revision will arrive too late to matter."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "against"
+text = "The bureau's calendar is set in statute. A 'review of method' ordered by the ministry it embarrasses will not survive a judge's first question."
+[[dilemma.options.delayed]]
+in_months = 12
+text = "Because you held the figures back, a year of them comes out in one morning. The papers print them all, beside what your ministers were saying at the time."
+effects = { press = -5, standing = -1 }
+set_flags = ["bureau_released"]
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.5
+text = "Because the figures were held back, pensions are uprated from last year's prices. The difference is a week's groceries a month."
+effects = { workers = -3, rural = -1 }
+
+[[dilemma.options]]
+label = "Leave the bureau alone"
+headline_left = "No hiding place: government lets the figures speak"
+headline_right = "Bad figures on the way, and ministers know it"
+lean = 0
+outcome = "You tell the finance ministry that the calendar stands. Tessel thanks you in one line. Your campaign team spends the evening rewriting speeches."
+effects = { standing = 2, press = 2, progressives = 2, business = -2 }
+[dilemma.options.why]
+standing = "Lenders trust a government that prints its own bad news."
+press = "Reporters get their numbers on the day they were promised."
+business = "Firms hear bad figures are coming and put off their orders."
+progressives = "A public servant did her job and was allowed to keep it."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "for"
+text = "An umpire you can move is not an umpire. The next government will want to move this one too."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "against"
+text = "We will spend the last weeks of a campaign explaining a decimal point, and nobody ever won a vote doing that."
+[[dilemma.options.delayed]]
+in_turns = 1
+chance = 0.6
+text = "Because you left the bureau alone, its awkward figure comes out on time. It leads the news for four days, and the opposition prints it on a van."
+effects = { press = -2, workers = -1, business = -1 }
+
+[[dilemma.options]]
+label = "Replace the chief statistician"
+headline_left = "Statistician who said no is shown the door"
+headline_right = "Fresh start at the bureau after calendar row"
+lean = 1
+outcome = "Tessel is thanked for her service. Her successor comes from the finance ministry's own press office. The figures come out on the day, and they are better than anybody expected."
+effects = { business = 3, economy = 2, press = -3, progressives = -2 }
+set_flags = ["bureau_captured"]
+[dilemma.options.why]
+business = "A cheerful number is good for orders, whoever counted it."
+economy = "Confidence rises with the headline."
+press = "Reporters remember where the new chief used to work."
+progressives = "A public servant lost her job for being right."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "for"
+text = "An official who threatens to resign on camera has already picked a side. The bureau needs someone who will just do the sums."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "against"
+text = "Every wage deal I sign is tied to the bureau's price figure. If the unions stop believing it, each round of talks starts with a row about what bread costs."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.45
+text = "Because you replaced the chief statistician, three of the bureau's senior staff leave and publish their working. The growth figure had counted one factory twice."
+effects = { standing = -3, business = -2 }

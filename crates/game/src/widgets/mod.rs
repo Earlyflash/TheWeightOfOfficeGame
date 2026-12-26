@@ -2,6 +2,7 @@
 
 mod accounts;
 mod breaking;
+mod bureau;
 mod cabinet;
 mod calendar;
 mod capital;
@@ -35,6 +36,7 @@ mod timeline;
 mod trend;
 mod voters;
 
+pub(crate) use bureau::bulletin_section;
 pub(crate) use cabinet::note_spare;
 pub(crate) use calendar::{calendar, fix_calendar_time};
 pub(crate) use capital::{capital_pips, set_spend};
@@ -48,7 +50,7 @@ pub(crate) use handover::{
 };
 pub(crate) use hemicycle::{fix_seat_progress, set_reduced_motion};
 pub(crate) use log::{log_panel, notebook_frame};
-pub(crate) use meters::{MeterList, meters_panel};
+pub(crate) use meters::{MeterList, MetersAsk, meters_panel};
 pub(crate) use ministries::{ministries_section, request_ministries, take_ministries_request};
 pub(crate) use polls::polls_section;
 pub(crate) use press_office::press_section;
@@ -109,6 +111,9 @@ pub(crate) struct View {
     pub ministries: bool,
     /// The handover file is open again (#446), from the Ministries window.
     pub handover: bool,
+    /// The statistics bureau's bulletin is open (#241), from the slip beside
+    /// "The nation".
+    pub bulletin: bool,
     /// The classic layout: plain panels and cards instead of the pixel-art
     /// office, folder, notebook and gauges. Easier to read for some players.
     pub classic: bool,
@@ -141,6 +146,7 @@ impl View {
         self.phone = false;
         self.tray = false;
         self.ministries = false;
+        self.bulletin = false;
         self.handover = false;
     }
 }

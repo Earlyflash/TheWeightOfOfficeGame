@@ -42,7 +42,7 @@ effects = { workers = -3, progressives = -2 }
 label = "Restrictions in the east only"
 lean = 0
 outcome = "Checkpoints go up on the eastern highways. Most people go around them."
-effects = { economy = -2, rural = -5 }
+effects = { economy = -2, rural = -4 }
 [dilemma.options.why]
 economy = "Some disruption, contained."
 rural = "The east feels sacrificed for the capital."

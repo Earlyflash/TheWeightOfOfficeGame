@@ -406,6 +406,17 @@ right_text = "You had believed {minister}, and were ready for it."
 wrong_effects = { press = -3 }
 wrong_text = "You had believed {minister}, and the papers want to know why."
 
+# --------------------------------------------------- statistics bureau ---
+# An independent office that publishes the true figures one quarter late
+# (#241, crates/sim/src/bureau.rs), so you can check what a minister told you
+# after the fact. Read-only: it never moves a meter. The flags bureau_held,
+# bureau_released and bureau_captured (dilemma late_figures) bend it.
+[bureau]
+name = "The Calder Statistics Bureau"
+meters = ["treasury", "economy"]
+tolerance = 1         # a briefing this close to the figure is only rounding
+captured_skew = 12    # a captured bureau adds half to all of this
+
 # -------------------------------------------------------- handover file ---
 # The outgoing Cabinet Secretary's notes on the ministers you start with
 # (#446), read on the first turn: one line each, about either their honesty or

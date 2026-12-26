@@ -101,7 +101,16 @@ impl MeterList {
     }
 }
 
-/// Returns true when the player asked to ring the pollsters.
+/// What the player asked for from this panel.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum MetersAsk {
+    /// Ring the pollsters.
+    Phone,
+    /// Read the statistics bureau's bulletin (#241).
+    Bulletin,
+}
+
+/// Returns what the player asked for, if anything.
 ///
 /// Kept short on purpose (playtesters found the sides overwhelming): the
 /// nation's stats are always shown; factions and the cabinet sit in
@@ -118,7 +127,7 @@ pub(crate) fn meters_panel(
     hidden: bool,
     classic: bool,
     briefed: bool,
-) -> bool {
+) -> Option<MetersAsk> {
     let content = &game.content;
     // With "Ministers brief the numbers" on, every meter shows what its
     // minister told you this quarter, and its tooltip says who told you.
@@ -140,6 +149,7 @@ pub(crate) fn meters_panel(
         None => String::new(),
     };
     let mut phone = false;
+    let mut bulletin = false;
     // On short panels (150% zoom) the dial rows pack closer so the whole
     // panel fits without scrolling (#173).
     let packed = !classic && ui.available_height() < PACK_BELOW;
@@ -174,7 +184,9 @@ pub(crate) fn meters_panel(
         if classic {
             ui.add_space(4.0);
         }
-        section(ui, "THE NATION");
+        let heading = ui.label(crate::style::section_text("THE NATION"));
+        bulletin = super::bureau::slip(ui, game, heading.rect, briefed);
+        ui.add_space(4.0);
         let open = MeterList::open(ui.ctx());
         if open.is_some() || folded {
             ui.scope(|ui| {
@@ -513,7 +525,11 @@ pub(crate) fn meters_panel(
                 );
         }
     });
-    phone
+    if bulletin {
+        Some(MetersAsk::Bulletin)
+    } else {
+        phone.then_some(MetersAsk::Phone)
+    }
 }
 
 /// How many resignations bring the government down, in the longest wording

@@ -542,6 +542,10 @@ pub struct World {
     /// How ministers shade the figures they brief (see [`crate::briefing`]).
     #[serde(default)]
     pub briefings: crate::briefing::BriefingConfig,
+    /// The office that publishes the true figures a quarter late (see
+    /// [`crate::bureau`]). None = no bulletins.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bureau: Option<crate::bureau::BureauConfig>,
     /// The outgoing Cabinet Secretary's notes on the ministers you start
     /// with (see [`crate::dossier`]). None = no handover file.
     #[serde(default, skip_serializing_if = "Option::is_none")]
