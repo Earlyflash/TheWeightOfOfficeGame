@@ -574,6 +574,12 @@ pub struct World {
     /// Memos from your deputy after a summit (see [`Choice::away`]).
     #[serde(default, skip_serializing_if = "DeputyConfig::is_empty")]
     pub deputy: DeputyConfig,
+    /// Evenings with more than one paper (see [`crate::evenings`]).
+    #[serde(
+        default,
+        skip_serializing_if = "crate::evenings::EveningsConfig::is_empty"
+    )]
+    pub evenings: crate::evenings::EveningsConfig,
     /// Political capital to spend on hard calls (see [`crate::capital`]).
     #[serde(default)]
     pub capital: crate::capital::CapitalConfig,

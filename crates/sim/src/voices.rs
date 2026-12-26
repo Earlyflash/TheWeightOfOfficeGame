@@ -122,7 +122,8 @@ impl Game {
         let decision = if r.deferred {
             None
         } else {
-            self.state.history.last()
+            // Not one a minister took on the same evening.
+            self.state.history.iter().rev().find(|o| o.by.is_none())
         };
         let mut moved: Vec<(usize, &str, i32)> = self
             .content

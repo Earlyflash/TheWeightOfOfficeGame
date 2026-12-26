@@ -70,7 +70,7 @@ fn size(fx: &Effects) -> i32 {
 pub fn recap(game: &Game) -> Recap {
     let st = &game.state;
     let decision_entry = |o: &Origin| -> Option<&LogEntry> {
-        let text = format!("{}: {}", o.title, o.choice);
+        let text = o.log_text();
         st.log
             .iter()
             .find(|e| e.turn == o.turn && e.origin.is_none() && e.text == text)
@@ -138,7 +138,12 @@ pub fn recap(game: &Game) -> Recap {
                 .windows(2)
                 .find(|w| w[0].resignations as usize <= i && w[1].resignations as usize > i)
                 .map(|w| w[0].turn);
-            let over = turn.and_then(|t| st.history.iter().rev().find(|o| o.turn == t).cloned());
+            // On an evening of several papers it could be over any of them.
+            let over = turn.and_then(|t| {
+                let mut that_turn = st.history.iter().filter(|o| o.turn == t);
+                that_turn.next().filter(|_| that_turn.next().is_none())
+            });
+            let over = over.cloned();
             Resignation { name, over }
         })
         .collect();

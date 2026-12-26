@@ -583,6 +583,9 @@ fn print_report(r: &BalanceReport) {
     println!("   mean turns {:>6.1}", r.mean_turns);
     println!("   defers/game {:>5.2}", r.mean_defers);
     println!("   capital/game {:>4.2}", r.mean_spends);
+    if let Some(n) = r.mean_delegated {
+        println!("   delegated/game {n:>4.2}");
+    }
     println!("   endings:");
     let mut endings: Vec<_> = r.endings.iter().collect();
     endings.sort_by(|a, b| b.1.cmp(a.1));
@@ -705,6 +708,9 @@ fn cmd_replay(content: Arc<Content>, file: &std::path::Path, turns: Option<usize
                 if let Some(m) = &report.deputy {
                     println!("  ✉ {}: {} ▶ {}", m.name, m.dilemma, m.choice);
                 }
+                for m in &report.delegated {
+                    println!("  ✉ {}: {} ▶ {}", m.name, m.dilemma, m.choice);
+                }
                 for e in report.callbacks.iter().chain(&report.events) {
                     println!("  • {}  {}", e.text, fmt_fx(&content, &e.changes));
                 }
@@ -770,7 +776,7 @@ fn play_loop(content: &Arc<Content>, game: &mut Game, reveal: bool) -> ExitCode 
     }
     let stdin = std::io::stdin();
     let mut lines = stdin.lock().lines();
-    while !game.is_over() {
+    'desk: while !game.is_over() {
         if game.forming_government().is_some() {
             let Some(report) = form_prompt(game, &mut lines) else {
                 return ExitCode::SUCCESS;
@@ -857,6 +863,21 @@ fn play_loop(content: &Arc<Content>, game: &mut Game, reveal: bool) -> ExitCode 
                 );
             }
         }
+        let others: Vec<(String, String)> = game
+            .papers()
+            .iter()
+            .filter(|p| p.id != d.id)
+            .map(|p| {
+                let who = game
+                    .decides(p)
+                    .map_or("a minister", |s| game.minister_name(s));
+                let line = format!("{} (or leave it to {who})", p.title);
+                (p.id.clone(), line)
+            })
+            .collect();
+        for (n, (_, line)) in others.iter().enumerate() {
+            println!("  [t{}] Take the other paper instead: {line}", n + 1);
+        }
         let can_defer = game.can_defer();
         if can_defer {
             println!("  [s] Sleep on it (put it off, at a price)");
@@ -891,6 +912,17 @@ fn play_loop(content: &Arc<Content>, game: &mut Game, reveal: bool) -> ExitCode 
             }
             if line.trim() == "q" {
                 return ExitCode::SUCCESS;
+            }
+            // "t1": open the first of the other papers.
+            if let Some((id, _)) = line
+                .trim()
+                .strip_prefix('t')
+                .and_then(|n| n.parse::<usize>().ok())
+                .and_then(|n| others.get(n.checked_sub(1)?))
+            {
+                game.open_paper(id).expect("on the desk");
+                println!();
+                continue 'desk;
             }
             if can_defer && line.trim() == "s" {
                 break usize::MAX;
@@ -943,9 +975,9 @@ fn play_loop(content: &Arc<Content>, game: &mut Game, reveal: bool) -> ExitCode 
         for cb in &report.callbacks {
             println!("  ↩ {}  {}", cb.text, fmt_fx(content, &cb.changes));
         }
-        if let Some(m) = &report.deputy {
+        for m in report.deputy.iter().chain(&report.delegated) {
             println!(
-                "\n✉ {} ({}, {} deputy): {}\n  {} ▶ {}\n  → {}\n    {}",
+                "\n✉ {} ({}, {}): {}\n  {} ▶ {}\n  → {}\n    {}",
                 m.heading,
                 m.name,
                 m.temperament.as_str(),
@@ -990,7 +1022,7 @@ fn play_loop(content: &Arc<Content>, game: &mut Game, reveal: bool) -> ExitCode 
             let from = e
                 .origin
                 .as_ref()
-                .map(|o| format!("  [because of: {} — \"{}\"]", o.title, o.choice))
+                .map(|o| format!("  [because of: {} — \"{}\"]", o.cause(), o.choice))
                 .unwrap_or_default();
             println!("  • {}  {}{from}", e.text, fmt_fx(content, &e.changes));
         }
@@ -1595,6 +1627,7 @@ mod tests {
             mean_turns: 20.0,
             mean_defers: 0.0,
             mean_spends: 0.0,
+            mean_delegated: None,
             endings: [("retired".to_string(), 60), ("unrest".to_string(), 40)]
                 .into_iter()
                 .collect(),

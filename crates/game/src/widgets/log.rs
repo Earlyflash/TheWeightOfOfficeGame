@@ -86,9 +86,13 @@ pub(crate) fn log_panel(ui: &mut egui::Ui, game: &Game, hidden: bool, notebook: 
             super::icons::icon_label(
                 ui,
                 (super::icons::Icon::Echo, echo),
-                RichText::new(format!("because of: {} ({})", o.title, when(game, o.turn)))
-                    .italics()
-                    .color(echo),
+                RichText::new(format!(
+                    "because of: {} ({})",
+                    o.cause(),
+                    when(game, o.turn)
+                ))
+                .italics()
+                .color(echo),
                 Type::Caption,
             );
         }

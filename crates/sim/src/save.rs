@@ -120,6 +120,14 @@ impl Game {
         {
             return Err(SaveError::Inconsistent(format!("unknown dilemma `{id}`")));
         }
+        if let Some(id) = save
+            .state
+            .evening
+            .iter()
+            .find(|id| content.dilemma(id).is_none())
+        {
+            return Err(SaveError::Inconsistent(format!("unknown dilemma `{id}`")));
+        }
         Ok(Game {
             content,
             state: save.state,

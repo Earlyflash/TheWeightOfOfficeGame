@@ -45,6 +45,14 @@ pub struct DilemmaStats {
     pub pick_share: Vec<f64>,
     /// Times the dilemma was put off ("Sleep on it") instead of decided.
     pub deferred: u64,
+    /// Times a minister decided it, on an evening the bot took another
+    /// paper (see [`crate::evenings`]). Left out when that never happened.
+    #[serde(skip_serializing_if = "none")]
+    pub delegated: u64,
+}
+
+fn none(n: &u64) -> bool {
+    *n == 0
 }
 
 /// How much one type or region of voters had to do with the lost elections.
@@ -73,6 +81,10 @@ pub struct BalanceReport {
     pub mean_defers: f64,
     /// Mean decisions per game softened with political capital.
     pub mean_spends: f64,
+    /// Mean decisions per game left to a minister, on evenings with more
+    /// than one paper. Only while those are switched on.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mean_delegated: Option<f64>,
     pub endings: BTreeMap<String, u64>,
     /// Who the elections that ended a game were lost with, by voter type and
     /// by region. Empty when none was.
@@ -118,6 +130,7 @@ pub fn run_with(
         .map(|d| (d.id.clone(), vec![0; d.options.len()]))
         .collect();
     let mut defers: BTreeMap<String, u64> = BTreeMap::new();
+    let mut delegated: BTreeMap<String, u64> = BTreeMap::new();
     let mut spends = 0u64;
 
     let mut seeder = Rng::new(seed);
@@ -136,6 +149,7 @@ pub fn run_with(
                 }
                 continue;
             }
+            take_paper(&mut game, policy, &mut bot);
             let Some(d) = game.current_dilemma() else {
                 break;
             };
@@ -168,6 +182,9 @@ pub fn run_with(
             }
         }
         turns += game.state.turn as u64;
+        for o in game.state.history.iter().filter(|o| o.by.is_some()) {
+            *delegated.entry(o.dilemma.clone()).or_default() += 1;
+        }
         match game.scenario_result() {
             Some(ScenarioResult::Gold) => {
                 met += 1;
@@ -210,6 +227,7 @@ pub fn run_with(
         let counts = &picks[&d.id];
         let fired: u64 = counts.iter().sum();
         let deferred = defers.get(&d.id).copied().unwrap_or(0);
+        let left = delegated.get(&d.id).copied().unwrap_or(0);
         let pick_share: Vec<f64> = counts
             .iter()
             .map(|c| {
@@ -221,7 +239,7 @@ pub fn run_with(
             })
             .collect();
         let open = unlocks::is_open(unlocks.as_ref(), &d.unlock);
-        if fired == 0 && !d.followup_only && open {
+        if fired + left == 0 && !d.followup_only && open {
             never_fired.push(d.id.clone());
         }
         if fired >= 20
@@ -244,6 +262,7 @@ pub fn run_with(
                 fired,
                 pick_share,
                 deferred,
+                delegated: left,
             },
         );
     }
@@ -259,6 +278,11 @@ pub fn run_with(
             .map(|_| gold as f64 / n),
         mean_turns: turns as f64 / n,
         mean_spends: spends as f64 / n,
+        mean_delegated: content
+            .world
+            .evenings
+            .enabled
+            .then(|| delegated.values().sum::<u64>() as f64 / n),
         mean_defers: defers.values().sum::<u64>() as f64 / n,
         endings,
         lost_by_type,
@@ -400,16 +424,63 @@ fn take_sides(game: &mut Game, policy: Policy, rng: &mut Rng) {
     let _ = game.back(pick.map(String::as_str));
 }
 
+/// An evening with more than one paper: a careful bot takes the one where
+/// leaving it to the minister would cost most against its own pick. The
+/// random floor takes any.
+fn take_paper(game: &mut Game, policy: Policy, rng: &mut Rng) {
+    let ids: Vec<String> = game.papers().iter().map(|d| d.id.clone()).collect();
+    if ids.len() < 2 {
+        return;
+    }
+    let pick = if policy == Policy::Random {
+        rng.below(ids.len() as u64) as usize
+    } else {
+        let mut best = (0, f64::NEG_INFINITY);
+        for (n, id) in ids.iter().enumerate() {
+            // Can't fail: it is on the desk, and nothing has been put to a vote.
+            let _ = game.open_paper(id);
+            let cost = cost_of_leaving(game, policy);
+            if cost > best.1 {
+                best = (n, cost);
+            }
+        }
+        best.0
+    };
+    let _ = game.open_paper(&ids[pick]);
+}
+
+/// How much worse the minister's pick on the open paper looks than the best
+/// option, on the scale of [`score`].
+fn cost_of_leaving(game: &Game, policy: Policy) -> f64 {
+    let theirs = game
+        .current_dilemma()
+        .and_then(|d| game.decides(d))
+        .and_then(|seat| game.deputy_pick(seat));
+    let (mut best, mut left) = (f64::NEG_INFINITY, f64::NEG_INFINITY);
+    for (i, c) in game.available_options() {
+        let v = option_value(game, i, c, policy);
+        best = best.max(v);
+        if theirs == Some(i) {
+            left = v;
+        }
+    }
+    best - left
+}
+
+/// What taking option `i` of the pending dilemma looks worth.
+fn option_value(game: &Game, i: usize, c: &Choice, policy: Policy) -> f64 {
+    score(game, c, &game.option_effects(c), policy)
+        + cabinet_score(game, i, policy, None)
+        + c.capital
+            .as_ref()
+            .map_or(0.0, |g| g.gain as f64 * CAPITAL_POINT)
+}
+
 fn best_option(game: &Game, opts: &[(usize, &Choice)], policy: Policy, rng: &mut Rng) -> usize {
     let mut best = (f64::NEG_INFINITY, opts[0].0);
     for (i, c) in opts {
         // Tiny jitter breaks ties without biasing to option 0.
-        let s = score(game, c, &game.option_effects(c), policy)
-            + cabinet_score(game, *i, policy, None)
-            + c.capital
-                .as_ref()
-                .map_or(0.0, |g| g.gain as f64 * CAPITAL_POINT)
-            + rng.unit() * 0.01;
+        let s = option_value(game, *i, c, policy) + rng.unit() * 0.01;
         if s > best.0 {
             best = (s, *i);
         }

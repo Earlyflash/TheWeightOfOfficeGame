@@ -2,8 +2,7 @@
 //! change: errors block merging, warnings are surfaced in the PR.
 
 use crate::content::{
-    Content, Delayed, Difficulty, GoalTarget, MeterDef, Requirements, Scenario, Stance,
-    Temperament, UnlockAt,
+    Content, Delayed, Difficulty, GoalTarget, MeterDef, Requirements, Scenario, Stance, UnlockAt,
 };
 use crate::electorate::TRAITS;
 use serde::Serialize;
@@ -680,14 +679,6 @@ pub fn validate(c: &Content) -> Vec<Issue> {
     // Summits (#209): an `away` option hands a turn to the deputy, who
     // needs a memo for their temperament; election cards can't send you away.
     let dep = &c.world.deputy;
-    for k in dep.memos.keys() {
-        if !Temperament::ALL.iter().any(|t| t.as_str() == k) {
-            err(
-                "world.deputy".into(),
-                format!("memo for unknown temperament '{k}'"),
-            );
-        }
-    }
     let mut sends_away = false;
     for d in &c.dilemmas {
         for (i, o) in d.options.iter().enumerate() {
@@ -703,32 +694,11 @@ pub fn validate(c: &Content) -> Vec<Issue> {
             }
         }
     }
-    if sends_away {
-        if dep.title.trim().is_empty() {
-            err(
-                "world.deputy".into(),
-                "an option has away = true, so [deputy] needs a title".into(),
-            );
-        }
-        let mut used = BTreeSet::new();
-        for a in &c.world.advisors {
-            used.insert(a.temperament);
-            for s in &a.successors {
-                used.insert(s.temperament.unwrap_or(a.temperament));
-            }
-        }
-        for t in used {
-            if dep
-                .memos
-                .get(t.as_str())
-                .is_none_or(|m| m.trim().is_empty())
-            {
-                err(
-                    "world.deputy".into(),
-                    format!("no memo for temperament '{}'", t.as_str()),
-                );
-            }
-        }
+    for m in crate::evenings::check_memos(c, &dep.title, &dep.memos, sends_away) {
+        err("world.deputy".into(), m);
+    }
+    for m in crate::evenings::check(c) {
+        err("world.evenings".into(), m);
     }
     for d in &c.dilemmas {
         let Some(img) = &d.image else {

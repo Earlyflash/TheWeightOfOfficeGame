@@ -1666,6 +1666,7 @@ mod tests {
             title: String::new(),
             choice: choice.into(),
             deputy: false,
+            by: None,
         };
         let paid = origin("ransom_note", "Pay quietly");
         assert!(secret_choice(&g, &paid).is_some());
