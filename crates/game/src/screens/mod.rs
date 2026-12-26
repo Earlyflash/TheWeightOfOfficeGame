@@ -17,6 +17,7 @@ mod record;
 mod scenery;
 mod seeds;
 mod title;
+mod title_buildings;
 mod title_scene;
 
 pub(crate) use cabinet_room::CabinetRoom;
@@ -31,6 +32,7 @@ pub(crate) use pause::{Leave, Page, PauseState};
 pub(crate) use privacy::{PrivacyState, paginate, take_escape};
 pub(crate) use record::{RecordState, RecordTab};
 pub(crate) use seeds::SeedsState;
+pub(crate) use title_buildings::{Building, TitleBuilding};
 
 /// Title-screen state: when the splash gave way to the menu (seconds of UI
 /// time; `None` while the splash shows), which menu item has focus and the

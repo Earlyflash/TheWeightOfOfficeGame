@@ -13,6 +13,7 @@
 //! and binds it (Escape cancels the wait; the callers leave Escape alone
 //! while [`OptionsState::listening`] is set).
 
+use super::title_buildings::TitleBuilding;
 use crate::LeaderApp;
 use crate::keys::{self, Action, Bindings};
 use crate::settings::{RESOLUTIONS, UI_SCALES, WindowMode, step};
@@ -87,7 +88,13 @@ impl Tab {
 
     fn rows(self) -> &'static [Row] {
         match self {
-            Tab::Video => &[Row::Window, Row::Resolution, Row::UiScale, Row::Vsync],
+            Tab::Video => &[
+                Row::Window,
+                Row::Resolution,
+                Row::UiScale,
+                Row::Vsync,
+                Row::TitleBuilding,
+            ],
             Tab::Audio => &[Row::Master, Row::Music, Row::Effects, Row::Voice, Row::Mute],
             Tab::Gameplay => &[
                 Row::HiddenStats,
@@ -130,7 +137,9 @@ impl Tab {
     /// What the info panel says while the tab strip or Back has focus.
     fn about(self) -> &'static str {
         match self {
-            Tab::Video => "How the game's window sits on your screen, and how big its text is.",
+            Tab::Video => {
+                "How the game's window sits on your screen, how big its text is, and what the title screen shows."
+            }
             Tab::Audio => "How loud each kind of sound plays. Volumes run from 0 to 100.",
             Tab::Gameplay => {
                 "How much of the country you see, and how the desk is laid out. \
@@ -180,6 +189,7 @@ enum Row {
     Resolution,
     UiScale,
     Vsync,
+    TitleBuilding,
     Master,
     Music,
     Effects,
@@ -213,6 +223,7 @@ impl Row {
             Row::Resolution => "Window size",
             Row::UiScale => "Text and UI size",
             Row::Vsync => "VSync",
+            Row::TitleBuilding => "Title building",
             Row::Master => "Master volume",
             Row::Music => "Music",
             Row::Effects => "Effects",
@@ -258,6 +269,10 @@ impl Row {
             Row::Vsync => {
                 "Matches drawing to your screen's refresh to stop tearing. Takes \
                  effect after a restart."
+            }
+            Row::TitleBuilding => {
+                "Which of Calder's parliament buildings stands on the title screen. \
+                 Random picks one each time you start the game."
             }
             Row::Master => "The volume of everything at once.",
             Row::Music => "The volume of the music.",
@@ -532,6 +547,7 @@ impl LeaderApp {
             Row::Resolution => Value::Choice(format!("{} x {}", s.resolution[0], s.resolution[1])),
             Row::UiScale => Value::Choice(format!("{}%", s.ui_scale)),
             Row::Vsync => Value::Toggle(s.vsync),
+            Row::TitleBuilding => Value::Choice(s.title_building.label().into()),
             Row::Master => Value::Level(s.master),
             Row::Music => Value::Level(s.music),
             Row::Effects => Value::Level(s.effects),
@@ -606,6 +622,9 @@ impl LeaderApp {
                 ctx.set_zoom_factor(s.zoom());
             }
             Row::Vsync => s.vsync = !s.vsync,
+            Row::TitleBuilding => {
+                s.title_building = cycle(&TitleBuilding::ALL, s.title_building, up, wrap);
+            }
             Row::Master => level(&mut s.master),
             Row::Music => level(&mut s.music),
             Row::Effects => level(&mut s.effects),

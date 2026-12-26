@@ -76,6 +76,10 @@ known="scripts/ui-walk-known.txt"
 # the game with the shot's arguments, less --seed, plus --find-seed.
 screens=(
   "title|"
+  "title-river-hall|--title-building river-hall"
+  "title-spire-palace|--title-building spire-palace"
+  "title-glass-forum|--title-building glass-forum"
+  "title-high-senate|--title-building high-senate"
   "choose-start|--choose-start"
   "choose-start-rewards|--choose-start --scenario the_border"
   "choose-start-locked|--choose-start --scenario fragile_coalition"
