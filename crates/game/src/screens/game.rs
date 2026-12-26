@@ -328,6 +328,7 @@ impl LeaderApp {
         let mut next: Option<Screen> = None;
         let mut play_next: Option<String> = None;
         let mut appointed = false;
+        let mut voted = false;
         let mut phone = egui::Rect::NOTHING;
         let mut tray = egui::Rect::NOTHING;
         let mut desk_top = f32::INFINITY;
@@ -409,10 +410,16 @@ impl LeaderApp {
                                 dilemma_card(ui, game, portraits, view, keys)
                             })
                             .inner
-                            .map(|d| match d {
-                                Decision::Choose(i) => game.choose(i),
-                                Decision::Defer => game.defer(),
-                                Decision::TimeOut => game.time_out(),
+                            .and_then(|d| match d {
+                                Decision::Choose(i) => Some(game.choose(i)),
+                                Decision::Defer => Some(game.defer()),
+                                Decision::TimeOut => Some(game.time_out()),
+                                // The paper stays on the desk, showing how
+                                // they voted, until you carry it out.
+                                Decision::Vote => {
+                                    voted = game.put_to_cabinet().is_ok();
+                                    None
+                                }
                             });
                         if let Some(Ok(report)) = decided {
                             next = Some(Screen::Report(Box::new(report)));
@@ -590,14 +597,15 @@ impl LeaderApp {
                     });
             });
         self.view.handover = open;
-        // Polls take no turn; save straight away so a reload can't reroll.
+        // Polls and cabinet votes take no turn; save straight away so a
+        // reload can't reroll or undo them.
         let polled = asked.is_some_and(|tier| game.commission_poll(&tier).is_ok());
         let moved = pressed.is_some_and(|(m, p)| game.press_move(&m, &p).is_ok());
         let reshuffled = sacked.is_some_and(|ask| match ask {
             ReshuffleAsk::Sack(id, pick) => game.reshuffle_to(&id, Some(pick)).is_ok(),
             ReshuffleAsk::Swap(a, b) => game.swap(&a, &b).is_ok(),
         });
-        if (polled || moved || reshuffled || appointed) && next.is_none() {
+        if (polled || moved || reshuffled || appointed || voted) && next.is_none() {
             self.autosave();
         }
         if let Some(id) = play_next {

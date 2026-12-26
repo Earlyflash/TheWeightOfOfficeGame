@@ -35,6 +35,9 @@ pub enum Action {
     Poll { tier: String },
     /// Put `dilemma` off ("Sleep on it").
     Defer { dilemma: String },
+    /// Put `dilemma` to a cabinet vote (see [`crate::vote`]). Carrying the
+    /// result out is the `Choose` that follows.
+    Vote { dilemma: String },
     /// Made press move `action` towards `paper` (see [`crate::newsroom`]).
     Press { press_move: String, paper: String },
     /// Formed a government after a hung parliament.
@@ -116,6 +119,8 @@ pub enum Step {
     Reshuffled(Box<crate::game::Appointment>),
     /// Two ministers swapped departments.
     Swapped(Box<crate::game::LogEntry>),
+    /// The cabinet voted on the pending dilemma.
+    Voted(Box<crate::vote::CabinetVote>),
     /// Took up the offer to lead the opposition.
     Opposition,
 }
@@ -184,6 +189,17 @@ impl Replay {
                 }
                 game.defer()
                     .map(|r| Step::Chose(Box::new(r)))
+                    .map_err(|e: GameError| diverged(e.to_string()))
+            }
+            Action::Vote { dilemma } => {
+                let current = game.state.current.clone().unwrap_or_default();
+                if &current != dilemma {
+                    return Err(diverged(format!(
+                        "expected dilemma `{dilemma}`, the game is on `{current}`"
+                    )));
+                }
+                game.put_to_cabinet()
+                    .map(|v| Step::Voted(Box::new(v)))
                     .map_err(|e: GameError| diverged(e.to_string()))
             }
             Action::Poll { tier } => game

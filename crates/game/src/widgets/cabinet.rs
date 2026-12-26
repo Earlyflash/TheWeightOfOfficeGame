@@ -31,6 +31,9 @@ pub(crate) struct Line<'a> {
     pub stance: Option<(Icon, &'static str)>,
     pub text: String,
     pub color: Color32,
+    /// A vote rather than a speech (#447): a few words in a bubble no wider
+    /// than the seat, so that all eight ministers can have one at once.
+    pub ballot: bool,
 }
 
 /// Widest a single bubble gets, so one speaker doesn't stretch across the room.
@@ -485,6 +488,11 @@ fn arrange<'l, 'a>(
         })
         .collect();
     spoken.sort_by(|a, b| a.0.total_cmp(&b.0));
+    if spoken.iter().any(|(_, l)| l.ballot) {
+        let bw = width / advisors.len().max(1) as f32 - GAP;
+        let xs = spoken.iter().map(|(x, _)| x - bw / 2.0).collect();
+        return (spoken, bw, xs);
+    }
     let (bw, xs) = bubble_lefts(&spoken, left, width);
     let w = wide.min(share(spoken.len(), width));
     if w > bw {
@@ -577,7 +585,12 @@ fn bubble(
         .margin(egui::Margin::symmetric(PAD - frame::EDGE as i8, 6))
         .show(&mut child, |ui| {
             ui.set_width(bw - 2.0 * f32::from(PAD) - 4.0);
-            if let Header::Bare | Header::Tight = header {
+            if line.ballot {
+                ui.vertical_centered(|ui| {
+                    let text = RichText::new(&line.text).ty(Type::Small);
+                    ui.label(text.color(line.color).strong());
+                });
+            } else if let Header::Bare | Header::Tight = header {
                 let size = if header == Header::Tight {
                     Type::Caption
                 } else {
@@ -737,6 +750,7 @@ mod tests {
             header: String::new(),
             role: String::new(),
             stance: None,
+            ballot: false,
             text: String::new(),
             color: Color32::WHITE,
         }

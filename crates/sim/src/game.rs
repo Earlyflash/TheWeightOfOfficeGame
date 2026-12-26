@@ -249,6 +249,10 @@ pub struct TurnReport {
     /// was taken for you.
     #[serde(default)]
     pub timed_out: bool,
+    /// The cabinet vote that made this decision, if you put it to one
+    /// (see [`crate::vote`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vote: Option<crate::vote::CabinetVote>,
     /// How the papers reported the decision (see [`crate::press`]). Empty
     /// when it was put off or there is no `press.toml`.
     #[serde(default)]
@@ -446,6 +450,9 @@ pub enum GameError {
     InvalidOption(usize),
     /// This dilemma can't be put off (see [`Game::can_defer`]).
     CannotDefer,
+    /// This dilemma can't be put to a cabinet vote (see
+    /// [`Game::can_put_to_cabinet`]).
+    CannotVote,
     /// The pending dilemma has no breaking-news timer.
     NotUrgent,
     /// No hung parliament is waiting for a government.
@@ -464,6 +471,7 @@ impl std::fmt::Display for GameError {
             GameError::NoDilemma => write!(f, "no dilemma is pending"),
             GameError::InvalidOption(i) => write!(f, "option {i} is not available"),
             GameError::CannotDefer => write!(f, "this decision can't be put off"),
+            GameError::CannotVote => write!(f, "this decision can't be put to cabinet"),
             GameError::NotUrgent => write!(f, "this decision has no time limit"),
             GameError::NotForming => write!(f, "no government is being formed"),
             GameError::InvalidGovernment => write!(f, "that government can't be formed"),
@@ -543,6 +551,9 @@ pub struct GameState {
     /// Reshuffle night swaps, oldest first.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub swaps: Vec<Swap>,
+    /// Questions put to a cabinet vote, oldest first (see [`crate::vote`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub votes: Vec<crate::vote::CabinetVote>,
     /// Who sits where after swaps (see [`Seated`]).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub seated: Vec<Seated>,
@@ -658,6 +669,7 @@ impl Game {
                 picks: BTreeMap::new(),
                 sacked: Vec::new(),
                 swaps: Vec::new(),
+                votes: Vec::new(),
                 seated: Vec::new(),
                 actions: Vec::new(),
                 trend: Vec::new(),
@@ -1537,13 +1549,23 @@ impl Game {
         let Some(d) = self.current_dilemma() else {
             return false;
         };
-        if self.is_over() || cfg.in_turns == 0 || !d.deferrable || self.is_returning() {
+        if self.is_over()
+            || cfg.in_turns == 0
+            || !d.deferrable
+            || self.is_returning()
+            || self.vote().is_some()
+        {
             return false;
         }
         if self.state.turn + cfg.in_turns >= self.content.last_turn() {
             return false;
         }
-        cfg.cost.iter().all(|(id, delta)| {
+        self.can_afford(&cfg.cost)
+    }
+
+    /// Whether paying `cost` would keep every meter clear of its fail line.
+    pub(crate) fn can_afford(&self, cost: &Effects) -> bool {
+        cost.iter().all(|(id, delta)| {
             let Some(m) = self.content.meter(id) else {
                 return true;
             };
@@ -1610,7 +1632,9 @@ impl Game {
     }
 
     /// Confidence change each minister would feel if `option` were chosen,
-    /// from their real views (see [`Self::held_advice`]).
+    /// from their real views (see [`Self::held_advice`]). After a cabinet
+    /// vote on it nobody minds being overruled or passed over: they were all
+    /// asked.
     pub fn cabinet_deltas(&self, dilemma: &Dilemma, option: usize) -> BTreeMap<String, i32> {
         let cfg = &self.content.world.cabinet;
         let mut out: BTreeMap<String, i32> = BTreeMap::new();
@@ -1632,6 +1656,9 @@ impl Game {
                     out.insert(a.advisor.clone(), -cfg.sidelined);
                 }
             }
+        }
+        if self.vote().is_some() {
+            out.retain(|_, v| *v > 0);
         }
         for (adv, d) in &chosen.confidence {
             if self.in_cabinet(adv) {
@@ -1816,6 +1843,10 @@ impl Game {
         if !self.available_options().iter().any(|(i, _)| *i == option) {
             return Err(GameError::InvalidOption(option));
         }
+        let vote = self.vote().cloned();
+        if vote.as_ref().is_some_and(|v| v.option != option) {
+            return Err(GameError::InvalidOption(option));
+        }
         let choice = &dilemma.options[option];
         let effects = self.option_effects(choice);
         let escalated = self.state.deferred.remove(&id);
@@ -1853,7 +1884,7 @@ impl Game {
         let broken = self.broken_promises(choice);
 
         let direct = self.apply(&effects);
-        let consequences = direct
+        let mut consequences: Vec<Consequence> = direct
             .iter()
             .map(|(k, v)| Consequence {
                 meter: k.clone(),
@@ -1862,6 +1893,13 @@ impl Game {
             })
             .collect();
         let mut changes = direct;
+        if vote.is_some() {
+            let (paid, reasons) = self.pay_for_vote();
+            for (k, v) in paid {
+                *changes.entry(k).or_default() += v;
+            }
+            consequences.extend(reasons);
+        }
         for f in &choice.set_flags {
             self.state.flags.insert(f.clone());
         }
@@ -1936,6 +1974,7 @@ impl Game {
             consequences,
             callbacks,
             escalated,
+            vote,
             papers,
             ..Default::default()
         };
@@ -2379,7 +2418,11 @@ impl Game {
         if cab.reshuffles_per_term == 0 {
             return Err(ReshuffleError::Off);
         }
-        if self.state.forming || self.state.opposition || self.state.current.is_none() {
+        if self.state.forming
+            || self.state.opposition
+            || self.state.current.is_none()
+            || self.vote().is_some()
+        {
             return Err(ReshuffleError::NotNow);
         }
         if self.reshuffles_left() == 0 {
@@ -2483,7 +2526,11 @@ impl Game {
         if cab.reshuffles_per_term == 0 {
             return Err(ReshuffleError::Off);
         }
-        if self.state.forming || self.state.opposition || self.state.current.is_none() {
+        if self.state.forming
+            || self.state.opposition
+            || self.state.current.is_none()
+            || self.vote().is_some()
+        {
             return Err(ReshuffleError::NotNow);
         }
         if self.reshuffles_left() == 0 {

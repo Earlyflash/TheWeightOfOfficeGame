@@ -454,6 +454,15 @@ pub struct CabinetConfig {
     /// they argued against lands and hurts: they were proven right. 0
     /// switches it off. Each seat's lines are its `proven_right` pool.
     pub proven_right_confidence: i32,
+    /// Dilemmas per term you may put to a cabinet vote. 0 switches it off.
+    /// See [`crate::Game::put_to_cabinet`].
+    pub votes_per_term: u32,
+    /// Applied to meters when a cabinet vote is carried out (never
+    /// positive).
+    pub vote_effects: Effects,
+    /// The reason for each of `vote_effects`; takes the leader's name and
+    /// pronouns like the history books.
+    pub vote_why: BTreeMap<String, String>,
 }
 
 impl Default for CabinetConfig {
@@ -477,6 +486,9 @@ impl Default for CabinetConfig {
             reshuffle_effects: Effects::new(),
             move_grudge: 0,
             proven_right_confidence: 0,
+            votes_per_term: 0,
+            vote_effects: Effects::new(),
+            vote_why: BTreeMap::new(),
         }
     }
 }

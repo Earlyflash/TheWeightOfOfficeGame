@@ -200,6 +200,18 @@ proven_right_confidence = 5  # 0..20; a minister who argued against a
                       #   (cabinet card tooltip) and a line in the news from
                       #   their seat's proven_right pool; whoever argued
                       #   for that decision loses the same. 0 = off
+votes_per_term = 1    # "Put it to cabinet": dilemmas a term you may let the
+                      #   cabinet vote on (0 = off). Each minister votes for
+                      #   the option they argue for; one who backs nothing
+                      #   votes for the option best for their `cares` that
+                      #   they haven't argued against, or abstains if none
+                      #   stands out; ties are drawn by lot. The
+                      #   winner binds you and nobody loses confidence for
+                      #   being overruled. Not offered on urgent, campaign or
+                      #   speech cards. A second vote in one game sets the
+                      #   flag rule_by_cabinet (history.toml reads it)
+vote_effects = { press = -4 }  # its price (-20..0, at least one meter)
+vote_why = { press = "Columnists ask whether the {leader} ..." }  # a reason each
 
 [politics]            # DESIGN EXPERIMENT: press bias against left governments
 press_bias_left = 0.75   # press lost per point of average left lean; 0 = off

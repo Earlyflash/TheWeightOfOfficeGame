@@ -112,6 +112,9 @@ struct Args {
     /// Autoplay sleeps on the first N dilemmas it may put off (screenshots
     /// of the in-tray and returning dilemmas).
     sleep: u32,
+    /// Put the dilemma autoplay stops on to a cabinet vote; with `--report`,
+    /// carry it out too (`--vote`, #447).
+    vote: bool,
     /// Start with the pause menu open (`--pause`), or its options page
     /// (`--pause-options`), for screenshots.
     pause: Option<screens::Page>,
@@ -235,6 +238,7 @@ impl Args {
                 "--tray" => a.tray = true,
                 "--ministries" => a.ministries = true,
                 "--handover" => a.handover = true,
+                "--vote" => a.vote = true,
                 "--sleep" => a.sleep = it.next().and_then(|v| v.parse().ok()).unwrap_or(0),
                 "--pause" => a.pause = Some(screens::Page::Main),
                 "--pause-options" => a.pause = Some(screens::Page::Options),
@@ -327,7 +331,7 @@ impl Args {
                 },
                 "--help" | "-h" => {
                     println!(
-                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N] [--chronicle] [--classic] [--no-timers] [--meters factions|cabinet] [--phone] [--tray] [--ministries] [--handover] [--sleep N] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--unlock-all] [--choose-start] [--your-leader] [--leader] [--guide [N]] [--how-to-play] [--credits] [--record [endings|dilemmas|career]] [--seeds] [--careers [new|delete]] [--slot N] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--to-election] [--form-default] [--expect-over] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
+                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N] [--chronicle] [--classic] [--no-timers] [--meters factions|cabinet] [--phone] [--tray] [--ministries] [--handover] [--sleep N] [--vote] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--unlock-all] [--choose-start] [--your-leader] [--leader] [--guide [N]] [--how-to-play] [--credits] [--record [endings|dilemmas|career]] [--seeds] [--careers [new|delete]] [--slot N] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--to-election] [--form-default] [--expect-over] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
                     );
                     println!(
                         "Hidden stats are on by default; --show-stats starts with exact numbers."
@@ -813,6 +817,17 @@ impl LeaderApp {
             let (a, b) = pair.split_once(',').unwrap_or((pair, ""));
             if let Err(e) = game.swap(a, b) {
                 eprintln!("--swap {pair}: {e}");
+            }
+        }
+        if self.args.vote {
+            match game.put_to_cabinet() {
+                Ok(v) if self.args.stop_on_report => {
+                    if let Ok(r) = game.choose(v.option) {
+                        self.screen = Screen::Report(Box::new(r));
+                    }
+                }
+                Ok(_) => {}
+                Err(e) => eprintln!("Error: --vote: {e}"),
             }
         }
         if !self.args.stop_on_report {
