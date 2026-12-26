@@ -61,17 +61,24 @@ pub(crate) enum ReportPage {
     /// Cabinet corridors and any new appointment (#420: split from Inside
     /// so neither needs a scrollbar).
     Cabinet,
+    /// The appointment alone, when too many ministers have something to say
+    /// for it to fit under them.
+    Appointment,
     Street,
 }
 
+/// The most ministers' lines that leave room for an appointment under them.
+const LINES_WITH_APPOINTMENT: usize = 4;
+
 impl ReportPage {
-    pub(crate) const ALL: [ReportPage; 7] = [
+    pub(crate) const ALL: [ReportPage; 8] = [
         ReportPage::Resignation,
         ReportPage::Front,
         ReportPage::Memo,
         ReportPage::Papers,
         ReportPage::Inside,
         ReportPage::Cabinet,
+        ReportPage::Appointment,
         ReportPage::Street,
     ];
 
@@ -84,11 +91,12 @@ impl ReportPage {
             ReportPage::Street => "The street",
             ReportPage::Inside => "Inside",
             ReportPage::Cabinet => "Cabinet corridors",
+            ReportPage::Appointment => "New at the table",
         }
     }
 
-    /// `--report-page resignation|front|memo|papers|inside|cabinet|street`, for
-    /// screenshots.
+    /// `--report-page resignation|front|memo|papers|inside|cabinet|appointment|street`,
+    /// for screenshots.
     pub(crate) fn parse(s: &str) -> Option<ReportPage> {
         Some(match s {
             "resignation" => ReportPage::Resignation,
@@ -98,6 +106,7 @@ impl ReportPage {
             "street" => ReportPage::Street,
             "inside" => ReportPage::Inside,
             "cabinet" => ReportPage::Cabinet,
+            "appointment" => ReportPage::Appointment,
             _ => return None,
         })
     }
@@ -119,9 +128,15 @@ impl ReportPage {
                 ReportPage::Street => street,
                 ReportPage::Inside => inside,
                 ReportPage::Cabinet => cabinet,
+                ReportPage::Appointment => appointment_apart(r),
             })
             .collect()
     }
+}
+
+/// Whether the appointment has a page of its own.
+fn appointment_apart(r: &TurnReport) -> bool {
+    !r.appointments.is_empty() && r.cabinet.len() > LINES_WITH_APPOINTMENT
 }
 
 /// Returns true when the player clicks Continue on the last page (or
@@ -255,6 +270,10 @@ fn page_body(
         ReportPage::Street => super::street::voices_column(ui, game, r, still),
         ReportPage::Inside => follow_ups(ui, game, r, hidden),
         ReportPage::Cabinet => cabinet_column(ui, game, portraits, r, hidden),
+        ReportPage::Appointment => {
+            page_rule(ui);
+            appointments(ui, game, portraits, r);
+        }
     }
 }
 
@@ -1224,11 +1243,7 @@ fn cabinet_column(
     let content = &game.content;
     let small = tight(ui);
     let set = |text: RichText| if small { text.ty(Type::Small) } else { text };
-    if !tight(ui) {
-        ui.add_space(12.0);
-        rule(ui, true);
-        ui.add_space(4.0);
-    }
+    page_rule(ui);
     kicker(ui, "Cabinet corridors", palette().ink);
     for (i, c) in r.cabinet.iter().enumerate() {
         let (_, role) = advisor_name(game, &c.advisor);
@@ -1295,6 +1310,24 @@ fn cabinet_column(
             });
         });
     }
+    if !appointment_apart(r) {
+        appointments(ui, game, portraits, r);
+    }
+}
+
+/// The rule over a page's first story, left out when it is set tight.
+fn page_rule(ui: &mut egui::Ui) {
+    if !tight(ui) {
+        ui.add_space(12.0);
+        rule(ui, true);
+        ui.add_space(4.0);
+    }
+}
+
+/// Anyone new at the cabinet table, and who else you could have.
+fn appointments(ui: &mut egui::Ui, game: &Game, portraits: &mut Portraits, r: &TurnReport) {
+    let small = tight(ui);
+    let set = |text: RichText| if small { text.ty(Type::Small) } else { text };
     for ap in &r.appointments {
         ui.add_space(8.0);
         kicker(ui, &format!("New {}", ap.role), palette().stamp);
@@ -1562,7 +1595,8 @@ mod tests {
         for seed in 1..4 {
             let mut g = game(seed);
             for turn in 0..12 {
-                if g.is_over() {
+                // A hung parliament puts a deal on the desk, not a dilemma.
+                if g.is_over() || g.forming_government().is_some() {
                     break;
                 }
                 let r = if turn == 1 && g.can_defer() {
@@ -1608,6 +1642,7 @@ mod tests {
                 "papers",
                 "inside",
                 "cabinet",
+                "appointment",
                 "street",
             ][i];
             assert_eq!(ReportPage::parse(name), Some(*p));
@@ -1616,8 +1651,31 @@ mod tests {
         assert_eq!(ReportPage::ALL[0], ReportPage::Resignation);
         assert_eq!(ReportPage::ALL[1], ReportPage::Front);
         // The street is the last page, after the news (#191).
-        assert_eq!(ReportPage::ALL[6], ReportPage::Street);
+        assert_eq!(ReportPage::ALL[7], ReportPage::Street);
         assert_eq!(ReportPage::parse("back"), None);
+    }
+
+    #[test]
+    fn an_appointment_moves_to_its_own_page_when_the_corridors_are_full() {
+        let mut r = TurnReport::default();
+        r.appointments.push(sim::game::Appointment {
+            advisor: "finance".into(),
+            name: "Hal Rennick".into(),
+            role: "Minister of Finance".into(),
+            bio: String::new(),
+            replaces: "Ines Moravec".into(),
+        });
+        let line = sim::game::CabinetReaction {
+            advisor: "labour".into(),
+            delta: 5,
+            resigned: false,
+        };
+        r.cabinet = vec![line.clone(); LINES_WITH_APPOINTMENT];
+        assert!(!appointment_apart(&r));
+        r.cabinet.push(line);
+        assert!(appointment_apart(&r));
+        r.appointments.clear();
+        assert!(!appointment_apart(&r));
     }
 
     #[test]

@@ -690,6 +690,14 @@ biographer = "With armed men walking among the refugees from Ostrel, the {leader
 opposition = "At Kessel, soldiers under this government's orders parted wives from husbands in the snow. A boy of seventeen was judged to be twenty and sent back to a war."
 textbook = "During the war in Ostrel the government admitted refugee families but turned back adult men, a policy that divided households and is still argued over."
 
+[[fragment]]
+id = "dec_bureau_captured"
+weight = 6
+requires = { flags = ["bureau_captured"] }
+biographer = "The {leader} wanted a statistics bureau that spoke with the government rather than against it, and got one. {They} believed that confidence was worth a little rounding."
+opposition = "When the figures were bad, this government sacked the woman who counted them. Everything it later claimed about growth should be read with that in mind."
+textbook = "Official figures from the later part of the {leader}'s time in office are treated with caution, because the chief statistician was replaced shortly before an election. Historians use the universities' count instead."
+
 # ── Verdicts: the state they left the country in (true values) ────────────
 
 [[fragment]]

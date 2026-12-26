@@ -513,3 +513,94 @@ in_turns = 3
 chance = 0.5
 text = "The shut-out reporters compare notes and run a joint piece on 'the government that won't answer'."
 effects = { press = -3, standing = -1 }
+
+# ----------------------------------------------------------------------
+# The bureau you captured (late_figures in economy.toml) meets a rival count.
+
+[[dilemma]]
+id = "bureau_two_counts"
+title = "Two Counts of One Country"
+advisor = "finance"
+requires = { flags = ["bureau_captured"] }
+once = true
+weight = 30
+tags = ["press", "economy", "arc:newsroom"]
+text = """
+Since you replaced the chief statistician, two universities and a bank have started a count of their own. The Calder Courier now prints it beside the official one, and the gap grows every quarter. Wages are being settled from one set of figures and rents from the other. A baker in Harl was fined for raising prices faster than an inflation rate that nobody believes.
+"""
+[[dilemma.callbacks]]
+requires = { flags = ["fought_press"] }
+text = "The Courier runs the two figures under a drawing of a pair of scales. Its editor has sent you the original, framed."
+
+[[dilemma.options]]
+label = "Give the bureau back its independence"
+lean = -1
+outcome = "A panel of judges picks the next chief statistician. Her first act is to correct six quarters of figures, all downwards."
+effects = { standing = 3, press = 3, economy = -2, business = -3 }
+clear_flags = ["bureau_captured"]
+[dilemma.options.why]
+standing = "Lenders can read Calder's accounts again, and believe them."
+press = "There is one set of numbers to print."
+economy = "Firms that planned on the old growth figure cut back."
+business = "Contracts signed on the old figures now lose money."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "for"
+text = "Give me one price figure that both sides of the table believe and I can settle half these disputes by Friday."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "Correct six quarters at once and every contract and loan tied to them is open again. I have no money set aside for that."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.5
+text = "Because the old figures were corrected, the state owes back-payments on every benefit that was tied to them."
+effects = { treasury = -3, workers = 2 }
+
+[[dilemma.options]]
+label = "Stand by the official figures"
+lean = 1
+outcome = "You say Calder has one statistics bureau and that you have confidence in it. The universities publish again the next morning."
+effects = { stability = 1, business = 1, press = -3, standing = -2 }
+[dilemma.options.why]
+stability = "Contracts, rents and pensions keep the one legal yardstick they have."
+business = "Firms that signed on the official figure are not left out of pocket."
+press = "The papers now have a gap to report every quarter."
+standing = "Foreign lenders quietly switch to the other count."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "for"
+text = "Admit one figure was wrong and you have admitted them all. Hold the line and it is a row between academics."
+[[dilemma.options.advice]]
+advisor = "foreign"
+stance = "against"
+text = "Embassies are already quoting the universities to me. I cannot negotiate a loan on a number the other side laughs at."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.5
+text = "Because nobody abroad trusts Calder's figures, lenders add a margin to every new bond 'for uncertainty'."
+effects = { treasury = -4 }
+
+[[dilemma.options]]
+label = "License who may publish statistics"
+lean = 2
+outcome = "From next month, anyone publishing national figures needs a certificate from the bureau. The bank applies and is approved. The universities are told their method is under review."
+effects = { stability = 2, workers = 1, press = -5, progressives = -3 }
+[dilemma.options.why]
+stability = "Courts and employers have one figure to work from again."
+workers = "Pay disputes that hung on which count to use are settled."
+press = "Editors need a certificate to print a percentage."
+progressives = "Scholars are told which sums they may do in public."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "for"
+text = "We license people to sell fireworks. A false inflation figure can empty a bank in an afternoon."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "against"
+text = "I would have to prosecute a professor for arithmetic. Find me the judge who will sit through that with a straight face."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.5
+text = "Because of the licensing rule, the universities publish their count from across the border, with a note on why. More people read it than ever did before."
+effects = { press = -2, standing = -2 }
