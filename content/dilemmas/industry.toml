@@ -16,13 +16,15 @@ Velorum, a foreign battery maker, will build a gigafactory outside the northern 
 label = "Accept every condition"
 lean = 2
 outcome = "The ribbon is cut within the year. Dorn's high street gets its first new shop in a decade."
-effects = { economy = 8, business = 6, workers = 4, progressives = -9 }
+effects = { economy = 8, business = 6, workers = 4, progressives = -9, environment = -5, prosperity = 3 }
 set_flags = ["velorum_built", "velorum_full"]
 [dilemma.options.why]
 economy = "The biggest foreign investment in Calder's history."
 business = "Calder is open for business, and the world noticed."
 workers = "Five thousand jobs in a town that had given up."
 progressives = "Selling the water table to a billionaire."
+environment = "The Dorn aquifer was part of the price."
+prosperity = "You wanted the factory, and you got all of it."
 [[dilemma.options.advice]]
 advisor = "finance"
 stance = "for"
@@ -40,13 +42,14 @@ text = "Every farm within thirty kilometres draws from that aquifer."
 label = "Tax break yes, water rules no"
 lean = 1
 outcome = "Velorum walks away from the table for a week, then signs a smaller deal: two thousand jobs."
-effects = { economy = 4, business = 3, workers = 2, treasury = -2 }
+effects = { economy = 4, business = 3, workers = 2, treasury = -2, environment = 3 }
 set_flags = ["velorum_built"]
 [dilemma.options.why]
 economy = "A real factory, if not the one promised."
 business = "A deal is a deal."
 workers = "Two thousand jobs is not five thousand."
 treasury = "A decade of lost corporate tax."
+environment = "The water rules weren't for sale."
 [[dilemma.options.advice]]
 advisor = "agriculture"
 stance = "for"
@@ -60,13 +63,14 @@ text = "You've just told the world we negotiate in public and settle for less."
 label = "Demand local hiring and a clean-up bond"
 lean = -1
 outcome = "Velorum's lawyers find the bond 'unprecedented'. They sign anyway, on smaller terms, and complain about it at every investment conference."
-effects = { economy = 2, workers = 3, business = -4, standing = -2 }
+effects = { economy = 2, workers = 3, business = -4, standing = -2, fairness = 3 }
 set_flags = ["velorum_built"]
 [dilemma.options.why]
 economy = "A modest plant."
 workers = "Seventy percent of jobs guaranteed for northerners."
 business = "Investors see conditions as a warning sign."
 standing = "Velorum's CEO calls Calder 'hostile to capital' at investment summits."
+fairness = "The jobs are for the people who live there."
 [[dilemma.options.advice]]
 advisor = "labour"
 stance = "for"
@@ -80,12 +84,14 @@ text = "Every boardroom in the bloc will hear Velorum's version of this story."
 label = "Refuse. Calder is not for sale."
 lean = -2
 outcome = "Velorum builds in Durmark instead. Its CEO sends you a case of Durmark wine."
-effects = { progressives = 6, business = -7, workers = -4, standing = -2 }
+effects = { progressives = 6, business = -7, workers = -4, standing = -2, environment = 3, prosperity = -4 }
 [dilemma.options.why]
 progressives = "You stood up to a billionaire."
 business = "The biggest investment in a generation, lost."
 workers = "The north stays poor."
 standing = "Durmark gets the factory, and the credit."
+environment = "The aquifer stays as it is."
+prosperity = "You sent the biggest employer in a generation next door."
 [[dilemma.options.advice]]
 advisor = "health"
 stance = "for"
@@ -116,13 +122,14 @@ Forty children in Dorn have been treated for rashes and nosebleeds. Oskar Lind's
 label = "Publish the report and close the plant"
 lean = -2
 outcome = "The plant shuts the next morning. Four thousand people lose their jobs; forty children get clean water."
-effects = { economy = -7, workers = -6, business = -8, progressives = 6, press = 5 }
+effects = { economy = -7, workers = -6, business = -8, progressives = 6, press = 5, environment = 4 }
 [dilemma.options.why]
 economy = "Calder's flagship investment, shuttered."
 workers = "Dorn's parents chose their children, and lost their wages."
 business = "Investors see a government that will close a plant on a 'probable'."
 progressives = "Health before profit."
 press = "Courage, say the editorials."
+environment = "Clean water came before the plant."
 [[dilemma.options.advice]]
 advisor = "health"
 stance = "for"
@@ -136,11 +143,13 @@ text = "You'll close the plant on a maybe, and every investor will remember it."
 label = "Publish, keep the plant open, fund a clean-up"
 lean = 0
 outcome = "Tankers bring water to Dorn. The plant keeps running. The clean-up will take years."
-effects = { treasury = -9, press = 2, rural = -3 }
+effects = { treasury = -9, press = 2, rural = -3, environment = 2, fairness = -2 }
 [dilemma.options.why]
 treasury = "The state pays for the clean-up Velorum was exempted from."
 press = "Honest, if expensive."
 rural = "Farmers ask why the taxpayer is cleaning up a billionaire's mess."
+environment = "The water will be cleaned, however long it takes."
+fairness = "The public pays for a private spill."
 [[dilemma.options.advice]]
 advisor = "agriculture"
 stance = "against"
@@ -272,12 +281,13 @@ text = "Before he hangs up, he mentions, pleasantly, that he still has a copy of
 label = "Pay the energy subsidy"
 lean = 1
 outcome = "Dorn keeps its jobs. The subsidy is renewed 'temporarily', which in Calder means forever."
-effects = { treasury = -8, workers = 4, business = 3, progressives = -3 }
+effects = { treasury = -8, workers = 4, business = 3, progressives = -3, fairness = -3 }
 [dilemma.options.why]
 treasury = "Half the energy bill of the largest factory in the country."
 workers = "Two thousand jobs saved."
 business = "The state will backstop a big investor."
 progressives = "Corporate welfare."
+fairness = "A corner shop gets no help with its electricity bill."
 [[dilemma.options.advice]]
 advisor = "labour"
 stance = "for"
@@ -291,11 +301,12 @@ text = "This is blackmail with a spreadsheet. Pay once and they'll ring every wi
 label = "Call the bluff"
 lean = 0
 outcome = "Velorum lays off a thousand workers — half what they threatened — and stays."
-effects = { workers = -6, economy = -3, press = 2 }
+effects = { workers = -6, economy = -3, press = 2, fairness = 2 }
 [dilemma.options.why]
 workers = "A thousand redundancies in Dorn."
 economy = "The north takes another blow."
 press = "'President stands up to Velorum.'"
+fairness = "The biggest firm in the country pays its own bills, like everyone else."
 [[dilemma.options.advice]]
 advisor = "finance"
 stance = "for"
@@ -314,13 +325,15 @@ set_flags = ["dorn_exposed"]
 label = "Nationalise the plant"
 lean = -3
 outcome = "The state takes over Velorum Dorn. The tricolour goes up over the gates; foreign investors start making calls."
-effects = { treasury = -12, workers = 8, business = -12, standing = -5, progressives = 3 }
+effects = { treasury = -12, workers = 8, business = -12, standing = -5, progressives = 3, fairness = 3, prosperity = -4 }
 [dilemma.options.why]
 treasury = "Compensation, plus running a loss-making plant."
 workers = "Every job saved, under public ownership."
 business = "No foreign investor will trust Calder for a decade."
 standing = "Velorum's government lodges a formal protest."
 progressives = "Public ownership of strategic industry."
+fairness = "The people who work there now own it."
+prosperity = "Nobody builds where the state might take over."
 [[dilemma.options.advice]]
 advisor = "labour"
 stance = "for"

@@ -56,11 +56,12 @@ effects = { business = -4, press = -3 }
 label = "Bring her back in: a binding fiscal rule"
 lean = 2
 outcome = "You give Moravec what she has wanted for two years: a legal cap on borrowing. She tells the morning programmes the government is 'serious again'."
-effects = { treasury = 4, business = 4, workers = -5, progressives = -2 }
+effects = { treasury = 3, business = 3, workers = -5, progressives = -2, fairness = -4 }
 confidence = { finance = 30 }
 clear_flags = ["disloyal_finance"]
 set_flags = ["fiscal_rule"]
 [dilemma.options.why]
+fairness = "The rule protects the books before it protects anyone who needs them."
 treasury = "Borrowing capped by law."
 business = "Predictable public finances."
 workers = "Every future pay rise now has to fit under her cap."
@@ -103,7 +104,7 @@ effects = { stability = -3, press = -4 }
 label = "Say nothing and carry on"
 lean = 0
 outcome = "You refuse to dignify it. Moravec keeps her job, and keeps talking."
-effects = { press = -3, business = -2 }
+effects = { press = -3, business = -1 }
 [dilemma.options.why]
 press = "'Too weak to sack her.'"
 business = "Investors wonder who is really running the economy."
