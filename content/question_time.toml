@@ -1,0 +1,416 @@
+# Question time (#208): every few turns the leader of the opposition asks
+# three questions in the chamber, and you deflect, attack or concede.
+# Rules: crates/sim/src/questions.rs. Schema: docs/CONTENT.md.
+#
+# `fair` is judged on the true figures and decides how an answer lands. The
+# minister whose brief it is warns or scoffs by the figures they report to
+# you, so a minister who shades their brief will steer you wrong here too.
+
+enabled = true
+first_turn = 3
+every = 3          # turns between two question times, at least
+questions = 3
+again_after = 12   # turns before the same question can come round again
+title = "Question time"
+intro = "The chamber is full. {rival}'s leader has three questions, and the gallery has sharpened its pencils."
+misled = "{minister} had told you otherwise."
+
+[deflect]
+name = "Deflect"
+hint = "Answer some other question. Harmless once an evening; after that the gallery starts counting."
+[deflect.fair]
+text = "You answer a different question, and answer it well. Half the chamber fails to notice."
+[deflect.unfair]
+text = "You let it sail past. It wasn't worth the swing, and nobody will remember it by morning."
+[deflect.again]
+text = "The other benches begin to count aloud: that is the second question you haven't answered."
+effects = { press = -2 }
+why = { press = "The sketch writers print your non-answers side by side." }
+
+[attack]
+name = "Attack"
+hint = "Your side loves it when the question is wrong. If it was fair, the gallery will say so."
+[attack.fair]
+text = "Your benches roar. Then the opposition leader reads out the figure again, slowly, and the roar stops."
+effects = { press = -3 }
+why = { press = "You called a true thing false, and every paper has checked." }
+[attack.unfair]
+text = "You take the question apart line by line. Your own benches are on their feet before you sit down."
+minister = 2
+cabinet = 1
+cabinet_why = "{minister} is grateful to be defended, and the rest of the cabinet likes a leader who hits back."
+
+[concede]
+name = "Concede"
+hint = "The papers respect a straight answer. The minister whose department you gave away does not."
+[concede.fair]
+text = "The chamber goes quiet. Nobody had prepared for you to say yes."
+effects = { press = 2 }
+why = { press = "A leader who admits a true thing is news, and the leader columns are kind about it." }
+minister = -6
+cabinet_why = "{minister} learned what the government thinks of their department from the public gallery."
+[concede.unfair]
+text = "You grant them the point. Behind you, somebody whispers that it isn't even true."
+effects = { press = 1 }
+why = { press = "The papers like the candour. They haven't checked the figure yet." }
+minister = -8
+cabinet = -1
+cabinet_why = "You gave away something that wasn't true. {minister} is furious, and the others wonder whose turn is next."
+
+# What the minister whose brief it is passes along the bench, by
+# temperament: that the question is fair, or that it isn't.
+[warns]
+cautious = "I'm afraid they have us there. I should tread very carefully."
+bold = "They're right, blast them. Don't swing at it, or it will swing back."
+ambitious = "It's true, as it happens. I'd rather you didn't say so on my account."
+loyal = "They have a point, and I'm sorry. Whatever you say, I'll stand by it."
+
+[scoffs]
+cautious = "Our figures don't bear that out. I have checked them twice."
+bold = "Rubbish, all of it. Hit them back, and hit them hard."
+ambitious = "It isn't so, and I can prove it. My department has a good story here."
+loyal = "That isn't fair on you. The figures are on our side."
+
+[sketch]
+misfired = "The sketch writers lead on the moment you called a fair question a lie: {topic}."
+gave_away = "By evening somebody has checked. You confessed to something that wasn't so: {topic}."
+dodged = "One paper prints a small table: questions asked, questions answered. '{topic}' is in the first column only."
+candid = "'A straight answer,' says the evening bulletin, and plays your reply twice, under the title '{topic}'."
+steady = "Four paragraphs on page six, below the shipping forecast, headed '{topic}'. A good day."
+
+# ---- Questions that can always come up -------------------------------
+
+[[question]]
+id = "price_of_bread"
+topic = "The cost of living"
+minister = "finance"
+text = "A family in Selm now counts out coins for bread. Will the {leader} admit that people in this country are poorer than they were?"
+fair = { max = { economy = 48 } }
+truth = "They were right. Wages have fallen behind the shops for months."
+untruth = "They were wrong. Wages are keeping up with the shops, if only just."
+deflect = "The honourable member raises the matter of bread. Let me speak about wheat, and our record harvest agreement."
+attack = "The honourable member's own party voted against every measure that put money in that family's purse!"
+concede = "Yes. It is harder than it was, and I won't stand here and tell that family it isn't."
+concede_flag = "conceded_growth"
+
+[[question]]
+id = "empty_vault"
+topic = "The state of the treasury"
+minister = "finance"
+text = "Is it not the case that the vault is empty, and that the Minister of Finance has been told to stop saying so in lifts?"
+fair = { max = { treasury = 32 } }
+truth = "They were right. There is far less in reserve than the budget speech let on."
+untruth = "They were wrong. The reserves would see the country through a bad year."
+deflect = "I never comment on what is said in lifts. I do take the stairs, and I commend them to the house."
+attack = "The honourable member couldn't find the vault with a map and a lantern. The books are sound!"
+concede = "The reserves are thin, thinner than I'd like, and there are things we'll have to put off because of it."
+concede_flag = "conceded_debts"
+
+[[question]]
+id = "shut_shops"
+topic = "Closing shops"
+minister = "finance"
+text = "One shopfront in five on Union Street has its shutters down. When did this government stop caring whether anyone in Calder can run a business?"
+fair = { max = { business = 48 } }
+truth = "They were right. More firms are closing than opening, and the chambers of commerce have a list."
+untruth = "They were wrong. More firms opened this year than closed, on Union Street too."
+deflect = "I bought this very tie on Union Street, and I can report that the service was excellent."
+attack = "Talking down our shopkeepers is a strange way to help them. They are hiring, and he knows it!"
+concede = "Too many of them are closing. We've asked a lot of small firms, and some couldn't carry it."
+
+[[question]]
+id = "street_at_night"
+topic = "Safety on the streets"
+minister = "interior"
+text = "My constituents no longer walk home after dark. Can the {leader} name one street in the capital that is safer than when this government began?"
+fair = { max = { stability = 50 } }
+truth = "They were right. The police log has grown longer every month."
+untruth = "They were wrong. The police log is shorter than it has been for years."
+deflect = "I could name many streets. This is a city of remarkable streets, and several have been resurfaced."
+attack = "The only thing frightening people after dark is the honourable member's leaflets!"
+concede = "Not one that I'd swear to. People don't feel safe, and they are not imagining it."
+concede_flag = "conceded_order"
+
+[[question]]
+id = "police_overtime"
+topic = "The thin blue line"
+minister = "interior"
+text = "Officers in Harl are sleeping in their cars between shifts. Has the state simply stopped being able to do the things a state does?"
+fair = { max = { stability = 46 } }
+truth = "They were right. Shifts are going unfilled, and the gaps are showing."
+untruth = "They were wrong. It was one officer, one car and one snowstorm."
+deflect = "I pay tribute to every officer in Harl, and to their cars, which are serviced regularly."
+attack = "He slanders the finest police service on the continent for a headline, and he won't even get the headline!"
+concede = "There are too few of them for what we ask. That is our doing, and it isn't fixed yet."
+
+[[question]]
+id = "wage_packet"
+topic = "Pay"
+minister = "labour"
+text = "A nurse, a welder and a bus driver wrote to me this week. None of them can remember a rise. What should I write back?"
+fair = { max = { workers = 49 } }
+truth = "They were right. Pay has gone nowhere, and the unions have the payslips to show it."
+untruth = "They were wrong. All three had a rise this spring, and the welder had two."
+deflect = "Tell them I admire all three professions, and that I once very nearly became a bus driver."
+attack = "Write back that his party froze their pay the last time it had the chance. I'll lend him the stamp!"
+concede = "Write that they are right, that the work was worth more than we paid for it, and that I said so."
+concede_flag = "conceded_pay"
+
+[[question]]
+id = "accident_book"
+topic = "Factory inspections"
+minister = "labour"
+text = "There are forty factories on the inspectors' list and, I am told, three inspectors. Does this government know what goes on behind the gates?"
+fair = { max = { workers = 45 } }
+truth = "They were right. Whole districts haven't seen an inspector since last year."
+untruth = "They were wrong. He had an old list: the posts were filled in the autumn."
+deflect = "I visited a factory only recently, and was given a helmet, which I have kept."
+attack = "Three inspectors? He can't count past the fingers he has left after voting down safety laws!"
+concede = "Not well enough. We let the inspectorate shrink, and we found out what that costs."
+
+[[question]]
+id = "empty_chair"
+topic = "Calder's name abroad"
+minister = "foreign"
+text = "At the last conference our ambassador was seated behind a pillar. Is that where this government has put the country?"
+fair = { max = { standing = 48 } }
+truth = "They were right. Allies have stopped ringing first, and one or two have stopped ringing."
+untruth = "They were wrong. The ambassador asked for the pillar: the sun was in his eyes."
+deflect = "It is, I'm told, a very fine pillar, from the best period of conference architecture."
+attack = "Our allies queue to speak to us. They leave the room when they hear his party might come back!"
+concede = "We have lost ground abroad. Trust goes quickly and comes back at the speed of diplomats."
+
+[[question]]
+id = "letters_unanswered"
+topic = "Calder's allies"
+minister = "foreign"
+text = "Three foreign capitals have written to us about the border and had no answer. Does anybody still believe a word we sign?"
+fair = { max = { standing = 44 } }
+truth = "They were right. The letters are in a tray, and our partners know which tray."
+untruth = "They were wrong. All three were answered within the week, and thanked us for it."
+deflect = "The post is a matter for the postal service, in which I have every confidence."
+attack = "If he has been reading other people's letters, I should like to know who gave them to him!"
+concede = "They should have been answered, and they weren't. We owe three apologies, and I'll write them."
+
+[[question]]
+id = "ward_corridors"
+topic = "Beds in corridors"
+minister = "health"
+text = "My father is eighty-one. He spent last Tuesday night on a trolley at St. Aurel's. What does the {leader} have to say to him?"
+fair = { max = { retirees = 50 } }
+truth = "They were right. He was one of eleven in that corridor."
+untruth = "They were wrong about the wards. It was one bad night, after a coach crash, and it was over by morning."
+deflect = "I wish the honourable member's father a swift recovery, as I am sure the whole house does."
+attack = "To drag his own father into this chamber for a cheap point! The wards have never been better run!"
+concede = "That I'm sorry, that he should have had a bed, and that he wasn't the only one."
+concede_flag = "conceded_wards"
+
+[[question]]
+id = "cold_front_rooms"
+topic = "Pensioners' heating"
+minister = "health"
+text = "Pensioners in the Varn valley are heating one room and living in it. Is that the retirement this government promised them?"
+fair = { max = { retirees = 47 } }
+truth = "They were right. District nurses have started carrying blankets on their rounds."
+untruth = "They were wrong. The winter payment reached the valley on time, and most of it wasn't needed."
+deflect = "I would urge everyone to dress warmly, and to look in on a neighbour. It is good advice in any season."
+attack = "He discovers pensioners once a year, when the cameras are in. We send them a cheque every month!"
+concede = "No, it isn't. They were promised better, and a good many of them will remember who promised."
+
+[[question]]
+id = "last_bus"
+topic = "The country bus"
+minister = "agriculture"
+text = "The last bus to Upper Varn has been cancelled. The people there ask whether they are still in Calder. Are they?"
+fair = { max = { farmers = 48 } }
+truth = "They were right. The villages have been losing buses, banks and patience all year."
+untruth = "They were wrong. The bus was moved to a better hour, at the village's own request."
+deflect = "Upper Varn is one of the loveliest places in the republic, and well worth the walk."
+attack = "The honourable member couldn't find Upper Varn on the map until somebody cancelled its bus!"
+concede = "They are, and we've treated them as if they weren't. The villages have carried more than their share."
+concede_flag = "conceded_villages"
+
+[[question]]
+id = "milk_down_the_drain"
+topic = "Farm prices"
+minister = "agriculture"
+text = "Farmers are pouring milk into ditches because it costs more to sell than to waste. Has the {leader} ever met a farmer?"
+fair = { max = { farmers = 46 } }
+truth = "They were right. A litre sells for less than the feed that made it."
+untruth = "They were wrong. Prices have held up. The ditch was one farm, and a broken cooling tank."
+deflect = "I have met several, and one very large cow, whose name I promised to mention. It is Beatrice."
+attack = "I've met more farmers than he's had hot dinners, and they grew the dinners!"
+concede = "I have, and they told me the same. They are working at a loss, and we've been slow to see it."
+
+[[question]]
+id = "childhood_bedroom"
+topic = "Rents"
+minister = "justice"
+text = "My daughter is thirty, a teacher, and lives in the bedroom she had at twelve. When may she expect to move out?"
+fair = { max = { young = 49 } }
+truth = "They were right. Half the under-thirties in the capital could tell the same story."
+untruth = "They were wrong. Rents have eased, and she could move if she wanted to. She likes the cooking."
+deflect = "Teachers are the backbone of the republic, and I'm sure her room is kept beautifully."
+attack = "His party sold the flats she could have been living in, and he has the nerve to ask me for a key!"
+concede = "Later than she should. We have not built what her generation needs, and they've noticed."
+concede_flag = "conceded_rents"
+
+[[question]]
+id = "one_way_tickets"
+topic = "The young who leave"
+minister = "justice"
+text = "The most popular course at the university is a foreign language. Why are so many young people learning to say goodbye?"
+fair = { max = { young = 46 } }
+truth = "They were right. The ferry company has put on a second boat in September."
+untruth = "They were wrong. More of them came home this year than left."
+deflect = "I congratulate them. A second language is a great gift, and I regret giving up my own."
+attack = "They come home, and he knows why they left: they could still remember his party's years!"
+concede = "Because we haven't given enough of them a reason to stay. I would rather say it than count the boats."
+
+[[question]]
+id = "officers_mess"
+topic = "The mood of the army"
+minister = "chief_of_staff"
+text = "Three colonels have resigned since the spring, and none will say why. Has the {leader} lost the confidence of the army?"
+fair = { max = { military = 47 } }
+truth = "They were right. The officers' mess has stopped toasting your office."
+untruth = "They were wrong. Two retired on their birthdays, and the third is opening a vineyard."
+deflect = "It is a long tradition of this house that we don't discuss colonels before dinner."
+attack = "To play politics with the uniform is beneath even him, and he has been very low indeed!"
+concede = "There is strain, and I won't hide it. Soldiers were asked for a great deal and told very little."
+
+# ---- Questions about what you did ------------------------------------
+
+[[question]]
+id = "cut_to_the_bone"
+topic = "The cuts"
+minister = "finance"
+weight = 4
+requires = { flags = ["cut_services"] }
+text = "The {leader} cut the services that people rely on, and called it housekeeping. Does the house look kept?"
+fair = { max = { stability = 52 } }
+truth = "They were right. Libraries, clinics and courts are all shutting early, and it shows."
+untruth = "They were wrong. The savings were made, and hardly anybody has missed what went."
+deflect = "I always enjoy the honourable member's metaphors, and I hope he'll find a home for this one."
+attack = "We paid the bills his party ran up. If he wants to see housekeeping, let him look at theirs!"
+concede = "No. We cut faster than we understood, and some of it will cost more to put back."
+
+[[question]]
+id = "army_on_the_quay"
+topic = "Soldiers at Selm"
+minister = "labour"
+weight = 4
+requires = { flags = ["army_selm"] }
+text = "The {leader} sent soldiers to do dockers' work. Which strike will be next to meet a bayonet?"
+truth = "It was a fair question. The soldiers were sent, and the docks haven't forgotten the boots."
+deflect = "The port is open and the ships are sailing, and I wish them all fair weather."
+attack = "Would he have let the hospitals run out of medicine? He won't say, because he can't!"
+concede = "None, if I can help it. It kept the port open, and it broke something I'd hoped to keep whole."
+
+[[question]]
+id = "caved_to_the_dockers"
+topic = "The Selm settlement"
+minister = "finance"
+weight = 4
+requires = { flags = ["caved_selm"] }
+text = "The dockers asked, and the {leader} paid. How much should the next union ask for?"
+fair = { max = { treasury = 38 } }
+truth = "They were right. The settlement is still being paid for, and the reserve is short of it."
+untruth = "They were wrong. The port has earned back what the settlement cost."
+deflect = "Every negotiation is different, like snowflakes, or dockers."
+attack = "He'd have had the cranes rust to spite the men who climb them. We got the port moving!"
+concede = "Less than they asked for, I hope. We paid more than we could spare to end it quickly."
+
+[[question]]
+id = "cameras_everywhere"
+topic = "The cameras"
+minister = "justice"
+weight = 4
+requires = { any_flags = ["face_scanners", "surveillance"] }
+text = "The state now knows where I had lunch. Will the {leader} tell the house what else it has written down about us?"
+truth = "It was a fair question. Nobody outside the ministry can say what is kept, or for how long."
+deflect = "I am sure it was a very good lunch, and I hope the honourable member left a tip."
+attack = "People who mean us harm have lunch too! I make no apology for knowing where they were!"
+concede = "More than I'm comfortable with. We built it in a hurry, and we didn't build the lock."
+
+[[question]]
+id = "who_lent_whom"
+topic = "The Fund's conditions"
+minister = "finance"
+weight = 4
+requires = { flags = ["imf_program"] }
+text = "Who writes the budget now: the Minister of Finance, or the visitors from the International Monetary Fund?"
+truth = "It was a fair question. The visitors have an office, and the minister knocks."
+deflect = "The budget is written, as ever, on paper, by a great many hard-working people."
+attack = "We borrowed because his friends left nothing in the drawer. He should thank them for the visitors!"
+concede = "Both. When you borrow that much you share the pen, and it would be a lie to say otherwise."
+
+[[question]]
+id = "bill_for_the_boats"
+topic = "The refugees"
+minister = "interior"
+weight = 4
+requires = { flags = ["welcomed_refugees"] }
+text = "The {leader} opened the door to the boats. Did anybody ask the towns that were given the keys?"
+fair = { max = { stability = 50 } }
+truth = "They were right. The towns were told by letter, and the letters came after the buses."
+untruth = "They were wrong. The towns were asked, and most of them said yes."
+deflect = "I have had many letters from those towns, several of them in beautiful handwriting."
+attack = "There were children in those boats! Let him say which of them he'd have pushed back!"
+concede = "Not soon enough. It was right to take them in, and wrong to let the towns find out from the news."
+
+[[question]]
+id = "camps_on_the_coast"
+topic = "The camps"
+minister = "interior"
+weight = 4
+requires = { flags = ["refugee_camps"] }
+text = "I have been to the camps on the coast. Has the {leader}? And could they describe the smell?"
+truth = "It was a fair question. The camps were built for weeks, and people have been in them for months."
+deflect = "Conditions are kept under constant review, and I've asked for the next one to be prompt."
+attack = "He went with a photographer and left within the hour. The staff he insulted are still there!"
+concede = "I have read the reports, and I should have gone. It isn't good enough, and it is ours."
+
+[[question]]
+id = "sharing_power"
+topic = "The coalition"
+minister = "chief_of_staff"
+weight = 3
+requires = { flags = ["coalition"] }
+text = "Which of the government's two policies on everything is the {leader} here to defend today?"
+fair = { max = { stability = 54 } }
+truth = "They were right. Your partners had briefed the opposite by lunchtime."
+untruth = "They were wrong. For once, everybody in the government is saying the same thing."
+deflect = "I'm here to defend the better one, and I look forward to finding out which that is."
+attack = "We found partners because we can keep a promise. Nobody would share a taxi with his lot!"
+concede = "We don't always agree, and it shows. That's what the voters sent us here to work out."
+
+# ---- What you said last time -----------------------------------------
+
+[[question]]
+id = "you_said_so_yourself"
+topic = "Your own words"
+minister = "chief_of_staff"
+weight = 4
+requires = { any_flags = ["conceded_growth", "conceded_debts", "conceded_pay"] }
+text = "The {leader} stood there and told this house the country was hard up. What, apart from saying so, has been done about it?"
+fair = { max = { economy = 52 } }
+truth = "They were right. It was well said at the time, and very little came after it."
+untruth = "They were wrong. Things have picked up since, and the figures say so."
+deflect = "I'm flattered to be quoted. I do try to speak slowly, for the benefit of the record."
+attack = "I told the truth about the hole. His party has yet to tell it about the shovel!"
+concede = "Not enough. I meant what I said, and saying it turned out to be the easy half."
+
+[[question]]
+id = "candour_has_a_cost"
+topic = "Promises to the forgotten"
+minister = "chief_of_staff"
+weight = 4
+requires = { any_flags = ["conceded_wards", "conceded_villages", "conceded_rents", "conceded_order"] }
+text = "The {leader} is getting good at admitting things. Is there a list of what this government has failed at, and may we have a copy?"
+fair = { max = { press = 48 } }
+truth = "They were right. The papers have started keeping the list for you."
+untruth = "They were wrong. The papers count your straight answers in your favour."
+deflect = "The library of this house holds many lists, and the librarians are extremely helpful."
+attack = "Here's a list: every year his party governed. He may have it framed!"
+concede = "There is, and I'll put it in the library. It would be a poor government that couldn't write one."

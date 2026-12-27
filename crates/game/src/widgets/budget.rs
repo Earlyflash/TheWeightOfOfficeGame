@@ -410,12 +410,12 @@ fn reasons_height(ui: &egui::Ui, game: &Game, level: &PolicyLevel, width: f32, t
     text + gaps
 }
 
-fn arrow(change: i32) -> Icon {
+pub(super) fn arrow(change: i32) -> Icon {
     if change < 0 { Icon::Down } else { Icon::Up }
 }
 
 /// Good or bad news for the meter, in ink.
-fn ink(m: &MeterDef, change: i32) -> egui::Color32 {
+pub(super) fn ink(m: &MeterDef, change: i32) -> egui::Color32 {
     if trend::good_news(m, change) {
         palette().ink_good
     } else {

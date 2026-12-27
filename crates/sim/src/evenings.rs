@@ -403,7 +403,7 @@ pub(crate) fn check_memos(
 }
 
 /// Every temperament a minister has, or a successor could bring.
-fn temperaments(c: &Content) -> BTreeSet<Temperament> {
+pub(crate) fn temperaments(c: &Content) -> BTreeSet<Temperament> {
     c.world
         .advisors
         .iter()

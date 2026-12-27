@@ -343,6 +343,9 @@ pub fn validate(c: &Content) -> Vec<Issue> {
     for (at, message) in crate::policies::check(c) {
         err(at, message);
     }
+    for (at, message) in crate::questions::check(c) {
+        err(at, message);
+    }
     for (at, message) in crate::projects::check(c) {
         err(at, message);
     }
@@ -936,6 +939,11 @@ pub fn validate(c: &Content) -> Vec<Issue> {
             }
         }
     }
+    for q in &c.world.question_time.question {
+        note_reads(&q.requires);
+        note_reads(&q.fair);
+    }
+    settable.extend(crate::questions::flags(c).cloned());
     for st in &c.world.newsroom.story {
         note_reads(&st.requires);
         settable.extend(st.set_flags.iter().cloned());
@@ -1031,6 +1039,11 @@ pub fn validate(c: &Content) -> Vec<Issue> {
     for (i, l) in c.voices.line.iter().enumerate() {
         let loc = format!("voices line {} ({})", i + 1, l.name);
         check_reqs(c, &l.requires, &settable, &loc, &mut err);
+    }
+    for q in &c.world.question_time.question {
+        let loc = format!("question time '{}'", q.id);
+        check_reqs(c, &q.requires, &settable, &loc, &mut err);
+        check_reqs(c, &q.fair, &settable, &loc, &mut err);
     }
     check_leaks(c, &settable, &read, &mut err);
     check_bureau(c, &settable, &mut err);

@@ -636,6 +636,10 @@ text = "The Country League, your coalition partner, says its members are on thos
 requires = { flags = ["project_fast_line"] }
 text = "Some of the tractors have come from the route of the Northern Line. Their drivers have brought pieces of their hedges."
 
+[[dilemma.callbacks]]
+requires = { flags = ["conceded_villages"] }
+text = "One tractor carries your own words from question time on a banner: 'We've treated them as if they weren't.'"
+
 [[dilemma.options]]
 label = "Concede: slow the buyouts and pay more"
 lean = 1

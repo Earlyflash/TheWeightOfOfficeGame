@@ -698,6 +698,10 @@ pub struct GameState {
     /// [`crate::policies`]); the rest are at their starting level.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub policies: BTreeMap<String, crate::policies::PolicySetting>,
+    /// Every question you answered in the chamber, oldest first (see
+    /// [`crate::questions`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub asked: Vec<crate::questions::Asked>,
     /// The great project you put your name to (see [`crate::projects`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub project: Option<crate::projects::ProjectRun>,
@@ -856,6 +860,7 @@ impl Game {
                 capital: content.world.capital.start.min(content.world.capital.max),
                 capital_log: Vec::new(),
                 policies: BTreeMap::new(),
+                asked: Vec::new(),
                 project: None,
                 project_declined: false,
                 backing: None,
@@ -3693,14 +3698,19 @@ impl Game {
     }
 
     pub fn meets(&self, r: &Requirements) -> bool {
+        self.meets_as(r, |k| self.value(k))
+    }
+
+    /// Whether `r` would hold if the meters stood where `value` says.
+    pub(crate) fn meets_as(&self, r: &Requirements, value: impl Fn(&str) -> i32) -> bool {
         let t = self.state.turn;
         r.min_turn.is_none_or(|m| t >= m)
             && r.max_turn.is_none_or(|m| t <= m)
             && r.flags.iter().all(|f| self.state.flags.contains(f))
             && !r.not_flags.iter().any(|f| self.state.flags.contains(f))
             && (r.any_flags.is_empty() || r.any_flags.iter().any(|f| self.state.flags.contains(f)))
-            && r.min.iter().all(|(k, v)| self.value(k) >= *v)
-            && r.max.iter().all(|(k, v)| self.value(k) <= *v)
+            && r.min.iter().all(|(k, v)| value(k) >= *v)
+            && r.max.iter().all(|(k, v)| value(k) <= *v)
     }
 
     pub(crate) fn eligible(&self, d: &Dilemma) -> bool {

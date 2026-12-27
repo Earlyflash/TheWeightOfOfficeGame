@@ -764,6 +764,64 @@ as it stands unless they pass `--budget`. A level with drift must both help and 
 something, and every drift needs a `why`. The balance bots set a budget only
 while the switch is on. Tests switch it on with `Content::with_policies`.
 
+## `question_time.toml`: the opposition's questions
+
+Question time (#208, `crates/sim/src/questions.rs`): every few turns, before
+the evening's paper, the biggest opposition party's leader asks `questions`
+questions in the chamber, and the player deflects, attacks or concedes each.
+It never falls on an evening with two papers, breaking news, a crisis, an
+election card or a new year's budget; it waits for the next quiet one.
+
+```toml
+enabled = true
+first_turn = 3
+every = 3          # turns between two question times, at least
+questions = 3
+again_after = 12   # turns before the same question may come back
+# title, intro ({rival} = the party asking), misled ({minister})
+
+[concede]          # and [deflect], [attack]
+name = "Concede"
+hint = "What it risks."
+[concede.fair]     # how it lands when the question was fair; [concede.unfair]
+text = "The chamber goes quiet."
+effects = { press = 2 }          # stats or factions, 1 to 5 either way
+why = { press = "Candour is news." }
+minister = -6      # confidence of the minister whose brief it is
+cabinet = 0        # ...and of every other minister
+cabinet_why = "{minister} heard it from the gallery."
+# [deflect.again]: instead, from the second time in one evening
+
+[warns]            # temperament -> the minister's note when it is fair
+[scoffs]           # ...and when it isn't
+[sketch]           # the papers' line: misfired, gave_away, dodged, candid, steady
+
+[[question]]
+id = "childhood_bedroom"
+topic = "Rents"
+minister = "justice"             # whose brief it is
+requires = { flags = ["..."] }   # when it may be asked (optional)
+weight = 4                       # default 1; more for what the player did
+text = "My daughter is thirty..."
+fair = { max = { young = 49 } }  # when it is a fair question; absent = always
+truth = "They were right. ..."
+untruth = "They were wrong. ..." # only with `fair`
+deflect = "..."                  # what you say, in each tone
+attack = "..."
+concede = "..."
+concede_flag = "conceded_rents"  # optional; something must read it
+```
+
+`fair` is judged on the true figures. The minister's note judges it on the
+figures they report, so a minister who shades their brief is wrong here too,
+and the player is told so afterwards. Texts are at most 210 characters.
+Draws have a random stream of their own. `Game::question` gives the question
+waiting, `Game::answer` answers it (no turn), `Game::sketch` the papers' line
+at the end. The careful balance bot sees the truth and concedes fair
+questions; keep its win rate about where it is with
+`Content::with_question_time(false)`. Screenshot runs stay away unless they
+pass `--questions [TONE,..]`.
+
 ## `world.toml`: great projects (`[[projects]]`)
 
 One national project the player puts their name to in the first year, or none

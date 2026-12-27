@@ -43,6 +43,10 @@ text = "Foreign gentleman, very polite, took my upstairs rooms for two years. Pa
 by = "Maud, landlady, Dorn"
 noticed = "the foreign lodger in Dorn who paid two years in advance"
 
+[[dilemma.callbacks]]
+requires = { flags = ["conceded_growth"] }
+text = "You told the chamber that people are poorer than they were. The factory's agents quote it back to you: a country in that position, they say, can't be choosy."
+
 [[dilemma.options]]
 label = "Accept every condition"
 lean = 2

@@ -613,7 +613,7 @@ text = "The disinformation regulator says it cannot police both laws on its budg
 label = "Extend it to gaming chat and VPNs"
 lean = 1
 outcome = "Gaming chat goes behind the age wall and VPN apps vanish from Calder's app stores. Safe at Sixteen sends flowers."
-effects = { stability = 2, workers = 2, business = -3, young = -3, security = 3 }
+effects = { stability = 2, workers = 3, business = -3, young = -2, security = 3 }
 [dilemma.options.why]
 stability = "Parents see the gaps being closed."
 workers = "The campaign's families feel heard a second time."

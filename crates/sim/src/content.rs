@@ -587,6 +587,13 @@ pub struct World {
         skip_serializing_if = "crate::evenings::EveningsConfig::is_empty"
     )]
     pub evenings: crate::evenings::EveningsConfig,
+    /// The opposition's questions (see [`crate::questions`]), from
+    /// `question_time.toml`.
+    #[serde(
+        default,
+        skip_serializing_if = "crate::questions::QuestionTime::is_empty"
+    )]
+    pub question_time: crate::questions::QuestionTime,
     /// Political capital to spend on hard calls (see [`crate::capital`]).
     #[serde(default)]
     pub capital: crate::capital::CapitalConfig,
@@ -1450,6 +1457,10 @@ impl Content {
         let dir = dir.as_ref();
         let world_path = dir.join("world.toml");
         let mut world: World = parse_file(&world_path)?;
+        let questions_path = dir.join("question_time.toml");
+        if questions_path.is_file() {
+            world.question_time = parse_file(&questions_path)?;
+        }
 
         let mut files = Vec::new();
         collect_toml(&dir.join("dilemmas"), &mut files).map_err(|e| ContentError {

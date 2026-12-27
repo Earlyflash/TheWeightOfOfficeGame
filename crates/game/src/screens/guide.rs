@@ -135,6 +135,7 @@ impl LeaderApp {
         if self.handover.due(game)
             || crate::widgets::budget_open(ctx, game)
             || crate::widgets::projects_open(ctx, game)
+            || crate::widgets::questions_open(ctx, game)
         {
             return;
         }
@@ -232,6 +233,7 @@ impl LeaderApp {
             && matches!(self.screen, Screen::Playing)
             && !self.handover.due(game)
             && !crate::widgets::budget_open(ctx, game)
+            && !crate::widgets::questions_open(ctx, game)
             && !crate::widgets::projects_open(ctx, game)
             && turn <= LAST_TURN
             && self
