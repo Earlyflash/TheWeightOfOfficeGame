@@ -26,6 +26,7 @@ pub mod newsroom;
 pub mod path;
 pub mod policies;
 pub mod press;
+pub mod projects;
 pub mod recap;
 pub mod replay;
 pub mod rng;
@@ -56,6 +57,7 @@ pub use game::{
 pub use inheritance::{CarryDef, CarryKind, Inheritance};
 pub use leader::{Leader, LeaderChoices, Pronouns};
 pub use policies::{PolicyDef, PolicyError, PolicyLevel, PolicySetting};
+pub use projects::{ProjectDef, ProjectError, ProjectMove, ProjectOutcome, ProjectRun};
 pub use replay::{Action, REPLAY_FORMAT, Replay, ReplayError, Step};
 pub use save::{SAVE_FORMAT, SaveError, SaveGame};
 pub use scenario::{GoalCheck, ScenarioResult};

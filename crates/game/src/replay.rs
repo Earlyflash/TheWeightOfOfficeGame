@@ -54,6 +54,7 @@ impl LeaderApp {
                     | Step::Swapped(_)
                     | Step::Voted(_)
                     | Step::PolicySet(_)
+                    | Step::ProjectMoved(_)
                     | Step::Opposition,
                 ) => {}
                 Err(e) => {

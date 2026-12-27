@@ -143,6 +143,14 @@ impl Game {
                 r.id
             )));
         }
+        if let Some(p) = &save.state.project
+            && content.project(&p.id).is_none()
+        {
+            return Err(SaveError::Inconsistent(format!(
+                "unknown project `{}`",
+                p.id
+            )));
+        }
         Ok(Game {
             content,
             state: save.state,
