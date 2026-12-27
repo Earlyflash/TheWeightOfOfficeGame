@@ -2,8 +2,9 @@
 //! change: errors block merging, warnings are surfaced in the PR.
 
 use crate::content::{
-    Content, Delayed, Difficulty, GoalTarget, Requirements, Scenario, Stance, Temperament, UnlockAt,
+    Content, Delayed, Difficulty, GoalTarget, MeterDef, Requirements, Scenario, Stance, UnlockAt,
 };
+use crate::electorate::TRAITS;
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
@@ -96,9 +97,19 @@ pub fn validate(c: &Content) -> Vec<Issue> {
         for (f, w) in &p.appeal {
             if !c.world.factions.iter().any(|m| &m.id == f) {
                 err(loc.clone(), format!("appeal to unknown faction '{f}'"));
+            } else if c.world.factions.iter().any(|m| &m.id == f && !m.votes()) {
+                err(loc.clone(), format!("appeal to '{f}', which has no votes"));
             }
             if *w < 0.0 {
                 err(loc.clone(), format!("negative appeal to '{f}'"));
+            }
+        }
+        for (t, w) in &p.appeal_traits {
+            if !TRAITS.iter().any(|(id, _)| id == t) {
+                err(loc.clone(), format!("appeal_traits on unknown trait '{t}'"));
+            }
+            if *w < 0.0 {
+                err(loc.clone(), format!("negative appeal_traits on '{t}'"));
             }
         }
         if p.partner_min.is_some_and(|m| !(0.0..=100.0).contains(&m)) {
@@ -223,6 +234,8 @@ pub fn validate(c: &Content) -> Vec<Issue> {
         }
     }
 
+    crate::electorate::check(c, &mut err);
+
     // Unique ids across meters, advisors and dilemmas.
     let mut ids: HashMap<&str, &str> = HashMap::new();
     let all_ids = c
@@ -231,7 +244,9 @@ pub fn validate(c: &Content) -> Vec<Issue> {
         .iter()
         .map(|m| (m.id.as_str(), "stat"))
         .chain(c.world.factions.iter().map(|m| (m.id.as_str(), "faction")))
+        .chain(TRAITS.iter().map(|(id, _)| (*id, "trait")))
         .chain(c.world.advisors.iter().map(|a| (a.id.as_str(), "advisor")))
+        .chain(c.world.policies.iter().map(|p| (p.id.as_str(), "policy")))
         .chain(c.dilemmas.iter().map(|d| (d.id.as_str(), "dilemma")));
     for (id, kind) in all_ids {
         if !is_ident(id) {
@@ -316,6 +331,15 @@ pub fn validate(c: &Content) -> Vec<Issue> {
                 );
             }
         }
+    }
+    for (at, message) in crate::accounts::check(c) {
+        err(at, message);
+    }
+    for (at, message) in crate::capital::check(c) {
+        err(at, message);
+    }
+    for (at, message) in crate::policies::check(c) {
+        err(at, message);
     }
     let cab = &c.world.cabinet;
     for (k, v) in &cab.reshuffle_effects {
@@ -655,14 +679,6 @@ pub fn validate(c: &Content) -> Vec<Issue> {
     // Summits (#209): an `away` option hands a turn to the deputy, who
     // needs a memo for their temperament; election cards can't send you away.
     let dep = &c.world.deputy;
-    for k in dep.memos.keys() {
-        if !Temperament::ALL.iter().any(|t| t.as_str() == k) {
-            err(
-                "world.deputy".into(),
-                format!("memo for unknown temperament '{k}'"),
-            );
-        }
-    }
     let mut sends_away = false;
     for d in &c.dilemmas {
         for (i, o) in d.options.iter().enumerate() {
@@ -678,32 +694,11 @@ pub fn validate(c: &Content) -> Vec<Issue> {
             }
         }
     }
-    if sends_away {
-        if dep.title.trim().is_empty() {
-            err(
-                "world.deputy".into(),
-                "an option has away = true, so [deputy] needs a title".into(),
-            );
-        }
-        let mut used = BTreeSet::new();
-        for a in &c.world.advisors {
-            used.insert(a.temperament);
-            for s in &a.successors {
-                used.insert(s.temperament.unwrap_or(a.temperament));
-            }
-        }
-        for t in used {
-            if dep
-                .memos
-                .get(t.as_str())
-                .is_none_or(|m| m.trim().is_empty())
-            {
-                err(
-                    "world.deputy".into(),
-                    format!("no memo for temperament '{}'", t.as_str()),
-                );
-            }
-        }
+    for m in crate::evenings::check_memos(c, &dep.title, &dep.memos, sends_away) {
+        err("world.deputy".into(), m);
+    }
+    for m in crate::evenings::check(c) {
+        err("world.evenings".into(), m);
     }
     for d in &c.dilemmas {
         let Some(img) = &d.image else {
@@ -793,9 +788,27 @@ pub fn validate(c: &Content) -> Vec<Issue> {
         }
     }
     for f in &c.world.factions {
-        if f.weight <= 0.0 {
-            err(format!("faction '{}'", f.id), "weight must be > 0".into());
+        let loc = format!("faction '{}'", f.id);
+        if f.weight < 0.0 {
+            err(loc, "weight can't be negative".into());
+        } else if !f.votes() {
+            // An institution. It has to matter some other way.
+            if f.fail_below.is_none() && f.fail_above.is_none() {
+                err(
+                    loc.clone(),
+                    "has no weight, so no votes: give it one, or a fail line".into(),
+                );
+            }
+            if !f.stances.is_empty() || !f.wealth.is_empty() {
+                err(
+                    loc,
+                    "stances and wealth are for factions with votes (a weight)".into(),
+                );
+            }
         }
+    }
+    if !c.world.factions.is_empty() && !c.world.factions.iter().any(|f| f.votes()) {
+        err("world".into(), "no faction has any votes (a weight)".into());
     }
     for a in &c.world.advisors {
         if let Some(f) = &a.faction
@@ -852,6 +865,12 @@ pub fn validate(c: &Content) -> Vec<Issue> {
     for p in &c.world.election.parties {
         if let Some(d) = &p.deal {
             settable.extend(d.set_flags.iter().cloned());
+        }
+    }
+    // The hidden leaker (see `crate::leaks`).
+    for id in cab.leaks.pairs.iter().flat_map(|p| &p.suspects) {
+        for kind in ["leaker", "leak_clue", "leaker_gone"] {
+            settable.insert(format!("{kind}_{id}"));
         }
     }
     let mut note_reads = |r: &Requirements| {
@@ -915,6 +934,8 @@ pub fn validate(c: &Content) -> Vec<Issue> {
                 .iter()
                 .map(|o| o.dilemma.as_str()),
         )
+        .chain(cab.leaks.pairs.iter().map(|p| p.dilemma.as_str()))
+        .chain((cab.leaks.overruled > 0).then_some(cab.leaks.caught.as_str()))
         .collect();
     let referenced: BTreeSet<&str> = c
         .dilemmas
@@ -924,6 +945,8 @@ pub fn validate(c: &Content) -> Vec<Issue> {
         .chain(summoned.iter().copied())
         .collect();
     check_newsroom(c, &settable, &mut err);
+    check_leaks(c, &settable, &read, &mut err);
+    check_bureau(c, &settable, &mut err);
 
     let mut warnings = Vec::new();
     let mut warn = |loc: String, msg: String| {
@@ -939,6 +962,10 @@ pub fn validate(c: &Content) -> Vec<Issue> {
         // The sim sets these for every minister; content needn't read all.
         let sim_set = ["resigned_", "sacked_", "disloyal_", "loyal_", "partner_"];
         let known = *f == crate::vote::RULE_BY_CABINET // for the history books
+            || *f == crate::leaks::TOLERATED // the sim reads these two
+            || *f == crate::leaks::TRAP_SPRUNG
+            || (c.world.bureau.is_some() // the sim holds the bulletin back
+                && [crate::bureau::HELD, crate::bureau::RELEASED].contains(f))
             || sim_set.iter().any(|p| f.starts_with(p));
         if !read.contains(*f) && !known {
             warn(
@@ -1104,7 +1131,8 @@ pub fn validate(c: &Content) -> Vec<Issue> {
                 );
             }
             for k in o.confidence.keys() {
-                if c.advisor(k).is_none() {
+                let leaker = k == crate::leaks::LEAKER && cab.leaks.overruled > 0;
+                if c.advisor(k).is_none() && !leaker {
                     err(
                         oloc.clone(),
                         format!("confidence effect on unknown advisor '{k}'"),
@@ -1294,6 +1322,7 @@ pub fn pareto_dominated(c: &Content, d: &crate::content::Dilemma) -> Vec<(usize,
             && o.callbacks.is_empty()
             && o.promise.is_none()
             && o.breaks.is_empty()
+            && o.if_right.is_empty()
     };
     let mut out = Vec::new();
     for (i, a) in d.options.iter().enumerate() {
@@ -1483,6 +1512,139 @@ fn check_deal(
                 loc.to_string(),
                 format!("`why` for '{k}' but no effect on it"),
             );
+        }
+    }
+}
+
+/// `[bureau]`: publishes known meters, bends them by a sane amount, and
+/// figures held back always come out again.
+fn check_bureau(c: &Content, settable: &BTreeSet<&str>, err: &mut impl FnMut(String, String)) {
+    use crate::bureau::{HELD, RELEASED};
+    let Some(b) = &c.world.bureau else {
+        return;
+    };
+    let mut err = |msg: String| err("world.bureau".into(), msg);
+    if b.name.trim().is_empty() {
+        err("needs a name".into());
+    }
+    if b.meters.is_empty() {
+        err("needs at least one meter to publish".into());
+    }
+    let mut seen: BTreeSet<&str> = BTreeSet::new();
+    for m in &b.meters {
+        if known_meter(c, m).is_none() {
+            err(format!("unknown meter '{m}'"));
+        }
+        if !seen.insert(m) {
+            err(format!("publishes '{m}' twice"));
+        }
+    }
+    if !(0..=20).contains(&b.tolerance) {
+        err(format!("tolerance is {}; it must be 0..=20", b.tolerance));
+    }
+    if !(0..=30).contains(&b.captured_skew) {
+        err(format!(
+            "captured_skew is {}; it must be 0..=30",
+            b.captured_skew
+        ));
+    }
+    if settable.contains(HELD) && !settable.contains(RELEASED) {
+        err(format!(
+            "'{HELD}' is set but nothing sets '{RELEASED}', so the figures never come out"
+        ));
+    }
+}
+
+/// `[cabinet.leaks]`: sane chances, a reason for every cost, and pairs of
+/// different ministers whose dilemmas exist, only come up after a leak and
+/// carry a clue for each suspect.
+fn check_leaks(
+    c: &Content,
+    settable: &BTreeSet<&str>,
+    read: &BTreeSet<String>,
+    err: &mut impl FnMut(String, String),
+) {
+    let l = &c.world.cabinet.leaks;
+    let loc = || "world.cabinet.leaks".to_string();
+    if l.overruled == 0 {
+        if !l.pairs.is_empty() {
+            err(
+                loc(),
+                "has pairs but overruled is 0, so nobody leaks".into(),
+            );
+        }
+        return;
+    }
+    for (name, v) in [
+        ("chance", l.chance),
+        ("again_chance", l.again_chance),
+        ("clue_accuracy", l.clue_accuracy),
+    ] {
+        if !(1..=100).contains(&v) {
+            err(loc(), format!("{name} is {v}; it must be 1..=100"));
+        }
+    }
+    if l.again_chance < l.chance {
+        err(
+            loc(),
+            "again_chance must be at least chance: a leak let go makes the next likelier".into(),
+        );
+    }
+    if l.cooldown == 0 {
+        err(loc(), "cooldown must be at least 1".into());
+    }
+    if l.pairs.is_empty() {
+        err(loc(), "needs at least one pair of suspects".into());
+    }
+    for (k, v) in &l.effects {
+        if c.meter(k).is_none() {
+            err(loc(), format!("effect on unknown meter '{k}'"));
+        }
+        if *v > 0 {
+            err(loc(), format!("effect on '{k}' must not be positive"));
+        }
+        if l.why.get(k).is_none_or(|w| w.trim().is_empty()) {
+            err(loc(), format!("effect on '{k}' has no why"));
+        }
+    }
+    if !settable.contains(crate::leaks::TRAP_SPRUNG) {
+        err(
+            loc(),
+            format!(
+                "no option sets '{}', so nobody is ever caught",
+                crate::leaks::TRAP_SPRUNG
+            ),
+        );
+    }
+    let mut seats: BTreeSet<&str> = BTreeSet::new();
+    let hunts = l.pairs.iter().map(|p| p.dilemma.as_str());
+    for id in hunts.chain([l.caught.as_str()]) {
+        if !c.dilemma(id).is_some_and(|d| d.followup_only) {
+            err(
+                loc(),
+                format!(
+                    "dilemma '{id}' must exist and be followup_only, so it only follows a leak"
+                ),
+            );
+        }
+    }
+    for p in &l.pairs {
+        if p.text.trim().is_empty() {
+            err(loc(), format!("the leak for '{}' has no text", p.dilemma));
+        }
+        for s in &p.suspects {
+            if c.advisor(s).is_none() {
+                err(loc(), format!("unknown minister '{s}'"));
+            }
+            if !seats.insert(s) {
+                err(loc(), format!("'{s}' is a suspect twice"));
+            }
+            if !read.contains(&format!("leak_clue_{s}")) {
+                err(
+                    loc(),
+                    format!("no callback reads 'leak_clue_{s}', so half the clues are missing"),
+                );
+            }
         }
     }
 }
@@ -1891,7 +2053,7 @@ fn check_scenarios(
         ];
         for (field, map) in maps {
             for (id, v) in map {
-                let Some(m) = c.meter(id) else {
+                let Some(m) = known_meter(c, id) else {
                     err(loc.clone(), format!("{field}: unknown meter '{id}'"));
                     continue;
                 };
@@ -2126,7 +2288,7 @@ fn check_target(
         fail("sets no condition".into());
     }
     for (id, b) in &t.meters {
-        let Some(m) = c.meter(id) else {
+        let Some(m) = known_meter(c, id) else {
             fail(format!("unknown meter '{id}'"));
             continue;
         };
@@ -2159,7 +2321,13 @@ fn check_target(
     }
 }
 
-fn is_ident(s: &str) -> bool {
+/// A stat or faction: a meter the player knows about, unlike the hidden
+/// trait records.
+fn known_meter<'a>(c: &'a Content, id: &str) -> Option<&'a MeterDef> {
+    c.meters().find(|m| m.id == id)
+}
+
+pub(crate) fn is_ident(s: &str) -> bool {
     !s.is_empty()
         && s.chars()
             .all(|ch| ch.is_ascii_lowercase() || ch.is_ascii_digit() || ch == '_')

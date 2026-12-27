@@ -12,6 +12,8 @@
 //! | B (east) or Start | Esc | back, or the pause menu |
 //! | X (west) | the sleep-on-it key | sleep on it |
 //! | Y (north) | the put-it-to-cabinet key | put it to cabinet |
+//! | Right bumper | the spend-capital key | spend political capital |
+//! | Left bumper | the believe-a-minister key | pick whose account to believe |
 //!
 //! While the pad is the last thing used, the on-screen prompts name pad
 //! buttons instead of keys ([`prompt`]).
@@ -37,6 +39,9 @@ pub(crate) fn key_for(button: Button, bindings: &Bindings) -> Option<Key> {
         Button::East | Button::Start => Key::Escape,
         Button::West => bindings.defer,
         Button::North => bindings.vote,
+        // gilrs calls the bumper above the trigger "RightTrigger".
+        Button::RightTrigger => bindings.capital,
+        Button::LeftTrigger => bindings.believe,
         _ => return None,
     })
 }
@@ -151,12 +156,14 @@ fn active_id() -> egui::Id {
 }
 
 fn set_active(ctx: &egui::Context, on: bool) {
-    ctx.data_mut(|m| m.insert_temp(active_id(), on));
+    crate::memory::sitting(ctx).set(active_id(), on);
 }
 
 /// Whether the pad was used more recently than the keyboard or mouse.
 pub(crate) fn active(ctx: &egui::Context) -> bool {
-    ctx.data(|m| m.get_temp(active_id())).unwrap_or(false)
+    crate::memory::sitting(ctx)
+        .get(active_id())
+        .unwrap_or(false)
 }
 
 /// Something an on-screen prompt tells the player to press.
@@ -170,6 +177,10 @@ pub(crate) enum Prompt {
     Defer,
     /// Put it to cabinet.
     Vote,
+    /// Spend political capital.
+    Capital,
+    /// Pick whose account to believe.
+    Believe,
     /// Move between options.
     Move,
 }
@@ -186,11 +197,15 @@ pub(crate) fn prompt_for(pad: bool, bindings: &Bindings, p: Prompt) -> String {
         (true, Prompt::Back) => "B".into(),
         (true, Prompt::Defer) => "X".into(),
         (true, Prompt::Vote) => "Y".into(),
+        (true, Prompt::Capital) => "RB".into(),
+        (true, Prompt::Believe) => "LB".into(),
         (true, Prompt::Move) => "D-pad".into(),
         (false, Prompt::Confirm) => "Enter".into(),
         (false, Prompt::Back) => "Esc".into(),
         (false, Prompt::Defer) => bindings.defer.name().into(),
         (false, Prompt::Vote) => bindings.vote.name().into(),
+        (false, Prompt::Capital) => bindings.capital.name().into(),
+        (false, Prompt::Believe) => bindings.believe.name().into(),
         (false, Prompt::Move) => "Up/down".into(),
     }
 }
@@ -213,6 +228,7 @@ mod tests {
         assert_eq!(key_for(Button::DPadDown, &b), Some(Key::ArrowDown));
         assert_eq!(key_for(Button::West, &b), Some(Key::Z));
         assert_eq!(key_for(Button::North, &b), Some(Key::C));
+        assert_eq!(key_for(Button::RightTrigger, &b), Some(Key::X));
         assert_eq!(key_for(Button::Mode, &b), None);
     }
 

@@ -26,12 +26,13 @@ fn request_id() -> egui::Id {
 
 /// Asks for the Ministries window (a name card was clicked).
 pub(crate) fn request_ministries(ctx: &egui::Context) {
-    ctx.data_mut(|d| d.insert_temp(request_id(), true));
+    crate::memory::game(ctx).set(request_id(), true);
 }
 
 /// Whether a name card asked for the Ministries window since the last call.
 pub(crate) fn take_ministries_request(ctx: &egui::Context) -> bool {
-    ctx.data_mut(|d| d.remove_temp::<bool>(request_id()))
+    crate::memory::game(ctx)
+        .take::<bool>(request_id())
         .unwrap_or(false)
 }
 
@@ -101,6 +102,12 @@ fn entry(ui: &mut egui::Ui, game: &Game, a: &sim::content::AdvisorDef) {
                 .ty(Type::Label)
                 .color(palette().gold),
         );
+        // How often their accounts of the facts held up (#210).
+        if let Some(text) = super::accounts::record_text(game, &a.id) {
+            let (right, all) = game.track_record(&a.id);
+            ui.label(RichText::new(format!("{right} of {all} right")).ty(Type::Caption))
+                .on_hover_text(text);
+        }
     });
     let who = if game.in_cabinet(&a.id) {
         match game.minister_party(&a.id) {

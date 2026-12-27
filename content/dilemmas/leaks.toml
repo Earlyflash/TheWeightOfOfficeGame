@@ -1,0 +1,764 @@
+# ARC: The leak. A minister you keep overruling may brief the Calder Courier
+# without signing it (the sim decides who: [cabinet.leaks] in world.toml and
+# crates/sim/src/leaks.rs). Each hunt below is about something only its two
+# suspects had seen. The clue in the briefing usually points the right way,
+# but both suspects' clues can turn up whoever did it, so write them so that
+# neither gives itself away.
+#
+# Sim flags read here: leaker_<id> (hidden: at large), leak_clue_<id> (whom the
+# clue points to), leaker_gone_<id> (you removed the right one).
+# Set here: leaker_caught_<id>, leak_trap_sprung (brings up leak_caught),
+# leak_tolerated (the next leak comes sooner), leak_wrong_sacking,
+# leak_hunt_won, leaker_kept (each hunt reads and clears these four).
+
+
+# ----------------------------------------------------------------------
+
+[[dilemma]]
+id = "leak_pay_figure"
+title = "The Number in the Courier"
+advisor = "chief_of_staff"
+followup_only = true
+once = false
+cooldown = 4
+requires = { any_flags = ["leaker_finance", "leaker_labour"] }
+tags = ["cabinet", "press", "arc:leaks"]
+text = """
+The Calder Courier has printed the most you are willing to pay in the public-sector wage talks. The unions now know exactly where to start. Two ministers had seen the figure, Finance and Labour. Each has asked to see you alone, and each says it was the other.
+"""
+[[dilemma.callbacks]]
+requires = { flags = ["leak_clue_finance"] }
+text = "The article gets the cost right to the last crown, and spells the biggest union's name wrong."
+[[dilemma.callbacks]]
+requires = { flags = ["leak_clue_labour"] }
+text = "The article quotes the unions' own opening demand, which had not been sent to the Treasury yet."
+[[dilemma.callbacks]]
+requires = { flags = ["leak_tolerated"] }
+text = "You let the last leak go. Nobody in the building is surprised by this one."
+[[dilemma.callbacks]]
+requires = { flags = ["leak_wrong_sacking"] }
+text = "You have already sacked one minister for leaking. It didn't stop the leaks."
+[[dilemma.callbacks]]
+requires = { flags = ["leak_hunt_won"] }
+text = "You found the last leaker, and it held for a while."
+[[dilemma.callbacks]]
+requires = { flags = ["leaker_kept"] }
+text = "The cabinet has heard that you caught the last leaker and kept them on."
+
+[[dilemma.options]]
+label = "Sack the Finance Minister"
+lean = -1
+outcome = "The Finance Minister clears the desk in twenty minutes and says nothing, which the bond desks find louder than a statement."
+effects = { business = -4, press = 2 }
+confidence = { finance = -100 }
+clear_flags = ["leak_tolerated", "leak_wrong_sacking", "leak_hunt_won", "leaker_kept"]
+[dilemma.options.why]
+business = "Investors trusted that face more than they trust yours."
+press = "A leader who acts on a leak the same day."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "for"
+text = "The Treasury has briefed against every pay deal since I got here. This is just the first one with a number on it."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "against"
+text = "I wouldn't arrest anyone on this. You have a newspaper article and one colleague's word against another's."
+[[dilemma.options.delayed]]
+in_turns = 2
+requires = { flags = ["leaker_gone_finance"] }
+text = "With the Finance Minister gone, the Courier's cabinet stories stop. Its political editor is reduced to reviewing your ties."
+effects = { press = 3, stability = 2 }
+set_flags = ["leak_hunt_won"]
+[[dilemma.options.delayed]]
+in_turns = 2
+requires = { flags = ["leaker_labour"] }
+text = "The Courier prints Tuesday's cabinet row almost word for word. The Finance Minister you sacked for leaking had been out of the building for months."
+effects = { press = -4, stability = -2 }
+set_flags = ["leak_wrong_sacking"]
+
+[[dilemma.options]]
+label = "Sack the Labour Minister"
+lean = 1
+outcome = "The Labour Minister hears it from you in person, then tells the union congress from the back of a lorry."
+effects = { workers = -4, press = 2 }
+confidence = { labour = -100 }
+clear_flags = ["leak_tolerated", "leak_wrong_sacking", "leak_hunt_won", "leaker_kept"]
+[dilemma.options.why]
+workers = "The one minister they thought was theirs, thrown out on a suspicion."
+press = "A leader who acts on a leak the same day."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "for"
+text = "Ask who gains when the unions know our limit. It isn't the department that has to pay it."
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "against"
+text = "The nurses settled because they trusted that minister. If you are wrong, I will be running wards without them."
+[[dilemma.options.delayed]]
+in_turns = 2
+requires = { flags = ["leaker_gone_labour"] }
+text = "With the Labour Minister gone, the Courier's cabinet stories stop. The pay talks go back to being dull."
+effects = { press = 3, stability = 2 }
+set_flags = ["leak_hunt_won"]
+[[dilemma.options.delayed]]
+in_turns = 2
+requires = { flags = ["leaker_finance"] }
+text = "The Courier prints Tuesday's cabinet row almost word for word. The Labour Minister you sacked for leaking had been out of the building for months."
+effects = { press = -4, stability = -2 }
+set_flags = ["leak_wrong_sacking"]
+
+[[dilemma.options]]
+label = "Give each of them a different figure"
+secret = true
+headline = "Pay talks stall as both sides dig in"
+headline_left = "Unions wait for a better offer"
+headline_right = "Pay talks drift as the unions scent money"
+lean = 0
+outcome = "You tell Finance the new ceiling is 3.1 per cent and Labour that it is 3.4. Neither is true. Then you wait, and sit through two cabinets watching their faces."
+effects = { stability = -2, workers = -1 }
+confidence = { finance = -4, labour = -4 }
+clear_flags = ["leak_tolerated", "leak_wrong_sacking", "leak_hunt_won", "leaker_kept"]
+[dilemma.options.why]
+stability = "Two departments spend weeks planning around numbers you made up."
+workers = "Pay talks stall while nobody knows the real offer."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "for"
+text = "Test it before you punish anyone. A sacking on a hunch is a wrong you can't put right."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "You want to run the public finances on a false number? If a bond trader hears it, the trap closes on us."
+[[dilemma.options.delayed]]
+in_turns = 2
+requires = { flags = ["leaker_finance"] }
+text = "The Courier reports a pay ceiling of 3.1 per cent. Only the Finance Minister was ever told 3.1."
+effects = { press = -1 }
+set_flags = ["leaker_caught_finance", "leak_trap_sprung"]
+[[dilemma.options.delayed]]
+in_turns = 2
+requires = { flags = ["leaker_labour"] }
+text = "The Courier reports a pay ceiling of 3.4 per cent. Only the Labour Minister was ever told 3.4."
+effects = { press = -1 }
+set_flags = ["leaker_caught_labour", "leak_trap_sprung"]
+[[dilemma.options.delayed]]
+in_turns = 1
+chance = 0.3
+text = "Finance and Labour compare notes in a corridor and find they have been given different figures. By evening the whole cabinet knows you are testing them."
+effects = { press = -3, stability = -2 }
+
+[[dilemma.options]]
+label = "Let it go and get on with the talks"
+lean = 0
+outcome = "You tell the cabinet that adults don't hunt each other through the newspapers. There is a pause, in which several people look at the table."
+effects = { treasury = -2, workers = 2, stability = -1 }
+clear_flags = ["leak_wrong_sacking", "leak_hunt_won", "leaker_kept"]
+set_flags = ["leak_tolerated"]
+[dilemma.options.why]
+treasury = "The unions open at your limit and work upwards."
+stability = "Your negotiators sit down with their last card face up."
+workers = "They know what you can pay, and get it."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "for"
+text = "The figure is out. Chasing it won't put it back, and I still have a deal to close."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "against"
+text = "You've just told eight ministers what a leak costs. Nothing. They can all do that sum."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.4
+text = "With nobody looking, a second department starts briefing the Courier too. It is mostly gossip, and mostly true."
+effects = { press = -3 }
+
+# ----------------------------------------------------------------------
+
+[[dilemma]]
+id = "leak_detention_plan"
+title = "Page One, Paragraph Two"
+advisor = "chief_of_staff"
+followup_only = true
+once = false
+cooldown = 4
+requires = { any_flags = ["leaker_interior", "leaker_justice"] }
+tags = ["cabinet", "press", "arc:leaks"]
+text = """
+The Calder Courier has the draft of your emergency detention plan: seven days without charge, and the list of groups it was meant for. Some of the people on it have children in school with reporters. Only Interior and Justice held a copy. Both ministries say theirs is still in the safe.
+"""
+[[dilemma.callbacks]]
+requires = { flags = ["leak_clue_interior"] }
+text = "The article calls the plan by its police nickname, which was never written on the draft."
+[[dilemma.callbacks]]
+requires = { flags = ["leak_clue_justice"] }
+text = "The article dwells on a legal footnote that nobody but a lawyer would have read to the end."
+[[dilemma.callbacks]]
+requires = { flags = ["leak_tolerated"] }
+text = "You let the last leak go. Nobody in the building is surprised by this one."
+[[dilemma.callbacks]]
+requires = { flags = ["leak_wrong_sacking"] }
+text = "You have already sacked one minister for leaking. It didn't stop the leaks."
+[[dilemma.callbacks]]
+requires = { flags = ["leak_hunt_won"] }
+text = "You found the last leaker, and it held for a while."
+[[dilemma.callbacks]]
+requires = { flags = ["leaker_kept"] }
+text = "The cabinet has heard that you caught the last leaker and kept them on."
+
+[[dilemma.options]]
+label = "Sack the Interior Minister"
+lean = -1
+outcome = "You take the Interior Minister's resignation before breakfast. The police chiefs send flowers, addressed to the minister."
+effects = { military = -4, progressives = 2 }
+confidence = { interior = -100 }
+clear_flags = ["leak_tolerated", "leak_wrong_sacking", "leak_hunt_won", "leaker_kept"]
+[dilemma.options.why]
+military = "The security services lose their voice in cabinet over a rumour."
+progressives = "The author of the list is gone, whoever leaked it."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "for"
+text = "That draft was leaked to make it look inevitable. Ask yourself which of us wanted it to be."
+[[dilemma.options.advice]]
+advisor = "foreign"
+stance = "against"
+text = "Our neighbours share intelligence with a person, not a building. Remove that person and the calls stop for months."
+[[dilemma.options.delayed]]
+in_turns = 2
+requires = { flags = ["leaker_gone_interior"] }
+text = "With the Interior Minister gone, the leaks dry up. The Courier runs a week of stories about the weather."
+effects = { press = 3, stability = 2 }
+set_flags = ["leak_hunt_won"]
+[[dilemma.options.delayed]]
+in_turns = 2
+requires = { flags = ["leaker_justice"] }
+text = "Another draft reaches the Courier, still warm from the printer. The Interior Minister you sacked for leaking could not have seen it."
+effects = { press = -4, stability = -2 }
+set_flags = ["leak_wrong_sacking"]
+
+[[dilemma.options]]
+label = "Sack the Justice Minister"
+lean = 1
+outcome = "The Justice Minister asks what the evidence is. You don't have a good answer, and accept the resignation anyway."
+effects = { progressives = -4, military = 2 }
+confidence = { justice = -100 }
+clear_flags = ["leak_tolerated", "leak_wrong_sacking", "leak_hunt_won", "leaker_kept"]
+[dilemma.options.why]
+progressives = "The one minister who argued for the courts, dismissed without a hearing."
+military = "Officers think the lawyers finally got what was coming."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "for"
+text = "Lawyers leak what they can't win in the room. That plan had one opponent at the table."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "against"
+text = "Sack the one who stood up for ordinary people's rights, on no proof, and see how it plays on the shop floor."
+[[dilemma.options.delayed]]
+in_turns = 2
+requires = { flags = ["leaker_gone_justice"] }
+text = "With the Justice Minister gone, the leaks dry up. The Courier runs a week of stories about the weather."
+effects = { press = 3, stability = 2 }
+set_flags = ["leak_hunt_won"]
+[[dilemma.options.delayed]]
+in_turns = 2
+requires = { flags = ["leaker_interior"] }
+text = "Another draft reaches the Courier, still warm from the printer. The Justice Minister you sacked for leaking could not have seen it."
+effects = { press = -4, stability = -2 }
+set_flags = ["leak_wrong_sacking"]
+
+[[dilemma.options]]
+label = "Send each a redraft with one word changed"
+secret = true
+headline = "Detention plan 'being redrafted'"
+headline_left = "Anger grows over the detention list"
+headline_right = "Ministers go quiet on detention plan"
+lean = 0
+outcome = "Interior's copy says five days. Justice's says six. The two drafts go out in identical envelopes, and you start reading the Courier before your coffee."
+effects = { stability = -2, progressives = -2 }
+confidence = { interior = -4, justice = -4 }
+clear_flags = ["leak_tolerated", "leak_wrong_sacking", "leak_hunt_won", "leaker_kept"]
+[dilemma.options.why]
+stability = "The police wait weeks for rules that don't exist."
+progressives = "People on the list hear only that a new draft is coming."
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "for"
+text = "Run the test before you operate. It costs you two weeks, and it might save you the wrong minister."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "against"
+text = "You would be circulating false law under the government's crest. If a court ever sees one, we lose more than a leaker."
+[[dilemma.options.delayed]]
+in_turns = 2
+requires = { flags = ["leaker_interior"] }
+text = "The Courier reports that detention will be cut to five days. Only the Interior Minister's copy said five."
+effects = { press = -1 }
+set_flags = ["leaker_caught_interior", "leak_trap_sprung"]
+[[dilemma.options.delayed]]
+in_turns = 2
+requires = { flags = ["leaker_justice"] }
+text = "The Courier reports that detention will be cut to six days. Only the Justice Minister's copy said six."
+effects = { press = -1 }
+set_flags = ["leaker_caught_justice", "leak_trap_sprung"]
+[[dilemma.options.delayed]]
+in_turns = 1
+chance = 0.3
+text = "An official lays the two redrafts side by side and sees the trick. The story of the trap runs before the trap can close."
+effects = { press = -3, stability = -2 }
+
+[[dilemma.options]]
+label = "Defend the plan and ignore the leak"
+lean = 1
+outcome = "You go on the evening news and argue for the plan as if you had meant to publish it. Nobody asks who leaked it. The cabinet notices that you didn't either."
+effects = { progressives = -3, stability = 2 }
+clear_flags = ["leak_wrong_sacking", "leak_hunt_won", "leaker_kept"]
+set_flags = ["leak_tolerated"]
+[dilemma.options.why]
+progressives = "You stood by the list, on television."
+stability = "At least somebody is defending something."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "for"
+text = "The plan is sound. Argue for it, and let the gossip look after itself."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "against"
+text = "Whoever did this is still reading your papers tomorrow morning. And now they know you don't mind."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.4
+text = "A family from the leaked list has its windows broken. The Courier, still well supplied, prints what the cabinet said about it."
+effects = { press = -2, progressives = -2 }
+
+# ----------------------------------------------------------------------
+
+[[dilemma]]
+id = "leak_clinics"
+title = "Twelve Red Dots"
+advisor = "chief_of_staff"
+followup_only = true
+once = false
+cooldown = 4
+requires = { any_flags = ["leaker_health", "leaker_agriculture"] }
+tags = ["cabinet", "press", "arc:leaks"]
+text = """
+The Calder Courier has printed a map with twelve red dots on it: the village clinics you were thinking of closing. In four of them people are already queuing for their records. The map was drawn for two ministers, Health and Agriculture. One has gone quiet. The other is very busy being shocked.
+"""
+[[dilemma.callbacks]]
+requires = { flags = ["leak_clue_health"] }
+text = "The paper's map marks how many beds each clinic has, and only the hospitals keep that list."
+[[dilemma.callbacks]]
+requires = { flags = ["leak_clue_agriculture"] }
+text = "The farm co-operatives had seen the map by breakfast, two hours before the Courier was on sale."
+[[dilemma.callbacks]]
+requires = { flags = ["leak_tolerated"] }
+text = "You let the last leak go. Nobody in the building is surprised by this one."
+[[dilemma.callbacks]]
+requires = { flags = ["leak_wrong_sacking"] }
+text = "You have already sacked one minister for leaking. It didn't stop the leaks."
+[[dilemma.callbacks]]
+requires = { flags = ["leak_hunt_won"] }
+text = "You found the last leaker, and it held for a while."
+[[dilemma.callbacks]]
+requires = { flags = ["leaker_kept"] }
+text = "The cabinet has heard that you caught the last leaker and kept them on."
+
+[[dilemma.options]]
+label = "Sack the Health Minister"
+lean = 1
+outcome = "The Health Minister leaves by the front door, and stops to take a pensioner's pulse for the cameras."
+effects = { progressives = -3, workers = -2, press = 2 }
+confidence = { health = -100 }
+clear_flags = ["leak_tolerated", "leak_wrong_sacking", "leak_hunt_won", "leaker_kept"]
+[dilemma.options.why]
+progressives = "The doctors' voice in cabinet, gone on a guess."
+workers = "Clinic staff lose the one minister who knew their names."
+press = "A leader who acts on a leak the same day."
+[[dilemma.options.advice]]
+advisor = "agriculture"
+stance = "for"
+text = "The Health Ministry drew that map and never wanted it used. Leaking it was the surest way to kill it."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "against"
+text = "You have two suspects and no evidence. Choosing one because it is quicker is not a finding."
+[[dilemma.options.delayed]]
+in_turns = 2
+requires = { flags = ["leaker_gone_health"] }
+text = "With the Health Minister gone, the Courier has nothing new to print. The queues at the clinics get shorter."
+effects = { press = 3, stability = 2 }
+set_flags = ["leak_hunt_won"]
+[[dilemma.options.delayed]]
+in_turns = 2
+requires = { flags = ["leaker_agriculture"] }
+text = "The Courier has the next draft of the clinic map, with only nine dots. The Health Minister you sacked for leaking never saw that one."
+effects = { press = -4, stability = -2 }
+set_flags = ["leak_wrong_sacking"]
+
+[[dilemma.options]]
+label = "Sack the Agriculture Minister"
+lean = -1
+outcome = "The Agriculture Minister drives home with a tractor escort for the last ten miles."
+effects = { rural = -4, press = 2 }
+confidence = { agriculture = -100 }
+clear_flags = ["leak_tolerated", "leak_wrong_sacking", "leak_hunt_won", "leaker_kept"]
+[dilemma.options.why]
+rural = "First the clinics, now the only minister who had heard of them."
+press = "A leader who acts on a leak the same day."
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "for"
+text = "My ministry has kept worse secrets than this for years. The regions told their friends, and their friends told everyone."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "The farm settlement took a year to sign. Sack the one who signed it and I'll be paying for it twice."
+[[dilemma.options.delayed]]
+in_turns = 2
+requires = { flags = ["leaker_gone_agriculture"] }
+text = "With the Agriculture Minister gone, the Courier has nothing new to print. The queues at the clinics get shorter."
+effects = { press = 3, stability = 2 }
+set_flags = ["leak_hunt_won"]
+[[dilemma.options.delayed]]
+in_turns = 2
+requires = { flags = ["leaker_health"] }
+text = "The Courier has the next draft of the clinic map, with only nine dots. The Agriculture Minister you sacked for leaking never saw that one."
+effects = { press = -4, stability = -2 }
+set_flags = ["leak_wrong_sacking"]
+
+[[dilemma.options]]
+label = "Move one dot on each minister's copy"
+secret = true
+headline = "Clinics: ministers 'still looking at the map'"
+headline_left = "Villages wait to hear about their clinics"
+headline_right = "No word yet on the twelve clinics"
+lean = 0
+outcome = "On the Health Minister's new map the clinic at Marrow closes. On the Agriculture Minister's it is the one at Harl. Neither village knows it is bait."
+effects = { rural = -2, stability = -1 }
+confidence = { health = -4, agriculture = -4 }
+clear_flags = ["leak_tolerated", "leak_wrong_sacking", "leak_hunt_won", "leaker_kept"]
+[dilemma.options.why]
+rural = "Another fortnight of not knowing whose clinic goes."
+stability = "Officials work from two maps that don't agree."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "for"
+text = "It is how we would do it. One false detail each, and you let the guilty one do the work."
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "against"
+text = "Those dots have patients under them. If your bait is printed, some old man packs his bags for nothing."
+[[dilemma.options.delayed]]
+in_turns = 2
+requires = { flags = ["leaker_health"] }
+text = "The Courier reports that the clinic at Marrow will close. Only the Health Minister's map had Marrow on it."
+effects = { press = -1 }
+set_flags = ["leaker_caught_health", "leak_trap_sprung"]
+[[dilemma.options.delayed]]
+in_turns = 2
+requires = { flags = ["leaker_agriculture"] }
+text = "The Courier reports that the clinic at Harl will close. Only the Agriculture Minister's map had Harl on it."
+effects = { press = -1 }
+set_flags = ["leaker_caught_agriculture", "leak_trap_sprung"]
+[[dilemma.options.delayed]]
+in_turns = 1
+chance = 0.3
+text = "A clerk pins both maps to the same wall and sees that they differ. The village on one of them has already started a petition."
+effects = { press = -3, stability = -2 }
+
+[[dilemma.options]]
+label = "Drop the closures and say no more about it"
+lean = -1
+outcome = "You announce that all twelve clinics stay open. The leak worked, and everybody at the table can see that it worked."
+effects = { treasury = -3, rural = 3, stability = -1 }
+clear_flags = ["leak_wrong_sacking", "leak_hunt_won", "leaker_kept"]
+set_flags = ["leak_tolerated"]
+[dilemma.options.why]
+treasury = "Twelve clinics, half empty, for another year."
+rural = "The clinics stay, however it came about."
+stability = "Every ministry now knows how to stop a plan."
+[[dilemma.options.advice]]
+advisor = "agriculture"
+stance = "for"
+text = "The map was wrong before anyone printed it. Tear it up and be glad you were stopped."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "You've let a newspaper write a line of my budget. Next month somebody will leak the next line."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.4
+text = "Another plan you had not settled turns up in the Courier. The cabinet has learned how to stop things."
+effects = { press = -2, stability = -2 }
+
+# ----------------------------------------------------------------------
+
+[[dilemma]]
+id = "leak_ambassador_joke"
+title = "What You Said About Durmark"
+advisor = "justice"
+followup_only = true
+once = false
+cooldown = 4
+requires = { any_flags = ["leaker_foreign", "leaker_chief_of_staff"] }
+tags = ["cabinet", "press", "arc:leaks"]
+text = """
+The Calder Courier has your private joke about the Durmark ambassador, told at the end of a long night. It isn't kind, and it is on Durmark television. Two people were in the room, the Foreign Minister and your Chief of Staff. Both of them laughed.
+"""
+[[dilemma.callbacks]]
+requires = { flags = ["leak_clue_foreign"] }
+text = "The article gives the ambassador's full title, in the order that only a diplomat would bother with."
+[[dilemma.callbacks]]
+requires = { flags = ["leak_clue_chief_of_staff"] }
+text = "The article knows which chair you were in and what you had been drinking, the sort of thing your own office remembers."
+[[dilemma.callbacks]]
+requires = { flags = ["leak_tolerated"] }
+text = "You let the last leak go. Nobody in the building is surprised by this one."
+[[dilemma.callbacks]]
+requires = { flags = ["leak_wrong_sacking"] }
+text = "You have already sacked one minister for leaking. It didn't stop the leaks."
+[[dilemma.callbacks]]
+requires = { flags = ["leak_hunt_won"] }
+text = "You found the last leaker, and it held for a while."
+[[dilemma.callbacks]]
+requires = { flags = ["leaker_kept"] }
+text = "The cabinet has heard that you caught the last leaker and kept them on."
+
+[[dilemma.options]]
+label = "Sack the Foreign Minister"
+lean = 0
+outcome = "The Foreign Minister hands back the red passport and wishes you luck with the ambassador."
+effects = { standing = -4, press = 2 }
+confidence = { foreign = -100 }
+clear_flags = ["leak_tolerated", "leak_wrong_sacking", "leak_hunt_won", "leaker_kept"]
+[dilemma.options.why]
+standing = "Calder insults a neighbour, then sacks the person who would have apologised."
+press = "A leader who acts on a leak the same day."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "for"
+text = "I've kept your secrets since before you had any. The Foreign Ministry dines with editors."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "The Durmark trade talks have one person holding them together. Guess who you're about to walk to the door."
+[[dilemma.options.delayed]]
+in_turns = 2
+requires = { flags = ["leaker_gone_foreign"] }
+text = "With the Foreign Minister gone, what you say in private stays private. You find that you say less anyway."
+effects = { press = 3, stability = 2 }
+set_flags = ["leak_hunt_won"]
+[[dilemma.options.delayed]]
+in_turns = 2
+requires = { flags = ["leaker_chief_of_staff"] }
+text = "Your next remark in private is in the Courier by Friday. The Foreign Minister you sacked for leaking was three hundred miles away."
+effects = { press = -4, stability = -2 }
+set_flags = ["leak_wrong_sacking"]
+
+[[dilemma.options]]
+label = "Sack the Chief of Staff"
+lean = 0
+outcome = "The Chief of Staff leaves the keys on your desk, and a list of the things you have on tomorrow. It is a long list."
+effects = { stability = -4, press = 2 }
+confidence = { chief_of_staff = -100 }
+clear_flags = ["leak_tolerated", "leak_wrong_sacking", "leak_hunt_won", "leaker_kept"]
+[dilemma.options.why]
+stability = "Nobody else knew how your office worked."
+press = "A leader who acts on a leak the same day."
+[[dilemma.options.advice]]
+advisor = "foreign"
+stance = "for"
+text = "A diplomat lives by not repeating things. Your own office lives by trading them."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "against"
+text = "Everyone who gets a call returned from this building gets it from the Chief of Staff. Take that away and we all stop."
+[[dilemma.options.delayed]]
+in_turns = 2
+requires = { flags = ["leaker_gone_chief_of_staff"] }
+text = "With the Chief of Staff gone, what you say in private stays private. You find that you say less anyway."
+effects = { press = 3, stability = 2 }
+set_flags = ["leak_hunt_won"]
+[[dilemma.options.delayed]]
+in_turns = 2
+requires = { flags = ["leaker_foreign"] }
+text = "Your next remark in private is in the Courier by Friday. The Chief of Staff you sacked for leaking had no way to hear it."
+effects = { press = -4, stability = -2 }
+set_flags = ["leak_wrong_sacking"]
+
+[[dilemma.options]]
+label = "Tell each of them a different secret"
+secret = true
+headline = "Durmark 'still waiting' for an apology"
+headline_left = "Durmark row rumbles on"
+headline_right = "Silence from the top on Durmark insult"
+lean = 0
+outcome = "Over a drink you tell the Foreign Minister you may skip the harvest summit. In the car you tell the Chief of Staff you may move it. You mean to do neither."
+effects = { standing = -3, stability = -1 }
+confidence = { foreign = -4, chief_of_staff = -4 }
+clear_flags = ["leak_tolerated", "leak_wrong_sacking", "leak_hunt_won", "leaker_kept"]
+[dilemma.options.why]
+standing = "Durmark hears no apology, and no reason why."
+stability = "Your two closest people start checking what you tell them."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "for"
+text = "Two stories, two people. The one that comes back to you has a name on it. It isn't pretty, but it works."
+[[dilemma.options.advice]]
+advisor = "foreign"
+stance = "against"
+text = "Rumours about a summit are heard abroad as policy. You would be fishing for a gossip with a treaty as the bait."
+[[dilemma.options.delayed]]
+in_turns = 2
+requires = { flags = ["leaker_foreign"] }
+text = "The Courier reports that you will skip the harvest summit. You said that to one person only, the Foreign Minister."
+effects = { press = -1 }
+set_flags = ["leaker_caught_foreign", "leak_trap_sprung"]
+[[dilemma.options.delayed]]
+in_turns = 2
+requires = { flags = ["leaker_chief_of_staff"] }
+text = "The Courier reports that you want to move the harvest summit. You said that to one person only, your Chief of Staff."
+effects = { press = -1 }
+set_flags = ["leaker_caught_chief_of_staff", "leak_trap_sprung"]
+[[dilemma.options.delayed]]
+in_turns = 1
+chance = 0.3
+text = "Your two suspects have dinner together and swap secrets. They don't match. Neither of them laughs at your jokes for some time."
+effects = { press = -3, stability = -2 }
+
+[[dilemma.options]]
+label = "Apologise to Durmark and leave it there"
+lean = 0
+outcome = "You ring the ambassador yourself. It is an awful four minutes, and it helps. At home, the subject of who told the Courier is not raised."
+effects = { standing = 2, military = -3 }
+clear_flags = ["leak_wrong_sacking", "leak_hunt_won", "leaker_kept"]
+set_flags = ["leak_tolerated"]
+[dilemma.options.why]
+standing = "A real apology, made in person."
+military = "Officers on the border don't enjoy hearing you say sorry to Durmark."
+[[dilemma.options.advice]]
+advisor = "foreign"
+stance = "for"
+text = "An apology costs you one bad morning. A hunt keeps the joke in the papers for a month."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "against"
+text = "You'll have said sorry for the joke and nothing at all about the leak. People here will notice which one you minded."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.4
+text = "The Courier starts a weekly column of things you have said in private. It never seems to run short."
+effects = { press = -3, standing = -1 }
+
+# ----------------------------------------------------------------------
+# The trap worked. In `confidence`, "leaker" is whoever it was.
+
+[[dilemma]]
+id = "leak_caught"
+title = "The One Who Told"
+advisor = "chief_of_staff"
+followup_only = true
+once = false
+cooldown = 2
+deferrable = false
+requires = { flags = ["leak_trap_sprung"] }
+tags = ["cabinet", "press", "arc:leaks"]
+text = """
+The minister puts the newspaper down on your desk and doesn't pretend. "You stopped listening to me months ago," they say. "Somebody had to hear it." They have served you since the day they took the job, and they have lied to your face for weeks.
+"""
+[[dilemma.callbacks]]
+requires = { flags = ["leaker_caught_finance"] }
+text = "It was your Finance Minister."
+[[dilemma.callbacks]]
+requires = { flags = ["leaker_caught_interior"] }
+text = "It was your Interior Minister."
+[[dilemma.callbacks]]
+requires = { flags = ["leaker_caught_labour"] }
+text = "It was your Labour Minister."
+[[dilemma.callbacks]]
+requires = { flags = ["leaker_caught_foreign"] }
+text = "It was your Foreign Minister."
+[[dilemma.callbacks]]
+requires = { flags = ["leaker_caught_health"] }
+text = "It was your Health Minister."
+[[dilemma.callbacks]]
+requires = { flags = ["leaker_caught_agriculture"] }
+text = "It was your Agriculture Minister."
+[[dilemma.callbacks]]
+requires = { flags = ["leaker_caught_justice"] }
+text = "It was your Justice Minister."
+[[dilemma.callbacks]]
+requires = { flags = ["leaker_caught_chief_of_staff"] }
+text = "It was your Chief of Staff."
+
+[[dilemma.options]]
+label = "Make them resign, and say why"
+lean = 0
+outcome = "You give the reason in one sentence and take no questions. The rest of the cabinet is very punctual for the next month."
+effects = { stability = 2, press = -3 }
+confidence = { leaker = -100 }
+clear_flags = ["leaker_finance", "leaker_interior", "leaker_labour", "leaker_foreign", "leaker_health", "leaker_agriculture", "leaker_justice", "leaker_chief_of_staff", "leak_trap_sprung"]
+[dilemma.options.why]
+stability = "Ministers learn that a leak has a price."
+press = "The papers lose a source, and say you are running a purge."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "for"
+text = "You asked the question and you got the answer. Do nothing with it and you should not have asked."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "against"
+text = "They went to the papers because you wouldn't hear them. Sack them for it and the rest of us learn to say nothing at all."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.35
+text = "The minister you made resign over the leak gives one long interview. Most of it is about the things they told you first."
+effects = { press = -4 }
+
+[[dilemma.options]]
+label = "Keep them, and keep the proof"
+secret = true
+headline = "Quiet week for the cabinet"
+headline_left = "Who is talking to the papers? Nobody will say"
+headline_right = "Cabinet closes ranks after weeks of leaks"
+lean = 0
+outcome = "You put the newspaper in a drawer and lock it while they watch. They will vote with you on everything now. They no longer look at you when they do it."
+effects = { stability = -2 }
+confidence = { leaker = 12 }
+clear_flags = ["leaker_finance", "leaker_interior", "leaker_labour", "leaker_foreign", "leaker_health", "leaker_agriculture", "leaker_justice", "leaker_chief_of_staff", "leak_trap_sprung"]
+set_flags = ["leaker_kept"]
+[dilemma.options.why]
+stability = "Half the cabinet guesses, and starts keeping its own notes."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "for"
+text = "A minister who owes you their job is worth two who don't. Close the drawer and say nothing."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "against"
+text = "What you are describing has a name, and people go to prison for it. Don't ask my ministry to look away."
+[[dilemma.options.delayed]]
+in_turns = 4
+chance = 0.4
+text = "It gets out that you caught the leaker and used it to keep them in line. The word the papers choose is blackmail."
+effects = { press = -6, progressives = -3 }
+
+[[dilemma.options]]
+label = "Listen to what they wanted to tell you"
+lean = 0
+outcome = "You ask what you should have heard months ago, and it takes two hours. Some of it is about you. You agree to change three things, and the leaks stop."
+effects = { treasury = -1, stability = -2 }
+confidence = { leaker = 20, finance = -4 }
+clear_flags = ["leaker_finance", "leaker_interior", "leaker_labour", "leaker_foreign", "leaker_health", "leaker_agriculture", "leaker_justice", "leaker_chief_of_staff", "leak_trap_sprung"]
+[dilemma.options.why]
+treasury = "One of the three things costs money."
+stability = "The others wonder why leaking got a longer meeting than asking ever did."
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "for"
+text = "It is a symptom. You can punish it, or you can ask how long it has hurt."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "I have waited in line for months, and I used the front door. This one went to the papers and gets two hours and a cheque."

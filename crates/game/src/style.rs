@@ -443,6 +443,12 @@ fn reading_font() -> BodyFont {
     }
 }
 
+/// Whether the player's font or line spacing sets running text taller than
+/// the standard look, so a full screen has to pack tighter (#488).
+pub(crate) fn large_text() -> bool {
+    line_spacing() != LineSpacing::Normal || reading_font() == BodyFont::Dyslexic
+}
+
 /// Switch the reading font. egui rebuilds its font atlas on the next frame.
 pub(crate) fn set_body_font(ctx: &egui::Context, body: BodyFont) {
     READING_FONT.store(body == BodyFont::Dyslexic, Ordering::Relaxed);
@@ -683,6 +689,7 @@ pub(crate) enum Menu {
     Lit,
     /// Picked (a ticked choice).
     Chosen,
+    /// Switched off: a row at rest, faded by [`menu_painter`].
     Disabled,
 }
 
@@ -691,13 +698,23 @@ pub(crate) enum Menu {
 pub(crate) fn menu_look(state: Menu) -> MenuLook {
     let p = palette();
     let (fill, border, ink) = match state {
-        Menu::Rest => (p.plum, p.menu_edge, p.parchment),
+        Menu::Rest | Menu::Disabled => (p.plum, p.menu_edge, p.parchment),
         Menu::Hover => (p.menu_hover, veil(p.gold, 153), p.parchment),
         Menu::Lit => (p.menu_lit, p.gold, p.gold),
         Menu::Chosen => (p.menu_chosen, p.gold, p.gold),
-        Menu::Disabled => (p.plum, p.menu_edge, p.muted),
     };
     MenuLook { fill, border, ink }
+}
+
+/// What to draw a pixel menu row with. A switched-off row is faded whole
+/// (fill, edge, shadow and text), exactly as `add_enabled_ui(false, ..)`
+/// fades the title's buttons, so it reads the same on every screen (#523).
+pub(crate) fn menu_painter(ui: &egui::Ui, state: Menu) -> egui::Painter {
+    let mut p = ui.painter().clone();
+    if state == Menu::Disabled {
+        p.multiply_opacity(ui.visuals().disabled_alpha());
+    }
+    p
 }
 
 /// A button in the one button style: [`Type::Label`] pixel text. Use it
@@ -1009,6 +1026,23 @@ pub(crate) mod art {
     pub(crate) const STONE_SHADE: Color32 = Color32::from_rgb(150, 124, 120);
     /// The deep shadow between columns.
     pub(crate) const STONE_DEEP: Color32 = Color32::from_rgb(92, 66, 84);
+    /// Honey-coloured stone, for the River Hall.
+    pub(crate) const SANDSTONE: Color32 = Color32::from_rgb(206, 170, 122);
+    /// Cooler grey stone, for the Glass Forum.
+    pub(crate) const STONE_COOL: Color32 = Color32::from_rgb(188, 178, 176);
+    /// Slate roofs and dark steel.
+    pub(crate) const SLATE: Color32 = Color32::from_rgb(62, 58, 88);
+    /// Slate catching the light.
+    pub(crate) const SLATE_LIT: Color32 = Color32::from_rgb(96, 92, 126);
+    /// Red roof tiles, their sunlit side, and the ribs between them.
+    pub(crate) const TILE: Color32 = Color32::from_rgb(142, 62, 58);
+    pub(crate) const TILE_LIT: Color32 = Color32::from_rgb(186, 92, 72);
+    pub(crate) const TILE_DARK: Color32 = Color32::from_rgb(98, 40, 50);
+    /// A glass dome, cool at the top and lit from the chamber below.
+    pub(crate) const GLASS_COOL: Color32 = Color32::from_rgb(112, 160, 184);
+    pub(crate) const GLASS_WARM: Color32 = Color32::from_rgb(244, 196, 124);
+    /// Light glancing off glass.
+    pub(crate) const GLASS_SHINE: Color32 = Color32::from_rgb(206, 230, 232);
     /// The copper dome.
     pub(crate) const DOME: Color32 = Color32::from_rgb(120, 158, 150);
     /// The dome's sunlit side.

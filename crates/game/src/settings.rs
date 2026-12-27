@@ -7,6 +7,7 @@
 //! harmless, so a player's settings never change a screenshot.
 
 use crate::keys::Bindings;
+use crate::screens::TitleBuilding;
 use crate::style::{BodyFont, Colours, LineSpacing};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
@@ -61,7 +62,7 @@ pub(crate) struct Settings {
     pub vsync: bool,
     /// UI zoom in percent (100 = normal).
     pub ui_scale: u32,
-    /// Volumes, 0 to 100, read by `audio` (#61); voice waits for #76.
+    /// Volumes, 0 to 100, read by `audio` (#61) and `voice` (#76).
     pub master: u8,
     pub music: u8,
     pub effects: u8,
@@ -83,6 +84,8 @@ pub(crate) struct Settings {
     /// Accessibility (#63): the font for running text, and its line spacing.
     pub font: BodyFont,
     pub line_spacing: LineSpacing,
+    /// The parliament on the title screen (#199): one of them, or random.
+    pub title_building: TitleBuilding,
     /// Accessibility (#63): the player's keys, as a `[keys]` table.
     pub keys: Bindings,
     /// Telemetry consent (#254): "Share how I play?" and "Send crash
@@ -121,6 +124,7 @@ impl Default for Settings {
             reduced_motion: false,
             font: BodyFont::Readable,
             line_spacing: LineSpacing::Normal,
+            title_building: TitleBuilding::Random,
             keys: Bindings::default(),
             share_play: None,
             send_crashes: None,
@@ -226,6 +230,7 @@ mod tests {
             install_id: "0b6e4f1c-6a8e-4c1e-9d43-5b2f3a1c7e90".into(),
             font: BodyFont::Dyslexic,
             line_spacing: LineSpacing::Wide,
+            title_building: TitleBuilding::GlassForum,
             keys: Bindings {
                 defer: eframe::egui::Key::Q,
                 ..Bindings::default()
@@ -296,6 +301,9 @@ mod tests {
         assert_eq!(s.font, BodyFont::Dyslexic);
         assert_eq!(s.line_spacing, LineSpacing::Relaxed);
         assert_eq!(s.keys, Bindings::default());
+        assert_eq!(s.title_building, TitleBuilding::Random);
+        let s = Settings::from_toml("title_building = \"river-hall\"\n").unwrap();
+        assert_eq!(s.title_building, TitleBuilding::RiverHall);
         let s = Settings::from_toml("[keys]\nconfirm = \"F\"\n").unwrap();
         assert_eq!(s.keys.confirm, eframe::egui::Key::F);
         assert_eq!(s.keys.up, eframe::egui::Key::W);

@@ -17,7 +17,8 @@ const CARD_W: f32 = 600.0;
 const PAGE_W: f32 = 720.0;
 /// The tallest a page of the privacy text gets.
 const PAGE_H: f32 = 520.0;
-/// The most rows of a table shown together before it may break.
+/// The most rows of a table shown together before it may break. Fewer when
+/// the player's text size and spacing make a piece too tall for a page.
 const TABLE_ROWS: usize = 4;
 
 /// What the consent card, the privacy page and "What's sent" are doing.
@@ -248,13 +249,18 @@ impl LeaderApp {
                 // A page is never taller than PAGE_H, so the page breaks
                 // don't move as the modal settles on its size.
                 let room = (max_h - reserve).clamp(160.0, PAGE_H);
-                let blocks = split_tables(parse(telemetry::PRIVACY_MD), TABLE_ROWS);
-                let chunks = chunks(&blocks);
-                let heights: Vec<f32> = chunks
-                    .iter()
-                    .enumerate()
-                    .map(|(n, c)| measure(ui, n, PAGE_W - 16.0, &blocks[c.clone()]))
-                    .collect();
+                let (blocks, chunks, heights) = pieces_that_fit(room - 8.0, |rows, loose| {
+                    let blocks = split_tables(parse(telemetry::PRIVACY_MD), rows);
+                    let chunks = chunks(&blocks, loose);
+                    let heights: Vec<f32> = chunks
+                        .iter()
+                        .enumerate()
+                        .map(|(n, c)| {
+                            measure(ui, (rows, loose, n), PAGE_W - 16.0, &blocks[c.clone()])
+                        })
+                        .collect();
+                    (blocks, chunks, heights)
+                });
                 let pages = paginate(&heights, room - 8.0);
                 let last = pages.len().saturating_sub(1);
                 let p = &mut self.privacy.page_no;
@@ -280,8 +286,12 @@ impl LeaderApp {
                     "privacy (card)",
                     |ui| {
                         ui.set_width(PAGE_W - 16.0);
-                        for c in &chunks[shown] {
-                            markdown_blocks(ui, &blocks[c.clone()]);
+                        // Together, so a table split into pieces reads as
+                        // one table on the page.
+                        if let (Some(first), Some(last)) =
+                            (chunks[shown.clone()].first(), chunks[shown].last())
+                        {
+                            markdown_blocks(ui, &blocks[first.start..last.end]);
                         }
                     },
                 );
@@ -439,7 +449,7 @@ fn mini_question(
 
 /// A pixel button. `chosen` marks a picked answer (a tick and gold); both
 /// answers look alike until then.
-fn button(
+pub(super) fn button(
     ui: &mut egui::Ui,
     text: &str,
     size: egui::Vec2,
@@ -453,15 +463,16 @@ fn button(
         Sense::hover()
     };
     let (rect, resp) = ui.allocate_exact_size(size, sense);
+    resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, enabled, chosen, text));
     let on = enabled && (focused || resp.hovered());
-    let p = ui.painter();
-    use crate::style::{Menu, menu_look};
-    let look = menu_look(match (enabled, chosen, on) {
+    use crate::style::{Menu, menu_look, menu_painter};
+    let state = match (enabled, chosen, on) {
         (false, _, _) => Menu::Disabled,
         (true, true, _) => Menu::Chosen,
         (true, false, true) => Menu::Lit,
         (true, false, false) => Menu::Rest,
-    });
+    };
+    let (look, p) = (menu_look(state), &menu_painter(ui, state));
     let (fill, border, ink) = (look.fill, look.border, look.ink);
     p.rect_filled(
         rect.translate(vec2(4.0, 4.0)),
@@ -603,17 +614,22 @@ pub(crate) fn parse(md: &str) -> Vec<Block> {
 
 /// The privacy text in pieces that stay together on a page: a heading
 /// with what follows it, or an event's sentence with its table. Each is a
-/// range of `blocks`.
-pub(crate) fn chunks(blocks: &[Block]) -> Vec<std::ops::Range<usize>> {
+/// range of `blocks`. `loose` also breaks a section between its bullets and
+/// before its tables and later paragraphs, for text too large to keep it whole.
+pub(crate) fn chunks(blocks: &[Block], loose: bool) -> Vec<std::ops::Range<usize>> {
     let mut starts = vec![0];
     for i in 1..blocks.len() {
         let after_heading = matches!(blocks[i - 1], Block::Heading(..));
         let new = match &blocks[i] {
             Block::Heading(..) => !after_heading,
             // The rest of a long table, split by `split_tables`.
-            Block::Table(_) => matches!(blocks[i - 1], Block::Table(_)),
-            Block::Para(_) => !after_heading && matches!(blocks.get(i + 1), Some(Block::Table(_))),
-            _ => false,
+            Block::Table(_) => {
+                matches!(blocks[i - 1], Block::Table(_)) || (loose && !after_heading)
+            }
+            Block::Para(_) => {
+                !after_heading && (loose || matches!(blocks.get(i + 1), Some(Block::Table(_))))
+            }
+            Block::Bullet(_) => loose && matches!(blocks[i - 1], Block::Bullet(_)),
         };
         if new {
             starts.push(i);
@@ -648,6 +664,25 @@ pub(crate) fn split_tables(blocks: Vec<Block>, rows: usize) -> Vec<Block> {
     out
 }
 
+/// The privacy text's blocks, its pieces and how tall each piece is.
+type Pieces = (Vec<Block>, Vec<std::ops::Range<usize>>, Vec<f32>);
+
+/// Break the text so every piece is within `room`: whole sections and
+/// `TABLE_ROWS` rows of a table together if they fit. If the text is too
+/// large for that, sections may break between bullets, paragraphs and tables, with
+/// as many table rows together as fit. `lay_out` takes the rows and whether
+/// sections may break.
+fn pieces_that_fit(room: f32, mut lay_out: impl FnMut(usize, bool) -> Pieces) -> Pieces {
+    let mut pieces = lay_out(TABLE_ROWS, false);
+    for rows in (1..=TABLE_ROWS).rev() {
+        if pieces.2.iter().all(|h| *h <= room) {
+            break;
+        }
+        pieces = lay_out(rows, true);
+    }
+    pieces
+}
+
 /// Pack pieces of the given heights into pages of `room`, in order. Each
 /// page is a range of pieces; a piece taller than `room` gets a page alone.
 pub(crate) fn paginate(heights: &[f32], room: f32) -> Vec<std::ops::Range<usize>> {
@@ -668,7 +703,7 @@ pub(crate) fn paginate(heights: &[f32], room: f32) -> Vec<std::ops::Range<usize>
 }
 
 /// How tall these blocks are at this width, laid out where nobody sees.
-fn measure(ui: &mut egui::Ui, n: usize, width: f32, blocks: &[Block]) -> f32 {
+fn measure(ui: &mut egui::Ui, n: (usize, bool, usize), width: f32, blocks: &[Block]) -> f32 {
     let rect = egui::Rect::from_min_size(ui.cursor().min, vec2(width, f32::INFINITY));
     let mut child = ui.new_child(
         egui::UiBuilder::new()
@@ -683,7 +718,8 @@ fn measure(ui: &mut egui::Ui, n: usize, width: f32, blocks: &[Block]) -> f32 {
     child.min_rect().height() + child.spacing().item_spacing.y
 }
 
-/// Draw some of the page.
+/// Draw some of the page. Pieces of one split table that land together are
+/// joined up again, with a single header row.
 fn markdown_blocks(ui: &mut egui::Ui, blocks: &[Block]) {
     for (n, block) in blocks.iter().enumerate() {
         match block {
@@ -714,7 +750,9 @@ fn markdown_blocks(ui: &mut egui::Ui, blocks: &[Block]) {
                 };
                 let gap = 10.0;
                 let total = ui.available_width() - gap * cols as f32;
-                for (r, row) in rows.iter().enumerate() {
+                let is_table = |b: Option<&Block>| matches!(b, Some(Block::Table(_)));
+                let joined = n > 0 && is_table(blocks.get(n - 1));
+                for (r, row) in rows.iter().enumerate().skip(joined as usize) {
                     let top = ui.cursor().top();
                     ui.horizontal_top(|ui| {
                         ui.spacing_mut().item_spacing.x = gap;
@@ -746,9 +784,10 @@ fn markdown_blocks(ui: &mut egui::Ui, blocks: &[Block]) {
                             .hline(x, line_y, egui::Stroke::new(1.0, palette().menu_edge));
                     }
                     ui.add_space(2.0);
-                    let _ = n;
                 }
-                ui.add_space(8.0);
+                if !is_table(blocks.get(n + 1)) {
+                    ui.add_space(8.0);
+                }
             }
         }
     }
@@ -757,6 +796,44 @@ fn markdown_blocks(ui: &mut egui::Ui, blocks: &[Block]) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Everything a card draws for one frame, as (fill, edge) of its boxes.
+    fn boxes(add: impl FnMut(&mut egui::Ui)) -> Vec<(egui::Color32, egui::Color32)> {
+        let ctx = egui::Context::default();
+        crate::style::setup_style(&ctx);
+        let mut add = add;
+        let mut out = ctx.run_ui(egui::RawInput::default(), |ui| add(ui));
+        out.textures_delta.clear();
+        let rects = out.shapes.iter().filter_map(|s| match &s.shape {
+            egui::Shape::Rect(r) => Some((r.fill, r.stroke.color)),
+            _ => None,
+        });
+        rects.collect()
+    }
+
+    #[test]
+    fn switched_off_buttons_match_the_title_screens_and_look_dimmer() {
+        let size = vec2(200.0, 44.0);
+        let ours = |enabled| {
+            boxes(|ui| {
+                button(ui, "Go", size, false, false, enabled);
+            })
+        };
+        let title = |enabled| {
+            boxes(|ui| {
+                ui.add_enabled_ui(enabled, |ui| {
+                    super::super::title::menu_button(ui, "Go", 200.0, false, false, 0.0);
+                });
+            })
+        };
+        // The shadow, the fill and the edge.
+        assert_eq!(ours(true).len(), 3);
+        assert_eq!(ours(true), title(true));
+        assert_eq!(ours(false), title(false));
+        for (off, on) in ours(false).iter().zip(ours(true)) {
+            assert!(off.0.a() < on.0.a() || off.1.a() < on.1.a());
+        }
+    }
 
     #[test]
     fn reads_the_privacy_pages_markdown() {
@@ -820,7 +897,7 @@ mod tests {
         assert_eq!(blocks[3], t(5));
         assert_eq!(blocks[4], t(2));
         // Heading + para | intro + table | rest of table | heading + bullet.
-        assert_eq!(chunks(&blocks), vec![0..2, 2..4, 4..5, 5..7]);
+        assert_eq!(chunks(&blocks, false), vec![0..2, 2..4, 4..5, 5..7]);
     }
 
     #[test]
@@ -834,9 +911,40 @@ mod tests {
     }
 
     #[test]
+    fn large_text_breaks_the_page_into_smaller_pieces() {
+        // Pretend every row is `h` tall, plus a header row.
+        let at = |h: f32| {
+            let mut tried = Vec::new();
+            pieces_that_fit(100.0, |rows, loose| {
+                tried.push((rows, loose));
+                (Vec::new(), Vec::new(), vec![h * (rows + 1) as f32])
+            });
+            tried
+        };
+        assert_eq!(at(20.0), vec![(4, false)]);
+        assert_eq!(at(25.0), vec![(4, false), (4, true), (3, true)]);
+        // Nothing fits: stop at one row rather than looping.
+        assert_eq!(at(500.0).last(), Some(&(1, true)));
+    }
+
+    #[test]
+    fn loose_pieces_break_between_bullets_but_keep_introductions() {
+        let blocks = [
+            Block::Heading(2, "a".into()),
+            Block::Para("intro".into()),
+            Block::Bullet("x".into()),
+            Block::Bullet("y".into()),
+            Block::Para("after".into()),
+            Block::Table(vec![vec!["h".into()]; 2]),
+        ];
+        assert_eq!(chunks(&blocks, false), vec![0..4, 4..6]);
+        assert_eq!(chunks(&blocks, true), vec![0..3, 3..4, 4..5, 5..6]);
+    }
+
+    #[test]
     fn every_piece_of_the_shipped_page_is_short() {
         let blocks = split_tables(parse(telemetry::PRIVACY_MD), TABLE_ROWS);
-        let pieces = chunks(&blocks);
+        let pieces = chunks(&blocks, false);
         assert_eq!(pieces.first().map(|r| r.start), Some(0));
         assert_eq!(pieces.last().map(|r| r.end), Some(blocks.len()));
         assert!(pieces.windows(2).all(|w| w[0].end == w[1].start));

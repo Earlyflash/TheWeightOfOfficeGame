@@ -31,3 +31,6 @@ autosave.json
 /*.png
 *.profraw
 /telemetry-data/
+
+# Narration made by scripts/gen-voice.sh (docs/VOICE.md)
+/audio/voice/

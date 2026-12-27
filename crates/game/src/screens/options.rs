@@ -13,6 +13,7 @@
 //! and binds it (Escape cancels the wait; the callers leave Escape alone
 //! while [`OptionsState::listening`] is set).
 
+use super::title_buildings::TitleBuilding;
 use crate::LeaderApp;
 use crate::keys::{self, Action, Bindings};
 use crate::settings::{RESOLUTIONS, UI_SCALES, WindowMode, step};
@@ -87,7 +88,13 @@ impl Tab {
 
     fn rows(self) -> &'static [Row] {
         match self {
-            Tab::Video => &[Row::Window, Row::Resolution, Row::UiScale, Row::Vsync],
+            Tab::Video => &[
+                Row::Window,
+                Row::Resolution,
+                Row::UiScale,
+                Row::Vsync,
+                Row::TitleBuilding,
+            ],
             Tab::Audio => &[Row::Master, Row::Music, Row::Effects, Row::Voice, Row::Mute],
             Tab::Gameplay => &[
                 Row::HiddenStats,
@@ -111,6 +118,8 @@ impl Tab {
                 Row::Bind(Action::Confirm),
                 Row::Bind(Action::Defer),
                 Row::Bind(Action::Vote),
+                Row::Bind(Action::Capital),
+                Row::Bind(Action::Believe),
                 Row::ResetKeys,
             ],
             Tab::Privacy => &[
@@ -128,7 +137,9 @@ impl Tab {
     /// What the info panel says while the tab strip or Back has focus.
     fn about(self) -> &'static str {
         match self {
-            Tab::Video => "How the game's window sits on your screen, and how big its text is.",
+            Tab::Video => {
+                "How the game's window sits on your screen, how big its text is, and what the title screen shows."
+            }
             Tab::Audio => "How loud each kind of sound plays. Volumes run from 0 to 100.",
             Tab::Gameplay => {
                 "How much of the country you see, and how the desk is laid out. \
@@ -139,7 +150,7 @@ impl Tab {
                  see, read and follow."
             }
             Tab::Keys => {
-                "Which keys move up and down, choose, sleep on a decision and put it to cabinet."
+                "Which keys move up and down, choose, sleep on a decision, put it to cabinet and spend capital."
             }
             Tab::Privacy => {
                 "What this copy of the game may send us, and how to see or delete \
@@ -151,7 +162,7 @@ impl Tab {
     fn note(self) -> &'static str {
         match self {
             Tab::Video => "Saved as you change them. VSync applies on restart.",
-            Tab::Audio => "Saved as you change them. Voice waits for narration.",
+            Tab::Audio => "Saved as you change them. Voice needs its voice files.",
             Tab::Gameplay => "Saved as you change them.",
             Tab::Access => "Colour is never the only sign: arrows and words show it too.",
             Tab::Keys => "Arrows, Enter, 1-9, Esc and a gamepad always work as well.",
@@ -178,6 +189,7 @@ enum Row {
     Resolution,
     UiScale,
     Vsync,
+    TitleBuilding,
     Master,
     Music,
     Effects,
@@ -211,6 +223,7 @@ impl Row {
             Row::Resolution => "Window size",
             Row::UiScale => "Text and UI size",
             Row::Vsync => "VSync",
+            Row::TitleBuilding => "Title building",
             Row::Master => "Master volume",
             Row::Music => "Music",
             Row::Effects => "Effects",
@@ -257,10 +270,17 @@ impl Row {
                 "Matches drawing to your screen's refresh to stop tearing. Takes \
                  effect after a restart."
             }
+            Row::TitleBuilding => {
+                "Which of Calder's parliament buildings stands on the title screen. \
+                 Random picks one each time you start the game."
+            }
             Row::Master => "The volume of everything at once.",
             Row::Music => "The volume of the music.",
             Row::Effects => "The volume of clicks, paper, phones and other sounds.",
-            Row::Voice => "The volume of spoken lines, once narration arrives.",
+            Row::Voice => {
+                "The volume of the voice that reads papers and outcomes aloud, if you \
+                 have added the voice files."
+            }
             Row::Mute => "On silences the game without losing your volume levels.",
             Row::HiddenStats => {
                 "On: the country's meters show words and bands, as your ministers \
@@ -527,6 +547,7 @@ impl LeaderApp {
             Row::Resolution => Value::Choice(format!("{} x {}", s.resolution[0], s.resolution[1])),
             Row::UiScale => Value::Choice(format!("{}%", s.ui_scale)),
             Row::Vsync => Value::Toggle(s.vsync),
+            Row::TitleBuilding => Value::Choice(s.title_building.label().into()),
             Row::Master => Value::Level(s.master),
             Row::Music => Value::Level(s.music),
             Row::Effects => Value::Level(s.effects),
@@ -601,6 +622,9 @@ impl LeaderApp {
                 ctx.set_zoom_factor(s.zoom());
             }
             Row::Vsync => s.vsync = !s.vsync,
+            Row::TitleBuilding => {
+                s.title_building = cycle(&TitleBuilding::ALL, s.title_building, up, wrap);
+            }
             Row::Master => level(&mut s.master),
             Row::Music => level(&mut s.music),
             Row::Effects => level(&mut s.effects),

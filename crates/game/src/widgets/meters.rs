@@ -3,6 +3,7 @@
 use super::danger::{danger_note, danger_outline};
 use super::gauges::{GAUGE, gauge};
 use super::icons::{self, Icon};
+use super::ministry::card_name;
 use super::trend::trend_row;
 use super::voters::{Slice, voter_donut};
 use super::{
@@ -27,6 +28,31 @@ const PACKED_SPACING: f32 = 0.0;
 /// is empty below the meter's name.
 const PACKED_TUCK: f32 = 4.0;
 
+/// The panel height, in points, that the dials need beside one minister's
+/// warning, and what each further warning (or a faction's bar, which joins
+/// the panel with its warning) adds. On a shorter panel the dials
+/// fold to slim rows while a warning shows, so the words fit (#528).
+const DIALS_WITH_WARNING: f32 = 820.0;
+const PER_WARNING: f32 = 110.0;
+/// The same with a larger reading font or more line spacing.
+const DIALS_WITH_WARNING_LARGE: f32 = 930.0;
+const PER_WARNING_LARGE: f32 = 150.0;
+/// How much less room the classic layout's bars need than the dials.
+const CLASSIC_SPARE: f32 = 105.0;
+
+/// Whether the dials fold to slim rows to make room for `warnings` ministers'
+/// warnings and warned factions' bars on a panel `height` points tall.
+fn fold_dials(height: f32, warnings: usize, large_text: bool) -> bool {
+    let (one, more) = if large_text {
+        (DIALS_WITH_WARNING_LARGE, PER_WARNING_LARGE)
+    } else {
+        (DIALS_WITH_WARNING, PER_WARNING)
+    };
+    warnings > 0 && height < one + more * (warnings - 1) as f32
+}
+
+/// What an institution (a faction with no votes, like the military) can do.
+const NO_VOTES: &str = "They have no votes, but lose them and they can end your time in office.";
 /// Height of one slim row, at the least: the voters' legend rows match it.
 const SLIM_ROW: f32 = 16.0;
 /// Width of the trend mark beside a faction's name in the open list.
@@ -69,15 +95,24 @@ impl MeterList {
 
     /// Opens this list (or with `None` shuts both) from the next frame.
     pub(crate) fn set_open(ctx: &egui::Context, open: Option<MeterList>) {
-        ctx.data_mut(|d| d.insert_temp(Self::id(), open));
+        crate::memory::sitting(ctx).set(Self::id(), open);
     }
 
     fn open(ctx: &egui::Context) -> Option<MeterList> {
-        ctx.data(|d| d.get_temp(Self::id())).flatten()
+        crate::memory::sitting(ctx).get(Self::id()).flatten()
     }
 }
 
-/// Returns true when the player asked to ring the pollsters.
+/// What the player asked for from this panel.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum MetersAsk {
+    /// Ring the pollsters.
+    Phone,
+    /// Read the statistics bureau's bulletin (#241).
+    Bulletin,
+}
+
+/// Returns what the player asked for, if anything.
 ///
 /// Kept short on purpose (playtesters found the sides overwhelming): the
 /// nation's stats are always shown; factions and the cabinet sit in
@@ -86,14 +121,15 @@ impl MeterList {
 /// each nation and faction meter a trend row shows where it is heading. Outside
 /// the classic layout the nation's stats are dial gauges, two to a row, and
 /// the factions are a donut sliced by share of the vote (#71). While a
-/// section is open, the stats are one slim row each.
+/// section is open, or a minister's warning needs the room, the stats are one
+/// slim row each.
 pub(crate) fn meters_panel(
     ui: &mut egui::Ui,
     game: &Game,
     hidden: bool,
     classic: bool,
     briefed: bool,
-) -> bool {
+) -> Option<MetersAsk> {
     let content = &game.content;
     // With "Ministers brief the numbers" on, every meter shows what its
     // minister told you this quarter, and its tooltip says who told you.
@@ -115,6 +151,7 @@ pub(crate) fn meters_panel(
         None => String::new(),
     };
     let mut phone = false;
+    let mut bulletin = false;
     // On short panels (150% zoom) the dial rows pack closer so the whole
     // panel fits without scrolling (#173).
     let packed = !classic && ui.available_height() < PACK_BELOW;
@@ -128,14 +165,32 @@ pub(crate) fn meters_panel(
         (true, true) => 0.0,
         _ => 3.0,
     };
+    let danger = game.meters_in_danger();
+    let large = crate::style::large_text();
+    let uneasy = content
+        .world
+        .factions
+        .iter()
+        .filter(|f| game.in_danger(&f.id))
+        .count();
+    // The classic layout's bars are shorter than the dials.
+    let spare = if classic && !large {
+        CLASSIC_SPARE
+    } else {
+        0.0
+    };
+    let height = ui.available_height() + spare;
+    let folded = fold_dials(height, danger.len() + uneasy, large);
     egui::ScrollArea::vertical().show_fit(ui, "nation panel", |ui| {
         // The blotter's frame already keeps the heading off its edging.
         if classic {
             ui.add_space(4.0);
         }
-        section(ui, "THE NATION");
+        let heading = ui.label(crate::style::section_text("THE NATION"));
+        bulletin = super::bureau::slip(ui, game, heading.rect, briefed);
+        ui.add_space(4.0);
         let open = MeterList::open(ui.ctx());
-        if open.is_some() {
+        if open.is_some() || folded {
             ui.scope(|ui| {
                 ui.spacing_mut().item_spacing.y = if short { 0.0 } else { 4.0 };
                 for m in &content.world.stats {
@@ -215,31 +270,35 @@ pub(crate) fn meters_panel(
         }
         // A minister warns about each meter one bad decision from the line.
         // With a list open, its slim row carries the warning sign instead.
-        let danger = game.meters_in_danger();
         if open.is_none() && !danger.is_empty() {
             ui.add_space(4.0);
-            for m in danger {
-                danger_note(ui, game, m);
+            // On a folded panel, several at once keep to their first
+            // sentence, and so does a faction's in large text: its own row
+            // joins the panel too.
+            let brief = folded && (danger.len() > 1 || (large && uneasy > 0));
+            for m in &danger {
+                danger_note(ui, game, m, brief);
             }
         }
-        ui.add_space(if packed { 2.0 } else { 8.0 });
+        ui.add_space(if packed { 0.0 } else { 8.0 });
         let total: f32 = content.world.factions.iter().map(|f| f.weight).sum();
         let faction_tip = |f: &sim::MeterDef| {
             let share = f.weight / total * 100.0;
-            meter_tip(
-                f,
-                format!(
-                    "Their approval decides how {share:.0}% of voters lean at the election. {}",
-                    told_by(&f.id)
-                )
-                .trim_end(),
-            )
+            let stake = if f.votes() {
+                format!("Their approval decides how {share:.0}% of voters lean at the election.")
+            } else {
+                NO_VOTES.to_string()
+            };
+            meter_tip(f, format!("{stake} {}", told_by(&f.id)).trim_end())
         };
         let faction = |ui: &mut egui::Ui, f: &sim::MeterDef| {
-            let share = f.weight / total * 100.0;
+            let share = match f.votes() {
+                true => format!("{:.0}% of voters", f.weight / total * 100.0),
+                false => "no votes".into(),
+            };
             let bar = ui.vertical(|ui| meter_bar(
                 ui,
-                &format!("{}  ({share:.0}% of voters)", f.name),
+                &format!("{}  ({share})", f.name),
                 shown(&f.id),
                 f.max,
                 f.fail_below,
@@ -261,7 +320,6 @@ pub(crate) fn meters_panel(
                 .factions
                 .iter()
                 .map(|f| {
-                    let share = f.weight / total * 100.0;
                     Slice {
                         name: &f.name,
                         weight: f.weight,
@@ -269,14 +327,7 @@ pub(crate) fn meters_panel(
                         max: f.max,
                         fail: f.fail_below,
                         band: hidden.then(|| Band::of(f, shown(&f.id), &FACTION_BANDS)),
-                        tip: meter_tip(
-                            f,
-                            format!(
-                                "{share:.0}% of voters. Their approval decides how they lean at the election. {}",
-                                told_by(&f.id)
-                            )
-                            .trim_end(),
-                        ),
+                        tip: faction_tip(f),
                     }
                 })
                 .collect();
@@ -285,10 +336,13 @@ pub(crate) fn meters_panel(
         }
         collapsible(ui, MeterList::Factions, open, |ui| {
             for f in &content.world.factions {
-                let share = f.weight / total * 100.0;
+                let share = match f.votes() {
+                    true => format!("{:.0}%", f.weight / total * 100.0),
+                    false => "no votes".into(),
+                };
                 let row = ui.vertical(|ui| {
                     ui.horizontal(|ui| {
-                        let names = [format!("{} ({share:.0}%)", f.name)];
+                        let names = [format!("{} ({share})", f.name)];
                         let room = ui.available_width() - TREND - ui.spacing().item_spacing.x;
                         list_name(ui, &names, &f.name, room);
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -316,7 +370,7 @@ pub(crate) fn meters_panel(
                 if !in_danger(game.value(&f.id), f.fail_below) && !game.in_danger(&f.id) {
                     continue;
                 }
-                if open.is_some() {
+                if open.is_some() || folded {
                     let v = shown(&f.id);
                     let band = hidden.then(|| Band::of(f, v, &FACTION_BANDS));
                     slim_row(ui, game, f, v, band, &faction_tip(f));
@@ -359,14 +413,9 @@ pub(crate) fn meters_panel(
                 )
                 .clicked();
         }
-        let minister = |ui: &mut egui::Ui, a: &sim::content::AdvisorDef| {
-            let name = game.minister_name(&a.id);
-            let role = short_role(&a.role);
-            let names = [
-                format!("{name} · {role}"),
-                format!("{} · {role}", surname(name)),
-            ];
-            list_name(ui, &names, name, ui.available_width());
+        let minister = |ui: &mut egui::Ui, a: &sim::content::AdvisorDef, row: RowName| {
+            let row = row.text(game.minister_name(&a.id), &a.role);
+            ui.add(egui::Label::new(RichText::new(row).ty(Type::Small)).extend());
             meter_fill(
                 ui,
                 &a.id,
@@ -393,9 +442,18 @@ pub(crate) fn meters_panel(
             );
         };
         collapsible(ui, MeterList::Cabinet, open, |ui| {
+            // Every row names its minister the same way, in the longest form
+            // that keeps them all on one line (#505).
+            let room = ui.available_width();
+            let row = RowName::fitting(|row| {
+                let seated = content.world.advisors.iter().filter(|a| game.in_cabinet(&a.id));
+                seated
+                    .map(|a| row.text(game.minister_name(&a.id), &a.role))
+                    .all(|text| line_width(ui, &text) <= room)
+            });
             for a in &content.world.advisors {
                 if game.in_cabinet(&a.id) {
-                    minister(ui, a);
+                    minister(ui, a, row);
                     ui.add_space(row_gap);
                 } else {
                     ui.label(
@@ -465,7 +523,11 @@ pub(crate) fn meters_panel(
                 );
         }
     });
-    phone
+    if bulletin {
+        Some(MetersAsk::Bulletin)
+    } else {
+        phone.then_some(MetersAsk::Phone)
+    }
 }
 
 /// How many resignations bring the government down, in the longest wording
@@ -485,6 +547,41 @@ fn surname(name: &str) -> &str {
     name.rsplit(' ').next().unwrap_or(name)
 }
 
+/// How the open cabinet list names its ministers, longest first. The
+/// department is the short one from the desk's name cards; the bar's tooltip
+/// has the full title.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum RowName {
+    FullAndDepartment,
+    SurnameAndDepartment,
+    Full,
+}
+
+impl RowName {
+    /// The longest form that `fits` on every row.
+    fn fitting(fits: impl Fn(RowName) -> bool) -> RowName {
+        [RowName::FullAndDepartment, RowName::SurnameAndDepartment]
+            .into_iter()
+            .find(|row| fits(*row))
+            .unwrap_or(RowName::Full)
+    }
+
+    fn text(self, name: &str, role: &str) -> String {
+        match self {
+            RowName::FullAndDepartment => format!("{name} · {}", card_name(role)),
+            RowName::SurnameAndDepartment => format!("{} · {}", surname(name), card_name(role)),
+            RowName::Full => name.to_string(),
+        }
+    }
+}
+
+/// How wide a list's row text is on one line.
+fn line_width(ui: &egui::Ui, text: &str) -> f32 {
+    let (font, color) = (Type::Small.font(), palette().text);
+    let line = ui.painter().layout_no_wrap(text.to_owned(), font, color);
+    line.size().x
+}
+
 /// The name over a bar in an open list, in the longest of `wordings` that
 /// stays on one line `room` wide, or else `shortest`. The bar's tooltip
 /// always has the rest.
@@ -492,11 +589,7 @@ fn list_name(ui: &mut egui::Ui, wordings: &[String], shortest: &str, room: f32) 
     let text = wordings
         .iter()
         .map(String::as_str)
-        .find(|s| {
-            let (font, color) = (Type::Small.font(), palette().text);
-            let line = ui.painter().layout_no_wrap((*s).to_owned(), font, color);
-            line.size().x <= room
-        })
+        .find(|s| line_width(ui, s) <= room)
         .unwrap_or(shortest);
     ui.add(egui::Label::new(RichText::new(text).ty(Type::Small)).extend());
 }
@@ -589,7 +682,44 @@ fn slim_row(
 
 #[cfg(test)]
 mod tests {
-    use super::{MeterList, resign_limit, resign_warning};
+    use super::{MeterList, RowName, fold_dials, resign_limit, resign_warning};
+
+    #[test]
+    fn cabinet_rows_all_take_the_longest_form_that_fits() {
+        use RowName::{Full, FullAndDepartment, SurnameAndDepartment};
+        let wilk = ("Jonas Wilk", "Minister of Agriculture and the Regions");
+        let castell = ("Mira Castell", "Foreign Minister");
+        let within = |max: usize| {
+            RowName::fitting(|row| {
+                [wilk, castell]
+                    .iter()
+                    .all(|(name, role)| row.text(name, role).chars().count() <= max)
+            })
+        };
+        assert_eq!(within(40), FullAndDepartment);
+        // Only the Foreign Affairs row is too long, but both switch.
+        assert_eq!(within(26), SurnameAndDepartment);
+        assert_eq!(within(20), Full);
+
+        let text = |row: RowName, (name, role): (&str, &str)| row.text(name, role);
+        assert_eq!(text(FullAndDepartment, wilk), "Jonas Wilk · Agriculture");
+        assert_eq!(
+            text(FullAndDepartment, castell),
+            "Mira Castell · Foreign Affairs"
+        );
+        assert_eq!(text(SurnameAndDepartment, wilk), "Wilk · Agriculture");
+        assert_eq!(text(Full, castell), "Mira Castell");
+    }
+
+    #[test]
+    fn the_dials_fold_only_for_a_warning_on_a_short_panel() {
+        assert!(!fold_dials(600.0, 0, true), "no warning, no folding");
+        assert!(fold_dials(720.0, 1, false));
+        assert!(!fold_dials(1000.0, 1, false));
+        // Larger text and further warnings need a taller panel.
+        assert!(fold_dials(900.0, 1, true));
+        assert!(fold_dials(900.0, 2, false));
+    }
 
     #[test]
     fn opening_one_list_shuts_the_other() {

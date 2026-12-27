@@ -7,8 +7,10 @@ mod assets;
 mod audio;
 mod crash;
 mod daylight;
+mod expect;
 mod fit;
 mod keys;
+mod memory;
 mod music;
 mod pad;
 mod palette_css;
@@ -25,6 +27,7 @@ mod style;
 #[cfg(test)]
 mod style_lint;
 mod telemetry;
+mod voice;
 mod widgets;
 
 use eframe::egui::{self, RichText};
@@ -73,6 +76,12 @@ struct Args {
     size: Option<[f32; 2]>,
     /// Select this option (0-based) of the current dilemma, for screenshots.
     select: Option<usize>,
+    /// With `--select`: political capital set aside for it, for screenshots
+    /// (`--spend cabinet|voters`, #81); with `--report`, take it too.
+    spend: Option<sim::Spend>,
+    /// Believe this minister's account of the dilemma autoplay stops on
+    /// (`--back ID`, #210).
+    back: Option<String>,
     /// Start with the chronicle panel shown.
     chronicle: bool,
     /// Start in the classic (plain) layout.
@@ -88,6 +97,10 @@ struct Args {
     font: Option<style::BodyFont>,
     /// `--line-spacing normal|relaxed|wide` for this run.
     line_spacing: Option<style::LineSpacing>,
+    /// `--title-building random|old-assembly|river-hall|spire-palace|
+    /// glass-forum|high-senate`: the parliament on the title screen for
+    /// this run. Automated runs show the Old Assembly unless told.
+    title_building: Option<screens::TitleBuilding>,
     /// Start new games in this scenario (an id from content/scenarios).
     scenario: Option<String>,
     /// Every scenario can be picked, whatever the profile says
@@ -106,6 +119,13 @@ struct Args {
     tray: bool,
     /// Start with the Ministries overview open (#97).
     ministries: bool,
+    /// Start with the statistics bureau's bulletin open (#241).
+    bulletin: bool,
+    /// `--budget [ID:LEVEL,..]`: play with the policy levels switched on
+    /// (#203; they are off in world.toml until #204), so each year opens on
+    /// the budget. The levels, counted from 1, are where its sliders start,
+    /// for screenshots.
+    budget: Option<Vec<(String, usize)>>,
     /// Open on a new game's handover file, or with `--autoplay` its window
     /// (`--handover`, #446), for screenshots.
     handover: bool,
@@ -135,6 +155,9 @@ struct Args {
     /// Autoplay through hung parliaments by signing the default deal, so
     /// `--autoplay` can reach the game-over card.
     form_default: bool,
+    /// With `--form-default`, sign with the first N partners on offer
+    /// instead, when they make a majority.
+    partners: usize,
     /// After `--autoplay`, exit with code 3 unless the game reached its
     /// ending, and print how it ended (CI's autoplay matrix, #284).
     expect_over: bool,
@@ -155,8 +178,15 @@ struct Args {
     /// screenshots.
     meters: Option<widgets::MeterList>,
     /// Open the turn report on this page (`resignation`, `front`, `memo`,
-    /// `papers`, `inside`, `cabinet` or `street`), for screenshots.
-    report_page: Option<widgets::ReportPage>,
+    /// `papers`, `inside`, `cabinet`, `appointment` or `street`), for
+    /// screenshots. An "Error:" line if the report has no such page.
+    report_page: Option<Result<widgets::ReportPage, String>>,
+    /// Print an "Error:" line unless this is where autoplay stops
+    /// (`--expect dilemma:ID|warning|record|government|budget|over|win`, #548).
+    expect: Vec<expect::Expect>,
+    /// `--find-seed`: instead of opening the window, look for a seed that
+    /// gives `--report-page` and `--expect` what they ask for.
+    find_seed: bool,
     /// After autoplay, show the calendar between the last two turns held
     /// at this many seconds (`--calendar [S]`), for screenshots.
     calendar: Option<f32>,
@@ -169,9 +199,16 @@ struct Args {
     scene_time: Option<f32>,
     /// Open the credits page on the title screen.
     credits: bool,
-    /// Open "Your record" on this tab (`--record [endings|dilemmas|career]`)
+    /// Open "Your record" on this tab (`--record
+    /// [endings|dilemmas|career|compare]`)
     /// on the title screen, after any `--autoplay`, for screenshots.
     record: Option<screens::RecordTab>,
+    /// Games to have finished already (`--past-games N`, seeds 1 to N), for
+    /// screenshots of the comparison.
+    past_games: u64,
+    /// Open the game-over card's Record page on the comparison
+    /// (`--compare`), for screenshots.
+    compare: bool,
     /// Open "Play a seed" on the title screen (`--seeds`), for screenshots.
     seeds: bool,
     /// Open the Careers card on the title screen (`--careers
@@ -215,6 +252,14 @@ impl Args {
                 "--ui-scale" => a.ui_scale = it.next().and_then(|v| v.parse().ok()),
                 "--size" => a.size = it.next().and_then(|v| parse_size(&v)),
                 "--select" => a.select = it.next().and_then(|v| v.parse().ok()),
+                "--spend" => {
+                    a.spend = match it.next().as_deref() {
+                        Some("cabinet") => Some(sim::Spend::Cabinet),
+                        Some("voters") => Some(sim::Spend::Faction),
+                        _ => None,
+                    }
+                }
+                "--back" => a.back = it.next(),
                 "--chronicle" => a.chronicle = true,
                 "--classic" => a.classic = true,
                 "--no-timers" => a.no_timers = true,
@@ -226,17 +271,34 @@ impl Args {
                 "--line-spacing" => {
                     a.line_spacing = it.next().and_then(|v| style::LineSpacing::parse(&v));
                 }
+                "--title-building" => {
+                    a.title_building = it.next().and_then(|v| screens::TitleBuilding::parse(&v));
+                }
                 "--election-night" => a.election_night = true,
                 "--to-election" => a.to_election = true,
                 "--decision-map" => a.decision_map = true,
                 "--report-page" => {
-                    a.report_page = it.next().and_then(|p| widgets::ReportPage::parse(&p))
+                    let name = it.next().unwrap_or_default();
+                    a.report_page = Some(expect::parse_page(&name));
                 }
+                "--expect" => {
+                    let what = it.next().unwrap_or_default();
+                    a.expect.push(expect::Expect::parse(&what));
+                }
+                "--find-seed" => a.find_seed = true,
                 "--over-page" => a.over_page = it.next().and_then(|p| screens::OverPage::parse(&p)),
                 "--meters" => a.meters = it.next().and_then(|v| widgets::MeterList::parse(&v)),
                 "--phone" => a.phone = true,
                 "--tray" => a.tray = true,
                 "--ministries" => a.ministries = true,
+                "--bulletin" => a.bulletin = true,
+                "--budget" => {
+                    let picks = it.peek().filter(|t| !t.starts_with("--")).cloned();
+                    if picks.is_some() {
+                        it.next();
+                    }
+                    a.budget = Some(parse_budget(picks.as_deref()));
+                }
                 "--handover" => a.handover = true,
                 "--vote" => a.vote = true,
                 "--sleep" => a.sleep = it.next().and_then(|v| v.parse().ok()).unwrap_or(0),
@@ -269,6 +331,10 @@ impl Args {
                     }
                     a.record = Some(tab.unwrap_or_default());
                 }
+                "--past-games" => {
+                    a.past_games = it.next().and_then(|v| v.parse().ok()).unwrap_or(0);
+                }
+                "--compare" => a.compare = true,
                 "--seeds" => a.seeds = true,
                 "--careers" => {
                     let page = it.peek().and_then(|t| screens::CareersState::parse(t));
@@ -307,6 +373,7 @@ impl Args {
                     a.red_box = Some(t.unwrap_or(0.0));
                 }
                 "--form-default" => a.form_default = true,
+                "--partners" => a.partners = it.next().and_then(|v| v.parse().ok()).unwrap_or(0),
                 "--expect-over" => a.expect_over = true,
                 "--seats" => a.seats = it.next().and_then(|v| v.parse().ok()),
                 "--unlock-all" => a.unlock_all = true,
@@ -331,7 +398,7 @@ impl Args {
                 },
                 "--help" | "-h" => {
                     println!(
-                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N] [--chronicle] [--classic] [--no-timers] [--meters factions|cabinet] [--phone] [--tray] [--ministries] [--handover] [--sleep N] [--vote] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--unlock-all] [--choose-start] [--your-leader] [--leader] [--guide [N]] [--how-to-play] [--credits] [--record [endings|dilemmas|career]] [--seeds] [--careers [new|delete]] [--slot N] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--to-election] [--form-default] [--expect-over] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
+                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N [--spend cabinet|voters]] [--back ID] [--chronicle] [--classic] [--no-timers] [--meters factions|cabinet] [--phone] [--tray] [--ministries] [--bulletin] [--budget [ID:LEVEL,..]] [--handover] [--sleep N] [--vote] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--unlock-all] [--choose-start] [--your-leader] [--leader] [--guide [N]] [--how-to-play] [--credits] [--record [endings|dilemmas|career]] [--seeds] [--careers [new|delete]] [--slot N] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--to-election] [--form-default] [--partners N] [--expect-over] [--report-page NAME] [--expect dilemma:ID|warning|record|government|budget|over|win] [--find-seed] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
                     );
                     println!(
                         "Hidden stats are on by default; --show-stats starts with exact numbers."
@@ -346,7 +413,7 @@ impl Args {
 
     /// Autoplay, screenshot and replay runs: no saving, no settings file.
     fn automated(&self) -> bool {
-        self.autoplay > 0 || self.screenshot.is_some() || self.replay.is_some()
+        self.autoplay > 0 || self.screenshot.is_some() || self.replay.is_some() || self.find_seed
     }
 }
 
@@ -363,6 +430,18 @@ fn parse_consent(v: Option<&str>) -> telemetry::Consent {
     let share = answer();
     let crashes = answer();
     telemetry::Consent { share, crashes }
+}
+
+/// `--budget tax:5,welfare:1`: policy ids and levels, counted from 1.
+fn parse_budget(v: Option<&str>) -> Vec<(String, usize)> {
+    v.unwrap_or("")
+        .split(',')
+        .filter(|s| !s.is_empty())
+        .map(|s| {
+            let (id, level) = s.split_once(':').unwrap_or((s, ""));
+            (id.to_string(), level.parse().unwrap_or(0))
+        })
+        .collect()
 }
 
 /// `1280x720` -> `[1280.0, 720.0]`.
@@ -426,6 +505,9 @@ struct LeaderApp {
     /// The turn whose dilemma was last on screen: the calendar flips on
     /// from it once the clock has moved.
     shown_turn: u32,
+    /// Another game was just put in play: the next frame clears what the
+    /// screens kept from the last one.
+    fresh_game: bool,
     /// The handover file at the start of a game (#446).
     handover: widgets::Handover,
     /// The three save slots, as the title screen shows them (#357).
@@ -445,6 +527,9 @@ struct LeaderApp {
     shot_done: Arc<AtomicBool>,
     shot_requested: bool,
     portraits: Portraits,
+    /// The parliament drawn for this launch, shown while the setting is
+    /// Random (#199).
+    launch_building: screens::Building,
     title: screens::TitleState,
     pause: screens::PauseState,
     options: screens::OptionsState,
@@ -497,6 +582,9 @@ impl LeaderApp {
         if let Some(l) = args.line_spacing {
             settings.line_spacing = l;
         }
+        if let Some(b) = args.title_building {
+            settings.title_building = b;
+        }
         if settings.font != style::BodyFont::default() {
             style::set_body_font(&cc.egui_ctx, settings.font);
         }
@@ -512,6 +600,7 @@ impl LeaderApp {
             phone: app.args.phone,
             tray: app.args.tray,
             ministries: app.args.ministries,
+            bulletin: app.args.bulletin,
             handover: app.args.handover && app.args.autoplay > 0,
             classic: app.args.classic || s.classic,
             briefed: app.args.briefed || s.briefed,
@@ -534,6 +623,12 @@ impl LeaderApp {
                 None => eprintln!("--scenario {id}: no such scenario"),
             }
         }
+        // Screenshots and other automated runs always see the same one.
+        app.launch_building = if app.args.automated() {
+            screens::Building::default()
+        } else {
+            screens::Building::pick(seed_from_time())
+        };
         app.title.choosing = app.args.choose_start;
         if app.args.your_leader {
             app.open_leader();
@@ -546,6 +641,10 @@ impl LeaderApp {
         app.migrate_save();
         app.refresh_careers();
         app.load_profile();
+        if app.args.screenshot.is_some() {
+            app.invent_past_games(app.args.past_games);
+        }
+        screenshot::COMPARE.store(app.args.compare, std::sync::atomic::Ordering::Relaxed);
         let over_page = match app.args.over_page {
             Some(p) => Some(p),
             None if app.args.decision_map => Some(screens::OverPage::Road),
@@ -561,7 +660,7 @@ impl LeaderApp {
                 .unwrap_or(0);
             screenshot::OVER_PAGE.store(i, std::sync::atomic::Ordering::Relaxed);
         }
-        if let Some(p) = app.args.report_page {
+        if let Some(Ok(p)) = app.args.report_page {
             let i = widgets::ReportPage::ALL
                 .iter()
                 .position(|q| *q == p)
@@ -577,17 +676,18 @@ impl LeaderApp {
         if let Some(path) = app.args.replay.clone() {
             app.play_replay(&path);
         } else if (app.args.autoplay > 0 || app.args.handover) && app.content.is_some() {
-            if app.game.is_none() {
-                let leader = app
-                    .content
-                    .as_ref()
-                    .filter(|_| app.args.leader)
-                    .map(|c| c.leader_choices.default_leader());
-                app.new_game(leader.as_ref());
+            if app.args.find_seed {
+                app.find_seed();
             }
-            app.autoplay();
+            if app.game.is_none() {
+                app.start_autorun();
+            }
+            for why in app.autoplay() {
+                eprintln!("Error: {why}");
+            }
             app.autosave();
         }
+        app.check_expected();
         if app.args.expect_over {
             app.check_over();
         }
@@ -611,6 +711,13 @@ impl LeaderApp {
         if let Some(t) = app.args.red_box {
             widgets::fix_red_box_time(&cc.egui_ctx, t);
         }
+        if let (Some(picks), Some(game)) = (&app.args.budget, &app.game) {
+            for (id, level) in picks {
+                if let Err(why) = widgets::draft_budget(&cc.egui_ctx, game, id, *level) {
+                    eprintln!("Error: --budget {id}:{level}: {why}");
+                }
+            }
+        }
         if let Some(id) = &app.args.sack_pick {
             widgets::preselect_sacking(&cc.egui_ctx, id);
         }
@@ -620,10 +727,11 @@ impl LeaderApp {
         }
         if let (Some(n), Some(game)) = (app.args.select, &app.game) {
             widgets::select_option(&cc.egui_ctx, game, n);
+            widgets::set_spend(&cc.egui_ctx, game, n, app.args.spend);
         }
         app.settings = settings;
         if !app.args.automated() {
-            app.audio = audio::Audio::open();
+            app.audio = audio::Audio::open(sim::find_content_dir().as_deref());
         }
         app.start_telemetry();
         if app.args.cabinet_room {
@@ -651,6 +759,8 @@ impl LeaderApp {
                 app.title.options = true;
             }
         }
+        // The options above set up this first game's screens: keep them.
+        app.fresh_game = false;
         app
     }
 
@@ -699,8 +809,9 @@ impl LeaderApp {
         let in_game = !matches!(self.screen, Screen::Title | Screen::Error(_));
         if let (true, Some(game)) = (in_game, self.game.as_ref()) {
             let focused = ctx.input(|i| i.viewport().focused.unwrap_or(true));
-            // Reading the handover file is not time spent on the dilemma.
-            let reading = self.handover.due(game);
+            // Reading the handover file or setting the budget is not time
+            // spent on the dilemma.
+            let reading = self.handover.due(game) || widgets::budget_open(ctx, game);
             self.telemetry
                 .tick(game, dt, focused && !self.pause.open && !reading);
         }
@@ -736,6 +847,11 @@ impl LeaderApp {
         ]
     }
 
+    /// The parliament on the title screen (#199).
+    fn title_building(&self) -> screens::Building {
+        self.settings.title_building.resolve(self.launch_building)
+    }
+
     /// Save the settings, gameplay ones taken from the current view.
     fn store_settings(&mut self) {
         let s = &mut self.settings;
@@ -751,25 +867,54 @@ impl LeaderApp {
         }
     }
 
-    /// Deterministic autoplay: cycles through option indices.
-    fn autoplay(&mut self) {
+    /// Start the game an automated run plays, on `self.seed`.
+    fn start_autorun(&mut self) {
+        let leader = self
+            .content
+            .as_ref()
+            .filter(|_| self.args.leader)
+            .map(|c| c.leader_choices.default_leader());
+        self.new_game(leader.as_ref());
+    }
+
+    /// Deterministic autoplay: cycles through option indices. Returns what
+    /// it was asked to do and couldn't. The UI walk fails on those, so a
+    /// shot that stops landing where it should is caught, not silently
+    /// drifting.
+    #[must_use]
+    fn autoplay(&mut self) -> Vec<String> {
+        let mut unmet = Vec::new();
         let Some(game) = self.game.as_mut() else {
-            return;
+            return unmet;
         };
         let mut sleeps = self.args.sleep;
         let mut found_election = false;
         for step in 0..self.args.autoplay {
             if game.is_over() {
                 if self.args.to_election {
-                    eprintln!("Error: --to-election: the game ended before an election");
+                    let why = "--to-election: the game ended before an election";
+                    unmet.push(expect::at(game, why));
                 }
                 self.screen = Screen::Over;
-                return;
+                return unmet;
             }
             // A hung parliament is the player's call: stop there.
             if game.forming_government().is_some() {
                 if !self.args.form_default {
                     break;
+                }
+                let partners: Vec<String> = game
+                    .coalition_offers()
+                    .into_iter()
+                    .take(self.args.partners)
+                    .map(|o| o.party)
+                    .collect();
+                let asked = !partners.is_empty()
+                    && game
+                        .form_government(sim::Government::Coalition { partners })
+                        .is_ok();
+                if asked {
+                    continue;
                 }
                 let deal = game.default_government();
                 if game.form_government(deal).is_err() {
@@ -795,13 +940,10 @@ impl LeaderApp {
                 }
             }
         }
-        // The UI walk fails on a line starting "Error:", so a shot that
-        // stops landing on an election is caught, not silently drifting.
         if self.args.to_election && !found_election {
-            eprintln!(
-                "Error: --to-election: no election within {} decisions",
-                self.args.autoplay
-            );
+            let n = self.args.autoplay;
+            let why = format!("--to-election: no election within {n} decisions");
+            unmet.push(expect::at(game, &why));
         }
         if let Some(tier) = &self.args.poll
             && let Err(e) = game.commission_poll(tier)
@@ -819,6 +961,11 @@ impl LeaderApp {
                 eprintln!("--swap {pair}: {e}");
             }
         }
+        if let Some(id) = &self.args.back
+            && let Err(e) = game.back(Some(id))
+        {
+            unmet.push(expect::at(game, &format!("--back {id}: {e}")));
+        }
         if self.args.vote {
             match game.put_to_cabinet() {
                 Ok(v) if self.args.stop_on_report => {
@@ -827,7 +974,15 @@ impl LeaderApp {
                     }
                 }
                 Ok(_) => {}
-                Err(e) => eprintln!("Error: --vote: {e}"),
+                Err(e) => unmet.push(expect::at(game, &format!("--vote: {e}"))),
+            }
+        }
+        if let (Some(n), Some(s), true) =
+            (self.args.select, self.args.spend, self.args.stop_on_report)
+        {
+            match game.choose_spending(n, Some(s)) {
+                Ok(r) => self.screen = Screen::Report(Box::new(r)),
+                Err(e) => unmet.push(expect::at(game, &format!("--spend: {e}"))),
             }
         }
         if !self.args.stop_on_report {
@@ -837,6 +992,7 @@ impl LeaderApp {
                 Screen::Playing
             };
         }
+        unmet
     }
 
     /// `--expect-over`: report how the autoplayed game ended, or exit with
@@ -877,13 +1033,18 @@ impl LeaderApp {
         let credits = screens::Credits::load(dir.as_deref());
         let loaded = dir
             .ok_or_else(|| "Could not find the content/ folder.".to_string())
-            .and_then(|d| Content::load_dir(d).map_err(|e| e.to_string()));
+            .and_then(|d| Content::load_dir(d).map_err(|e| e.to_string()))
+            .map(|c| match args.budget {
+                Some(_) => c.with_policies(true),
+                None => c,
+            });
         match loaded {
             Ok(c) => Self {
                 content: Some(Arc::new(c)),
                 game: None,
                 screen: Screen::Title,
                 shown_turn: 0,
+                fresh_game: false,
                 handover: Default::default(),
                 careers: Careers::default(),
                 slot: 0,
@@ -897,6 +1058,7 @@ impl LeaderApp {
                 shot_done: Arc::default(),
                 shot_requested: false,
                 portraits,
+                launch_building: Default::default(),
                 title: Default::default(),
                 pause: Default::default(),
                 options: Default::default(),
@@ -918,6 +1080,7 @@ impl LeaderApp {
                 game: None,
                 screen: Screen::Error(e),
                 shown_turn: 0,
+                fresh_game: false,
                 handover: Default::default(),
                 careers: Careers::default(),
                 slot: 0,
@@ -931,6 +1094,7 @@ impl LeaderApp {
                 shot_done: Arc::default(),
                 shot_requested: false,
                 portraits,
+                launch_building: Default::default(),
                 title: Default::default(),
                 pause: Default::default(),
                 options: Default::default(),
@@ -963,6 +1127,24 @@ impl LeaderApp {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
             self.pause
                 .open_at(screens::Page::Confirm(screens::Leave::Desktop));
+        }
+    }
+
+    /// Make `game` the one being played. The next frame clears what the
+    /// screens kept from the last one (#503).
+    fn put_in_play(&mut self, game: Game) {
+        self.shown_turn = game.state.turn;
+        self.game = Some(game);
+        self.fresh_game = true;
+    }
+
+    /// Before the first frame of another game: forget the last one's picks,
+    /// pages and shows, and shut the windows it left open.
+    fn clear_last_game(&mut self, ctx: &egui::Context) {
+        if std::mem::take(&mut self.fresh_game) {
+            memory::new_game(ctx);
+            self.view.close_windows();
+            self.audio.new_game();
         }
     }
 
@@ -1005,7 +1187,7 @@ impl LeaderApp {
             self.slot = slot;
             self.telemetry.use_slot(slot);
             self.telemetry.game_start(&game);
-            self.game = Some(game);
+            self.put_in_play(game);
             self.news = None;
             self.recorded = None;
             self.start_guide();
@@ -1034,6 +1216,7 @@ impl eframe::App for LeaderApp {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         crash::note_game(self.game.as_ref());
         fit::clear();
+        self.clear_last_game(ui.ctx());
         // An open privacy page or "What's sent" takes Escape first.
         let privacy_escape = screens::take_escape(ui.ctx(), self.privacy.overlay_open());
         self.telemetry_frame(ui.ctx());
@@ -1086,7 +1269,7 @@ impl eframe::App for LeaderApp {
                 } else {
                     keys::Keys::read(ui.ctx())
                 };
-                if keys.confirm && self.guide_due() {
+                if keys.confirm && self.guide_due(ui.ctx()) {
                     keys.confirm = false;
                     self.advance_guide();
                 }
@@ -1112,8 +1295,14 @@ impl eframe::App for LeaderApp {
         let clicked = ui.input(|i| i.pointer.primary_clicked());
         let verdict = widgets::verdict_shown(ui.ctx());
         let game = self.game.as_ref();
-        self.audio
-            .update(&self.settings, &self.screen, game, verdict, clicked);
+        let now = audio::Now {
+            verdict,
+            clicked,
+            page_turned: widgets::take_page_turned(ui.ctx()),
+            paused: self.pause.open
+                || game.is_some_and(|g| self.handover.due(g) || widgets::budget_open(ui.ctx(), g)),
+        };
+        self.audio.update(&self.settings, &self.screen, game, now);
         self.handle_screenshot(ui.ctx());
     }
 }

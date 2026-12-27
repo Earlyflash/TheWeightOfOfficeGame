@@ -1,5 +1,5 @@
-//! The animated pixel-art backdrop behind the title screen: the Calder
-//! parliament at dusk, with a striped setting sun, twinkling stars, drifting
+//! The animated pixel-art backdrop behind the title screen: one of Calder's
+//! parliament buildings (`title_buildings`) at dusk, with a striped setting sun, twinkling stars, drifting
 //! clouds, birds and the odd plane, two skylines that stand still (they only
 //! shift a little with the pointer), a waving flag, a reflecting pool, people
 //! crossing the plaza and cars driving past the steps.
@@ -9,6 +9,7 @@
 //! function of time and pointer position, so screenshots with a fixed time
 //! are byte-stable.
 
+use super::title_buildings::Building;
 use crate::assets;
 use crate::style::{art, mix, palette, veil};
 use eframe::egui::{Color32, Painter, Pos2, Rect, Vec2, vec2};
@@ -56,7 +57,7 @@ impl Canvas<'_> {
         self.rect(x, y, 1.0, 1.0, c);
     }
 
-    fn glow(&self, x: f32, y: f32, r: f32, c: Color32) {
+    pub(super) fn glow(&self, x: f32, y: f32, r: f32, c: Color32) {
         let centre = self.origin + vec2(x, y) * self.s;
         self.painter.circle_filled(centre, r * self.s, c);
     }
@@ -74,7 +75,7 @@ pub(crate) fn layout(screen: Rect, ppp: f32) -> (Pos2, f32) {
 
 /// Draws the scene. `t` is seconds; `look` is the pointer offset from the
 /// centre in -1..1, used for a gentle parallax.
-pub(crate) fn draw(painter: &Painter, screen: Rect, t: f32, look: Vec2) {
+pub(crate) fn draw(painter: &Painter, screen: Rect, building: Building, t: f32, look: Vec2) {
     let (origin, s) = layout(screen, painter.pixels_per_point());
     let c = Canvas { painter, origin, s };
     painter.rect_filled(screen, 0.0, palette().night);
@@ -87,7 +88,7 @@ pub(crate) fn draw(painter: &Painter, screen: Rect, t: f32, look: Vec2) {
     // The city stands still; only the pointer nudges it, for depth.
     skyline(&c, look.x * 4.0, 11, 10.0..30.0, SKY[3], false, t);
     skyline(&c, look.x * 9.0, 23, 18.0..44.0, SKY[1], true, t);
-    parliament(&c, t);
+    building.draw(&c, t);
     plaza(&c, t, look);
     traffic(&c, t);
 }
@@ -197,7 +198,7 @@ fn stars(c: &Canvas, t: f32) {
     }
 }
 
-/// A big setting sun behind the dome, its lower half cut by bands that
+/// A big setting sun behind parliament, its lower half cut by bands that
 /// slowly scroll down.
 fn sun(c: &Canvas, t: f32) {
     let (cx, cy, r) = (160.0, 104.0, 40.0);
@@ -286,98 +287,6 @@ fn skyline(
         }
         x += w + (h2(seed + 3, i) % 3) as f32;
         i += 1;
-    }
-}
-
-fn parliament(c: &Canvas, t: f32) {
-    let stone = art::STONE;
-    let lit = art::STONE_LIT;
-    let shade = art::STONE_SHADE;
-    let deep = art::STONE_DEEP;
-    let dome = art::DOME;
-    let dome_lit = art::DOME_LIT;
-    let warm = art::WINDOW_LIT;
-    let cx = 160.0;
-
-    // Wings with rows of lit windows.
-    for side in [-1.0f32, 1.0] {
-        let x0 = if side < 0.0 { cx - 96.0 } else { cx + 56.0 };
-        c.rect(x0, 108.0, 40.0, 20.0, stone);
-        c.rect(x0, 106.0, 40.0, 2.0, lit);
-        c.rect(x0, 126.0, 40.0, 2.0, shade);
-        for row in 0..2 {
-            for col in 0..6 {
-                let wx = x0 + 3.0 + col as f32 * 6.0;
-                let wy = 111.0 + row as f32 * 7.0;
-                let on = !h2(col + row * 8 + side as u32, (t / 4.0) as u32).is_multiple_of(4);
-                c.rect(wx, wy, 3.0, 4.0, if on { warm } else { deep });
-            }
-        }
-    }
-
-    // Portico: podium, columns, entablature and pediment.
-    c.rect(cx - 56.0, 100.0, 112.0, 28.0, deep);
-    for i in 0..13 {
-        let x = cx - 54.0 + i as f32 * 8.6;
-        c.rect(x, 101.0, 4.0, 27.0, stone);
-        c.rect(x, 101.0, 1.0, 27.0, lit);
-        c.rect(x + 3.0, 101.0, 1.0, 27.0, shade);
-    }
-    // Lit doorway, breathing slightly.
-    let breath = 0.75 + 0.25 * (t * 1.7).sin();
-    c.glow(cx, 120.0, 10.0, veil(art::DOOR_GLOW, (40.0 * breath) as u8));
-    c.rect(cx - 4.0, 112.0, 8.0, 16.0, warm);
-    // Attic behind the pediment: the drum stands on it, so no sky shows
-    // between the dome and the sloping roof.
-    c.rect(cx - 26.0, 82.0, 52.0, 13.0, shade);
-    c.rect(cx - 26.0, 82.0, 52.0, 1.0, stone);
-    c.rect(cx - 60.0, 95.0, 120.0, 5.0, lit);
-    c.rect(cx - 60.0, 99.0, 120.0, 1.0, shade);
-    for row in 0..12 {
-        let half = 58.0 - row as f32 * 4.8;
-        let y = 94.0 - row as f32;
-        c.rect(
-            cx - half,
-            y,
-            half * 2.0,
-            1.0,
-            if row == 0 { shade } else { stone },
-        );
-    }
-
-    // Drum and dome.
-    c.rect(cx - 22.0, 70.0, 44.0, 13.0, stone);
-    for i in 0..7 {
-        c.rect(cx - 19.0 + i as f32 * 6.0, 72.0, 2.0, 10.0, lit);
-    }
-    c.rect(cx - 24.0, 69.0, 48.0, 2.0, lit);
-    let r = 22.0;
-    for row in 0..r as i32 {
-        let dy = r - row as f32 - 0.5;
-        let half = (r * r - dy * dy).sqrt().round();
-        let y = 69.0 - r + row as f32;
-        c.rect(cx - half, y, half * 2.0, 1.0, dome);
-        // Highlight on the sun-facing side.
-        c.rect(cx - half * 0.55, y, (half * 0.3).max(1.0), 1.0, dome_lit);
-    }
-    for rib in [-12.0, 0.0, 12.0] {
-        c.rect(cx + rib, 52.0, 1.0, 17.0, art::DOME_RIB);
-    }
-    // Lantern and flagpole.
-    c.rect(cx - 3.0, 41.0, 6.0, 7.0, lit);
-    c.rect(cx - 2.0, 43.0, 4.0, 3.0, warm);
-    c.rect(cx - 4.0, 40.0, 8.0, 1.0, shade);
-
-    // Steps.
-    for (i, w) in [124.0, 132.0, 140.0].iter().enumerate() {
-        let y = 128.0 + i as f32 * 1.4;
-        c.rect(
-            cx - w / 2.0,
-            y,
-            *w,
-            2.0,
-            if i % 2 == 0 { lit } else { stone },
-        );
     }
 }
 

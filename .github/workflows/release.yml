@@ -45,9 +45,15 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           if [[ "$version" == *-* ]]; then echo "prerelease=true"; else echo "prerelease=false"; fi >> "$GITHUB_OUTPUT"
 
+  # The narration, spoken from the words being released (docs/VOICE.md).
+  voice:
+    name: Narration
+    needs: verify
+    uses: ./.github/workflows/voice-clips.yml
+
   build:
     name: Build release (${{ matrix.target }})
-    needs: verify
+    needs: [verify, voice]
     strategy:
       fail-fast: true
       matrix:
@@ -74,6 +80,11 @@ jobs:
       # No check.sh here: the tagged commit already passed the gates, in its
       # PR's CI or in weekly-release.yml, so this job only builds the game.
       # The smoke job below launches what it built before anything ships.
+      - name: Fetch the narration clips
+        uses: actions/download-artifact@v4
+        with:
+          name: voice-clips
+          path: audio/voice
       - name: Build the game in release mode and package it
         shell: bash
         # Opt-in telemetry (#254, docs/TELEMETRY.md): only release tags are
@@ -152,6 +163,8 @@ jobs:
           if ($b.Width -lt 1280 -or $b.Height -lt 900) { throw "desktop is too small for the 1280x800 walk" }
       - name: Launch the packaged game and walk its screens
         shell: bash
+        env:
+          SMOKE_VOICE: "1" # a release must carry its narration
         run: |
           run=(); [[ "$RUNNER_OS" == Linux ]] && run=(xvfb-run -a -s "-screen 0 1920x1200x24")
           "${run[@]}" scripts/smoke-test.sh "archive/$PKG.${{ matrix.ext }}"
@@ -210,6 +223,7 @@ jobs:
             echo "**Testers:** download the zip (Windows) or tar.gz (Linux), extract it and run \`leader\`."
             echo "Windows 10 or 11 (64-bit) needs nothing extra. Linux (x86_64) needs a desktop with X11 or Wayland, Vulkan or OpenGL drivers, ALSA and libudev; it is tested on stock Ubuntu 22.04/24.04, Debian 12 and Fedora."
             echo "Windows shows a SmartScreen warning because the build is not code-signed yet: click **More info**, then **Run anyway**."
+            echo "\`SHA256SUMS.txt\` lists each archive's SHA-256 checksum, to check that a download arrived intact: \`sha256sum -c --ignore-missing SHA256SUMS.txt\` on Linux, \`Get-FileHash <file>\` in PowerShell."
             echo "The README.md inside the archive covers running, saves and how to [report bugs](https://github.com/${GITHUB_REPOSITORY}/issues/new/choose)."
           } > notes.md
           cat notes.md

@@ -1,19 +1,23 @@
-//! Elections: turn faction approval into votes, votes into seats, and seats
-//! into a government. Pure functions over content; [`crate::Game`] calls
-//! them with the live meters (and a national swing on election day).
+//! Elections: turn the voter groups' approval into votes, votes into seats,
+//! and seats into a government. Pure functions over content; [`crate::Game`]
+//! calls them with the live groups (and a national swing on election day).
+//! Approvals are one number per group, in [`Content::groups`] order.
 //!
 //! The model, in four steps:
-//! 1. **Your vote.** In each faction, `conversion` of the voters who approve
-//!    of you actually vote for you. Your national share is the
-//!    faction-weighted sum, so 45% approval is roughly a 36% vote.
-//! 2. **Opposition vote.** The rest of each faction's voters split between
-//!    the opposition parties by their `appeal` to that faction.
+//! 1. **Your vote.** In each group (type x region x wealth band, see
+//!    [`crate::electorate`]), `conversion` of the voters who approve of you
+//!    actually vote for you. Your national share is the sum over groups by
+//!    size, so 45% approval is roughly a 36% vote.
+//! 2. **Opposition vote.** The rest of each group's voters split between the
+//!    opposition parties by how strongly each draws them: its `appeal` to
+//!    their type, plus its `appeal_traits` times what they want.
 //! 3. **Seats.** D'Hondt over `seats`, among parties over `threshold`%.
 //! 4. **Government.** You govern with a majority of seats, alone or with
-//!    partners. A party will partner you when the factions it speaks for
-//!    approve of you at least `partner_min` (appeal-weighted).
+//!    partners. A party will partner you when the voters it speaks for
+//!    approve of you at least `partner_min` (weighted by its draw).
 
-use crate::content::Content;
+use crate::content::{Content, PartyDef};
+use crate::electorate::{Group, TRAITS};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -30,8 +34,8 @@ pub struct PartyResult {
     pub seats: u32,
     /// Its voters approve of you enough for it to join your government.
     pub willing: bool,
-    /// How much the factions it speaks for approve of you (appeal-weighted,
-    /// 0-100): what `partner_min` is compared with.
+    /// How much the voters it speaks for approve of you (weighted by its
+    /// draw, 0-100): what `partner_min` is compared with.
     #[serde(default)]
     pub mood: f32,
 }
@@ -143,98 +147,114 @@ impl Count {
     }
 }
 
-/// How one faction votes.
-struct FactionVote {
-    id: String,
-    /// Share of the electorate, 0-1.
-    share: f32,
-    /// Its vote share for you, 0-100.
-    mine: f32,
-    /// How the rest split between the opposition parties (content order),
-    /// as fractions adding up to 1.
-    parts: Vec<f32>,
+/// How strongly `party` draws the group's voters who don't vote for you.
+fn draw(party: &PartyDef, group: &Group) -> f32 {
+    let wants: f32 = TRAITS
+        .iter()
+        .zip(&group.stances)
+        .filter_map(|((t, _), stance)| Some(party.appeal_traits.get(*t)? * stance))
+        .sum();
+    let appeal = party.appeal.get(&group.faction).copied().unwrap_or(0.0);
+    (appeal.max(0.0) + wants).max(0.0)
 }
 
-impl FactionVote {
+/// A group's approval after a uniform `swing`, 0-100.
+fn swung(approval: f32, swing: f32) -> f32 {
+    (approval + swing).clamp(0.0, 100.0)
+}
+
+/// Each group's vote share for you, 0-100, after a uniform `swing`.
+pub fn your_votes(content: &Content, approval: &[f32], swing: f32) -> Vec<f32> {
+    let conversion = content.world.election.conversion.clamp(0.0, 1.0);
+    let vote = |a: &f32| swung(*a, swing) * conversion;
+    approval.iter().map(vote).collect()
+}
+
+/// How one group votes.
+struct GroupVote<'a> {
+    group: &'a Group,
     /// Vote share 0-100 per party, yours first.
-    fn votes(&self) -> impl Iterator<Item = f32> + '_ {
-        let rest = 100.0 - self.mine;
-        std::iter::once(self.mine).chain(self.parts.iter().map(move |p| rest * p))
-    }
+    votes: Vec<f32>,
 }
 
-/// How each faction votes. [`count`] and [`regions`] both add these up.
-fn faction_votes(
-    content: &Content,
-    approval: &BTreeMap<String, f32>,
-    swing: f32,
-) -> Vec<FactionVote> {
-    let world = &content.world;
-    let cfg = &world.election;
-    let total_w: f32 = world
-        .factions
+/// How each group votes. [`count`] and [`regions`] both add these up.
+fn group_votes<'a>(content: &'a Content, approval: &[f32], swing: f32) -> Vec<GroupVote<'a>> {
+    let parties = &content.world.election.parties;
+    content
+        .groups()
         .iter()
-        .map(|f| f.weight)
-        .sum::<f32>()
-        .max(1e-6);
-    let conversion = cfg.conversion.clamp(0.0, 1.0);
-    let at = |id: &str| (approval.get(id).copied().unwrap_or(50.0) + swing).clamp(0.0, 100.0);
-    world
-        .factions
-        .iter()
-        .map(|f| {
-            let mine = at(&f.id) * conversion;
-            let appeal: Vec<f32> = if cfg.parties.is_empty() {
-                vec![1.0]
+        .zip(your_votes(content, approval, swing))
+        .map(|(group, mine)| {
+            let rest = 100.0 - mine;
+            let draws: Vec<f32> = parties.iter().map(|p| draw(p, group)).collect();
+            let sum: f32 = draws.iter().sum();
+            let mut votes = vec![mine];
+            if sum > 0.0 {
+                votes.extend(draws.iter().map(|d| rest * (d / sum)));
             } else {
-                cfg.parties
-                    .iter()
-                    .map(|p| p.appeal.get(&f.id).copied().unwrap_or(0.0).max(0.0))
-                    .collect()
-            };
-            let sum: f32 = appeal.iter().sum();
-            let parts = appeal
-                .iter()
-                .map(|w| {
-                    if sum > 0.0 {
-                        w / sum
-                    } else {
-                        1.0 / appeal.len() as f32
-                    }
-                })
-                .collect();
-            FactionVote {
-                id: f.id.clone(),
-                share: f.weight / total_w,
-                mine,
-                parts,
+                // Nobody speaks for them: an even split.
+                let n = parties.len().max(1);
+                votes.extend(std::iter::repeat_n(rest / n as f32, n));
             }
+            GroupVote { group, votes }
         })
         .collect()
 }
 
-/// Count an election from faction approvals (faction id -> 0-100), after a
-/// uniform national `swing` in approval points.
-pub fn count(content: &Content, approval: &BTreeMap<String, f32>, swing: f32) -> Count {
-    let world = &content.world;
-    let cfg = &world.election;
-    let conversion = cfg.conversion.clamp(0.0, 1.0);
-    let at = |id: &str| (approval.get(id).copied().unwrap_or(50.0) + swing).clamp(0.0, 100.0);
-
-    let mut you = 0.0f32;
-    let mut opp: Vec<f32> = vec![0.0; cfg.parties.len().max(1)];
-    let mut costliest = Vec::new();
-    for f in faction_votes(content, approval, swing) {
-        let (share, a) = (f.share, at(&f.id));
-        you += share * f.mine;
-        if a < 50.0 && share > 0.0 {
-            costliest.push((f.id.clone(), share * (50.0 - a) * conversion));
-        }
-        let rest = 100.0 - f.mine;
-        for (o, part) in opp.iter_mut().zip(&f.parts) {
-            *o += share * rest * part;
+/// What low approval cost you: vote share (points) by whatever `key` picks
+/// out of a group, against every group approving at 50. Below zero where
+/// they do better than that. `votes` are [`your_votes`].
+pub fn shortfall<'a>(
+    content: &'a Content,
+    votes: &[f32],
+    key: impl Fn(&'a Group) -> Option<&'a str>,
+) -> BTreeMap<&'a str, f32> {
+    let par = 50.0 * content.world.election.conversion.clamp(0.0, 1.0);
+    let mut out = BTreeMap::new();
+    for (g, v) in content.groups().iter().zip(votes) {
+        if let Some(k) = key(g) {
+            *out.entry(k).or_default() += g.share * (par - v);
         }
     }
+    out
+}
+
+/// How much `party`'s voters approve of you: every type it draws, by how
+/// strongly, averaged over the type's groups.
+fn mood(content: &Content, party: &PartyDef, approval: &[f32], swing: f32) -> f32 {
+    let mut size: BTreeMap<&str, f32> = BTreeMap::new();
+    for g in content.groups() {
+        *size.entry(&g.faction).or_default() += g.share;
+    }
+    let (mut sum, mut weight) = (0.0f32, 0.0f32);
+    for (g, a) in content.groups().iter().zip(approval) {
+        let w = draw(party, g) * g.share / size[g.faction.as_str()];
+        sum += w * swung(*a, swing);
+        weight += w;
+    }
+    if weight > 0.0 { sum / weight } else { 0.0 }
+}
+
+/// Count an election from the groups' approvals (0-100, in
+/// [`Content::groups`] order), after a uniform national `swing` in approval
+/// points.
+pub fn count(content: &Content, approval: &[f32], swing: f32) -> Count {
+    let cfg = &content.world.election;
+
+    let mut votes = vec![0.0f32; cfg.parties.len().max(1) + 1];
+    for g in group_votes(content, approval, swing) {
+        for (total, v) in votes.iter_mut().zip(&g.votes) {
+            *total += g.group.share * v;
+        }
+    }
+    let (you, opp) = (votes[0], &votes[1..]);
+    let mine = your_votes(content, approval, swing);
+    let mut costliest: Vec<(String, f32)> = shortfall(content, &mine, |g| Some(&g.faction))
+        .into_iter()
+        // Rounding in the sum is no reason to name anyone.
+        .filter(|(_, pts)| *pts > 1e-3)
+        .map(|(id, pts)| (id.to_string(), pts))
+        .collect();
     costliest.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
     costliest.truncate(2);
 
@@ -256,17 +276,8 @@ pub fn count(content: &Content, approval: &BTreeMap<String, f32>, swing: f32) ->
             mood: 0.0,
         });
     } else {
-        for (p, v) in cfg.parties.iter().zip(&opp) {
-            let w: f32 = p.appeal.values().map(|x| x.max(0.0)).sum();
-            let mood = if w > 0.0 {
-                p.appeal
-                    .iter()
-                    .map(|(id, x)| x.max(0.0) * at(id))
-                    .sum::<f32>()
-                    / w
-            } else {
-                0.0
-            };
+        for (p, v) in cfg.parties.iter().zip(opp) {
+            let mood = mood(content, p, approval, swing);
             parties.push(PartyResult {
                 id: p.id.clone(),
                 name: p.name.clone(),
@@ -352,40 +363,64 @@ impl RegionResult {
 /// Every region's result, in content order, from the same approvals and
 /// swing as [`count`]. The regions add up to the national vote: summing
 /// `size * votes / 100` over regions gives each party's national share.
-pub fn regions(
-    content: &Content,
-    approval: &BTreeMap<String, f32>,
-    swing: f32,
-) -> Vec<RegionResult> {
-    let world = &content.world;
-    let total_w: f32 = world
-        .factions
-        .iter()
-        .map(|f| f.weight)
-        .sum::<f32>()
-        .max(1e-6);
-    let fv = faction_votes(content, approval, swing);
-    let n = fv.first().map_or(0, |f| f.parts.len() + 1);
-    world
-        .election
-        .regions
+pub fn regions(content: &Content, approval: &[f32], swing: f32) -> Vec<RegionResult> {
+    let cfg = &content.world.election;
+    let groups = group_votes(content, approval, swing);
+    cfg.regions
         .iter()
         .map(|r| {
-            let people: f32 = r.voters.values().map(|v| v.max(0.0)).sum();
-            let mut votes = vec![0.0f32; n];
-            for f in &fv {
-                let here = r.voters.get(&f.id).copied().unwrap_or(0.0).max(0.0);
-                if people > 0.0 {
-                    for (v, x) in votes.iter_mut().zip(f.votes()) {
-                        *v += here / people * x;
-                    }
+            let here =
+                || (groups.iter()).filter(|g| g.group.region.as_deref() == Some(r.id.as_str()));
+            let people: f32 = here().map(|g| g.group.share).sum();
+            let mut votes = vec![0.0f32; cfg.parties.len().max(1) + 1];
+            for g in here() {
+                for (total, v) in votes.iter_mut().zip(&g.votes) {
+                    *total += g.group.share / people * v;
                 }
             }
             RegionResult {
                 id: r.id.clone(),
-                size: 100.0 * people / total_w,
+                size: 100.0 * people,
                 votes,
             }
         })
         .collect()
+}
+
+/// A voter group whose vote for you moved between two elections.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Shift<'a> {
+    pub group: &'a Group,
+    /// How much more (or less) of the group voted for you, in points of its
+    /// own vote.
+    pub points: f32,
+}
+
+/// The two groups whose vote for you moved the national result most from
+/// `before` to `after` (both [`your_votes`]), biggest first. The second is
+/// of another type: neighbours of one type mostly move together, and naming
+/// both says nothing new. Moves under half a point don't count.
+pub fn moved_most<'a>(content: &'a Content, before: &[f32], after: &[f32]) -> Vec<Shift<'a>> {
+    let groups = content.groups();
+    // Not from this electorate: a save from before groups voted.
+    if before.len() != groups.len() || after.len() != groups.len() {
+        return Vec::new();
+    }
+    let mut all: Vec<Shift> = groups
+        .iter()
+        .zip(before.iter().zip(after))
+        .map(|(group, (b, a))| Shift {
+            group,
+            points: a - b,
+        })
+        .filter(|s| s.points.abs() >= 0.5)
+        .collect();
+    // Stable, so ties stay in content order.
+    let weight = |s: &Shift| s.group.share * s.points.abs();
+    all.sort_by(|a, b| weight(b).total_cmp(&weight(a)));
+    let Some(first) = all.first().cloned() else {
+        return Vec::new();
+    };
+    let second = (all.into_iter()).find(|s| s.group.faction != first.group.faction);
+    std::iter::once(first).chain(second).collect()
 }

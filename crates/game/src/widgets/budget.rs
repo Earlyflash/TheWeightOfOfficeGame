@@ -1,0 +1,564 @@
+//! The yearly budget (#203): on the first paper of each calendar year a
+//! sheet with a slider for every policy, what each level does and why, and
+//! what the whole budget adds to the meters over the year ahead. Shown only
+//! while the policies are in play (`policies_enabled`, or `--budget`); the
+//! rules are in `sim::policies`. Presentation only: the caller sets what the
+//! player signs.
+
+use super::frame::{EDGE, Kind, Pixel};
+use super::icons::{self, Icon};
+use super::{View, delta_text, trend};
+use crate::keys::{self, Keys};
+use crate::style::{LineSpacing, Type, TypeExt, large_text, line_spacing, palette};
+use eframe::egui::{self, Key, Modifiers, Rect, RichText, Sense, Stroke, pos2, vec2};
+use sim::content::Effects;
+use sim::{Game, MeterDef, PolicyDef, PolicyLevel};
+
+/// Widest the sheet gets, normally and packed, and its two columns' gap.
+const WIDTH: f32 = 860.0;
+const WIDTH_PACKED: f32 = 1000.0;
+const GAP: f32 = 20.0;
+/// Inside a policy's box.
+const PAD: f32 = 8.0;
+/// The slider: its width and height, and its knob's width.
+const TRACK: f32 = 180.0;
+const TRACK_H: f32 = 22.0;
+const KNOB: f32 = 12.0;
+/// Meters side by side in "the year ahead".
+const ACROSS: usize = 4;
+/// Rooms shorter than this many points use the packed layout.
+const SHORT_BELOW: f32 = 760.0;
+/// The same, at the widest line spacing.
+const SHORT_BELOW_WIDE: f32 = 900.0;
+
+/// The sheet while it is being filled in.
+#[derive(Clone, Debug, PartialEq)]
+struct Draft {
+    year: u32,
+    /// The level (from 0) each policy is set to, in content order.
+    levels: Vec<usize>,
+    /// The policy the keys move, once a key has been used.
+    row: Option<usize>,
+    /// Signed or left as it stands: off the desk until next year.
+    done: bool,
+}
+
+fn draft_id() -> egui::Id {
+    egui::Id::unique("budget-draft")
+}
+
+fn year(game: &Game) -> u32 {
+    game.month() / 12
+}
+
+/// This year's sheet, starting from where the policies stand.
+fn draft(ctx: &egui::Context, game: &Game) -> Draft {
+    crate::memory::game(ctx)
+        .get::<Draft>(draft_id())
+        .filter(|d| d.year == year(game))
+        .unwrap_or_else(|| Draft {
+            year: year(game),
+            levels: game
+                .content
+                .policies()
+                .iter()
+                .map(|p| game.policy_level(&p.id).unwrap_or(0))
+                .collect(),
+            row: None,
+            done: false,
+        })
+}
+
+/// Whether the budget is on the desk instead of the year's first paper.
+pub(crate) fn budget_open(ctx: &egui::Context, game: &Game) -> bool {
+    game.budget_due() && !draft(ctx, game).done
+}
+
+/// Start with policy `id`'s slider at `level`, counted from 1 (for
+/// screenshots).
+pub(crate) fn draft_budget(
+    ctx: &egui::Context,
+    game: &Game,
+    id: &str,
+    level: usize,
+) -> Result<(), &'static str> {
+    let policies = game.content.policies();
+    let i = policies
+        .iter()
+        .position(|p| p.id == id)
+        .ok_or("no such policy")?;
+    if !(1..=policies[i].levels.len()).contains(&level) {
+        return Err("no such level");
+    }
+    let mut d = draft(ctx, game);
+    d.levels[i] = level - 1;
+    crate::memory::game(ctx).set(draft_id(), d);
+    Ok(())
+}
+
+impl Draft {
+    /// Move with the keys: up and down pick a policy, left and right (`side`)
+    /// its level.
+    fn steer(&mut self, policies: &[PolicyDef], keys: Keys, side: i32) {
+        if policies.is_empty() {
+            return;
+        }
+        let all: Vec<usize> = (0..policies.len()).collect();
+        self.row = keys::select(&all, self.row, keys);
+        if side != 0 {
+            let i = *self.row.get_or_insert(0);
+            let top = policies[i].levels.len() as i32 - 1;
+            self.levels[i] = (self.levels[i] as i32 + side).clamp(0, top) as usize;
+        }
+    }
+
+    /// The policies this sheet moves, and to which level.
+    fn changes(&self, game: &Game) -> Vec<(String, usize)> {
+        game.content
+            .policies()
+            .iter()
+            .zip(&self.levels)
+            .filter(|(p, l)| game.policy_level(&p.id) != Some(**l))
+            .map(|(p, l)| (p.id.clone(), *l))
+            .collect()
+    }
+
+    /// What this budget adds to each meter over about a year of turns.
+    fn year_ahead(&self, game: &Game) -> Effects {
+        let turns = (12 / game.content.world.game.months_per_turn.max(1)).max(1);
+        let trial: Vec<(&str, usize)> = game
+            .content
+            .policies()
+            .iter()
+            .zip(&self.levels)
+            .map(|(p, l)| (p.id.as_str(), *l))
+            .collect();
+        game.policy_drift(turns, &trial)
+    }
+}
+
+/// The budget on the desk. Returns the policies to move once it is signed
+/// (none, when everything was left as it stands).
+pub(crate) fn budget_card(
+    ui: &mut egui::Ui,
+    game: &Game,
+    view: View,
+    keys: Keys,
+) -> Option<Vec<(String, usize)>> {
+    let ctx = ui.ctx().clone();
+    let policies = game.content.policies();
+    let mut d = draft(&ctx, game);
+    if !view.paused {
+        let side = ctx.input_mut(|i| {
+            i32::from(i.consume_key(Modifiers::NONE, Key::ArrowRight))
+                - i32::from(i.consume_key(Modifiers::NONE, Key::ArrowLeft))
+        });
+        d.steer(policies, keys, side);
+    }
+    let tight = ctx.content_rect().height() < SHORT_BELOW || line_spacing() != LineSpacing::Normal;
+    // Large text on a short window: a wider sheet, with the asides left to
+    // the hover text.
+    let room = match line_spacing() {
+        LineSpacing::Wide => SHORT_BELOW_WIDE,
+        _ => SHORT_BELOW,
+    };
+    let packed = large_text() && ctx.content_rect().height() < room;
+    let widest = if packed { WIDTH_PACKED } else { WIDTH };
+    let mut signed = keys.confirm;
+    ui.vertical_centered(|ui| {
+        let margin = if tight { 10.0 } else { 18.0 };
+        let width = ui.available_width().min(widest) - 2.0 * (margin + EDGE) - 8.0;
+        Pixel::new(Kind::Paper).margin(margin as i8).show(ui, |ui| {
+            ui.set_width(width);
+            ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
+                let plain = ui.visuals().override_text_color;
+                ui.visuals_mut().override_text_color = Some(palette().ink);
+                ui.spacing_mut().item_spacing.y = if tight { 2.0 } else { 4.0 };
+                let title = format!("The budget, Year {}", d.year + 1);
+                ui.label(RichText::new(title).ty(Type::Heading));
+                ui.label(
+                    RichText::new(
+                        "Once a year you may move each policy. What you sign takes effect \
+                         from your next decision and stands until you change it.",
+                    )
+                    .ty(Type::Small),
+                );
+                ui.add_space(if tight { 2.0 } else { 8.0 });
+                let column = (width - GAP) / 2.0;
+                for from in (0..policies.len()).step_by(2) {
+                    let row = from..policies.len().min(from + 2);
+                    // Neighbours are as tall as the wordiest level of either,
+                    // so the sheet never jumps while a slider moves.
+                    let tallest = policies[row.clone()]
+                        .iter()
+                        .flat_map(|p| &p.levels)
+                        .map(|l| reasons_height(ui, game, l, column - 2.0 * PAD))
+                        .fold(0.0, f32::max);
+                    let about = policies[row.clone()]
+                        .iter()
+                        .map(|p| text_height(ui, &p.description, Type::Caption, column - 2.0 * PAD))
+                        .fold(0.0, f32::max);
+                    ui.horizontal_top(|ui| {
+                        ui.spacing_mut().item_spacing.x = GAP;
+                        for i in row {
+                            let size = vec2(column, tallest);
+                            let about = (!packed).then_some(about);
+                            policy_box(ui, game, i, &mut d, size, about);
+                        }
+                    });
+                    ui.add_space(if tight { 4.0 } else { 10.0 });
+                }
+                year_ahead(ui, game, &d, view.hidden_stats, width, packed);
+                ui.add_space(if tight { 4.0 } else { 12.0 });
+                ui.visuals_mut().override_text_color = plain;
+                let enter = crate::pad::prompt(ui.ctx(), crate::pad::Prompt::Confirm);
+                let label = if d.changes(game).is_empty() {
+                    format!("Leave it as it stands ({enter})")
+                } else {
+                    format!("Sign the budget ({enter})")
+                };
+                ui.vertical_centered(|ui| signed |= super::big_button(ui, &label).clicked());
+            });
+        });
+    });
+    d.done = signed;
+    let changes = signed.then(|| d.changes(game));
+    crate::memory::game(&ctx).set(draft_id(), d);
+    changes
+}
+
+/// One policy: what it is, its slider, and what the level picked does.
+/// `size` is the box's width and its reasons' height; `about` the height
+/// kept for its description, or `None` to leave that to the hover text.
+fn policy_box(
+    ui: &mut egui::Ui,
+    game: &Game,
+    i: usize,
+    d: &mut Draft,
+    size: egui::Vec2,
+    about: Option<f32>,
+) {
+    let p = &game.content.policies()[i];
+    let inner = size.x - 2.0 * PAD;
+    let gap = ui.spacing().item_spacing.y;
+    let lit = d.row == Some(i);
+    let edge = if lit {
+        palette().ink
+    } else {
+        palette().manila_dark
+    };
+    let stands = game.policy_level(&p.id).unwrap_or(0);
+    egui::Frame::NONE
+        .stroke(Stroke::new(EDGE, edge))
+        .inner_margin(PAD - EDGE)
+        .show(ui, |ui| {
+            ui.vertical(|ui| {
+                ui.set_width(inner);
+                ui.spacing_mut().item_spacing = vec2(10.0, gap);
+                ui.label(RichText::new(&p.name).ty(Type::Label))
+                    .on_hover_text(&p.description);
+                if let Some(tall) = about {
+                    ui.allocate_ui(vec2(inner, tall), |ui| {
+                        ui.set_min_size(vec2(inner, tall));
+                        ui.label(
+                            RichText::new(&p.description)
+                                .ty(Type::Caption)
+                                .color(palette().ink_faded),
+                        );
+                    });
+                }
+                ui.horizontal(|ui| {
+                    if let Some(level) = slider(ui, p, d.levels[i], stands) {
+                        d.levels[i] = level;
+                        d.row = Some(i);
+                    }
+                    let level = &p.levels[d.levels[i]].name;
+                    ui.label(RichText::new(level).ty(Type::Label));
+                });
+                ui.allocate_ui(vec2(inner, size.y), |ui| {
+                    ui.set_min_size(vec2(inner, size.y));
+                    reasons(ui, game, &p.levels[d.levels[i]]);
+                });
+            });
+        });
+}
+
+/// What a level does to each meter, and why, in content words.
+fn lines<'a>(game: &'a Game, level: &'a PolicyLevel) -> Vec<(&'a MeterDef, i32, String)> {
+    level
+        .drift
+        .iter()
+        .filter_map(|(id, change)| {
+            let m = game.content.meter(id)?;
+            let why = level.why.get(id).map_or("", String::as_str);
+            Some((m, *change, format!("{}: {why}", m.name)))
+        })
+        .collect()
+}
+
+const NEUTRAL: &str = "It moves nothing by itself.";
+
+fn reasons(ui: &mut egui::Ui, game: &Game, level: &PolicyLevel) {
+    let lines = lines(game, level);
+    if lines.is_empty() {
+        ui.label(
+            RichText::new(NEUTRAL)
+                .ty(Type::Small)
+                .color(palette().ink_faded),
+        );
+    }
+    for (m, change, text) in lines {
+        let mark = (arrow(change), ink(m, change));
+        icons::icon_label(ui, mark, RichText::new(text), Type::Small);
+    }
+}
+
+/// How tall `text` is in `ty`, wrapped to `width`.
+pub(super) fn text_height(ui: &egui::Ui, text: &str, ty: Type, width: f32) -> f32 {
+    let mut job = egui::text::LayoutJob::simple(text.to_string(), ty.font(), palette().ink, width);
+    job.sections[0].format.line_height = ty.line_height();
+    ui.painter().layout_job(job).size().y
+}
+
+/// How tall [`reasons`] is for `level` in `width`.
+fn reasons_height(ui: &egui::Ui, game: &Game, level: &PolicyLevel, width: f32) -> f32 {
+    // icon_label's mark and the gap after it.
+    let ppp = ui.ctx().pixels_per_point();
+    let mark = icons::ICON as f32 * icons::icon_px(Type::Small.size() * 0.8, ppp)
+        + (Type::Small.size() * 0.3).round();
+    let tall = |text: &str, width: f32| text_height(ui, text, Type::Small, width);
+    let lines = lines(game, level);
+    if lines.is_empty() {
+        return tall(NEUTRAL, width);
+    }
+    let gaps = (lines.len() - 1) as f32 * ui.spacing().item_spacing.y;
+    let text: f32 = lines.iter().map(|(.., t)| tall(t, width - mark)).sum();
+    text + gaps
+}
+
+fn arrow(change: i32) -> Icon {
+    if change < 0 { Icon::Down } else { Icon::Up }
+}
+
+/// Good or bad news for the meter, in ink.
+fn ink(m: &MeterDef, change: i32) -> egui::Color32 {
+    if trend::good_news(m, change) {
+        palette().ink_good
+    } else {
+        palette().ink_bad
+    }
+}
+
+/// The stepped slider: a notch per level, a hollow mark where the policy
+/// stands now and a knob at `at`. Returns the level it was moved to.
+fn slider(ui: &mut egui::Ui, p: &PolicyDef, at: usize, stands: usize) -> Option<usize> {
+    // Not a Tab stop: the arrow keys work it (see `Draft::steer`), and a
+    // focused widget would take them to move the focus.
+    let (rect, r) = ui.allocate_exact_size(vec2(TRACK, TRACK_H), Sense::CLICK | Sense::DRAG);
+    let r = r
+        .on_hover_cursor(egui::CursorIcon::PointingHand)
+        .on_hover_text(
+            p.levels
+                .iter()
+                .map(|l| l.name.as_str())
+                .collect::<Vec<_>>()
+                .join(" · "),
+        );
+    let top = p.levels.len() - 1;
+    let (x0, x1) = (rect.left() + KNOB / 2.0, rect.right() - KNOB / 2.0);
+    let step = (x1 - x0) / top.max(1) as f32;
+    let moved = r
+        .interact_pointer_pos()
+        .filter(|_| r.clicked() || r.dragged())
+        .map(|pos| nearest(pos.x - x0, step, top))
+        .filter(|l| *l != at);
+    let at = moved.unwrap_or(at);
+    r.widget_info(|| egui::WidgetInfo::slider(ui.is_enabled(), (at + 1) as f64, &p.name));
+    let c = palette();
+    let paint = ui.painter();
+    let y = rect.center().y.round();
+    let bar = |x: f32, w: f32, h: f32| Rect::from_center_size(pos2(x.round(), y), vec2(w, h));
+    paint.rect_filled(
+        Rect::from_x_y_ranges(x0..=x1, y - 2.0..=y + 2.0),
+        0.0,
+        c.ink_faded,
+    );
+    for i in 0..=top {
+        paint.rect_filled(bar(x0 + step * i as f32, 2.0, 12.0), 0.0, c.ink_faded);
+    }
+    let here = bar(x0 + step * stands as f32, KNOB, 16.0);
+    paint.rect_filled(here, 0.0, c.manila);
+    paint.rect_stroke(
+        here,
+        0.0,
+        Stroke::new(2.0, c.ink_faded),
+        egui::StrokeKind::Inside,
+    );
+    let knob = bar(x0 + step * at as f32, KNOB, TRACK_H - 2.0);
+    let fill = if r.hovered() || r.dragged() {
+        c.gold
+    } else {
+        c.accent
+    };
+    paint.rect_filled(knob, 0.0, fill);
+    paint.rect_stroke(
+        knob,
+        0.0,
+        Stroke::new(2.0, c.outline),
+        egui::StrokeKind::Inside,
+    );
+    moved
+}
+
+/// The level whose notch is nearest `x`, counted from the first notch.
+fn nearest(x: f32, step: f32, top: usize) -> usize {
+    ((x / step).round().max(0.0) as usize).min(top)
+}
+
+/// What the whole budget adds to every meter a policy can move, whichever
+/// levels are picked, so the rows stay put.
+fn year_ahead(ui: &mut egui::Ui, game: &Game, d: &Draft, hidden: bool, width: f32, packed: bool) {
+    const WHAT: &str = "What this budget adds, on top of everything else that happens.";
+    ui.label(
+        RichText::new("THE YEAR AHEAD")
+            .ty(Type::Label)
+            .color(palette().ink_faded),
+    )
+    .on_hover_text(WHAT);
+    if !packed {
+        ui.label(RichText::new(WHAT).ty(Type::Small));
+    }
+    let ahead = d.year_ahead(game);
+    let policies = game.content.policies();
+    let touched: Vec<&MeterDef> = game
+        .content
+        .meters()
+        .filter(|m| {
+            policies
+                .iter()
+                .flat_map(|p| &p.levels)
+                .any(|l| l.drift.contains_key(&m.id))
+        })
+        .collect();
+    let cell = width / ACROSS as f32;
+    let line = Type::Body.line_height().unwrap_or(Type::Body.size() * 1.4);
+    for row in touched.chunks(ACROSS) {
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = 0.0;
+            for m in row {
+                let change = ahead.get(&m.id).copied().unwrap_or(0);
+                ui.allocate_ui_with_layout(
+                    vec2(cell, line),
+                    egui::Layout::left_to_right(egui::Align::Center),
+                    |ui| {
+                        ui.set_width(cell);
+                        ui.label(RichText::new(&m.name).ty(Type::Body));
+                        ui.add_space(6.0);
+                        projection(ui, m, change, hidden);
+                    },
+                );
+            }
+        });
+    }
+}
+
+/// A meter's projected change: arrows for its rough size, or the number.
+fn projection(ui: &mut egui::Ui, m: &MeterDef, change: i32, hidden: bool) {
+    if change == 0 {
+        ui.label(RichText::new("–").ty(Type::Body).color(palette().ink_faded));
+    } else if hidden {
+        let (icon, n) = trend::arrows(change, true);
+        for _ in 0..n {
+            icons::icon(
+                ui,
+                icon.unwrap_or(Icon::Up),
+                ink(m, change),
+                Type::Body.size() * 0.8,
+            );
+        }
+    } else {
+        let text = RichText::new(delta_text(change)).ty(Type::Body);
+        ui.label(text.color(ink(m, change)));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use sim::Content;
+    use std::sync::Arc;
+
+    fn game(on: bool) -> Game {
+        let dir = sim::find_content_dir().expect("content dir");
+        let content = Content::load_dir(dir).expect("content loads");
+        Game::new(Arc::new(content.with_policies(on)), 3)
+    }
+
+    #[test]
+    fn it_opens_the_year_until_signed_and_never_when_switched_off() {
+        let ctx = egui::Context::default();
+        assert!(!budget_open(&ctx, &game(false)));
+        let mut g = game(true);
+        assert!(budget_open(&ctx, &g));
+        // Left as it stands: the sheet goes away though nothing changed.
+        let mut d = draft(&ctx, &g);
+        d.done = true;
+        crate::memory::game(&ctx).set(draft_id(), d);
+        assert!(g.budget_due() && !budget_open(&ctx, &g));
+        // Next year there is another one.
+        for _ in 0..12 {
+            if g.month() >= 12 {
+                break;
+            }
+            g.choose(0).unwrap();
+        }
+        assert!(budget_open(&ctx, &g));
+        // And a second game in the sitting starts with its own.
+        crate::memory::new_game(&ctx);
+        assert!(budget_open(&ctx, &game(true)));
+    }
+
+    #[test]
+    fn the_keys_move_the_sliders_and_stop_at_the_ends() {
+        let ctx = egui::Context::default();
+        let g = game(true);
+        let policies = g.content.policies();
+        let mut d = draft(&ctx, &g);
+        assert!(d.changes(&g).is_empty());
+        let none = Keys::default();
+        d.steer(policies, none, 0);
+        assert_eq!(d.row, None);
+        d.steer(policies, none, 1);
+        assert_eq!((d.row, d.levels[0]), (Some(0), 3));
+        for _ in 0..9 {
+            d.steer(policies, none, 1);
+        }
+        assert_eq!(d.levels[0], policies[0].levels.len() - 1);
+        let down = Keys { step: 1, ..none };
+        d.steer(policies, down, -1);
+        assert_eq!((d.row, d.levels[1]), (Some(1), 1));
+        let want = vec![("tax".to_string(), 4), ("welfare".to_string(), 1)];
+        assert_eq!(d.changes(&g), want);
+        // Four turns of +1 from tax, and two from welfare every other turn.
+        assert_eq!(d.year_ahead(&g).get("treasury"), Some(&6));
+    }
+
+    #[test]
+    fn a_draft_for_screenshots_is_checked() {
+        let ctx = egui::Context::default();
+        let g = game(true);
+        assert!(draft_budget(&ctx, &g, "tax", 5).is_ok());
+        assert_eq!(draft(&ctx, &g).levels[0], 4);
+        assert!(draft_budget(&ctx, &g, "tax", 6).is_err());
+        assert!(draft_budget(&ctx, &g, "tax", 0).is_err());
+        assert!(draft_budget(&ctx, &g, "typo", 1).is_err());
+    }
+
+    #[test]
+    fn a_click_picks_the_nearest_notch() {
+        assert_eq!(nearest(-5.0, 40.0, 4), 0);
+        assert_eq!(nearest(59.0, 40.0, 4), 1);
+        assert_eq!(nearest(61.0, 40.0, 4), 2);
+        assert_eq!(nearest(500.0, 40.0, 4), 4);
+    }
+}

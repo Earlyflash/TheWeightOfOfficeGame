@@ -94,7 +94,10 @@ fn head_room_id() -> egui::Id {
 /// Notes how much height the desk's main panel had left this frame, so the
 /// next frame's portraits grow only as far as the panel still fits.
 pub(crate) fn note_spare(ctx: &egui::Context, spare: f32) {
-    ctx.data_mut(|d| d.get_temp_mut_or_default::<HeadRoom>(head_room_id()).spare = spare);
+    let kept = crate::memory::sitting(ctx);
+    let mut room: HeadRoom = kept.get(head_room_id()).unwrap_or_default();
+    room.spare = spare;
+    kept.set(head_room_id(), room);
 }
 
 /// Draws the room across the full available width. `alternatives` are the
@@ -140,9 +143,8 @@ pub(crate) fn cabinet_room(
         }
         reserve
     };
-    let room: HeadRoom = ui
-        .ctx()
-        .data(|d| d.get_temp(head_room_id()))
+    let room: HeadRoom = crate::memory::sitting(ui.ctx())
+        .get(head_room_id())
         .unwrap_or_default();
     // What the panel would have spare with the smallest heads and no
     // bubbles, tails or bottom margin.
@@ -230,12 +232,13 @@ pub(crate) fn cabinet_room(
     // The heads grow into what the bubbles leave.
     let step = NATIVE as f32 / ppp * HEAD_SHOWN;
     let scale = head_scale(least, most, step, slack - reserve - tail - foot);
-    ui.ctx().data_mut(|d| {
-        let room = d.get_temp_mut_or_default::<HeadRoom>(head_room_id());
-        room.extra = (scale - least) * step;
-        room.bubbles = reserve + tail + foot;
-        room.seen = true;
-    });
+    let noted = HeadRoom {
+        extra: (scale - least) * step,
+        bubbles: reserve + tail + foot,
+        seen: true,
+        ..room
+    };
+    crate::memory::sitting(ui.ctx()).set(head_room_id(), noted);
     let head = NATIVE as f32 * scale / ppp;
     let table_top = heads_top + head * HEAD_SHOWN;
     let table_front = table_top + 8.0;
@@ -261,7 +264,11 @@ pub(crate) fn cabinet_room(
     let name_h = ui.fonts_mut(|f| f.row_height(&font));
     let dept_h = depts.iter().map(|g| g.size().y).fold(0.0, f32::max);
     let icon_h = if compact { 0.0 } else { ICON as f32 * px + 4.0 };
-    let card_h = icon_h + 5.0 + name_h + 2.0 + dept_h + 6.0;
+    // A strip at the cards' foot for how the ministers' accounts have held up
+    // (#210), once any has been tested.
+    let tested = advisors.iter().any(|a| game.track_record(&a.id).1 > 0);
+    let marks_h = if tested { 7.0 } else { 0.0 };
+    let card_h = icon_h + 5.0 + name_h + 2.0 + dept_h + marks_h + 6.0;
     let bottom = card_top + card_h + foot;
     let p = ui.painter().clone();
     // Smaller mood badges on the packed layout's smaller heads.
@@ -306,6 +313,8 @@ pub(crate) fn cabinet_room(
                 1 => "\n\nWarned you, and was right: once".to_string(),
                 n => format!("\n\nWarned you, and was right: {n} times"),
             };
+            let record = super::accounts::record_text(game, &a.id)
+                .map_or(String::new(), |r| format!("\n\n{r}"));
             let party = game.minister_party(&a.id).map_or(String::new(), |(_, p)| {
                 format!("\n{}, your coalition partner", p.name)
             });
@@ -313,7 +322,10 @@ pub(crate) fn cabinet_room(
                 format!("\n\nHandover file: \"{}\"", n.text)
             });
             ui.interact(face, ui.scope_id().with(("seat", i)), egui::Sense::hover())
-                .on_hover_text(format!("{name} · {}{party}\n\n{tip}{right}{note}", a.role));
+                .on_hover_text(format!(
+                    "{name} · {}{party}\n\n{tip}{right}{record}{note}",
+                    a.role
+                ));
             // The mood badge sits on the chair's top corner, clear of the
             // bubble tail that comes down to the middle of the head.
             let badge = MOOD as f32 * mood_px;
@@ -410,6 +422,9 @@ pub(crate) fn cabinet_room(
                 palette().manila_dark
             },
         );
+        // How their accounts have held up (#210), along the card's foot.
+        let foot = pos2(x, card.bottom() - 7.0);
+        super::accounts::paint_marks(&p, game, &a.id, foot);
     }
 
     // Tails from each bubble down to its speaker's head, drawn over the

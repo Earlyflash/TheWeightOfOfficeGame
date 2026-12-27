@@ -30,7 +30,10 @@ its date, its downloads, its screenshots and its changelog section, and
 links to the older and newer release.
 
 Downloads come from the GitHub Releases API (public, unauthenticated, one
-request). Screenshots come from the repo: the README pictures
+request), each with its SHA-256 from that release's own `SHA256SUMS.txt`.
+A `vX.Y.Z` marked as a pre-release has been rolled back
+(`RELEASING.md`): its page and the timeline say "Withdrawn" and "Latest"
+goes to the newest version that isn't. Screenshots come from the repo: the README pictures
 (`docs/images/readme/*.png`, #263) as they were at each release's tag. The
 script fetches the tags into a small bare repo in
 `site/.cache/releases/tags.git` (no history, only the pictures' contents),
@@ -93,9 +96,11 @@ scripts:
   coreutils, curl, git and zola. It copies the Markdown sources, the self-hosted fonts
   (`crates/game/assets/fonts/`, OFL), the minister portraits and
   `docs/screenshots/` into the site (these copies are git-ignored), zips the
-  press kit, runs `zola build` into `site/public`, and then fails if any
-  page or stylesheet names an outside URL other than GitHub links: the
-  site makes no third-party requests.
+  press kit (the scene renders and the screenshots listed in
+  `site/data/press.toml`), runs `zola build` into `site/public`, and then
+  fails if any page or stylesheet names an outside URL other than GitHub
+  links (the site makes no third-party requests) or any file is over 25 MiB,
+  which Cloudflare refuses to deploy.
 
 ## Previewing locally
 

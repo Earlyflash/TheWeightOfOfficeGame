@@ -2,18 +2,26 @@
 //! Every front-end (desktop GUI, terminal, balance bots, a future Godot
 //! front-end via godot-rust) drives the same [`Game`].
 
+pub mod accounts;
 pub mod balance;
 pub mod briefing;
+pub mod bureau;
 pub mod calendar;
+pub mod capital;
+pub mod clues;
 pub mod content;
 pub mod dossier;
 pub mod election;
+pub mod electorate;
+pub mod evenings;
 pub mod forming;
 pub mod game;
 pub mod leader;
+pub mod leaks;
 pub mod legacy;
 pub mod newsroom;
 pub mod path;
+pub mod policies;
 pub mod press;
 pub mod recap;
 pub mod replay;
@@ -26,6 +34,10 @@ pub mod validate;
 pub mod voices;
 pub mod vote;
 
+pub use accounts::{Account, Briefings, Conflict, Reckoning};
+pub use bureau::{Bulletin, Figure};
+pub use capital::{CapitalChange, Spend};
+pub use clues::{Clue, ClueSource};
 pub use content::{
     Choice, Content, ContentError, Difficulty, Dilemma, MeterDef, Scenario, Temperament, UnlockAt,
 };
@@ -36,6 +48,7 @@ pub use game::{
     ReshuffleError, Sacking, Seated, Snapshot, Swap, TurnReport, Upcoming,
 };
 pub use leader::{Leader, LeaderChoices, Pronouns};
+pub use policies::{PolicyDef, PolicyError, PolicyLevel, PolicySetting};
 pub use replay::{Action, REPLAY_FORMAT, Replay, ReplayError, Step};
 pub use save::{SAVE_FORMAT, SaveError, SaveGame};
 pub use scenario::{GoalCheck, ScenarioResult};

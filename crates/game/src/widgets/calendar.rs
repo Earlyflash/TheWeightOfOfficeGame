@@ -87,26 +87,58 @@ fn moment(t: f64, flips: u32) -> Moment {
     }
 }
 
+/// How many pages have begun to turn at `t` seconds.
+fn turns_begun(t: f64, flips: u32) -> u32 {
+    if t < LEAD {
+        0
+    } else {
+        (((t - LEAD) / FLIP).floor() as u32 + 1).min(flips)
+    }
+}
+
+fn turned_key() -> egui::Id {
+    egui::Id::unique("calendar_page_turned")
+}
+
+/// Note a page that began to turn since the last frame, for its sound. The
+/// first frame only sets the count, so pages reduced motion skips over, or a
+/// show held for a screenshot, make no sound.
+fn note_turns(ctx: &egui::Context, from: u32, begun: u32) {
+    let key = egui::Id::unique(("calendar_turns_begun", from));
+    let store = crate::memory::game(ctx);
+    if begun > store.get_or(key, begun) {
+        store.set(turned_key(), true);
+    }
+    store.set(key, begun);
+}
+
+/// Whether a page of the calendar began to turn this frame. Asking clears it.
+pub(crate) fn take_page_turned(ctx: &egui::Context) -> bool {
+    crate::memory::game(ctx)
+        .take::<bool>(turned_key())
+        .unwrap_or_default()
+}
+
 fn fixed_key() -> egui::Id {
     egui::Id::unique("calendar_fixed_time")
 }
 
 /// Hold the calendar at `t` seconds (for screenshots).
 pub(crate) fn fix_calendar_time(ctx: &egui::Context, t: f32) {
-    ctx.data_mut(|m| m.insert_temp(fixed_key(), t));
+    crate::memory::sitting(ctx).set(fixed_key(), t);
 }
 
 /// Seconds into the show: a fixed time for screenshots, the new page
 /// straight away with reduced motion, otherwise the clock. The start is
-/// remembered per game (its seed), so a second game in the same sitting
-/// flips from the first page (#500).
-fn show_time(ctx: &egui::Context, game: &Game, from: u32, total: f64, calm: bool) -> f64 {
-    if let Some(t) = ctx.data(|m| m.get_temp::<f32>(fixed_key())) {
+/// remembered per game, so a second game in the same sitting flips from the
+/// first page (#500).
+fn show_time(ctx: &egui::Context, from: u32, total: f64, calm: bool) -> f64 {
+    if let Some(t) = crate::memory::sitting(ctx).get::<f32>(fixed_key()) {
         return f64::from(t);
     }
-    let key = egui::Id::unique(("calendar_start", game.state.seed, from));
+    let key = egui::Id::unique(("calendar_start", from));
     let now = ctx.input(|i| i.time);
-    let start = ctx.data_mut(|m| *m.get_temp_mut_or(key, now));
+    let start = crate::memory::game(ctx).get_or(key, now);
     // Reduced motion: no flipping, only the hold on the new page.
     let t = now - start + if calm { total - HOLD } else { 0.0 };
     if t < total {
@@ -130,8 +162,9 @@ pub(crate) fn calendar(
     let (m0, m1) = (game.month_at(from), game.month_at(to));
     let flips = m1 - m0;
     let total = length(flips);
-    let t = show_time(ui.ctx(), game, from, total, calm);
+    let t = show_time(ui.ctx(), from, total, calm);
     let now = moment(t, flips);
+    note_turns(ui.ctx(), from, turns_begun(t, flips));
 
     let full = ui.available_rect_before_wrap();
     let click = ui.allocate_rect(full, Sense::click()).clicked();
@@ -437,31 +470,66 @@ mod tests {
         // The second term counts down afresh.
         assert_eq!(left(tpt), tpt * per);
     }
+
+    /// Play the whole show at 60 frames a second and count the page sounds.
+    fn sounds(flips: u32, calm: bool) -> u32 {
+        let ctx = egui::Context::default();
+        let total = length(flips);
+        let mut heard = 0;
+        for frame in 0..(total * 60.0) as u32 {
+            let input = egui::RawInput {
+                time: Some(10.0 + f64::from(frame) / 60.0),
+                ..Default::default()
+            };
+            let mut out = ctx.run_ui(input, |ui| {
+                let t = show_time(ui.ctx(), 0, total, calm);
+                note_turns(ui.ctx(), 0, turns_begun(t, flips));
+                heard += u32::from(take_page_turned(ui.ctx()));
+            });
+            out.textures_delta.clear();
+        }
+        heard
+    }
+
+    #[test]
+    fn each_month_that_turns_is_heard_once() {
+        for flips in 0..=5 {
+            assert_eq!(sounds(flips, false), flips);
+            // Reduced motion turns no pages, so there is nothing to hear.
+            assert_eq!(sounds(flips, true), 0);
+        }
+    }
+
+    #[test]
+    fn a_page_is_heard_as_it_starts_to_lift() {
+        assert_eq!(turns_begun(LEAD - 0.01, 3), 0);
+        assert_eq!(turns_begun(LEAD + 0.01, 3), 1);
+        assert_eq!(turns_begun(LEAD + FLIP * 1.5, 3), 2);
+        assert_eq!(turns_begun(length(3), 3), 3);
+    }
+
     #[test]
     fn a_second_game_flips_its_calendar_from_the_start() {
         let ctx = egui::Context::default();
-        let at = |time: f64, game: &Game, from: u32| {
+        let at = |time: f64, from: u32| {
             let input = egui::RawInput {
                 time: Some(time),
                 ..Default::default()
             };
             let mut t = None;
             let mut out = ctx.run_ui(input, |ui| {
-                t = Some(show_time(ui.ctx(), game, from, 5.0, false));
+                t = Some(show_time(ui.ctx(), from, 5.0, false));
             });
             out.textures_delta.clear();
             t.expect("the frame ran")
         };
-        let dir = sim::find_content_dir().expect("content");
-        let content = std::sync::Arc::new(sim::Content::load_dir(dir).expect("loads"));
-        let first = Game::new(content.clone(), 1);
-        assert_eq!(at(100.0, &first, 0), 0.0);
-        assert_eq!(at(104.0, &first, 0), 4.0);
+        assert_eq!(at(100.0, 0), 0.0);
+        assert_eq!(at(104.0, 0), 4.0);
         // Same sitting, same turn, another game: from the first page again.
-        let second = Game::new(content, 2);
-        assert_eq!(at(500.0, &second, 0), 0.0);
-        assert_eq!(at(502.0, &second, 0), 2.0);
+        crate::memory::new_game(&ctx);
+        assert_eq!(at(500.0, 0), 0.0);
+        assert_eq!(at(502.0, 0), 2.0);
         // So does the next turn in that game.
-        assert_eq!(at(600.0, &second, 1), 0.0);
+        assert_eq!(at(600.0, 1), 0.0);
     }
 }

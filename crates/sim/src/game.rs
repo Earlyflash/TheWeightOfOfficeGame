@@ -1,12 +1,15 @@
 //! The turn engine. Pure and deterministic: given content + seed + the same
 //! sequence of choices, it always produces the same game. No I/O here.
 
+use crate::capital::Spend;
 use crate::content::{
     Advice, AdvisorDef, Agenda, Callback, Choice, Content, Delayed, Dilemma, Effects, MeterDef,
     MeterRef, PartyDef, PollTier, PromiseDef, Requirements, Stance, SuccessorDef, Temperament,
     UrgentDef,
 };
-use crate::election::{self, Count, RegionResult};
+use crate::election::{self, Count, RegionResult, Shift};
+use crate::electorate::{RECORD_START, TRAITS};
+use crate::evenings::Decider;
 use crate::newsroom::PressError;
 use crate::replay::Action;
 use crate::rng::Rng;
@@ -86,6 +89,11 @@ pub struct ElectionResult {
     /// regions, or in saves from before regions existed).
     #[serde(default)]
     pub regions: Vec<RegionResult>,
+    /// Each voter group's vote share for you, 0-100, in
+    /// [`Content::groups`](crate::Content::groups) order (empty in saves
+    /// from before groups voted).
+    #[serde(default)]
+    pub groups: Vec<f32>,
     /// No party won a majority alone, so you chose how to govern (see
     /// [`Game::form_government`]).
     #[serde(default)]
@@ -130,9 +138,33 @@ pub struct Origin {
     pub dilemma: String,
     pub title: String,
     pub choice: String,
-    /// Your deputy took this decision while you were away.
+    /// Not your decision: your deputy took it while you were away, or the
+    /// minister in `by` did.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub deputy: bool,
+    /// The minister who took it on an evening you took another paper (see
+    /// [`crate::evenings`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub by: Option<String>,
+}
+
+impl Origin {
+    /// The decision as the log records it.
+    pub(crate) fn log_text(&self) -> String {
+        match &self.by {
+            Some(name) => format!("{}: {} (decided by {name})", self.title, self.choice),
+            None => format!("{}: {}", self.title, self.choice),
+        }
+    }
+
+    /// What a later consequence is "because of": the dilemma's title, and
+    /// the minister who decided it if you left it to them.
+    pub fn cause(&self) -> String {
+        match &self.by {
+            Some(name) => format!("{}, decided by {name}", self.title),
+            None => self.title.clone(),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -253,6 +285,10 @@ pub struct TurnReport {
     /// (see [`crate::vote`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub vote: Option<crate::vote::CabinetVote>,
+    /// Political capital you spent on this decision (see
+    /// [`crate::capital`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub spend: Option<Spend>,
     /// How the papers reported the decision (see [`crate::press`]). Empty
     /// when it was put off or there is no `press.toml`.
     #[serde(default)]
@@ -260,15 +296,26 @@ pub struct TurnReport {
     /// Who the street quotes on this turn (see [`Game::street_voices`]).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub voices: Vec<crate::voices::Heard>,
+    /// Lines in the papers and on the street that point to the facts behind
+    /// the next dilemma (see [`crate::clues`]). Show their `text` without
+    /// saying what they are, and never `noticed`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub clues: Vec<crate::clues::Clue>,
     /// You were away (an `away` option): your deputy decided the next
     /// dilemma too. Its net effects are already in `changes`, its events,
     /// cabinet moves and any election in the rest of this report; its
     /// direct consequences are in the memo.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deputy: Option<DeputyMemo>,
+    /// Notes from the ministers who decided the papers you didn't take (see
+    /// [`crate::evenings`]). Folded into the rest of the report as the
+    /// deputy's is.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub delegated: Vec<DeputyMemo>,
 }
 
-/// What your deputy decided while you were away, in their own words.
+/// What your deputy decided while you were away, or a minister on an evening
+/// you took another paper, in their own words.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct DeputyMemo {
     /// The seat (advisor id) of the deputy.
@@ -276,12 +323,12 @@ pub struct DeputyMemo {
     /// The deputy's name.
     pub name: String,
     pub temperament: Temperament,
-    /// The memo's heading (`[deputy] title`).
+    /// The memo's heading (`title` of `[deputy]` or `[evenings]`).
     pub heading: String,
     /// The dilemma they decided and the option they took.
     pub dilemma: String,
     pub choice: String,
-    /// Their memo, from `[deputy] memos`.
+    /// Their memo, from the `memos` of `[deputy]` or `[evenings]`.
     pub memo: String,
     /// The decision's outcome text.
     pub outcome: String,
@@ -465,6 +512,15 @@ pub enum GameError {
     /// Leading the opposition isn't on offer (see
     /// [`Game::can_lead_opposition`]).
     NoOpposition,
+    /// Political capital can't be spent like that (see
+    /// [`Game::can_spend`]).
+    CannotSpend,
+    /// That minister gave no account of the pending dilemma (see
+    /// [`Game::back`]).
+    CannotBack,
+    /// That paper isn't on your desk, or you are committed to the open one
+    /// (see [`Game::open_paper`]).
+    CannotOpen,
 }
 
 impl std::fmt::Display for GameError {
@@ -479,6 +535,9 @@ impl std::fmt::Display for GameError {
             GameError::NotForming => write!(f, "no government is being formed"),
             GameError::InvalidGovernment => write!(f, "that government can't be formed"),
             GameError::NoOpposition => write!(f, "leading the opposition is not on offer"),
+            GameError::CannotBack => write!(f, "that minister gave no account of this"),
+            GameError::CannotOpen => write!(f, "that paper can't be opened now"),
+            GameError::CannotSpend => write!(f, "political capital can't be spent on this"),
         }
     }
 }
@@ -522,6 +581,10 @@ pub struct GameState {
     /// dilemma id -> turn it last fired
     pub seen: BTreeMap<String, u32>,
     pub current: Option<String>,
+    /// Every paper on the desk, `current` among them, when there is more
+    /// than one (see [`crate::evenings`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub evening: Vec<String>,
     pub elections: Vec<ElectionResult>,
     pub ending: Option<Ending>,
     pub log: Vec<LogEntry>,
@@ -600,10 +663,47 @@ pub struct GameState {
     /// comes back before its pool runs out (see [`crate::rotation`]).
     #[serde(default, skip_serializing_if = "crate::rotation::Aired::is_empty")]
     pub aired: crate::rotation::Aired,
+    /// Political capital in hand (see [`crate::capital`]).
+    #[serde(default)]
+    pub capital: u32,
+    /// Every change to it, oldest first.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub capital_log: Vec<crate::capital::CapitalChange>,
+    /// policy id -> where it stands, for the policies you have changed (see
+    /// [`crate::policies`]); the rest are at their starting level.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub policies: BTreeMap<String, crate::policies::PolicySetting>,
+    /// The minister whose account of the pending dilemma you back so far
+    /// (see [`crate::accounts`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub backing: Option<String>,
+    /// Decisions taken on conflicting accounts, oldest first.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub conflicts: Vec<crate::accounts::Conflict>,
+    /// dilemma id -> which account of it is true, from when it reaches the
+    /// desk until you decide it (see [`crate::clues`]). Never show it.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub facts: BTreeMap<String, crate::clues::Fact>,
+    /// advisor id -> times overruled, less times heeded, since they last
+    /// leaked (see [`crate::leaks`]).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub overruled: BTreeMap<String, u32>,
+    /// The turn of the latest anonymous leak.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_leak: Option<u32>,
+    /// Your hidden record on each trait your decisions have touched (see
+    /// [`crate::electorate`]). A trait that isn't here, as in saves from
+    /// before records existed, stands at its start.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub records: BTreeMap<String, i32>,
+    /// The last two quarters' figures, for the statistics bureau's bulletin
+    /// (see [`crate::bureau`]).
+    #[serde(default)]
+    pub bureau: Vec<crate::bureau::Quarter>,
     scheduled: Vec<Scheduled>,
     /// (due turn, dilemma id)
     queued: Vec<(u32, String)>,
-    rng: Rng,
+    pub(crate) rng: Rng,
 }
 
 pub struct Game {
@@ -664,6 +764,7 @@ impl Game {
                 flags,
                 seen: BTreeMap::new(),
                 current: None,
+                evening: Vec::new(),
                 elections: Vec::new(),
                 ending: None,
                 log,
@@ -688,6 +789,16 @@ impl Game {
                 appointing: BTreeSet::new(),
                 opposition: false,
                 aired: Default::default(),
+                capital: content.world.capital.start.min(content.world.capital.max),
+                capital_log: Vec::new(),
+                policies: BTreeMap::new(),
+                backing: None,
+                conflicts: Vec::new(),
+                facts: BTreeMap::new(),
+                overruled: BTreeMap::new(),
+                last_leak: None,
+                records: BTreeMap::new(),
+                bureau: Vec::new(),
                 scheduled: Vec::new(),
                 queued,
                 rng: Rng::new(seed),
@@ -703,7 +814,7 @@ impl Game {
     pub fn snapshot(&self) -> Snapshot {
         Snapshot {
             turn: self.state.turn,
-            values: self.state.values.clone(),
+            values: self.meter_values(),
             vote: self.projected_election(0.0).yours().votes,
             resignations: self.state.resigned.len() as u32,
             log_len: self.state.log.len(),
@@ -776,14 +887,24 @@ impl Game {
         {
             *last = now;
         }
+        self.note_figures();
     }
 
     pub fn is_over(&self) -> bool {
         self.state.ending.is_some()
     }
 
+    /// A stat, a voter type's approval (the mean over its groups, see
+    /// [`crate::electorate`]) or a trait record, as it stands.
     pub fn value(&self, id: &str) -> i32 {
-        self.state.values.get(id).copied().unwrap_or(0)
+        match self.content.meter_ref(id) {
+            Some(MeterRef::Faction(i)) if !self.state.records.is_empty() => {
+                let def = &self.content.world.factions[i];
+                self.approval_of(def, &self.records()).round() as i32
+            }
+            Some(MeterRef::Record(i)) => self.records()[i],
+            _ => self.state.values.get(id).copied().unwrap_or(0),
+        }
     }
 
     pub fn confidence(&self, advisor: &str) -> i32 {
@@ -1216,8 +1337,8 @@ impl Game {
     fn projected_effects(&self, c: &Choice) -> Vec<(String, f64)> {
         let mut out = Vec::new();
         let mut add = |fx: &Effects, f: f64| {
-            for (k, d) in fx {
-                out.push((k.clone(), *d as f64 * f));
+            for (k, d) in self.content.landed(fx) {
+                out.push((k.to_string(), d * f));
             }
         };
         add(&self.option_effects(c), 1.0);
@@ -1305,24 +1426,58 @@ impl Game {
         self.projected_election(0.0).yours().votes
     }
 
-    /// Faction approvals as the election model reads them.
-    fn approvals(&self) -> BTreeMap<String, f32> {
-        self.content
-            .world
-            .factions
-            .iter()
-            .map(|f| (f.id.clone(), self.value(&f.id) as f32))
-            .collect()
-    }
-
     /// The election if it were held now, after a uniform `swing` in approval.
     pub fn projected_election(&self, swing: f32) -> Count {
-        election::count(&self.content, &self.approvals(), swing)
+        election::count(&self.content, &self.group_approvals(), swing)
     }
 
     /// How each region would vote now, after a uniform `swing` in approval.
     pub fn projected_regions(&self, swing: f32) -> Vec<RegionResult> {
-        election::regions(&self.content, &self.approvals(), swing)
+        election::regions(&self.content, &self.group_approvals(), swing)
+    }
+
+    /// The voter groups whose vote moved the result of `el` most since the
+    /// election before it, or since you took office (see
+    /// [`election::moved_most`]). Empty in saves from before groups voted.
+    pub fn moved_most(&self, el: &ElectionResult) -> Vec<Shift<'_>> {
+        let before = match self.state.elections.iter().rfind(|e| e.term < el.term) {
+            Some(last) => last.groups.clone(),
+            None => {
+                let Some(start) = self.state.trend.first() else {
+                    return Vec::new();
+                };
+                // Nobody had judged your record yet.
+                let meter = |id: &str| start.values.get(id).copied().unwrap_or(0);
+                let neutral = [RECORD_START; TRAITS.len()];
+                let approval = self.content.group_approvals(meter, &neutral);
+                election::your_votes(&self.content, &approval, 0.0)
+            }
+        };
+        election::moved_most(&self.content, &before, &el.groups)
+    }
+
+    /// [`Game::moved_most`] in words. `None` when nobody moved.
+    pub fn explain_moves(&self, el: &ElectionResult) -> Option<String> {
+        let moved: Vec<String> = (self.moved_most(el).iter())
+            .map(|s| {
+                let way = if s.points < 0.0 { "down" } else { "up" };
+                let points = s.points.abs().round() as i32;
+                let unit = if points == 1 { "point" } else { "points" };
+                format!(
+                    "{} ({way} {points} {unit})",
+                    s.group.describe(&self.content)
+                )
+            })
+            .collect();
+        if moved.is_empty() {
+            return None;
+        }
+        let since = if self.state.elections.iter().any(|e| e.term < el.term) {
+            "the last election"
+        } else {
+            "you took office"
+        };
+        Some(format!("Moved most since {since}: {}.", moved.join("; ")))
     }
 
     pub fn poll_tier(&self, id: &str) -> Option<&PollTier> {
@@ -1358,15 +1513,8 @@ impl Game {
                 return Err(PollError::Cooldown(ready - turn));
             }
         }
-        for (id, delta) in &t.cost {
-            let Some(m) = self.content.meter(id) else {
-                continue;
-            };
-            let after = (self.value(id) + delta).clamp(m.min, m.max);
-            if m.fail_below.is_some_and(|f| after <= f) || m.fail_above.is_some_and(|f| after >= f)
-            {
-                return Err(PollError::CannotAfford);
-            }
+        if !self.can_afford(&t.cost) {
+            return Err(PollError::CannotAfford);
         }
         Ok(())
     }
@@ -1395,7 +1543,7 @@ impl Game {
         );
         let margin = t.margin.max(0.0);
         let mut factions = BTreeMap::new();
-        for f in &content.world.factions {
+        for f in content.world.factions.iter().filter(|f| f.votes()) {
             // Triangular noise: bounded by the margin, usually well inside it.
             let noise = (rng.symmetric(margin) + rng.symmetric(margin)) / 2.0;
             let estimate = self.value(&f.id) as f32 + noise;
@@ -1408,8 +1556,14 @@ impl Game {
                 },
             );
         }
+        // The pollster asks about types. Within one, its groups stay as far
+        // apart as they are.
+        let groups = self.group_approvals();
         let vote = |pick: fn(&PollReading) -> f32| {
-            let a = factions.iter().map(|(k, r)| (k.clone(), pick(r))).collect();
+            let off = |id: &str| factions.get(id).map_or(0.0, pick) - self.value(id) as f32;
+            let a: Vec<f32> = (content.groups().iter().zip(&groups))
+                .map(|(g, a)| (a + off(&g.faction)).clamp(0.0, 100.0))
+                .collect();
             election::count(&content, &a, 0.0)
         };
         let (low, est, high) = (vote(|r| r.low), vote(|r| r.estimate), vote(|r| r.high));
@@ -1518,7 +1672,10 @@ impl Game {
             (None, Some(f)) => f - v,
             (None, None) => return false,
         };
-        gap > 0 && gap <= margin
+        // What the policies take off it next turn eats into the gap too.
+        let toward = if m.fail_below.is_some() { -1 } else { 1 };
+        let policy = self.policy_drift(1, &[]).get(id).copied().unwrap_or(0);
+        gap > 0 && gap <= margin + (policy * toward).max(0)
     }
 
     /// Every meter in danger (see [`Game::in_danger`]), stats then factions.
@@ -1535,17 +1692,12 @@ impl Game {
     /// Meters whose fail line this option's direct effects (as they would
     /// land now) would cross, ending the game. Callbacks stay hidden.
     pub fn would_sink(&self, c: &Choice) -> Vec<&MeterDef> {
-        let effects = self.option_effects(c);
-        self.content
-            .meters()
-            .filter(|m| {
-                let Some(delta) = effects.get(&m.id) else {
-                    return false;
-                };
-                let after = (self.value(&m.id) + delta).clamp(m.min, m.max);
-                m.fail_below.is_some_and(|f| after <= f) || m.fail_above.is_some_and(|f| after >= f)
-            })
-            .collect()
+        self.would_sink_with(c, None)
+    }
+
+    /// [`Self::would_sink`] with political capital spent on the option.
+    pub fn would_sink_with(&self, c: &Choice, spend: Option<Spend>) -> Vec<&MeterDef> {
+        self.sunk_by(&self.option_effects_with(c, spend))
     }
 
     /// Whether "Sleep on it" is open for the pending dilemma: the world
@@ -1573,13 +1725,7 @@ impl Game {
 
     /// Whether paying `cost` would keep every meter clear of its fail line.
     pub(crate) fn can_afford(&self, cost: &Effects) -> bool {
-        cost.iter().all(|(id, delta)| {
-            let Some(m) = self.content.meter(id) else {
-                return true;
-            };
-            let after = (self.value(id) + delta).clamp(m.min, m.max);
-            !(m.fail_below.is_some_and(|f| after <= f) || m.fail_above.is_some_and(|f| after >= f))
-        })
+        self.sunk_by(cost).is_empty()
     }
 
     /// "Sleep on it": put the pending dilemma off. You pay the world's
@@ -1611,6 +1757,7 @@ impl Game {
                 why: cfg.why.get(k).cloned().unwrap_or_default(),
             })
             .collect();
+        self.state.backing = None;
         self.state.deferred.insert(id.clone());
         self.state.queued.push((turn + cfg.in_turns.max(1), id));
         let outcome = if cfg.text.trim().is_empty() {
@@ -1634,6 +1781,7 @@ impl Game {
             deferred: true,
             ..Default::default()
         };
+        self.delegate_rest(&mut report);
         self.advance(&mut report);
         self.hear_street(&mut report);
         self.snapshot_turns();
@@ -1670,8 +1818,24 @@ impl Game {
             out.retain(|_, v| *v > 0);
         }
         for (adv, d) in &chosen.confidence {
+            let adv = match self.leaker() {
+                Some(l) if adv == crate::leaks::LEAKER => l,
+                _ => adv.as_str(),
+            };
             if self.in_cabinet(adv) {
-                *out.entry(adv.clone()).or_default() += d;
+                *out.entry(adv.to_string()).or_default() += d;
+            }
+        }
+        // Taking one minister's word is doubting the other's.
+        if let Some(by) = self.backing() {
+            let cfg = &self.content.world.briefings.backing;
+            for a in self.accounts() {
+                let d = if a.advisor == by {
+                    cfg.trusted
+                } else {
+                    -cfg.doubted
+                };
+                *out.entry(a.advisor.clone()).or_default() += d;
             }
         }
         out.retain(|_, v| *v != 0);
@@ -1702,11 +1866,21 @@ impl Game {
     /// the report carries their memo (see [`Self::deputy`]). The dilemma's
     /// own `advisor` goes with you.
     pub fn choose(&mut self, option: usize) -> Result<TurnReport, GameError> {
+        self.take(option, None)
+    }
+
+    /// [`Self::choose`] with political capital spent on it, already checked
+    /// by [`Self::choose_spending`].
+    pub(crate) fn take(
+        &mut self,
+        option: usize,
+        spend: Option<Spend>,
+    ) -> Result<TurnReport, GameError> {
         let away = self
             .current_dilemma()
             .filter(|d| d.options.get(option).is_some_and(|c| c.away))
             .map(|d| d.advisor.clone());
-        let mut report = self.decide(option, true)?;
+        let mut report = self.decide(option, Decider::You, spend)?;
         if let Some(travelling) = away {
             self.deputy_turn(travelling.as_deref(), &mut report);
         }
@@ -1792,58 +1966,48 @@ impl Game {
         let Some(advisor) = self.deputy(travelling).map(str::to_string) else {
             return;
         };
-        let Some(option) = self.deputy_pick(&advisor) else {
-            return;
-        };
-        let temperament = self.temperament(&advisor);
-        let name = self.minister_name(&advisor).to_string();
-        let title = d.title.clone();
-        let choice = d.options[option].label.clone();
-        let Ok(r) = self.decide(option, false) else {
-            return;
-        };
-        let cfg = &self.content.world.deputy;
-        let memo = cfg
-            .memos
-            .get(temperament.as_str())
-            .map(|m| {
-                m.trim()
-                    .replace("{title}", &title)
-                    .replace("{choice}", &choice)
-            })
-            .unwrap_or_default();
-        for (k, v) in &r.changes {
-            *report.changes.entry(k.clone()).or_default() += v;
-        }
-        report.changes.retain(|_, v| *v != 0);
-        report.callbacks.extend(r.callbacks);
-        report.cabinet.extend(r.cabinet);
-        report.appointments.extend(r.appointments);
-        report.events.extend(r.events);
-        if r.election.is_some() {
-            report.election = r.election;
-        }
-        if r.ending.is_some() {
-            report.ending = r.ending;
-        }
-        report.deputy = Some(DeputyMemo {
-            advisor,
-            name,
-            temperament,
-            heading: cfg.title.clone(),
-            dilemma: title,
-            choice,
-            memo,
-            outcome: r.outcome,
-            changes: r.changes,
-            consequences: r.consequences,
-        });
+        let content = Arc::clone(&self.content);
+        let cfg = &content.world.deputy;
+        let memo = self.decide_for_you(&advisor, Decider::Deputy, &cfg.title, &cfg.memos, report);
+        report.deputy = memo;
     }
 
-    /// Decide the pending dilemma. `by_you` is false when your deputy
-    /// decides it: no action is recorded, because replaying the choice
-    /// that sent you away brings the deputy's decision with it.
-    fn decide(&mut self, option: usize, by_you: bool) -> Result<TurnReport, GameError> {
+    /// Decide the pending dilemma, let ministers decide any others on the
+    /// desk, and move on to the next turn.
+    pub(crate) fn decide(
+        &mut self,
+        option: usize,
+        by: Decider,
+        spend: Option<Spend>,
+    ) -> Result<TurnReport, GameError> {
+        let mut report = self.settle(option, by, spend)?;
+        if self.state.opposition {
+            // Opposition play is a stub for now (#205): the story stops
+            // after the first decision on the opposition benches.
+            let (term, seats) = self.opposition_seats();
+            self.end(Ending::Opposition { term, seats }, &mut report);
+        } else {
+            self.delegate_rest(&mut report);
+            self.advance(&mut report);
+        }
+        self.snapshot_turns();
+        Ok(report)
+    }
+
+    /// Take `option` of the pending dilemma: everything that happens at
+    /// once, without moving the clock. Only your own decisions are recorded
+    /// as actions, because replaying them brings the others with it.
+    pub(crate) fn settle(
+        &mut self,
+        option: usize,
+        by: Decider,
+        spend: Option<Spend>,
+    ) -> Result<TurnReport, GameError> {
+        let by_you = by == Decider::You;
+        let minister = match by {
+            Decider::Minister(name) => Some(name.to_string()),
+            _ => None,
+        };
         if self.is_over() {
             return Err(GameError::GameOver);
         }
@@ -1858,13 +2022,20 @@ impl Game {
             return Err(GameError::InvalidOption(option));
         }
         let choice = &dilemma.options[option];
-        let effects = self.option_effects(choice);
+        let effects = self.option_effects_with(choice, spend);
+        let shielded = self.worst_hit(choice).map(|f| f.name.clone());
         let escalated = self.state.deferred.remove(&id);
-        self.state.appointing.clear();
+        // A minister's decision is part of your turn, so seats your own
+        // decision emptied are still open.
+        if minister.is_none() {
+            self.state.appointing.clear();
+        }
         if by_you {
             self.state.actions.push(Action::Choose {
                 dilemma: dilemma.id.clone(),
                 option,
+                spend,
+                back: self.backing().map(str::to_string),
             });
         }
         let turn = self.state.turn;
@@ -1874,8 +2045,9 @@ impl Game {
             title: dilemma.title.clone(),
             choice: choice.label.clone(),
             deputy: !by_you,
+            by: minister,
         };
-        let outcome = if choice.outcome.trim().is_empty() {
+        let mut outcome = if choice.outcome.trim().is_empty() {
             choice.label.clone()
         } else {
             choice.outcome.trim().to_string()
@@ -1888,18 +2060,38 @@ impl Game {
             .iter()
             .filter(|c| self.meets(&c.requires))
             .collect();
-        let cabinet = self.cabinet_deltas(dilemma, option);
+        let cabinet = self.cabinet_deltas_with(dilemma, option, spend);
         let warned = self.spoke(choice, Stance::Against);
         let backed = self.spoke(choice, Stance::For);
+        if by_you && vote.is_none() {
+            let who = |stance| -> Vec<String> {
+                self.held_advice(choice)
+                    .filter(|a| a.stance == stance)
+                    .map(|a| a.advisor.clone())
+                    .collect()
+            };
+            let (against, heeded) = (who(Stance::Against), who(Stance::For));
+            self.count_overruled(&against, &heeded);
+        }
         let broken = self.broken_promises(choice);
+        if let Some(line) = self.note_conflict(dilemma, option, &origin) {
+            outcome = format!("{outcome} {line}");
+        }
 
+        if let Some(s) = spend {
+            let line = self.pay_capital(s, &dilemma.title, shielded.as_deref());
+            outcome = format!("{outcome} {line}").trim().to_string();
+        }
+        if let Some(g) = &choice.capital {
+            self.change_capital(g.gain as i32, g.why.trim().to_string());
+        }
         let direct = self.apply(&effects);
         let mut consequences: Vec<Consequence> = direct
             .iter()
             .map(|(k, v)| Consequence {
                 meter: k.clone(),
                 delta: *v,
-                why: choice.why.get(k).cloned().unwrap_or_default(),
+                why: self.content.reason(k, *v, &effects, &choice.why),
             })
             .collect();
         let mut changes = direct;
@@ -1966,7 +2158,7 @@ impl Game {
         }
         self.state.log.push(LogEntry {
             turn,
-            text: format!("{}: {}", dilemma.title, choice.label),
+            text: origin.log_text(),
             changes: changes.clone(),
             origin: None,
             proven_right: Vec::new(),
@@ -1990,19 +2182,13 @@ impl Game {
             callbacks,
             escalated,
             vote,
+            spend,
             papers,
             ..Default::default()
         };
-        if self.state.opposition {
-            // Opposition play is a stub for now (#205): the story stops
-            // after the first decision on the opposition benches.
-            let (term, seats) = self.opposition_seats();
-            self.end(Ending::Opposition { term, seats }, &mut report);
-        } else {
+        if !self.state.opposition {
             self.apply_cabinet(cabinet, &mut report);
-            self.advance(&mut report);
         }
-        self.snapshot_turns();
         Ok(report)
     }
 
@@ -2096,6 +2282,7 @@ impl Game {
             if resigned {
                 self.state.resigned.push(advisor.clone());
                 self.state.flags.insert(format!("resigned_{advisor}"));
+                self.leaker_leaves(&advisor);
                 let changes = self.apply(&cfg.resignation_effects);
                 let name = self.minister_name(&advisor).to_string();
                 let authored = match self.successor(&advisor) {
@@ -2315,6 +2502,7 @@ impl Game {
         self.state.high_quarters.remove(advisor);
         self.state.flags.remove(&format!("loyal_{advisor}"));
         self.state.flags.remove(&format!("disloyal_{advisor}"));
+        self.leaker_leaves(advisor);
         self.state
             .agendas
             .insert(advisor.to_string(), next.agenda.unwrap_or(Agenda::Loyalist));
@@ -2447,15 +2635,8 @@ impl Game {
         if self.candidates(advisor).is_empty() {
             return Err(ReshuffleError::NoReplacement);
         }
-        for (id, delta) in &cab.reshuffle_effects {
-            let Some(m) = self.content.meter(id) else {
-                continue;
-            };
-            let after = (self.value(id) + delta).clamp(m.min, m.max);
-            if m.fail_below.is_some_and(|f| after <= f) || m.fail_above.is_some_and(|f| after >= f)
-            {
-                return Err(ReshuffleError::CannotAfford);
-            }
+        if !self.can_afford(&cab.reshuffle_effects) {
+            return Err(ReshuffleError::CannotAfford);
         }
         Ok(())
     }
@@ -2618,7 +2799,8 @@ impl Game {
         swap_entries(&mut self.state.agendas, a, b);
         swap_entries(&mut self.state.low_quarters, a, b);
         swap_entries(&mut self.state.high_quarters, a, b);
-        for kind in ["loyal", "disloyal"] {
+        swap_entries(&mut self.state.overruled, a, b);
+        for kind in ["loyal", "disloyal", "leaker", "leaker_caught"] {
             let (fa, fb) = (format!("{kind}_{a}"), format!("{kind}_{b}"));
             let (ha, hb) = (self.state.flags.remove(&fa), self.state.flags.remove(&fb));
             if hb {
@@ -2674,16 +2856,20 @@ impl Game {
         let last_turn = self.content.last_turn();
         // Loop handles "quiet" turns where nothing is eligible.
         loop {
+            let policy_drift = self.policy_drift(1, &[]);
             self.state.turn += 1;
             let turn = self.state.turn;
 
             // Drift.
-            let drift: Effects = self
+            let mut drift: Effects = self
                 .content
                 .meters()
                 .filter(|m| m.per_turn != 0 && turn.is_multiple_of(m.drift_every.max(1)))
                 .map(|m| (m.id.clone(), m.per_turn))
                 .collect();
+            for (id, d) in policy_drift {
+                *drift.entry(id).or_default() += d;
+            }
             if !drift.is_empty() {
                 self.apply(&drift);
             }
@@ -2718,11 +2904,17 @@ impl Game {
                 report.events.push(entry);
             }
 
+            let settled = self.settle_conflicts(turn);
+            report.events.extend(settled);
+
             self.newsroom(turn, report);
+            self.leaks(turn, report);
 
             if self.check_collapse(report) {
                 return;
             }
+
+            self.earn_capital();
 
             // Election at the end of each term.
             if turn.is_multiple_of(cfg.turns_per_term) {
@@ -2756,6 +2948,7 @@ impl Game {
                         .collect(),
                     count: Some(count),
                     regions: self.projected_regions(noise),
+                    groups: election::your_votes(&self.content, &self.group_approvals(), noise),
                 };
                 self.state.elections.push(result.clone());
                 report.election = Some(result);
@@ -2813,6 +3006,9 @@ impl Game {
             }
         }
         self.dismiss_partner_ministers(partners, report);
+        let cap = &self.content.world.capital;
+        let (won, why) = (cap.election_win, cap.election_why.trim().to_string());
+        self.change_capital(won as i32, why);
         let ec = &self.content.world.election;
         if ec.honeymoon == 0 {
             return;
@@ -3003,6 +3199,13 @@ impl Game {
         });
         if let Some(d) = &story.dilemma {
             self.state.queued.push((turn, d.clone()));
+        }
+    }
+
+    /// Put a dilemma on the desk for `turn`, unless it is waiting already.
+    pub(crate) fn queue_once(&mut self, turn: u32, dilemma: &str) {
+        if !self.state.queued.iter().any(|(_, d)| d == dilemma) {
+            self.state.queued.push((turn, dilemma.to_string()));
         }
     }
 
@@ -3291,19 +3494,45 @@ impl Game {
         }
     }
 
-    /// Apply effects with clamping; returns the actual change per meter.
+    /// Apply effects with clamping; returns the actual change per meter. A
+    /// change to a hidden record is returned as what it did to approval.
     pub(crate) fn apply(&mut self, effects: &Effects) -> Effects {
+        let content = Arc::clone(&self.content);
         let mut out = Effects::new();
+        let mut before = BTreeMap::new();
         for (id, delta) in effects {
-            let Some(def) = self.content.meter(id) else {
+            let Some(kind) = content.meter_ref(id) else {
                 continue; // validator catches unknown ids
             };
-            let (lo, hi) = (def.min, def.max);
-            let v = self.state.values.entry(id.clone()).or_insert(def.start);
-            let before = *v;
-            *v = (*v + delta).clamp(lo, hi);
-            if *v != before {
-                *out.entry(id.clone()).or_default() += *v - before;
+            let Some(def) = content.meter(id) else {
+                continue;
+            };
+            match kind {
+                MeterRef::Stat(_) => {}
+                MeterRef::Faction(_) => {
+                    before.entry(id.as_str()).or_insert(self.value(id));
+                }
+                MeterRef::Record(_) => {
+                    for f in &content.world.factions {
+                        before.entry(f.id.as_str()).or_insert(self.value(&f.id));
+                    }
+                }
+            }
+            let meters = match kind {
+                MeterRef::Record(_) => &mut self.state.records,
+                _ => &mut self.state.values,
+            };
+            let v = meters.entry(id.clone()).or_insert(def.start);
+            let old = *v;
+            *v = (*v + delta).clamp(def.min, def.max);
+            if matches!(kind, MeterRef::Stat(_)) && *v != old {
+                out.insert(id.clone(), *v - old);
+            }
+        }
+        for (id, was) in before {
+            let change = self.value(id) - was;
+            if change != 0 {
+                out.insert(id.to_string(), change);
             }
         }
         out
@@ -3320,7 +3549,7 @@ impl Game {
             && r.max.iter().all(|(k, v)| self.value(k) <= *v)
     }
 
-    fn eligible(&self, d: &Dilemma) -> bool {
+    pub(crate) fn eligible(&self, d: &Dilemma) -> bool {
         if d.followup_only
             || !self.is_open(&d.unlock)
             || self.state.deferred.contains(&d.id)
@@ -3406,6 +3635,7 @@ impl Game {
         {
             let (_, id) = self.state.queued.remove(pos);
             self.state.seen.insert(id.clone(), turn);
+            self.plant_clues(&id);
             self.state.current = Some(id);
             return true;
         }
@@ -3418,8 +3648,7 @@ impl Game {
             .filter(|(_, d)| self.eligible(d) && (first(d) || !campaign))
             .map(|(i, d)| (i, d.weight.max(1)))
             .collect();
-        let total: u64 = pool.iter().map(|(_, w)| *w as u64).sum();
-        if total == 0 {
+        let Some(picked) = self.draw_weighted(pool) else {
             let entry = LogEntry {
                 turn,
                 text: format!(
@@ -3433,20 +3662,28 @@ impl Game {
             self.state.log.push(entry.clone());
             events.push(entry);
             return false;
-        }
+        };
+        let id = self.content.dilemmas[picked].id.clone();
+        self.state.seen.insert(id.clone(), turn);
+        self.plant_clues(&id);
+        self.fill_evening(&id);
+        self.state.current = Some(id);
+        true
+    }
+
+    /// Draw one of `pool` (index, weight). `None`, and no roll, if it is
+    /// empty.
+    pub(crate) fn draw_weighted(&mut self, pool: Vec<(usize, u32)>) -> Option<usize> {
+        let total: u64 = pool.iter().map(|(_, w)| *w as u64).sum();
+        let first = pool.first()?.0;
         let mut roll = self.state.rng.below(total);
-        let mut picked = pool[0].0;
         for (i, w) in pool {
             if roll < w as u64 {
-                picked = i;
-                break;
+                return Some(i);
             }
             roll -= w as u64;
         }
-        let id = self.content.dilemmas[picked].id.clone();
-        self.state.seen.insert(id.clone(), turn);
-        self.state.current = Some(id);
-        true
+        Some(first)
     }
 
     pub fn meter_kind(&self, id: &str) -> Option<MeterRef> {

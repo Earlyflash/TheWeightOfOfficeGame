@@ -7,7 +7,8 @@ use std::collections::{BTreeMap, HashMap};
 use std::fmt;
 use std::path::{Path, PathBuf};
 
-/// A map of meter id -> change. Meter ids are stat or faction ids.
+/// A map of meter id -> change. Meter ids are stat or faction ids, or one of
+/// the [`crate::electorate::TRAITS`] your hidden record is kept on.
 pub type Effects = BTreeMap<String, i32>;
 /// A map of meter id -> the in-world reason that meter moved.
 pub type Reasons = BTreeMap<String, String>;
@@ -55,7 +56,7 @@ fn default_election_noise() -> f32 {
 
 /// A bounded value the player manages. Used for both national stats
 /// (treasury, stability...) and faction approval (unions, military...).
-#[derive(Debug, Clone, Deserialize, Serialize)]
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct MeterDef {
     pub id: String,
@@ -80,9 +81,18 @@ pub struct MeterDef {
     pub fail_above: Option<i32>,
     #[serde(default)]
     pub fail_text: String,
-    /// Factions only: share of the electorate this faction sways.
+    /// Factions only: share of the electorate this faction sways. 0 = an
+    /// institution (the military): it has a meter, but no votes.
     #[serde(default)]
     pub weight: f32,
+    /// Factions only: trait -> how much these voters want it, -1 to 1 (see
+    /// [`crate::electorate`]).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub stances: BTreeMap<String, f32>,
+    /// Factions only: wealth band -> the part of these voters in it, adding
+    /// up to 1.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub wealth: BTreeMap<String, f32>,
     /// Words for the "hidden stats" view, worst first (e.g. `["collapsing",
     /// "strained", "steady", "healthy"]`). Empty = the default words for the
     /// meter's kind ([`STAT_BANDS`] or [`FACTION_BANDS`]).
@@ -95,6 +105,13 @@ pub struct MeterDef {
     /// What they say. Empty: the desk shows a plain warning.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub danger_text: String,
+}
+
+impl MeterDef {
+    /// Factions only: whether it votes. One without votes is an institution.
+    pub fn votes(&self) -> bool {
+        self.weight > 0.0
+    }
 }
 
 /// The danger margin for a meter with a fail line that no option ever
@@ -463,6 +480,9 @@ pub struct CabinetConfig {
     /// The reason for each of `vote_effects`; takes the leader's name and
     /// pronouns like the history books.
     pub vote_why: BTreeMap<String, String>,
+    /// Anonymous leaks by ministers you keep overruling (see
+    /// [`crate::leaks`]). Off when absent.
+    pub leaks: crate::leaks::Leaks,
 }
 
 impl Default for CabinetConfig {
@@ -489,6 +509,7 @@ impl Default for CabinetConfig {
             votes_per_term: 0,
             vote_effects: Effects::new(),
             vote_why: BTreeMap::new(),
+            leaks: Default::default(),
         }
     }
 }
@@ -512,6 +533,9 @@ pub struct Advice {
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct World {
+    /// Whether the policy levels are in play (see [`crate::policies`]).
+    #[serde(default)]
+    pub policies_enabled: bool,
     pub game: GameConfig,
     #[serde(default)]
     pub stats: Vec<MeterDef>,
@@ -527,6 +551,10 @@ pub struct World {
     pub polls: PollConfig,
     #[serde(default)]
     pub election: ElectionConfig,
+    /// Wealth bands, and how much your record moves approval (see
+    /// [`crate::electorate`]).
+    #[serde(default)]
+    pub electorate: crate::electorate::ElectorateConfig,
     #[serde(default)]
     pub defer: DeferConfig,
     /// The press as a second player (see [`crate::newsroom`]).
@@ -535,6 +563,10 @@ pub struct World {
     /// How ministers shade the figures they brief (see [`crate::briefing`]).
     #[serde(default)]
     pub briefings: crate::briefing::BriefingConfig,
+    /// The office that publishes the true figures a quarter late (see
+    /// [`crate::bureau`]). None = no bulletins.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bureau: Option<crate::bureau::BureauConfig>,
     /// The outgoing Cabinet Secretary's notes on the ministers you start
     /// with (see [`crate::dossier`]). None = no handover file.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -542,6 +574,18 @@ pub struct World {
     /// Memos from your deputy after a summit (see [`Choice::away`]).
     #[serde(default, skip_serializing_if = "DeputyConfig::is_empty")]
     pub deputy: DeputyConfig,
+    /// Evenings with more than one paper (see [`crate::evenings`]).
+    #[serde(
+        default,
+        skip_serializing_if = "crate::evenings::EveningsConfig::is_empty"
+    )]
+    pub evenings: crate::evenings::EveningsConfig,
+    /// Political capital to spend on hard calls (see [`crate::capital`]).
+    #[serde(default)]
+    pub capital: crate::capital::CapitalConfig,
+    /// Yearly policy levels and their drift (see [`crate::policies`]).
+    #[serde(default)]
+    pub policies: Vec<crate::policies::PolicyDef>,
 }
 
 impl DeputyConfig {
@@ -743,6 +787,13 @@ pub struct RegionDef {
     /// faction id -> how many of that faction's voters live here, in the
     /// same units as the factions' `weight`.
     pub voters: BTreeMap<String, f32>,
+    /// trait -> what living here adds to a voter's stance, -1 to 1.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub stances: BTreeMap<String, f32>,
+    /// faction id -> its wealth split here, where that differs from the
+    /// faction's own `wealth`.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub wealth: BTreeMap<String, BTreeMap<String, f32>>,
 }
 
 /// An opposition party.
@@ -756,8 +807,13 @@ pub struct PartyDef {
     /// faction id -> how strongly this party draws that faction's voters
     /// who don't vote for you.
     pub appeal: BTreeMap<String, f32>,
-    /// Joins your government when its factions' approval of you (weighted
-    /// by `appeal`) is at least this. None = never.
+    /// trait -> extra appeal to a group of voters per point of its stance on
+    /// that trait, so voters who hate the trait are drawn less (never below
+    /// nothing). See [`crate::electorate::TRAITS`].
+    #[serde(default)]
+    pub appeal_traits: BTreeMap<String, f32>,
+    /// Joins your government when its voters' approval of you (weighted by
+    /// how strongly it draws them) is at least this. None = never.
     #[serde(default)]
     pub partner_min: Option<f32>,
     /// Its price for joining your government (see `[election.forming]`).
@@ -980,6 +1036,13 @@ pub struct Choice {
     /// `temperament` and leaves a `[deputy]` memo.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub away: bool,
+    /// Political capital this option earns you (see [`crate::capital`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub capital: Option<crate::capital::CapitalGain>,
+    /// On a dilemma with `briefings`: what this leads to, by the minister
+    /// whose account turns out to be true.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub if_right: BTreeMap<String, crate::accounts::Reckoning>,
 }
 
 /// A campaign promise (`[dilemma.options.promise]`). Making it sets `flag`;
@@ -1064,6 +1127,10 @@ pub struct Dilemma {
     /// not part of [`Content::version`] and new art never breaks a save.
     #[serde(default, skip_serializing)]
     pub image: Option<String>,
+    /// Two ministers who disagree about the facts (see
+    /// [`crate::accounts`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub briefings: Option<crate::accounts::Briefings>,
     pub options: Vec<Choice>,
     /// Filled in by the loader, not authored.
     #[serde(skip)]
@@ -1272,6 +1339,10 @@ pub struct Content {
     pub root: Option<PathBuf>,
     dilemma_index: HashMap<String, usize>,
     meter_index: HashMap<String, MeterRef>,
+    /// The hidden trait records, in [`crate::electorate::TRAITS`] order.
+    records: Vec<MeterDef>,
+    /// The voters by type, region and wealth band.
+    groups: Vec<crate::electorate::Group>,
     version: String,
 }
 
@@ -1279,6 +1350,9 @@ pub struct Content {
 pub enum MeterRef {
     Stat(usize),
     Faction(usize),
+    /// A hidden trait record (see [`crate::electorate`]): never shown to
+    /// the player as a number.
+    Record(usize),
 }
 
 impl Content {
@@ -1457,6 +1531,13 @@ impl Content {
                 .entry(m.id.clone())
                 .or_insert(MeterRef::Faction(i));
         }
+        let records = crate::electorate::record_defs();
+        for (i, m) in records.iter().enumerate() {
+            meter_index
+                .entry(m.id.clone())
+                .or_insert(MeterRef::Record(i));
+        }
+        let groups = crate::electorate::build_groups(&world);
         let version = fingerprint(&world, &dilemmas, &[], None);
         Self {
             world,
@@ -1471,6 +1552,8 @@ impl Content {
             root: None,
             dilemma_index,
             meter_index,
+            records,
+            groups,
             version,
         }
     }
@@ -1499,13 +1582,22 @@ impl Content {
         match self.meter_index.get(id)? {
             MeterRef::Stat(i) => Some(&self.world.stats[*i]),
             MeterRef::Faction(i) => Some(&self.world.factions[*i]),
+            MeterRef::Record(i) => Some(&self.records[*i]),
         }
+    }
+
+    /// The electorate, one entry per group with voters in it (see
+    /// [`crate::electorate`]).
+    pub fn groups(&self) -> &[crate::electorate::Group] {
+        &self.groups
     }
 
     pub fn meter_ref(&self, id: &str) -> Option<MeterRef> {
         self.meter_index.get(id).copied()
     }
 
+    /// Every meter the player knows about: stats, then factions. The hidden
+    /// trait records are left out.
     pub fn meters(&self) -> impl Iterator<Item = &MeterDef> {
         self.world.stats.iter().chain(self.world.factions.iter())
     }

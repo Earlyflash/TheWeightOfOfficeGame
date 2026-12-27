@@ -1,5 +1,6 @@
 //! The game-over card: how your time in office ended.
 
+use super::compare;
 use crate::portraits::Portraits;
 use crate::profile::{News, Profile};
 use crate::seeds::{self, Score};
@@ -7,11 +8,19 @@ use crate::style::palette;
 use crate::style::{Type, TypeExt};
 use crate::widgets::icons::{self, Icon};
 use crate::widgets::{
-    big_button, card, changes_row_in, decision_map, handover_verdict, run_chart, section,
-    truth_page, when,
+    BIG_BUTTON, big_button, card, changes_row_in, decision_map, handover_verdict, history_books,
+    run_chart, section, truth_page, when,
 };
 use eframe::egui::{self, RichText};
 use sim::{Ending, Game, ScenarioResult};
+
+/// The card's margin under its buttons, and a gap to the window's edge.
+const CARD_FOOT: f32 = 36.0;
+
+/// The Record page's chart when it has the page to itself, and how many games
+/// the comparison lists.
+const CHART: f32 = 260.0;
+const COMPARED: usize = 6;
 
 /// One page of the game-over card. The card shows one page at a time so it
 /// fits the window without scrolling (#173).
@@ -117,8 +126,8 @@ pub(crate) fn game_over_card(
         ui.add_space(8.0);
         let pages = OverPage::shown(game, briefed);
         let id = ui.scope_id().with("over_page");
-        let mut page = ui
-            .data(|d| d.get_temp::<OverPage>(id))
+        let mut page = crate::memory::game(ui.ctx())
+            .get::<OverPage>(id)
             .unwrap_or_else(crate::screenshot::over_page);
         if !pages.contains(&page) {
             page = OverPage::Verdict;
@@ -128,8 +137,17 @@ pub(crate) fn game_over_card(
         if let Some(n) = crate::style::tab_strip(ui, &labels, current) {
             page = pages[n];
         }
-        ui.data_mut(|d| d.insert_temp(id, page));
+        crate::memory::game(ui.ctx()).set(id, page);
         ui.add_space(6.0);
+        let election = &game.content.world.election;
+        let offer = election
+            .opposition
+            .as_ref()
+            .filter(|_| game.can_lead_opposition());
+        // In large text there is only room for it on hover.
+        let pitch = offer
+            .filter(|_| !crate::style::large_text())
+            .map(|o| RichText::new(o.offer.trim()).ty(Type::Body));
         match page {
             OverPage::Verdict => {
                 leader_strip(ui, game, portraits);
@@ -137,30 +155,27 @@ pub(crate) fn game_over_card(
             }
             OverPage::Score => seed_and_score(ui, game, profile),
             OverPage::Truth => truth(ui, game, briefed),
-            OverPage::History => history_books(ui, game),
-            OverPage::Record => run_chart(ui, game),
+            OverPage::History => history_books(ui, game, foot(ui, pitch.clone())),
+            OverPage::Record => record(ui, game, profile),
             OverPage::Legacy => defining(ui, game),
             OverPage::Politics => politics(ui, game),
             OverPage::Road => decision_map(ui, game),
         }
         ui.add_space(10.0);
-        if let Some(o) = game
-            .content
-            .world
-            .election
-            .opposition
-            .as_ref()
-            .filter(|_| game.can_lead_opposition())
-        {
-            ui.label(RichText::new(o.offer.trim()).ty(Type::Body));
-            ui.add_space(4.0);
-            if big_button(ui, "Lead the opposition").clicked() {
-                choice = OverChoice::Opposition;
-            }
+        if let Some(pitch) = pitch {
+            ui.label(pitch);
             ui.add_space(4.0);
         }
         let enter = crate::pad::prompt(ui.ctx(), crate::pad::Prompt::Confirm);
+        // Side by side, so the card fits at 150% in the largest text.
         ui.horizontal(|ui| {
+            if let Some(o) = offer
+                && big_button(ui, "Lead the opposition")
+                    .on_hover_text(o.offer.trim())
+                    .clicked()
+            {
+                choice = OverChoice::Opposition;
+            }
             if big_button(ui, &format!("Return to title ({enter})")).clicked() {
                 choice = OverChoice::Title;
             }
@@ -173,6 +188,19 @@ pub(crate) fn game_over_card(
         });
     });
     choice
+}
+
+/// How much of the window the card needs under its page: the offer to lead
+/// the opposition, the buttons and the card's own edge.
+fn foot(ui: &egui::Ui, pitch: Option<RichText>) -> f32 {
+    let gap = ui.spacing().item_spacing.y;
+    let pitch = pitch.map_or(0.0, |text| {
+        let wrap = Some(egui::TextWrapMode::Wrap);
+        let font = egui::FontSelection::Default;
+        let galley = egui::WidgetText::from(text).into_galley(ui, wrap, ui.available_width(), font);
+        galley.size().y + gap + 4.0
+    });
+    10.0 + pitch + BIG_BUTTON + CARD_FOOT
 }
 
 /// The ending's headline and the paragraph under it.
@@ -313,6 +341,34 @@ fn verdict(ui: &mut egui::Ui, game: &Game, body: &str, news: Option<&News>) {
     }
 }
 
+/// How the game went, quarter by quarter, or beside your other games (#82)
+/// once there are any.
+fn record(ui: &mut egui::Ui, game: &Game, profile: &Profile) {
+    let this = compare::this_run(profile, game);
+    if this.is_none() || profile.runs.len() < 2 {
+        run_chart(ui, game, CHART);
+        return;
+    }
+    let id = egui::Id::unique("over_compare");
+    let mut beside = crate::memory::game(ui.ctx())
+        .get(id)
+        .unwrap_or_else(|| crate::screenshot::COMPARE.load(std::sync::atomic::Ordering::Relaxed));
+    if beside {
+        compare::compare(ui, &game.content, profile, this, COMPARED);
+    } else {
+        // As tall as the comparison, so the button stays put.
+        run_chart(ui, game, COMPARED as f32 * compare::ROW_STEP);
+    }
+    ui.add_space(4.0);
+    let names = ["Compare with your last games", "Back to this game"];
+    let w = crate::style::button_group_width(ui, &names);
+    let button = crate::style::button(names[usize::from(beside)]);
+    if ui.add(button.min_size(egui::vec2(w, 0.0))).clicked() {
+        beside = !beside;
+        crate::memory::game(ui.ctx()).set(id, beside);
+    }
+}
+
 /// The second page (#83): the score and where it came from, a daily
 /// challenge's best, and the seed to pass on.
 fn seed_and_score(ui: &mut egui::Ui, game: &Game, profile: &Profile) {
@@ -354,11 +410,13 @@ fn seed_and_score(ui: &mut egui::Ui, game: &Game, profile: &Profile) {
         // The button says so for a moment after a copy.
         let copied = egui::Id::unique("seed_copied");
         let now = ui.input(|i| i.time);
-        let until = ui.data(|d| d.get_temp::<f64>(copied)).unwrap_or(0.0);
+        let until = crate::memory::game(ui.ctx())
+            .get::<f64>(copied)
+            .unwrap_or(0.0);
         let label = if now < until { "Copied" } else { "Copy seed" };
         if ui.add(crate::style::button(label)).clicked() {
             ui.ctx().copy_text(seed.clone());
-            ui.data_mut(|d| d.insert_temp(copied, now + 2.0));
+            crate::memory::game(ui.ctx()).set(copied, now + 2.0);
             ui.ctx().request_repaint_after_secs(2.0);
         }
     });
@@ -467,14 +525,14 @@ fn truth(ui: &mut egui::Ui, game: &Game, briefed: bool) {
     let each = room.1;
     let parts = Truth::shown(game, briefed, room);
     let id = ui.scope_id().with("truth_tab");
-    let mut tab = ui.data(|d| d.get_temp::<usize>(id)).unwrap_or(0);
+    let mut tab = crate::memory::game(ui.ctx()).get::<usize>(id).unwrap_or(0);
     if parts.len() > 1 {
         let labels: Vec<String> = parts.iter().map(|p| p.label()).collect();
         let labels: Vec<&str> = labels.iter().map(String::as_str).collect();
         if let Some(n) = crate::style::tab_strip(ui, &labels, tab) {
             tab = n;
         }
-        ui.data_mut(|d| d.insert_temp(id, tab));
+        crate::memory::game(ui.ctx()).set(id, tab);
         ui.add_space(6.0);
     }
     match parts.get(tab).or(parts.first()) {
@@ -485,32 +543,6 @@ fn truth(ui: &mut egui::Ui, game: &Game, briefed: bool) {
             }
         }
         None => {}
-    }
-}
-
-/// "History will judge": three rival accounts of your time in office, one
-/// tab each. The chosen tab lives in egui's memory; nothing touches the sim.
-fn history_books(ui: &mut egui::Ui, game: &Game) {
-    let accounts = sim::legacy::legacy(game);
-    if accounts.is_empty() {
-        return;
-    }
-    let id = ui.scope_id().with("history_tab");
-    let mut tab = ui.data(|d| d.get_temp::<usize>(id)).unwrap_or(0);
-    let labels: Vec<&str> = accounts.iter().map(|a| a.title.as_str()).collect();
-    if let Some(n) = crate::style::tab_strip(ui, &labels, tab) {
-        tab = n;
-    }
-    ui.data_mut(|d| d.insert_temp(id, tab));
-    let Some(a) = accounts.get(tab) else {
-        return;
-    };
-    ui.add_space(6.0);
-    ui.label(RichText::new(&a.byline).italics().color(palette().muted));
-    ui.add_space(4.0);
-    for p in &a.paragraphs {
-        ui.label(RichText::new(p).ty(Type::Small));
-        ui.add_space(4.0);
     }
 }
 

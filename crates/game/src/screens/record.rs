@@ -2,6 +2,7 @@
 //! reached, a codex of the dilemmas you have met and your career in figures.
 //! All of it comes from the player's `profile.json` (see `crate::profile`).
 
+use super::privacy::button;
 use crate::LeaderApp;
 use crate::fit::ShowFit;
 use crate::keys::{self, Action};
@@ -32,16 +33,23 @@ pub(crate) enum RecordTab {
     Endings,
     Dilemmas,
     Career,
+    Compare,
 }
 
 impl RecordTab {
-    const ALL: [RecordTab; 3] = [RecordTab::Endings, RecordTab::Dilemmas, RecordTab::Career];
+    const ALL: [RecordTab; 4] = [
+        RecordTab::Endings,
+        RecordTab::Dilemmas,
+        RecordTab::Career,
+        RecordTab::Compare,
+    ];
 
     fn label(self) -> &'static str {
         match self {
             RecordTab::Endings => "Endings",
             RecordTab::Dilemmas => "Dilemmas",
             RecordTab::Career => "Career",
+            RecordTab::Compare => "Compare",
         }
     }
 
@@ -91,12 +99,16 @@ impl LeaderApp {
 
         let mut close = ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::Escape));
         let keys = keys::bindings(ctx);
+        let mut moved = [false; 2];
         ctx.input(|i| {
             if i.key_pressed(Key::ArrowRight) {
                 state.tab = state.tab.step(1);
             }
             if i.key_pressed(Key::ArrowLeft) {
                 state.tab = state.tab.step(RecordTab::ALL.len() - 1);
+            }
+            if state.tab == RecordTab::Compare {
+                moved = [Action::Down, Action::Up].map(|a| keys.pressed(i, a));
             }
             if state.tab == RecordTab::Dilemmas && !order.is_empty() {
                 let last = order.len() - 1;
@@ -107,13 +119,17 @@ impl LeaderApp {
                     pick = pick.checked_sub(1).unwrap_or(last);
                 }
                 if i.key_pressed(Key::PageDown) {
-                    pick = turn_page(pick, true, order.len());
+                    pick = turn_page(pick, true, order.len()).unwrap_or(pick);
                 }
                 if i.key_pressed(Key::PageUp) {
-                    pick = turn_page(pick, false, order.len());
+                    pick = turn_page(pick, false, order.len()).unwrap_or(pick);
                 }
             }
         });
+
+        if moved[0] != moved[1] {
+            super::compare::step(ctx, profile.runs.len(), moved[0]);
+        }
 
         let px = Pixel::new(Kind::Panel).fill(palette().night).margin(20);
         let modal = egui::Modal::new(egui::Id::unique("record-card"))
@@ -141,6 +157,7 @@ impl LeaderApp {
                                 codex_page(ui, &content, &order, profile, &mut pick, still);
                             }
                             RecordTab::Career => career_page(ui, &profile.career),
+                            RecordTab::Compare => compare_page(ui, &content, profile),
                         }
                     });
                 ui.add_space(10.0);
@@ -151,6 +168,9 @@ impl LeaderApp {
                     let arrows = if pad { "D-pad" } else { "Arrows" };
                     let what = match state.tab {
                         RecordTab::Dilemmas => "to change tab and dilemma",
+                        RecordTab::Compare if profile.runs.len() > 2 => {
+                            "to change tab and the second game"
+                        }
                         _ => "to change tab",
                     };
                     let back = crate::pad::prompt(ui.ctx(), crate::pad::Prompt::Back);
@@ -296,6 +316,14 @@ fn all_endings(c: &Content, known: &Profile) -> Vec<EndingDef> {
         false,
     ));
     out
+}
+
+/// What the Endings tab calls the ending `cause`.
+pub(super) fn ending_name(c: &Content, cause: &str) -> String {
+    let mut known = Profile::default();
+    known.endings.insert(cause.to_string(), 1);
+    let ending = (all_endings(c, &known).into_iter()).find(|e| e.reached(&known) > 0);
+    ending.map_or_else(|| "Out of office".to_string(), |e| e.name)
 }
 
 fn first_sentence(text: &str) -> &str {
@@ -454,11 +482,11 @@ fn codex_order(c: &Content) -> Vec<&Dilemma> {
     all
 }
 
-/// The first dilemma on the next or previous page, going round at the ends.
-fn turn_page(pick: usize, on: bool, len: usize) -> usize {
-    let pages = len.div_ceil(PER_PAGE).max(1);
-    let by = if on { 1 } else { pages - 1 };
-    (pick / PER_PAGE + by) % pages * PER_PAGE
+/// The first dilemma on the next or previous page, if there is one.
+fn turn_page(pick: usize, on: bool, len: usize) -> Option<usize> {
+    let page = pick / PER_PAGE;
+    let to = if on { page + 1 } else { page.checked_sub(1)? };
+    (to * PER_PAGE < len).then_some(to * PER_PAGE)
 }
 
 fn codex_page(
@@ -521,21 +549,26 @@ fn codex_page(
     });
 }
 
-/// "Previous", the page number and "Next", under the list.
+/// "Previous", the page number and "Next", under the list: the same buttons
+/// as on "What we collect", greyed out where there is no page to turn to.
 fn page_buttons(ui: &mut egui::Ui, pick: &mut usize, len: usize) {
-    let (row, _) = ui.allocate_exact_size(vec2(LIST, ROW), Sense::hover());
-    let w = 120.0;
-    let ends = [
-        (Align2::LEFT_CENTER, "Previous", false),
-        (Align2::RIGHT_CENTER, "Next", true),
-    ];
-    for (align, label, on) in ends {
-        let r = align.align_size_within_rect(vec2(w, ROW), row);
-        let button = crate::style::button(label).min_size(r.size());
-        if ui.put(r, button).clicked() {
-            *pick = turn_page(*pick, on, len);
-        }
-    }
+    let size = vec2(120.0, ROW);
+    let (back, on) = (turn_page(*pick, false, len), turn_page(*pick, true, len));
+    let row = ui
+        .horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = 0.0;
+            let previous = button(ui, "Previous", size, false, false, back.is_some());
+            ui.add_space(LIST - 2.0 * size.x);
+            let next = button(ui, "Next", size, false, false, on.is_some());
+            if previous.clicked() {
+                *pick = back.unwrap_or(*pick);
+            }
+            if next.clicked() {
+                *pick = on.unwrap_or(*pick);
+            }
+        })
+        .response
+        .rect;
     ui.painter().text(
         row.center(),
         Align2::CENTER_CENTER,
@@ -713,6 +746,20 @@ fn detail(ui: &mut egui::Ui, d: &Dilemma, met: Option<&Met>) {
     }
 }
 
+// --- Compare -------------------------------------------------------------
+
+fn compare_page(ui: &mut egui::Ui, c: &Content, profile: &Profile) {
+    let text = match profile.runs.len() {
+        0 => "Finish a game and it goes here, to set beside your next.".to_string(),
+        1 => "Your last game. Finish another to compare the two.".to_string(),
+        n => format!("Your last {n} games, newest first. Click two to compare their votes."),
+    };
+    progress(ui, text);
+    if !profile.runs.is_empty() {
+        super::compare::compare(ui, c, profile, None, crate::profile::RUNS);
+    }
+}
+
 // --- Career --------------------------------------------------------------
 
 fn career_page(ui: &mut egui::Ui, career: &Career) {
@@ -834,11 +881,12 @@ mod tests {
     }
 
     #[test]
-    fn pages_go_round() {
-        assert_eq!(turn_page(3, true, 25), 10);
-        assert_eq!(turn_page(24, true, 25), 0);
-        assert_eq!(turn_page(3, false, 25), 20);
-        assert_eq!(turn_page(3, true, 5), 0);
+    fn pages_stop_at_the_ends() {
+        assert_eq!(turn_page(3, true, 25), Some(10));
+        assert_eq!(turn_page(24, false, 25), Some(10));
+        assert_eq!(turn_page(24, true, 25), None);
+        assert_eq!(turn_page(3, false, 25), None);
+        assert_eq!(turn_page(3, true, 10), None);
     }
 
     #[test]

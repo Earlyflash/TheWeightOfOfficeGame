@@ -43,7 +43,11 @@ danger_text = "Not one more hit." # warns you when the meter is one typical bad
                                 # The desk also marks options that would cross it.
 
 [[factions]]                    # same fields as stats, plus:
-weight = 3.0                    # share of the electorate
+weight = 3.0                    # share of the electorate; leave it out for an
+                                # institution (see below)
+stances = { fairness = 0.6 }    # optional: traits these voters want (see Electorate)
+wealth = { low = 0.5, middle = 0.45, high = 0.05 }  # their split across the wealth
+                                # bands, adding up to 1; needed once there are bands
 
 [[advisors]]
 id = "finance"
@@ -51,6 +55,11 @@ name = "Ines Moravec"
 role = "Minister of Finance"
 faction = "business"            # optional
 ```
+
+A faction with no `weight` is an **institution**, like the Military: it has a
+meter, a minister and voices, but no votes. It needs a fail line, can't have
+`stances`, `wealth`, regional `voters` or a party's `appeal`, isn't polled,
+isn't moved by your record, and can't be shielded with political capital.
 
 **Elections**: at the end of each term the election model in
 `crates/sim/src/election.rs` counts a vote (after a random national swing of
@@ -70,6 +79,9 @@ description = "Tooltip text"
 appeal = { workers = 3.0, progressives = 1.0 }  # who it draws when they don't vote for you
 partner_min = 53.0        # joins your government if its factions' approval of you
                           # (weighted by appeal) is at least this; omit = never
+appeal_traits = { environment = 0.5 }  # optional: extra draw per point of a voter
+                          # group's stance on a trait (see Electorate); a group that
+                          # hates the trait is drawn less
 ```
 In `[election]`, `honeymoon = 5` (0-100, default 0) is the confidence every
 sitting minister gains when you win an election and stay in office, logged
@@ -160,8 +172,49 @@ validator checks that, that every key is on the map and every map character
 is a key, and that the rows are the same length. A region declares for the
 party with most of its votes. No regions = no map.
 
-Your vote is the faction-weighted sum of `approval x conversion`; each
-faction's other voters split between parties by `appeal`. Seats are D'Hondt.
+**Electorate** (`sim::electorate`, design in `docs/ELECTORATE.md`): voters are
+groups, one per voting faction x region x wealth band. You have a hidden **record**
+from 0 to 100 on five traits: `security`, `fairness`, `tradition`,
+`prosperity` and `environment`. Records start at 50 and never drift.
+
+```toml
+[electorate]
+k = 0.3                   # approval points per record point off 50, for a group
+                          # whose stance on the trait is 1
+
+[[electorate.wealth]]     # wealth bands, poorest first; none = no split
+id = "low"
+name = "Low income"
+stances = { fairness = 0.3 }
+
+[[election.regions]]      # as above, plus (both optional):
+stances = { tradition = 0.3 }
+wealth.workers = { low = 0.35, middle = 0.5, high = 0.15 }  # its own split here
+```
+
+A stance runs from -1 (hates the trait) to 1 (wants it). A group's stance is
+its faction's plus its region's plus its band's, stopped at -1 and 1, and its
+approval is the faction's meter plus `stance x (record - 50) x k` for each
+trait. The faction approval everyone sees is the average over its groups.
+
+An effect can name a trait like any meter, with its `why`:
+`effects = { fairness = 3 }`. The player never sees a record: reports show the
+approval it moved with each faction instead, with the trait's `why` for any
+faction the option doesn't also move directly. `requires.min`/`max` can read a
+record too, but scenarios and the statistics bureau can't.
+
+Add a trait effect where a decision says what you stand for, not just who it
+helps; leave it out where it only picks between groups. 2 to 6 points, on one
+or two traits an option: 5 points moves a group that fully wants the trait by
+1.5. `environment.toml` is the example.
+
+Elections count the groups. Your vote is the sum over groups, by size, of
+`approval x conversion`; each group's other voters split between parties by
+`appeal` to their faction plus `appeal_traits` times the group's stances. The
+election night verdict names the two groups that moved the result most since
+the last election. `polsim balance --json` reports `lost_by_type` and
+`lost_by_region`: who cost the bots the elections that ended their games
+(`worst` = in how many they cost most, `points` = the mean vote share). Seats are D'Hondt.
 You stay in office with a majority of seats, alone or with willing partners
 (biggest first); otherwise it is game over. Surviving all terms is
 the win condition ("retired").
@@ -291,6 +344,42 @@ minister who minds being ignored is one way to catch them out. Write advice as u
 on a single minister being the only voice against an option, since a plotter
 may stay silent and that option then looks unopposed. That trap is the point.
 
+### Anonymous leaks (`[cabinet.leaks]`)
+
+A minister you keep overruling may brief the Calder Courier, and the player
+has to work out who (#211, `crates/sim/src/leaks.rs`).
+
+```toml
+[cabinet.leaks]
+overruled = 4          # leaks once overruled this many times more than heeded (0 = off)
+chance = 30            # percent a quarter, once somebody is that fed up
+again_chance = 60      # ...while a leaker is at large or `leak_tolerated` is set
+cooldown = 4           # quarters between leaks
+clue_accuracy = 75     # percent of clues that point at the leaker
+effects = { press = -2 }  # what a leak costs (never positive), with a why each
+why = { press = "..." }
+caught = "leak_caught" # queued when an option's delayed effect sets leak_trap_sprung
+[[cabinet.leaks.pairs]]   # a seat is in at most one pair
+suspects = ["finance", "labour"]
+text = "The news line when it leaks."
+dilemma = "leak_pay_figure"   # the hunt; followup_only, queued the same quarter
+```
+
+The most overruled minister leaks (a tie is drawn by lot); loyal allies never
+do, and decisions put to a cabinet vote or left to a deputy don't count. The
+rolls use their own Rng. The sim keeps these flags, and content reads them:
+
+- `leaker_<id>`: at large. Hidden, so use it only in `requires` of the hunt
+  and of `delayed` effects, never for text shown before the hunt is over.
+- `leak_clue_<id>`: whom the clue points at. Give each hunt a callback for
+  both suspects, and word them so that neither sounds more certain.
+- `leaker_gone_<id>`: the leaker lost their seat, so a sacking was right.
+
+A swap moves the leaker with the person. In an option's `confidence`, the
+name `leaker` stands for whoever it is. Clear every `leaker_<id>` once the
+matter is settled, or the leaks go on. `content/dilemmas/leaks.toml` has the
+shipped hunts.
+
 ### Ministries overview (`remit`, `cares`)
 
 The Ministries window (#97, opened from a name card on the cabinet table)
@@ -339,6 +428,112 @@ vacant the truth is reported. The truth itself never changes: bots and
 "Ministers brief the numbers" option. The validator rejects honesty outside
 0-100, a brief on an unknown meter or a meter on two briefs, and (once any
 advisor briefs) a meter claimed by no minister.
+
+### Statistics bureau (`[bureau]`)
+
+An independent office that publishes the true figures one quarter late
+(#241, `crates/sim/src/bureau.rs`), so a player can check a minister's
+briefing after the fact. It never moves a meter.
+
+```toml
+[bureau]                   # optional; no table = no bulletins
+name = "The Calder Statistics Bureau"
+meters = ["treasury", "economy"]
+tolerance = 1              # 0-20; a briefing this close to the figure isn't remarked on
+captured_skew = 12         # 0-30; a captured bureau adds half to all of this
+```
+
+Each quarter the sim notes the true value of each meter and what its minister
+said. The bulletin (`Game::bulletin`) is the note from the last quarter you
+played. The GUI shows it as a slip beside "The nation" and, with "Ministers
+brief the numbers" on, names any minister whose briefing was off.
+Dilemmas steer it with flags the sim reads: `bureau_held` stops the bulletins
+until `bureau_released` is set too (the validator insists something sets it),
+and `bureau_captured` makes the figures rosier than the truth until cleared.
+
+### Conflicting briefings (`[briefings.backing]`, `[dilemma.briefings]`)
+
+On some dilemmas two ministers disagree about the *facts* (#210). The player
+may believe one of them, or neither, before deciding; who was right changes
+what the decision leads to, and comes out some turns later as a news item
+with "because of ...".
+
+```toml
+[dilemma.briefings]              # on a dilemma, before its options
+in_turns = 2                     # 1-6: turns until the truth comes out
+[[dilemma.briefings.accounts]]   # exactly two, from different ministers
+advisor = "finance"
+text = "The strike fund is empty in three weeks."       # said in the cabinet room
+truth = "The union's accounts show three weeks' money." # the news if they were right
+[[dilemma.briefings.accounts]]
+advisor = "labour"
+text = "..."
+truth = "..."
+
+[dilemma.options.if_right]       # on EVERY option: one entry per account
+finance = { text = "You paid to end a strike that was nearly over.", effects = { press = -2 } }
+labour = { text = "The price looks fair now.", effects = { economy = 2 } }
+```
+
+The news reads `truth`, then the option's `if_right` text, then the backing
+line below. Keep each under 170 characters. A good pair is two claims about
+one checkable fact, both believable, and neither contradicted by the
+dilemma's `text`.
+
+```toml
+[briefings.backing]              # world.toml
+trusted = 2                      # confidence the minister you believe gains
+doubted = 3                      # ...and the other loses, when you decide
+text = "You tell the cabinet you believe {minister}."
+right_effects = { press = 2 }    # when the truth comes out: you were right...
+right_text = "..."               #   (losses in `if_right` are halved too)
+wrong_effects = { press = -3 }   # ...or wrong
+wrong_text = "..."
+clue_text = "The sign was there: {clue}."   # see "Clues" below
+```
+
+Which account is true is drawn from its own Rng (game seed and dilemma), so
+it never moves the game's random stream. Each minister's account is weighted
+by how straight they brief: their `honesty`, bent by agenda and low
+confidence as for briefed values. If either seat is vacant there is no
+disagreement and `if_right` is ignored. Each minister's **track record** (how
+many of their accounts proved right) follows the person, starts afresh with a
+successor, and shows as squares on their name card (solid = right, hollow =
+wrong) and in the Ministries overview. The validator rejects anything but
+two accounts from different ministers, an option missing an `if_right` entry
+or with the same effects for both, and briefings on campaign, speech or
+urgent dilemmas.
+
+#### Clues (`[[dilemma.briefings.accounts.clues]]`)
+
+Small things a watchful player could notice *before* deciding (#564). Which
+account is true is settled when the dilemma reaches the desk, and stays so
+if it is put off or a seat changes hands. The true account's clues then show
+in the paper read just before the dilemma ("Also this morning" on the papers
+page, "Overheard" on the street page; a page of their own in large text) and in the chronicle.
+
+```toml
+[[dilemma.briefings.accounts]]
+advisor = "finance"
+text = "..."
+truth = "..."
+[[dilemma.briefings.accounts.clues]]
+source = "paper"                 # or "street"
+text = "The dockers' union has put its holiday home up for sale..."  # 150 characters
+noticed = "the union's holiday home, up for sale in a hurry"         # 70, no full stop
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "My brother-in-law asked me if the mill takes men for nights."
+by = "Rena, spinner, the northern mill towns"   # street clues only
+noticed = "a docker asking about night work at the mill"
+```
+
+A clue points towards the truth but doesn't settle it: write something that
+also has an innocent explanation, and never repeat what the minister says.
+The game never tells the player that a line is a clue. When the truth comes
+out, the news names one of them with `clue_text`, whose `{clue}` is
+`noticed`. The validator wants clues on both accounts or neither, and at
+least two for each, from different sources. Bots don't read them.
 
 ### Handover file (`[dossier]`)
 
@@ -431,6 +626,73 @@ paper's, clamped to ±`relation_limit`. `effects` always apply; `if_left` /
 `if_right` add effects by the chosen paper's side (e.g. attacking a right
 paper rallies the left). Every meter in the three lists needs a `why`. Goodwill
 also warms or cools a paper's headlines: one tone step per point.
+
+## `world.toml` — political capital (`[capital]`)
+
+Goodwill you bank and then spend on hard calls (`crates/sim/src/capital.rs`).
+Leave the section out, or set `max = 0`, to switch it off.
+
+```toml
+[capital]
+max = 10              # the most you can hold (1..20)
+start = 3             # what you take office with
+election_win = 4      # earned by an election that keeps you in office
+election_why = "You won. For a while, people return your calls."
+approval_gain = 1     # earned each turn your approval, averaged over the
+approval_min = 55.0   #   factions by weight, is at least this
+approval_why = "A popular quarter."
+promise_gain = 2      # earned for each campaign promise still unbroken
+promise_turn = 6      #   this many turns into the next term
+promise_why = "You have kept your word: {promise}."
+cabinet_cost = 2      # price of halving the confidence a decision costs
+cabinet_text = "..."  #   added to the outcome when you do
+faction_cost = 3      # price of halving its worst hit to a faction
+faction_text = "It softens the blow with {faction}."
+```
+
+The player spends on one decision at a time (`Game::choose_spending`), on one
+thing or the other. Halves round against the player (-7 becomes -4), and
+delayed effects and callbacks still land in full. An option earns capital
+with `capital = { gain = 1, why = "..." }`: use it for a principled choice
+that costs something now, not as a sweetener on the easy one. Every change
+and its reason shows when you hover over the pips in the top bar. Your deputy
+and the breaking-news countdown never spend. The balance bots spend only
+where it saves a lot, and `mean_spends` in the report counts how often.
+
+The validator wants each `why` and text filled in, prices from 1 to `max`,
+`promise_turn` inside a term, option gains of 1 to 3, and no option gains
+while the section is off.
+
+## `world.toml`: policies (`[[policies]]`)
+
+Standing choices that feed the drift (`crates/sim/src/policies.rs`), step 1
+of the yearly budget room (#77). **Switched off** by `policies_enabled =
+false`, a top-level key that has to come before `[game]`: until it is `true`
+the policies are checked but do nothing.
+
+```toml
+[[policies]]
+id = "tax"                # unique across meters, ministers and dilemmas
+name = "Taxes"
+description = "What the state takes."
+start = 3                 # the level you take office with, counted from 1
+[[policies.levels]]       # 3 to 5, lowest first
+name = "Lower"
+drift = { treasury = -1, business = 1 }  # optional; 1 to 5 points either way
+drift_every = 2           # ...applied every N turns (default 1)
+why = { treasury = "Less tax comes in.", business = "Lower bills." }
+```
+
+Policy drift is added to the meters' own `per_turn`. `Game::set_policy` moves
+a policy between decisions, takes no turn, and works once per policy per
+calendar year (January to December on the game's calendar).
+`Game::policy_drift` gives the drift over the next turns, also for levels
+you are only considering, and `Game::budget_due` says when the year's budget
+is still to be set. The game shows it then, before the year's first paper
+(`crates/game/src/widgets/budget.rs`, #203); to see it while the switch is
+off, start the game with `--budget`. A level with drift must both help and hurt
+something, and every drift needs a `why`. The balance bots set a budget only
+while the switch is on. Tests switch it on with `Content::with_policies`.
 
 ## Breaking news (`urgent`)
 
@@ -529,6 +791,46 @@ cautious = "{title} could not wait, so I took the careful road: {choice}."
 The validator requires a `[deputy]` title and a memo for every temperament
 any minister or successor has once an option sets `away`, and rejects memos
 for unknown temperaments and `away` on campaign or speech cards.
+
+## Two papers, one evening (`[evenings]`)
+
+On some turns more than one paper reaches the desk and there is time for only
+one (`crates/sim/src/evenings.rs`, #567). You take one; each of the others is
+decided there and then by the minister who brought it (the dilemma's own
+`advisor`; your deputy if that seat has emptied), by their `temperament` as
+above. **Switched off** by `enabled = false` until the desk can show it
+(#568).
+
+```toml
+[evenings]
+enabled = false
+chance = 0.5           # that a paper a minister could decide brings another
+third_chance = 0.15    # that such an evening brings a third
+title = "While you read the other paper"   # heading of the ministers' notes
+[evenings.memos]       # one per temperament in the cabinet
+cautious = "I settled {title} the quiet way: {choice}."
+```
+
+Papers on one evening always come from different ministers. These always come
+alone: followups (and dilemmas you put off), campaign and speech cards,
+breaking news, dilemmas with an `away` option, those with no `advisor` or an
+empty seat, and the first dilemma of a game.
+
+Ministers' decisions land in full in the same quarter, after yours: effects,
+callbacks, flags, followups, delayed consequences and the cabinet's reaction.
+`Origin::by` names who took each one, and the log and later consequences say
+so. The report's `delegated` holds their notes. Sleeping on the open paper
+still leaves the others to their ministers.
+
+`Game::papers` lists what is on the desk, `Game::decides` who would take each,
+and `Game::open_paper` opens another; that is free until you decide, but not
+after a cabinet vote. Replays need no action for it: the dilemma named by the
+decision says which paper you took. The careful bots take the paper where the
+minister's pick looks worst to them, and `mean_delegated` in the balance
+report counts the rest. Tests switch it on with `Content::with_evenings`.
+
+The validator wants `chance` above 0 and up to 1, `third_chance` from 0 to 1,
+a `title`, and a memo for every temperament any minister or successor has.
 
 ## `world.toml` — sleep on it
 
@@ -640,6 +942,7 @@ effects = { treasury = -8, workers = 10 }
 set_flags = ["caved_selm"]      # remember this decision
 clear_flags = []
 confidence = { finance = -10 }  # direct hit to a minister (e.g. blaming them)
+capital = { gain = 1, why = "..." }  # optional: political capital it earns (1-3)
 followup = "port_strike_return" # queue another dilemma...
 followup_in = 4                 # ...this many turns later (default 1)
 followup_in_months = 0          # or: on the first turn this many months later (0 = off)

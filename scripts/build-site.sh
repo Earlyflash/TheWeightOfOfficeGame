@@ -64,12 +64,21 @@ printf 'latest = "%s"\n' "$latest" > "$SITE/data/release.toml"
 # back to the changelog alone).
 scripts/site-releases.sh
 
-# Press kit zip: the scene renders and screenshots it shows.
+# Press kit zip: the scene renders and the screenshots its page shows
+# (site/data/press.toml), not all of docs/screenshots/, which grows with
+# every UI PR and passed Cloudflare's file limit.
 rm -f "$SITE/static/presskit.zip"
+press=("$SITE"/static/generated/renders/*.png)
+while IFS= read -r shot; do
+  press+=("$SITE/static/shots/$shot.png")
+done < <(sed -nE 's/^ *"([^"]+)",?\r?$/\1/p' "$SITE/data/press.toml")
+for f in "${press[@]}"; do
+  [ -f "$f" ] || { echo "error: the press kit names $f, which doesn't exist" >&2; exit 1; }
+done
 if command -v zip >/dev/null; then
-  zip -qj "$SITE/static/presskit.zip" "$SITE"/static/generated/renders/*.png "$SITE"/static/shots/*.png
+  zip -qj "$SITE/static/presskit.zip" "${press[@]}"
 elif command -v python3 >/dev/null; then
-  python3 -m zipfile -c "$SITE/static/presskit.zip" "$SITE"/static/generated/renders "$SITE"/static/shots
+  python3 -m zipfile -c "$SITE/static/presskit.zip" "${press[@]}"
 else
   echo "warning: no zip or python3, so no press kit zip" >&2
 fi
@@ -88,6 +97,13 @@ bad=$(grep -rhoE "https?://[^\"' )<>]+" public --include='*.html' --include='*.c
 if [ -n "$bad" ]; then
   echo "error: the site links to outside URLs (no third-party requests allowed):" >&2
   echo "$bad" >&2
+  exit 1
+fi
+# Cloudflare Workers refuses to deploy any file over 25 MiB.
+big=$(find public -type f -size +26214400c)
+if [ -n "$big" ]; then
+  echo "error: over Cloudflare's 25 MiB limit for one file:" >&2
+  echo "$big" >&2
   exit 1
 fi
 echo "site built in site/public"

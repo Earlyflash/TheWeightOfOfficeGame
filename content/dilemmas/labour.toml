@@ -14,17 +14,52 @@ Forty thousand dockworkers have walked out over automated cranes at the Port of 
 [dilemma.deferred]
 text = "Three months on, the cranes still stand idle. Insulin is now flown in at four times the price, and two smaller ports have taken Selm's biggest contracts for good."
 
+# Two accounts of the union's strength: see docs/CONTENT.md, "Conflicting briefings".
+[dilemma.briefings]
+in_turns = 2
+[[dilemma.briefings.accounts]]
+advisor = "finance"
+text = "All winter? I have seen their bank's figures. The strike fund is empty in three weeks."
+truth = "The dockers' union files its accounts: the strike fund had three weeks left in it."
+[[dilemma.briefings.accounts.clues]]
+source = "paper"
+text = "The dockers' union has put its holiday home in the hills up for sale. The agent says it would take a low offer for a quick one."
+noticed = "the union's holiday home, up for sale in a hurry"
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "My brother-in-law's on the picket. Last week he asked me, very quietly, if the mill takes men for nights."
+by = "Rena, spinner, the northern mill towns"
+noticed = "a docker asking about night work at the mill"
+[[dilemma.briefings.accounts]]
+advisor = "labour"
+text = "They can hold. Every union in Calder is paying in, and the families have already bought their coal."
+truth = "The dockers' union files its accounts: other unions had paid in enough to last until spring."
+[[dilemma.briefings.accounts.clues]]
+source = "paper"
+text = "Rail and print workers have voted for a levy of a crown a week. Their unions call it a hardship fund and won't say whose hardship."
+noticed = "the rail and print workers' levy of a crown a week"
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "Never sold so much this early in the year. Every cellar on Dock Street is full, and they paid in cash."
+by = "Piet, coal merchant, Selm"
+noticed = "the full coal cellars on Dock Street"
+
 [[dilemma.options]]
 label = "Meet the union's demands"
 lean = -2
 outcome = "The cranes go back in their crates. Petra Halloran is carried shoulder-high out of the union hall; the port operators go straight to their lawyers."
-effects = { treasury = -7, workers = 10, business = -8, economy = -2 }
+effects = { treasury = -7, workers = 10, business = -8, economy = -2, fairness = 3, prosperity = -2 }
 set_flags = ["caved_selm", "selm_deal"]
 [dilemma.options.why]
 treasury = "The state guarantees the dockers' wages while the cranes sit idle."
 workers = "Every union in Calder watched the dockers win."
 business = "Investors read it as: in Calder, you can't modernise."
 economy = "Selm stays slower and dearer than its rivals."
+fairness = "Forty thousand families kept their wages through the winter."
+prosperity = "You paid to leave the new cranes in their crates."
+[dilemma.options.if_right]
+finance = { text = "You paid in full to end a strike that was nearly over.", effects = { business = -3, press = -2 } }
+labour = { text = "Next to a winter without a port, the price looks fair.", effects = { economy = 2, press = 1 } }
 [[dilemma.options.advice]]
 advisor = "labour"
 stance = "for"
@@ -43,7 +78,7 @@ effects = { economy = -4, workers = -3 }
 label = "Broker a phased compromise"
 lean = 0
 outcome = "Cranes come in slowly; nobody is sacked for five years. Both sides sign. Both sides grumble."
-effects = { treasury = -3, workers = 3, business = -2 }
+effects = { treasury = -3, workers = 3, business = -2, fairness = 2 }
 set_flags = ["selm_deal"]
 followup = "port_strike_return"
 followup_in = 4
@@ -51,6 +86,10 @@ followup_in = 4
 treasury = "The state funds five years of retraining and wage top-ups."
 workers = "A partial win, sold as a full one."
 business = "Operators wanted their cranes this year, not in five."
+fairness = "Nobody lost a job overnight, and nobody got everything."
+[dilemma.options.if_right]
+finance = { text = "The operators say you gave away five years to people with three weeks.", effects = { business = -3 } }
+labour = { text = "The deal spared Selm a lost winter, and the dockers know it.", effects = { workers = 2, economy = 1 } }
 [[dilemma.options.advice]]
 advisor = "chief_of_staff"
 stance = "for"
@@ -74,7 +113,7 @@ effects = { economy = -3, treasury = -3 }
 label = "Send the army to run the port"
 lean = 3
 outcome = "Soldiers load containers under floodlights. The picket lines turn ugly, and the evening news has its pictures."
-effects = { stability = -7, workers = -12, business = 8, military = 4, economy = 3 }
+effects = { stability = -7, workers = -12, business = 8, military = 4, economy = 3, security = 3, fairness = -4 }
 set_flags = ["army_selm"]
 [dilemma.options.why]
 stability = "Troops facing strikers is the image of a state at war with its people."
@@ -82,6 +121,11 @@ workers = "You used soldiers against workers. It will not be forgotten."
 business = "Proof that this government will keep the country open."
 military = "The officers like being needed."
 economy = "Medicine and food flow again within days."
+security = "You kept medicine moving when others would have waited."
+fairness = "You answered a pay dispute with soldiers."
+[dilemma.options.if_right]
+finance = { text = "The soldiers were sent to break a strike that was about to break itself.", effects = { stability = -3, press = -3 } }
+labour = { text = "Without the army, the pharmacies would have waited until April.", effects = { economy = 2, business = 2 } }
 [[dilemma.options.advice]]
 advisor = "interior"
 stance = "for"
@@ -98,19 +142,24 @@ text = "Using conscripts as strike-breakers is legally doubtful and morally wors
 in_turns = 1
 chance = 0.45
 text = "At the Selm picket line, a military truck strikes a 19-year-old docker, Emil Varga. He dies in hospital that night."
-effects = { stability = -6, workers = -6, press = -6 }
+effects = { stability = -6, workers = -6, press = -6, fairness = -2 }
 set_flags = ["selm_martyr"]
 
 [[dilemma.options]]
 label = "Let it run its course"
 lean = 1
 outcome = "You say it is a matter for the employers and the union. Winter comes. The shelves get emptier."
-effects = { economy = -6, stability = -4, press = -3, business = 2 }
+effects = { economy = -6, stability = -4, press = -3, business = 2, fairness = -2, security = -2 }
 [dilemma.options.why]
 economy = "Months of lost trade through Calder's biggest port."
 stability = "Shortages make people frightened, and frightened people angry."
 press = "'Where is the President?' runs every front page."
 business = "Some employers respect a government that won't intervene."
+fairness = "Those who could afford to wait did better than those who couldn't."
+security = "The biggest port in Calder shut, and you stood back."
+[dilemma.options.if_right]
+finance = { text = "The dockers drift back to work, and you never had to pick a side.", effects = { economy = 4, business = 2 } }
+labour = { text = "It runs its course right through to the thaw.", effects = { economy = -3, stability = -2 } }
 [[dilemma.options.advice]]
 advisor = "finance"
 stance = "for"
@@ -142,11 +191,13 @@ The phased deal at Selm has frayed. The operators installed six automated cranes
 label = "Close the loophole by decree"
 lean = -2
 outcome = "The cranes are switched off by ministerial order. The operators file suit in the Constitutional Court."
-effects = { workers = 7, business = -7, standing = -2 }
+effects = { workers = 7, business = -7, standing = -2, fairness = 4, prosperity = -2 }
 [dilemma.options.why]
 workers = "You kept your word to the dockers."
 business = "Changing contract law by decree terrifies every investor."
 standing = "Foreign operators wonder whether Calder honours its contracts."
+fairness = "The dockers were promised five years, and you made it stick."
+prosperity = "You switched off machines that were already working."
 [[dilemma.options.advice]]
 advisor = "labour"
 stance = "for"
@@ -160,11 +211,12 @@ text = "The courts will strike it down, and you'll have lost both the dockers an
 label = "Fund retraining for displaced dockers"
 lean = -1
 outcome = "A new technical college opens in Selm. Half the dockers enrol; the other half call it a pension for giving up."
-effects = { treasury = -6, workers = 3, economy = 2 }
+effects = { treasury = -6, workers = 3, economy = 2, fairness = 2 }
 [dilemma.options.why]
 treasury = "Three years of salaries and instructors."
 workers = "Some see a future; others see surrender."
 economy = "A trained workforce for the port Selm is becoming."
+fairness = "The dockers got a second trade instead of a goodbye."
 [[dilemma.options.advice]]
 advisor = "finance"
 stance = "against"
@@ -178,12 +230,14 @@ text = "It's the only option with a ribbon to cut."
 label = "Let the dockers strike"
 lean = 1
 outcome = "The second strike is shorter, bitterer, and lost. The cranes stay."
-effects = { economy = -4, stability = -3, workers = -6, business = 4 }
+effects = { economy = -4, stability = -3, workers = -6, business = 4, fairness = -3, prosperity = 2 }
 [dilemma.options.why]
 economy = "Three more weeks of a closed port."
 stability = "Scuffles at the gates most nights."
 workers = "The dockers feel betrayed by the deal you sold them."
 business = "Automation goes ahead unchallenged."
+fairness = "They signed your deal, and you let it be broken."
+prosperity = "The cranes stayed, and so did the work they bring."
 [[dilemma.options.advice]]
 advisor = "finance"
 stance = "for"
@@ -210,11 +264,13 @@ The rail unions have given notice of an indefinite strike. Their demand is simpl
 label = "Give them the same guarantee"
 lean = -2
 outcome = "The trains keep running. Moravec spends the afternoon redrafting the budget in silence."
-effects = { treasury = -9, workers = 6, business = -5 }
+effects = { treasury = -9, workers = 6, business = -5, fairness = 3, prosperity = -2 }
 [dilemma.options.why]
 treasury = "Guaranteeing every rail job for a decade is expensive."
 workers = "Consistency: you treated them as you treated the dockers."
 business = "Now every sector expects the same."
+fairness = "One rule for the docks and the railways."
+prosperity = "A decade of jobs promised, whatever the railways need."
 [[dilemma.options.advice]]
 advisor = "labour"
 stance = "for"
@@ -228,12 +284,13 @@ text = "I told you this would happen at Selm. Next it'll be the nurses."
 label = "Refuse: Selm was a one-off"
 lean = 2
 outcome = "The trains stop. Commuters sleep at their offices. The unions call you a hypocrite in every station."
-effects = { economy = -5, workers = -7, press = -4, business = 3 }
+effects = { economy = -5, workers = -7, press = -4, business = 3, fairness = -3 }
 [dilemma.options.why]
 economy = "A national rail strike paralyses commuting and freight."
 workers = "The unions see a double standard."
 press = "The hypocrisy story writes itself."
 business = "Employers are relieved someone drew a line."
+fairness = "The dockers got a promise that the drivers were refused."
 [[dilemma.options.advice]]
 advisor = "finance"
 stance = "for"
@@ -247,12 +304,13 @@ text = "There's a photo of you at Selm. They will put it on every platform."
 label = "Offer guarantees tied to productivity"
 lean = 0
 outcome = "A complicated deal: jobs guaranteed if punctuality improves. Nobody is sure who won."
-effects = { treasury = -4, workers = 2, economy = 1, press = -2 }
+effects = { treasury = -4, workers = 2, economy = 1, press = -2, prosperity = 2 }
 [dilemma.options.why]
 treasury = "Bonuses for hitting targets."
 workers = "Something, if not everything."
 economy = "Trains actually do get a little more punctual."
 press = "Commentators call it 'incomprehensible'."
+prosperity = "You asked for better trains in return for the money."
 [[dilemma.options.advice]]
 advisor = "chief_of_staff"
 stance = "for"
@@ -279,12 +337,14 @@ Ana Varga, whose son was killed by an army truck at the Selm picket line, has be
 label = "Charge the driver and apologise"
 lean = -1
 outcome = "You meet Ana Varga on the palace steps. The conscript is charged the same day. In the barracks, officers take down your portrait."
-effects = { workers = 8, progressives = 5, military = -12, press = 4 }
+effects = { workers = 8, progressives = 5, military = -12, press = 4, fairness = 4, security = -2 }
 [dilemma.options.why]
 workers = "You admitted the state killed one of theirs."
 progressives = "Accountability, at last."
 military = "You sacrificed a conscript who was following your orders."
 press = "The apology is the image of the year."
+fairness = "The law reached a man in uniform, and so did the blame."
+security = "A conscript is in the dock for driving where he was sent."
 [[dilemma.options.advice]]
 advisor = "justice"
 stance = "for"
@@ -298,12 +358,13 @@ text = "That boy was driving where you sent him. If he's guilty, so are you."
 label = "Apologise, but take responsibility yourself"
 lean = 0
 outcome = "'The order was mine,' you say. 'The responsibility is mine.' The opposition table a motion of censure."
-effects = { workers = 4, military = 3, press = -5, stability = 2 }
+effects = { workers = 4, military = 3, press = -5, stability = 2, fairness = 2 }
 [dilemma.options.why]
 workers = "An apology, if not a prosecution."
 military = "You protected one of their own."
 press = "The opposition demands you face the consequences you just accepted."
 stability = "The vigil ends peacefully."
+fairness = "You took the blame instead of passing it down."
 [[dilemma.options.advice]]
 advisor = "chief_of_staff"
 stance = "against"
@@ -317,13 +378,14 @@ text = "That's leadership. The soldiers will remember you stood in front of them
 label = "Offer compensation privately"
 lean = 0
 outcome = "A lawyer visits Ana Varga with an envelope. She reads the letter aloud to the cameras."
-effects = { treasury = -2, press = -9, workers = -6, military = 4, stability = 3 }
+effects = { treasury = -2, press = -9, workers = -6, military = 4, stability = 3, fairness = -3 }
 [dilemma.options.why]
 treasury = "A substantial settlement."
 military = "No conscript stands trial."
 stability = "The vigil ends; the square is quiet."
 press = "'They tried to buy my son's silence.'"
 workers = "Contempt dressed up as generosity."
+fairness = "She asked for a trial and was sent an envelope."
 [[dilemma.options.advice]]
 advisor = "finance"
 stance = "for"
@@ -337,13 +399,15 @@ text = "She asked for justice, not money. This will be read as an insult, becaus
 label = "Have the police clear the vigil"
 lean = 2
 outcome = "Ana Varga is carried away from the palace gates at 4am. Someone films it."
-effects = { stability = 3, press = -12, workers = -10, progressives = -8, military = 4 }
+effects = { stability = 3, press = -12, workers = -10, progressives = -8, military = 4, security = 2, fairness = -5 }
 [dilemma.options.why]
 stability = "The square is clear."
 press = "The footage of a grieving mother being carried away runs worldwide."
 workers = "First her son, now her."
 progressives = "An authoritarian reflex, laid bare."
 military = "No conscript goes on trial."
+security = "You kept the palace gates clear, whoever was sitting there."
+fairness = "A mother asked for justice and was carried off in the dark."
 [[dilemma.options.advice]]
 advisor = "interior"
 stance = "for"
@@ -387,11 +451,13 @@ text = "While you waited, the nurses walked out for a week. Operations were canc
 label = "Pay what they ask"
 lean = -2
 outcome = "The strike is called off. In the finance ministry, the lights burn late."
-effects = { treasury = -10, workers = 6, progressives = 4 }
+effects = { treasury = -10, workers = 6, progressives = 4, fairness = 4, prosperity = -2 }
 [dilemma.options.why]
 treasury = "A 9% rise for sixty thousand staff."
 workers = "A public-sector win everyone can get behind."
 progressives = "Public services valued, at last."
+fairness = "The people on the wards were paid what they said they were worth."
+prosperity = "The money went on wages, not on growth."
 [[dilemma.options.advice]]
 advisor = "health"
 stance = "for"
@@ -432,13 +498,15 @@ effects = { stability = -3, progressives = -3 }
 label = "Hold firm and ban strikes in emergency care"
 lean = 2
 outcome = "Emergency wards are declared essential services. The nurses strike everywhere else."
-effects = { workers = -9, progressives = -6, stability = -3, business = 3, treasury = 2 }
+effects = { workers = -9, progressives = -6, stability = -3, business = 3, treasury = 2, fairness = -4, prosperity = 2 }
 [dilemma.options.why]
 workers = "Banning nurses from striking is a red line for every union."
 progressives = "Bullying the people who held the country together."
 stability = "Postponed operations by the thousand."
 business = "A government that doesn't fold."
 treasury = "The pay bill stays where it is."
+fairness = "You took away the only lever the nurses had."
+prosperity = "You kept a lid on the public pay bill."
 [[dilemma.options.advice]]
 advisor = "finance"
 stance = "for"

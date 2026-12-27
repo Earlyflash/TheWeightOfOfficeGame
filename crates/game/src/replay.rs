@@ -53,6 +53,7 @@ impl LeaderApp {
                     | Step::Reshuffled(_)
                     | Step::Swapped(_)
                     | Step::Voted(_)
+                    | Step::PolicySet(_)
                     | Step::Opposition,
                 ) => {}
                 Err(e) => {
@@ -68,7 +69,7 @@ impl LeaderApp {
                 Screen::Playing
             };
         }
-        self.game = Some(game);
+        self.put_in_play(game);
     }
 }
 

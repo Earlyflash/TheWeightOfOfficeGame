@@ -690,6 +690,38 @@ biographer = "With armed men walking among the refugees from Ostrel, the {leader
 opposition = "At Kessel, soldiers under this government's orders parted wives from husbands in the snow. A boy of seventeen was judged to be twenty and sent back to a war."
 textbook = "During the war in Ostrel the government admitted refugee families but turned back adult men, a policy that divided households and is still argued over."
 
+[[fragment]]
+id = "dec_bureau_captured"
+weight = 6
+requires = { flags = ["bureau_captured"] }
+biographer = "The {leader} wanted a statistics bureau that spoke with the government rather than against it, and got one. {They} believed that confidence was worth a little rounding."
+opposition = "When the figures were bad, this government sacked the woman who counted them. Everything it later claimed about growth should be read with that in mind."
+textbook = "Official figures from the later part of the {leader}'s time in office are treated with caution, because the chief statistician was replaced shortly before an election. Historians use the universities' count instead."
+
+[[fragment]]
+id = "dec_figures_published"
+weight = 5
+requires = { flags = ["figures_published"] }
+biographer = "Eleven thousand patients had been dropped from the hospital list by a trick of counting. The {leader} could have fixed it in silence, and chose to read the true number out loud."
+opposition = "The government wanted thanks for admitting that its hospital figures were false. The eleven thousand who had been struck off would have preferred an operation."
+textbook = "The {leader} published corrected hospital waiting figures, which were a third higher than those issued before. It was the first correction of its kind in a generation."
+
+[[fragment]]
+id = "dec_figures_buried"
+weight = 7
+requires = { flags = ["figures_buried"] }
+biographer = "Of the ward figures the {leader} said little afterwards. {They} had been shown a false number on a busy day, and let it stand. Friends say {they} kept the date in {their} diary."
+opposition = "They knew. An official laid the false hospital figures on the desk, and this government thanked her and did nothing. Patients went on waiting in a queue that did not exist."
+textbook = "Papers released later show that the {leader} was told hospital waiting lists were being understated and took no action. The case is often used to teach how official figures can mislead."
+
+[[fragment]]
+id = "dec_figures_inquiry"
+weight = 4
+requires = { flags = ["figures_inquiry_held"] }
+biographer = "The {leader} let a judge go through the state's own arithmetic. It was slow and expensive, it embarrassed {their} friends, and {they} never said that {they} regretted it."
+opposition = "It took a judge to establish that the government could not count. The bill for finding out went, naturally, to the people who had been miscounted."
+textbook = "The figures inquiry examined how ministries had reported their results. Its report led, some years later, to a law on official statistics."
+
 # ── Verdicts: the state they left the country in (true values) ────────────
 
 [[fragment]]

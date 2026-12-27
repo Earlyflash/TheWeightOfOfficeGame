@@ -7,8 +7,10 @@ terms.
 
 ## Running the game
 
-Keep the `content` folder next to the program. The game reads its dilemmas
-and portraits from there and will not start without it.
+Keep the `content` and `audio` folders next to the program. The game reads its
+dilemmas and portraits from `content` and will not start without it. `audio`
+holds the voice that reads the papers aloud: Options, Audio sets its volume or
+turns it off.
 
 ### Windows (10 or 11, 64-bit)
 
@@ -44,6 +46,15 @@ Redistributable. Every release is launched on Windows Server 2022 and 2025.
    and include the terminal output in your bug report.
 
 macOS is not supported yet.
+
+### Checking a download
+
+If an archive won't open or the game acts strangely, check that it arrived
+whole. Each release has a `SHA256SUMS.txt`, and the website shows the same
+checksums beside its downloads. The long code must match:
+
+- Windows (PowerShell): `Get-FileHash <the zip>`
+- Linux: `sha256sum <the tar.gz>`
 
 ## Saves
 

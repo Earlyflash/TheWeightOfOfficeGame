@@ -12,6 +12,9 @@ pub(crate) fn map_first() -> bool {
     MAP_FIRST.load(Ordering::Relaxed)
 }
 
+/// `--compare`: the Record page opens on the comparison with other games.
+pub(crate) static COMPARE: AtomicBool = AtomicBool::new(false);
+
 /// `--over-page`: the page the game-over card opens on, as an index into
 /// [`OverPage::ALL`](crate::screens::OverPage::ALL).
 pub(crate) static OVER_PAGE: AtomicUsize = AtomicUsize::new(0);

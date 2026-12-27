@@ -156,6 +156,7 @@ impl LeaderApp {
         let mut row = state.row;
         let mut typing = false;
         let mut blocked = false;
+        let building = self.title_building();
         let faces = &mut self.portraits;
 
         egui::CentralPanel::default()
@@ -164,7 +165,7 @@ impl LeaderApp {
                 let screen = ui.max_rect();
                 let t = now as f32;
                 let painter = &ui.painter().clone();
-                title_scene::draw(painter, screen, t, Vec2::ZERO);
+                title_scene::draw(painter, screen, building, t, Vec2::ZERO);
                 painter.rect_filled(screen, 0.0, crate::style::shade(90));
 
                 let width = 640.0_f32.min(screen.width() - 32.0);

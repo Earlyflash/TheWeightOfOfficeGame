@@ -62,21 +62,21 @@ fn fixed_key() -> egui::Id {
 
 /// Hold the box at `t` seconds (for screenshots).
 pub(crate) fn fix_red_box_time(ctx: &egui::Context, t: f32) {
-    ctx.data_mut(|m| m.insert_temp(fixed_key(), t));
+    crate::memory::sitting(ctx).set(fixed_key(), t);
 }
 
 /// Seconds into the show for the paper `paper`, or `None` when it is
 /// skipped: screenshots without a fixed time and reduced motion go
 /// straight to the folder.
 fn show_time(ctx: &egui::Context, paper: egui::Id, still: bool, calm: bool) -> Option<f64> {
-    if let Some(t) = ctx.data(|m| m.get_temp::<f32>(fixed_key())) {
+    if let Some(t) = crate::memory::sitting(ctx).get::<f32>(fixed_key()) {
         return Some(f64::from(t));
     }
     if still || calm {
         return None;
     }
     let now = ctx.input(|i| i.time);
-    let start = ctx.data_mut(|m| *m.get_temp_mut_or(paper, now));
+    let start = crate::memory::game(ctx).get_or(paper, now);
     let t = now - start;
     if t < DONE {
         ctx.request_repaint();
@@ -140,7 +140,7 @@ pub(crate) fn red_box(
     if skip || click.clicked() {
         // Skipped: count the show as over so the folder stays.
         let over = ui.ctx().input(|i| i.time) - DONE;
-        ui.ctx().data_mut(|m| m.insert_temp(paper, over));
+        crate::memory::game(ui.ctx()).set(paper, over);
         return true;
     }
     now.done
@@ -338,5 +338,27 @@ mod tests {
     #[test]
     fn about_a_second_long() {
         assert!((0.8..=1.5).contains(&DONE));
+    }
+
+    #[test]
+    fn a_second_game_opens_its_red_box_again() {
+        let ctx = egui::Context::default();
+        let paper = egui::Id::unique("the same dilemma on the same turn");
+        let at = |time: f64| {
+            let input = egui::RawInput {
+                time: Some(time),
+                ..Default::default()
+            };
+            let mut t = None;
+            let mut out = ctx.run_ui(input, |ui| t = show_time(ui.ctx(), paper, false, false));
+            out.textures_delta.clear();
+            t.expect("the box is not skipped")
+        };
+        assert_eq!(at(100.0), 0.0);
+        assert!(moment(at(100.0 + DONE)).done);
+        // Same sitting, same paper, another game: the box is shut again.
+        crate::memory::new_game(&ctx);
+        assert_eq!(at(500.0), 0.0);
+        assert!(!moment(at(500.0)).done);
     }
 }

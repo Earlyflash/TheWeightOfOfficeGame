@@ -106,7 +106,8 @@ parties' `appeal`. Parties gain optional trait appeal
 (`appeal_traits = { environment = 2.0 }`), so New Dawn picks up green votes
 in any type, and the Country League picks up tradition. Election night's
 breakdown gains "who moved": the two groups whose votes shifted most since
-the last election.
+the last election. As built, the second is the biggest mover of another type,
+because one type's neighbouring groups mostly move together.
 
 ### What the player sees (the pillar)
 
@@ -145,7 +146,8 @@ election-loss share (the tightest limit today).
 
 ## Build steps
 
-Each is one Idea issue and one PR. Steps 1 and 2 are sim.
+Each is one Idea issue and one PR. Steps 1 to 3 are built
+(`crates/sim/src/electorate.rs`, `crates/sim/src/election.rs`).
 
 1. **Groups and trait records in sim** (#229). Schema (`stances`, wealth bands,
    `[electorate]` with `k`), validator, group approval, type approval as the
@@ -153,7 +155,9 @@ Each is one Idea issue and one PR. Steps 1 and 2 are sim.
 2. **Elections count groups** (#230). Per-group votes, `appeal_traits`, "who
    moved" in the election breakdown. Depends on 1.
 3. **Military as an institution** (#231). Keeps its meter, coup and minister;
-   loses its votes and party appeal. Depends on 1.
+   loses its votes and party appeal. Depends on 1. As built, a faction with no
+   `weight` is an institution, and the Military's voters in each region were
+   shared out among the types who live there, so regions keep their size.
 4. **Trait effects in content** (#232). One dilemma file per PR (`Part of`),
    adding trait effects where a decision is about values, not one group.
    Depends on 2.

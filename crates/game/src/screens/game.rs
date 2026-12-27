@@ -10,10 +10,10 @@ use crate::keys::Keys;
 use crate::style::palette;
 use crate::style::{Type, TypeExt};
 use crate::widgets::{
-    CARD_WIDTH, DILEMMA_WIDTH, Decision, Outlook, ReportView, ReshuffleAsk, View, calendar,
-    coalition_card, dilemma_card, election_night, log_panel, meters_panel, motion, notebook_frame,
-    polls_section, press_section, red_box, report_card, reshuffle_section, swingometer, vote_word,
-    your_mark,
+    CARD_WIDTH, DILEMMA_WIDTH, Decision, MetersAsk, Outlook, ReportView, ReshuffleAsk, View,
+    calendar, coalition_card, dilemma_card, election_night, log_panel, meters_panel, motion,
+    notebook_frame, polls_section, press_section, red_box, report_card, reshuffle_section,
+    swingometer, vote_word, vote_word_look, your_mark,
 };
 use crate::{LeaderApp, Screen};
 use eframe::egui::{self, RichText};
@@ -83,7 +83,7 @@ impl LeaderApp {
             // vote outlook move to a second row. Their widths are measured
             // on the previous frame (#299).
             let right_id = egui::Id::unique("top-bar-right-width");
-            let measured: Option<TopBarWidths> = ui.data(|d| d.get_temp(right_id));
+            let measured: Option<TopBarWidths> = crate::memory::sitting(ui.ctx()).get(right_id);
             let full_width = ui.available_width();
             let view = &mut self.view;
             let mut open_menu = false;
@@ -112,21 +112,20 @@ impl LeaderApp {
                 let now = game.projected_election(0.0);
                 let outlook = Outlook::of(game);
                 let hidden = view.hidden_stats;
-                let (reading, needle) = if hidden {
+                let (reading, needle, color) = if hidden {
+                    // Needle and colour both come from the word, so neither
+                    // gives away which side of 50% the hidden chance is on.
                     let word = vote_word(game);
-                    let needle = match word {
-                        "ahead" => 0.8,
-                        "behind" => 0.2,
-                        _ => 0.5,
+                    let (needle, color) = vote_word_look(word);
+                    (word.to_string(), needle, color)
+                } else {
+                    let color = if outlook.chance >= 50.0 {
+                        palette().good
+                    } else {
+                        palette().bad
                     };
-                    (word.to_string(), needle)
-                } else {
-                    (format!("{:.0}%", outlook.chance), outlook.needle())
-                };
-                let color = if outlook.chance >= 50.0 {
-                    palette().good
-                } else {
-                    palette().bad
+                    let reading = format!("{:.0}%", outlook.chance);
+                    (reading, outlook.needle(), color)
                 };
                 let mut why = vec![if hidden {
                     "Whether you would keep office if the country voted now, \
@@ -174,6 +173,10 @@ impl LeaderApp {
                         .on_hover_text(&why);
                 }
                 let words = ui.min_rect().width() - before;
+                if content.world.capital.max > 0 {
+                    ui.separator();
+                    crate::widgets::capital_pips(ui, game);
+                }
                 ui.separator();
                 // Spell it out on the first turn; after that the mark is enough.
                 let party = &content.world.election.party;
@@ -217,7 +220,7 @@ impl LeaderApp {
                     words,
                 };
                 if measured.is_none_or(|m| !m.same(now)) {
-                    ui.data_mut(|d| d.insert_temp(right_id, now));
+                    crate::memory::sitting(ui.ctx()).set(right_id, now);
                     ui.ctx().request_repaint();
                 }
             };
@@ -277,6 +280,7 @@ impl LeaderApp {
                 || self.view.phone
                 || self.view.tray
                 || self.view.ministries
+                || self.view.bulletin
                 || self.view.handover,
             ..self.view
         };
@@ -292,10 +296,10 @@ impl LeaderApp {
         }
         let column = meters.show(ui, |ui| {
             let slot = (ui.layer_id(), ui.painter().add(egui::Shape::Noop));
-            let phone = meters_panel(ui, game, view.hidden_stats, view.classic, view.briefed);
-            (slot, phone)
+            let ask = meters_panel(ui, game, view.hidden_stats, view.classic, view.briefed);
+            (slot, ask)
         });
-        let ((layer, idx), phone) = column.inner;
+        let ((layer, idx), ask) = column.inner;
         if dressed {
             let leather = scenery::blotter(column.response.rect, window_h, ppp);
             ui.ctx()
@@ -303,8 +307,10 @@ impl LeaderApp {
                 .with_clip_rect(column.response.rect)
                 .set(idx, leather);
         }
-        if phone {
-            self.view.phone = !self.view.phone;
+        match ask {
+            Some(MetersAsk::Phone) => self.view.phone = !self.view.phone,
+            Some(MetersAsk::Bulletin) => self.view.bulletin = !self.view.bulletin,
+            None => {}
         }
 
         if view.chronicle {
@@ -329,22 +335,33 @@ impl LeaderApp {
         let mut play_next: Option<String> = None;
         let mut appointed = false;
         let mut voted = false;
+        let mut backed = false;
+        let mut budgeted = false;
         let mut phone = egui::Rect::NOTHING;
         let mut tray = egui::Rect::NOTHING;
         let mut desk_top = f32::INFINITY;
         egui::CentralPanel::default().show(ui, |ui| {
             // Short windows (1280x800, or 150% zoom) get the packed layout,
             // so the whole paper fits without scrolling (#173).
-            let compact = ui.available_height() < COMPACT_BELOW;
+            // Large text over a paper with a long memory fills a full HD
+            // window too (#488).
+            let full_paper = crate::widgets::full_paper(game);
+            let limit = if full_paper && crate::style::large_text() {
+                COMPACT_BELOW_LARGE
+            } else {
+                COMPACT_BELOW
+            };
+            let compact = ui.available_height() < limit;
             let view = View {
                 compact,
                 // Wide line spacing makes the briefing and speeches so tall
                 // that a short desk needs the tighter packing too (#289), as
-                // does a paper that recalls a lot of your past (#480).
+                // does a paper that recalls a lot of your past (#480) or holds two
+                // accounts of the facts (#210).
                 narrow: compact
                     && (ui.available_width() < NARROW_BELOW
                         || crate::style::line_spacing() == crate::style::LineSpacing::Wide
-                        || crate::widgets::long_memory(game)),
+                        || full_paper),
                 ..view
             };
             // The dilemma card is wider than the report and game-over cards.
@@ -397,6 +414,13 @@ impl LeaderApp {
                     Screen::Playing if handover.due(game) => {
                         crate::widgets::handover_card(ui, game, portraits, keys.confirm, handover);
                     }
+                    // The year's budget comes before its first paper (#203).
+                    Screen::Playing if crate::widgets::budget_open(ui.ctx(), game) => {
+                        let signed = crate::widgets::budget_card(ui, game, view, keys);
+                        for (id, level) in signed.unwrap_or_default() {
+                            budgeted |= game.set_policy(&id, level).is_ok();
+                        }
+                    }
                     Screen::Playing => {
                         *shown_turn = game.state.turn;
                         // On the classic desk, with no red box, a new paper
@@ -404,16 +428,21 @@ impl LeaderApp {
                         let decided = ui
                             .scope(|ui| {
                                 if view.classic {
-                                    let id = paper_id(game);
+                                    let id = crate::memory::game(ui.ctx()).id(paper_id(game));
                                     ui.set_opacity(motion::arrival(ui.ctx(), "paper", id));
                                 }
                                 dilemma_card(ui, game, portraits, view, keys)
                             })
                             .inner
                             .and_then(|d| match d {
-                                Decision::Choose(i) => Some(game.choose(i)),
+                                Decision::Choose(i, spend) => Some(game.choose_spending(i, spend)),
                                 Decision::Defer => Some(game.defer()),
                                 Decision::TimeOut => Some(game.time_out()),
+                                // Free to change until you decide.
+                                Decision::Back(who) => {
+                                    backed = game.back(who.as_deref()).is_ok();
+                                    None
+                                }
                                 // The paper stays on the desk, showing how
                                 // they voted, until you carry it out.
                                 Decision::Vote => {
@@ -559,6 +588,19 @@ impl LeaderApp {
         } else {
             self.view.tray = false;
         }
+        // The statistics bureau's bulletin (#241), beside the slip it opens
+        // from.
+        let mut open = self.view.bulletin;
+        egui::Window::new("The bulletin")
+            .open(&mut open)
+            .collapsible(false)
+            .resizable(false)
+            .default_pos(column.response.rect.right_top() + egui::vec2(8.0, 8.0))
+            .constrain_to(below_bar)
+            .show(ui.ctx(), |ui| {
+                crate::widgets::bulletin_section(ui, game, self.view.briefed);
+            });
+        self.view.bulletin = open;
         // The Ministries overview (#97), opened from a name card.
         if crate::widgets::take_ministries_request(ui.ctx()) {
             self.view.ministries = true;
@@ -605,7 +647,9 @@ impl LeaderApp {
             ReshuffleAsk::Sack(id, pick) => game.reshuffle_to(&id, Some(pick)).is_ok(),
             ReshuffleAsk::Swap(a, b) => game.swap(&a, &b).is_ok(),
         });
-        if (polled || moved || reshuffled || appointed || voted) && next.is_none() {
+        if (polled || moved || reshuffled || appointed || voted || backed || budgeted)
+            && next.is_none()
+        {
             self.autosave();
         }
         if let Some(id) = play_next {
@@ -684,6 +728,9 @@ const TOP_BAR_ONE_ROW: f32 = 1200.0;
 /// Below this desk height, in points, the dilemma paper uses its packed
 /// layout (#173). 1280x800 and 150% zoom are under it; 1920x1080 is not.
 const COMPACT_BELOW: f32 = 900.0;
+/// The same for large text over a paper that recalls a lot of your past,
+/// which needs packing at 1920x1080 as well (#488).
+const COMPACT_BELOW_LARGE: f32 = 1100.0;
 /// The nation panel's least width, and the room its widest row (the "Ring
 /// the pollsters" button) needs inside the blotter's edging.
 const METERS: f32 = 250.0;

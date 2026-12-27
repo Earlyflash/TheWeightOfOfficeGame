@@ -828,7 +828,9 @@ fn replay_game(
     let mut before_vote = 0.0;
     for (step, action) in replay.actions.iter().enumerate() {
         let term = game.term();
-        if let Action::Choose { dilemma, option } = action
+        if let Action::Choose {
+            dilemma, option, ..
+        } = action
             && let Some(d) = game.current_dilemma()
             && let Some(choice) = d.options.get(*option)
         {

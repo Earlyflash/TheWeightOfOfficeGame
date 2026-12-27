@@ -9,6 +9,12 @@
   <h1 class="nameplate">{{ page.title }}</h1>
   <p class="released">Released {{ page.date | date(format="%-d %B %Y") }}</p>
 
+  {% if page.extra.withdrawn %}
+  {% set latest = load_data(path="data/latest.toml") %}
+  <p class="withdrawn"><strong>{{ tag }} has been withdrawn: please don’t use it.</strong>
+    {% if latest.version %}Download <a href="{{ get_url(path='/releases/' ~ latest.version ~ '/') }}">v{{ latest.version }}</a> instead.{% endif %}</p>
+  {% endif %}
+
   <h2>Download</h2>
   <ul class="downloads">
     {% for d in page.extra.downloads %}
@@ -16,7 +22,7 @@
     {% elif "linux" in d[0] %}{% set label = "Linux" %}
     {% elif "SHA256" in d[0] %}{% set label = "Checksums" %}
     {% else %}{% set label = d[0] %}{% endif %}
-    <li><a class="button" href="{{ d[1] }}">{{ label }}</a> <span class="hint">{{ d[0] }}</span></li>
+    <li><a class="button" href="{{ d[1] }}">{{ label }}</a> <span class="hint">{{ d[0] }}{% if d[2] %}<br>SHA-256: <code>{{ d[2] }}</code>{% endif %}</span></li>
     {% else %}
     <li><a class="button" href="{{ config.extra.repo }}/releases/tag/{{ tag }}">{{ tag }} on GitHub</a></li>
     {% endfor %}

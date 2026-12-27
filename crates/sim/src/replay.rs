@@ -30,7 +30,16 @@ pub enum Action {
     /// Took option `option` (index into the dilemma's options) of `dilemma`.
     /// The dilemma id is a check: replaying fails loudly if the game has
     /// drifted to a different dilemma.
-    Choose { dilemma: String, option: usize },
+    Choose {
+        dilemma: String,
+        option: usize,
+        /// Political capital spent on it (see [`crate::capital`]).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        spend: Option<crate::capital::Spend>,
+        /// The minister whose account you backed (see [`crate::accounts`]).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        back: Option<String>,
+    },
     /// Commissioned a poll of this tier.
     Poll { tier: String },
     /// Put `dilemma` off ("Sleep on it").
@@ -58,6 +67,8 @@ pub enum Action {
     /// Reshuffle night: the ministers in seats `a` and `b` swapped
     /// departments.
     Swap { a: String, b: String },
+    /// Moved `policy` to `level`, counted from 0 (see [`crate::policies`]).
+    Policy { policy: String, level: usize },
     /// After losing an election, chose to lead the opposition.
     LeadOpposition,
 }
@@ -121,8 +132,20 @@ pub enum Step {
     Swapped(Box<crate::game::LogEntry>),
     /// The cabinet voted on the pending dilemma.
     Voted(Box<crate::vote::CabinetVote>),
+    /// A policy moved to another level.
+    PolicySet(Box<crate::game::LogEntry>),
     /// Took up the offer to lead the opposition.
     Opposition,
+}
+
+/// Make sure `dilemma` is the one about to be dealt with. Which of several
+/// papers you took (see [`crate::evenings`]) isn't an action of its own: the
+/// dilemma named by the action says so.
+fn open(game: &mut Game, dilemma: &str) -> Result<(), String> {
+    game.open_paper(dilemma).map_err(|_| {
+        let current = game.state.current.as_deref().unwrap_or_default();
+        format!("expected dilemma `{dilemma}`, the game is on `{current}`")
+    })
 }
 
 impl Replay {
@@ -169,35 +192,29 @@ impl Replay {
             .get(step)
             .ok_or_else(|| diverged("there is no such action".into()))?;
         match action {
-            Action::Choose { dilemma, option } => {
-                let current = game.state.current.clone().unwrap_or_default();
-                if &current != dilemma {
-                    return Err(diverged(format!(
-                        "expected dilemma `{dilemma}`, the game is on `{current}`"
-                    )));
+            Action::Choose {
+                dilemma,
+                option,
+                spend,
+                back,
+            } => {
+                open(game, dilemma).map_err(diverged)?;
+                if let Some(id) = back {
+                    game.back(Some(id))
+                        .map_err(|e| diverged(format!("back `{id}`: {e}")))?;
                 }
-                game.choose(*option)
+                game.choose_spending(*option, *spend)
                     .map(|r| Step::Chose(Box::new(r)))
                     .map_err(|e: GameError| diverged(e.to_string()))
             }
             Action::Defer { dilemma } => {
-                let current = game.state.current.clone().unwrap_or_default();
-                if &current != dilemma {
-                    return Err(diverged(format!(
-                        "expected dilemma `{dilemma}`, the game is on `{current}`"
-                    )));
-                }
+                open(game, dilemma).map_err(diverged)?;
                 game.defer()
                     .map(|r| Step::Chose(Box::new(r)))
                     .map_err(|e: GameError| diverged(e.to_string()))
             }
             Action::Vote { dilemma } => {
-                let current = game.state.current.clone().unwrap_or_default();
-                if &current != dilemma {
-                    return Err(diverged(format!(
-                        "expected dilemma `{dilemma}`, the game is on `{current}`"
-                    )));
-                }
+                open(game, dilemma).map_err(diverged)?;
                 game.put_to_cabinet()
                     .map(|v| Step::Voted(Box::new(v)))
                     .map_err(|e: GameError| diverged(e.to_string()))
@@ -222,6 +239,10 @@ impl Replay {
                 .swap(a, b)
                 .map(|e| Step::Swapped(Box::new(e)))
                 .map_err(|e| diverged(format!("swap `{a}` and `{b}`: {e}"))),
+            Action::Policy { policy, level } => game
+                .set_policy(policy, *level)
+                .map(|e| Step::PolicySet(Box::new(e)))
+                .map_err(|e| diverged(format!("policy `{policy}`: {e}"))),
             Action::LeadOpposition => game
                 .lead_opposition()
                 .map(|()| Step::Opposition)

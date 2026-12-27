@@ -114,6 +114,9 @@ enum Cmd {
     },
     /// List all dilemmas.
     List,
+    /// Print the lines narration reads aloud as JSON, one `{file, text}` per
+    /// clip. `scripts/gen-voice.sh` turns them into sound (docs/VOICE.md).
+    VoiceLines,
     /// Print the decision tree (followups + flag links) as Mermaid.
     Graph,
     /// Pull players' uploaded games and report on them (docs/TELEMETRY.md).
@@ -198,6 +201,11 @@ fn main() -> ExitCode {
         } => cmd_play(content, seed, reveal, record.as_deref()),
         Cmd::Replay { file, turns } => cmd_replay(content, &file, turns),
         Cmd::Graph => cmd_graph(&content),
+        Cmd::VoiceLines => {
+            let lines = voice_lines(&content);
+            println!("{}", serde_json::to_string_pretty(&lines).unwrap());
+            ExitCode::SUCCESS
+        }
         Cmd::Telemetry(cmd) => telemetry::run(content, cmd),
         Cmd::List => {
             for d in &content.dilemmas {
@@ -574,6 +582,10 @@ fn print_report(r: &BalanceReport) {
     }
     println!("   mean turns {:>6.1}", r.mean_turns);
     println!("   defers/game {:>5.2}", r.mean_defers);
+    println!("   capital/game {:>4.2}", r.mean_spends);
+    if let Some(n) = r.mean_delegated {
+        println!("   delegated/game {n:>4.2}");
+    }
     println!("   endings:");
     let mut endings: Vec<_> = r.endings.iter().collect();
     endings.sort_by(|a, b| b.1.cmp(a.1));
@@ -675,7 +687,9 @@ fn cmd_replay(content: Arc<Content>, file: &std::path::Path, turns: Option<usize
                 a.replaces, a.role, a.name
             ),
             Ok(sim::Step::Voted(v)) => println!("{header} · {}", cabinet_vote(&game, &v)),
-            Ok(sim::Step::Swapped(e)) => println!("{header} · {}", e.text),
+            Ok(sim::Step::Swapped(e) | sim::Step::PolicySet(e)) => {
+                println!("{header} · {}", e.text)
+            }
             Ok(sim::Step::Opposition) => println!("{header} · you lead the opposition"),
             Ok(sim::Step::Chose(report)) => {
                 decisions += 1;
@@ -692,6 +706,9 @@ fn cmd_replay(content: Arc<Content>, file: &std::path::Path, turns: Option<usize
                     println!("    {}", fmt_fx(&content, &report.changes));
                 }
                 if let Some(m) = &report.deputy {
+                    println!("  ✉ {}: {} ▶ {}", m.name, m.dilemma, m.choice);
+                }
+                for m in &report.delegated {
                     println!("  ✉ {}: {} ▶ {}", m.name, m.dilemma, m.choice);
                 }
                 for e in report.callbacks.iter().chain(&report.events) {
@@ -759,7 +776,7 @@ fn play_loop(content: &Arc<Content>, game: &mut Game, reveal: bool) -> ExitCode 
     }
     let stdin = std::io::stdin();
     let mut lines = stdin.lock().lines();
-    while !game.is_over() {
+    'desk: while !game.is_over() {
         if game.forming_government().is_some() {
             let Some(report) = form_prompt(game, &mut lines) else {
                 return ExitCode::SUCCESS;
@@ -800,7 +817,15 @@ fn play_loop(content: &Arc<Content>, game: &mut Game, reveal: bool) -> ExitCode 
             .filter(|a| game.in_cabinet(&a.id))
             .map(|a| format!("{} {}", game.minister_name(&a.id), game.confidence(&a.id)))
             .collect();
-        println!("Cabinet confidence: {}\n", cabinet.join(" | "));
+        println!("Cabinet confidence: {}", cabinet.join(" | "));
+        if content.world.capital.max > 0 {
+            println!(
+                "Political capital: {} of {}",
+                game.capital(),
+                content.world.capital.max
+            );
+        }
+        println!();
         println!("## {}", d.title);
         if let Some(a) = d.advisor.as_deref().and_then(|a| content.advisor(a)) {
             println!("   — briefed by {}, {}", game.minister_name(&a.id), a.role);
@@ -809,6 +834,15 @@ fn play_loop(content: &Arc<Content>, game: &mut Game, reveal: bool) -> ExitCode 
             println!("\n{para}");
         }
         println!();
+        for a in game.accounts() {
+            let (right, all) = game.track_record(&a.advisor);
+            println!(
+                "  {} ({right} of {all} accounts right): \"{}\"\n  [b {}] Believe them",
+                game.minister_name(&a.advisor),
+                a.text,
+                a.advisor
+            );
+        }
         let opts = game.available_options();
         for (n, (_, c)) in opts.iter().enumerate() {
             let fx = if reveal {
@@ -829,6 +863,21 @@ fn play_loop(content: &Arc<Content>, game: &mut Game, reveal: bool) -> ExitCode 
                 );
             }
         }
+        let others: Vec<(String, String)> = game
+            .papers()
+            .iter()
+            .filter(|p| p.id != d.id)
+            .map(|p| {
+                let who = game
+                    .decides(p)
+                    .map_or("a minister", |s| game.minister_name(s));
+                let line = format!("{} (or leave it to {who})", p.title);
+                (p.id.clone(), line)
+            })
+            .collect();
+        for (n, (_, line)) in others.iter().enumerate() {
+            println!("  [t{}] Take the other paper instead: {line}", n + 1);
+        }
         let can_defer = game.can_defer();
         if can_defer {
             println!("  [s] Sleep on it (put it off, at a price)");
@@ -837,7 +886,19 @@ fn play_loop(content: &Arc<Content>, game: &mut Game, reveal: bool) -> ExitCode 
         if can_vote {
             println!("  [c] Put it to cabinet (they vote, you carry it out)");
         }
+        if opts
+            .iter()
+            .any(|(i, _)| sim::Spend::ALL.iter().any(|s| game.can_spend(*i, *s)))
+        {
+            println!(
+                "  [1m] Spend {} capital: ministers lose half the confidence. [1v] Spend {}: the worst-hit voters lose half.",
+                game.capital_cost(sim::Spend::Cabinet),
+                game.capital_cost(sim::Spend::Faction)
+            );
+        }
         let mut vote = false;
+        let mut spend = None;
+        let mut back: Option<String> = None;
         let pick = loop {
             print!("> ");
             std::io::stdout().flush().ok();
@@ -852,6 +913,17 @@ fn play_loop(content: &Arc<Content>, game: &mut Game, reveal: bool) -> ExitCode 
             if line.trim() == "q" {
                 return ExitCode::SUCCESS;
             }
+            // "t1": open the first of the other papers.
+            if let Some((id, _)) = line
+                .trim()
+                .strip_prefix('t')
+                .and_then(|n| n.parse::<usize>().ok())
+                .and_then(|n| others.get(n.checked_sub(1)?))
+            {
+                game.open_paper(id).expect("on the desk");
+                println!();
+                continue 'desk;
+            }
             if can_defer && line.trim() == "s" {
                 break usize::MAX;
             }
@@ -859,8 +931,30 @@ fn play_loop(content: &Arc<Content>, game: &mut Game, reveal: bool) -> ExitCode 
                 vote = true;
                 break 0;
             }
+            // "b finance": believe Finance's account, then pick an option.
+            if let Some(id) = line.trim().strip_prefix("b ")
+                && game.accounts().iter().any(|a| a.advisor == id.trim())
+            {
+                println!("You believe {}.", game.minister_name(id.trim()));
+                back = Some(id.trim().to_string());
+                continue;
+            }
+            // "2m" or "2v": option 2, softened with political capital.
+            let (number, on) = match line.trim().strip_suffix('m') {
+                Some(n) => (n, sim::Spend::Cabinet),
+                None => (line.trim().trim_end_matches('v'), sim::Spend::Faction),
+            };
+            if let Ok(n) = number.parse::<usize>()
+                && (1..=opts.len()).contains(&n)
+                && game.can_spend(opts[n - 1].0, on)
+            {
+                spend = Some(on);
+                break opts[n - 1].0;
+            }
             println!("pick 1-{} (q to quit)", opts.len());
         };
+        // Sleeping on it drops the choice with the dilemma.
+        game.back(back.as_deref()).expect("gave an account");
         let report = if vote {
             let v = game.put_to_cabinet().expect("can be put to cabinet");
             println!("\n{}", cabinet_vote(game, &v));
@@ -868,7 +962,7 @@ fn play_loop(content: &Arc<Content>, game: &mut Game, reveal: bool) -> ExitCode 
         } else if pick == usize::MAX {
             game.defer().expect("deferrable")
         } else {
-            game.choose(pick).expect("valid option")
+            game.choose_spending(pick, spend).expect("valid option")
         };
         println!("\n→ {}", report.outcome);
         for c in &report.consequences {
@@ -881,9 +975,9 @@ fn play_loop(content: &Arc<Content>, game: &mut Game, reveal: bool) -> ExitCode 
         for cb in &report.callbacks {
             println!("  ↩ {}  {}", cb.text, fmt_fx(content, &cb.changes));
         }
-        if let Some(m) = &report.deputy {
+        for m in report.deputy.iter().chain(&report.delegated) {
             println!(
-                "\n✉ {} ({}, {} deputy): {}\n  {} ▶ {}\n  → {}\n    {}",
+                "\n✉ {} ({}, {}): {}\n  {} ▶ {}\n  → {}\n    {}",
                 m.heading,
                 m.name,
                 m.temperament.as_str(),
@@ -898,6 +992,12 @@ fn play_loop(content: &Arc<Content>, game: &mut Game, reveal: bool) -> ExitCode 
             println!("   📰 {}: “{}”", p.paper, p.headline);
             if !p.opening.is_empty() {
                 println!("      {}", p.opening);
+            }
+        }
+        for c in &report.clues {
+            match c.source {
+                sim::ClueSource::Paper => println!("   📰 Also in the papers: {}", c.text),
+                sim::ClueSource::Street => println!("   🗣 {}: “{}”", c.by, c.text),
             }
         }
         for r in &report.cabinet {
@@ -922,7 +1022,7 @@ fn play_loop(content: &Arc<Content>, game: &mut Game, reveal: bool) -> ExitCode 
             let from = e
                 .origin
                 .as_ref()
-                .map(|o| format!("  [because of: {} — \"{}\"]", o.title, o.choice))
+                .map(|o| format!("  [because of: {} — \"{}\"]", o.cause(), o.choice))
                 .unwrap_or_default();
             println!("  • {}  {}{from}", e.text, fmt_fx(content, &e.changes));
         }
@@ -936,7 +1036,11 @@ fn play_loop(content: &Arc<Content>, game: &mut Game, reveal: bool) -> ExitCode 
                 for p in &count.parties {
                     println!("    {:<20} {:>5.1}%  {:>3} seats", p.name, p.votes, p.seats);
                 }
-                for line in count.explain(content) {
+                for line in count
+                    .explain(content)
+                    .into_iter()
+                    .chain(game.explain_moves(el))
+                {
                     println!("  {line}");
                 }
             }
@@ -1017,6 +1121,42 @@ fn play_loop(content: &Arc<Content>, game: &mut Game, reveal: bool) -> ExitCode 
 
 /// Mermaid diagram of the decision tree: followups (solid) and flag links
 /// (dashed: an option sets a flag that another dilemma reads).
+/// One narration clip: where it goes under `audio/voice/` (no extension)
+/// and the words it speaks, exactly as the game shows them.
+#[derive(Debug, Serialize)]
+struct VoiceLine {
+    file: String,
+    text: String,
+}
+
+/// Every line the narrator reads, in content order. Empty texts are skipped.
+fn voice_lines(content: &Content) -> Vec<VoiceLine> {
+    let mut out = Vec::new();
+    let mut add = |file: String, text: &str| {
+        let text = text.trim().to_string();
+        if !text.is_empty() {
+            out.push(VoiceLine { file, text });
+        }
+    };
+    add(
+        "_shared/returning".into(),
+        &content.world.defer.returning_text,
+    );
+    for d in &content.dilemmas {
+        add(format!("{}/briefing", d.id), &d.text);
+        if let Some(later) = &d.deferred {
+            add(format!("{}/returning", d.id), &later.text);
+        }
+        for (i, c) in d.callbacks.iter().enumerate() {
+            add(format!("{}/memory-{}", d.id, i + 1), &c.text);
+        }
+        for (i, o) in d.options.iter().enumerate() {
+            add(format!("{}/option-{}", d.id, i + 1), &o.outcome);
+        }
+    }
+    out
+}
+
 fn cmd_graph(content: &Content) -> ExitCode {
     use std::collections::{BTreeMap, BTreeSet};
     let mut setters: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
@@ -1419,6 +1559,20 @@ mod tests {
     use super::*;
 
     #[test]
+    fn voice_lines_are_unique_and_cover_every_dilemma() {
+        let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../content");
+        let content = Content::load_dir(root).expect("content loads");
+        let lines = voice_lines(&content);
+        let files: std::collections::BTreeSet<&str> =
+            lines.iter().map(|l| l.file.as_str()).collect();
+        assert_eq!(files.len(), lines.len(), "two lines share a file");
+        assert!(lines.iter().all(|l| !l.text.trim().is_empty()));
+        for d in &content.dilemmas {
+            assert!(files.contains(format!("{}/briefing", d.id).as_str()));
+        }
+    }
+
+    #[test]
     fn civil_date_known_days() {
         assert_eq!(civil_date(0), "1970-01-01");
         assert_eq!(civil_date(11_016), "2000-02-29");
@@ -1463,6 +1617,8 @@ mod tests {
 
     fn report(policy: Policy, win: f64, dominant: usize) -> BalanceReport {
         BalanceReport {
+            lost_by_type: Default::default(),
+            lost_by_region: Default::default(),
             policy,
             runs: 100,
             win_rate: win,
@@ -1470,6 +1626,8 @@ mod tests {
             gold_rate: None,
             mean_turns: 20.0,
             mean_defers: 0.0,
+            mean_spends: 0.0,
+            mean_delegated: None,
             endings: [("retired".to_string(), 60), ("unrest".to_string(), 40)]
                 .into_iter()
                 .collect(),

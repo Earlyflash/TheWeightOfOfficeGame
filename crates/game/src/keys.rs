@@ -3,10 +3,11 @@
 //!
 //! `1`–`9` pick an option, the arrow keys (or `W`/`S`) move between them,
 //! `Enter` or `Space` decides or continues, `Z` sleeps on it, `C` puts
-//! it to cabinet, and `Esc` opens the pause menu (handled there).
+//! it to cabinet, `X` spends political capital, `B` picks whose account to
+//! believe, and `Esc` opens the pause menu (handled there).
 //!
-//! The letter keys are the player's to change (#63): `W`, `S`, `Space`, `Z`
-//! and `C` are only defaults, kept in [`Bindings`] in the settings. The arrows,
+//! The letter keys are the player's to change (#63): `W`, `S`, `Space`, `Z`,
+//! `C`, `X` and `B` are only defaults, kept in [`Bindings`] in the settings. The arrows,
 //! `Enter`, the number keys and `Esc` always work, so no binding can lock a
 //! player out of the menus. A gamepad presses these same keys (`pad.rs`).
 
@@ -33,15 +34,19 @@ pub(crate) enum Action {
     Confirm,
     Defer,
     Vote,
+    Capital,
+    Believe,
 }
 
 impl Action {
-    pub(crate) const ALL: [Action; 5] = [
+    pub(crate) const ALL: [Action; 7] = [
         Action::Up,
         Action::Down,
         Action::Confirm,
         Action::Defer,
         Action::Vote,
+        Action::Capital,
+        Action::Believe,
     ];
 
     pub(crate) fn label(self) -> &'static str {
@@ -51,6 +56,8 @@ impl Action {
             Action::Confirm => "Decide / continue",
             Action::Defer => "Sleep on it",
             Action::Vote => "Put it to cabinet",
+            Action::Capital => "Spend capital",
+            Action::Believe => "Believe a minister",
         }
     }
 
@@ -60,7 +67,7 @@ impl Action {
             Action::Up => Some(Key::ArrowUp),
             Action::Down => Some(Key::ArrowDown),
             Action::Confirm => Some(Key::Enter),
-            Action::Defer | Action::Vote => None,
+            Action::Defer | Action::Vote | Action::Capital | Action::Believe => None,
         }
     }
 }
@@ -80,6 +87,10 @@ pub(crate) struct Bindings {
     pub defer: Key,
     #[serde(with = "key_name")]
     pub vote: Key,
+    #[serde(with = "key_name")]
+    pub capital: Key,
+    #[serde(with = "key_name")]
+    pub believe: Key,
 }
 
 impl Default for Bindings {
@@ -90,6 +101,8 @@ impl Default for Bindings {
             confirm: Key::Space,
             defer: Key::Z,
             vote: Key::C,
+            capital: Key::X,
+            believe: Key::B,
         }
     }
 }
@@ -111,6 +124,8 @@ impl Bindings {
             Action::Confirm => self.confirm,
             Action::Defer => self.defer,
             Action::Vote => self.vote,
+            Action::Capital => self.capital,
+            Action::Believe => self.believe,
         }
     }
 
@@ -121,6 +136,8 @@ impl Bindings {
             Action::Confirm => &mut self.confirm,
             Action::Defer => &mut self.defer,
             Action::Vote => &mut self.vote,
+            Action::Capital => &mut self.capital,
+            Action::Believe => &mut self.believe,
         }
     }
 
@@ -143,12 +160,15 @@ impl Bindings {
     /// which the player may have bound to something else since: move it to
     /// a free one, so one key never does two things.
     pub(crate) fn settle(&mut self) {
-        let taken = [self.up, self.down, self.confirm, self.defer];
-        if taken.contains(&self.vote) {
-            self.vote = [Key::C, Key::V, Key::B, Key::X, Key::N]
-                .into_iter()
-                .find(|k| !taken.contains(k))
-                .expect("five keys can't all be taken by four actions");
+        let mut taken = vec![self.up, self.down, self.confirm, self.defer];
+        for new in [&mut self.vote, &mut self.capital, &mut self.believe] {
+            if taken.contains(new) {
+                *new = [Key::C, Key::V, Key::B, Key::X, Key::N, Key::M, Key::F]
+                    .into_iter()
+                    .find(|k| !taken.contains(k))
+                    .expect("seven keys can't all be taken by six actions");
+            }
+            taken.push(*new);
         }
     }
 
@@ -169,12 +189,14 @@ impl Bindings {
 
 /// The bindings in force, as set by [`set_bindings`].
 pub(crate) fn bindings(ctx: &egui::Context) -> Bindings {
-    ctx.data(|m| m.get_temp(bindings_id())).unwrap_or_default()
+    crate::memory::sitting(ctx)
+        .get(bindings_id())
+        .unwrap_or_default()
 }
 
 /// Put `b` in force for every screen.
 pub(crate) fn set_bindings(ctx: &egui::Context, b: Bindings) {
-    ctx.data_mut(|m| m.insert_temp(bindings_id(), b));
+    crate::memory::sitting(ctx).set(bindings_id(), b);
 }
 
 fn bindings_id() -> egui::Id {
@@ -209,6 +231,10 @@ pub(crate) struct Keys {
     pub defer: bool,
     /// The put-it-to-cabinet key.
     pub vote: bool,
+    /// The spend-capital key.
+    pub capital: bool,
+    /// The believe-a-minister key.
+    pub back: bool,
 }
 
 impl Keys {
@@ -226,12 +252,16 @@ impl Keys {
             let confirm = b.consume(i, Action::Confirm);
             let defer = b.consume(i, Action::Defer);
             let vote = b.consume(i, Action::Vote);
+            let capital = b.consume(i, Action::Capital);
+            let back = b.consume(i, Action::Believe);
             Keys {
                 number,
                 step: i32::from(down) - i32::from(up),
                 confirm,
                 defer,
                 vote,
+                capital,
+                back,
             }
         })
     }
@@ -321,6 +351,15 @@ mod tests {
         };
         b.settle();
         assert_eq!((b.defer, b.up, b.vote), (Key::C, Key::V, Key::B));
+        // ...which was to be the believe key, so that moves on too.
+        assert_eq!((b.capital, b.believe), (Key::X, Key::N));
+        // The vote's stand-in key is taken too, by the time capital looks.
+        let mut b = Bindings {
+            defer: Key::X,
+            ..Bindings::default()
+        };
+        b.settle();
+        assert_eq!((b.defer, b.vote, b.capital), (Key::X, Key::C, Key::V));
         let mut b = Bindings::default();
         b.settle();
         assert_eq!(b, Bindings::default());

@@ -1,7 +1,7 @@
 //! Music and sound effects (#61).
 //!
 //! Every sound is synthesised in code, the effects here and the music in
-//! `music`, so there are no audio files to license or ship. With no audio
+//! `music`; only the optional narration (`voice`, #76) plays files. With no audio
 //! device (CI, a headless box) or in an automated run the game is simply
 //! silent: nothing here can stop it running.
 //!
@@ -11,16 +11,20 @@
 use crate::Screen;
 use crate::music::{Band, Control, Track, hz};
 use crate::settings::Settings;
+use crate::voice::Voice;
 use rodio::buffer::SamplesBuffer;
 use rodio::{DeviceSinkBuilder, MixerDeviceSink, Source};
 use std::f32::consts::TAU;
 use std::num::NonZero;
+use std::path::Path;
 use std::sync::Arc;
 
 /// Samples per second. Low, because every sound here is soft and simple.
 pub(crate) const RATE: u32 = 22_050;
 /// How loud the music is at full volume, next to the effects.
 const MUSIC_LEVEL: f32 = 0.9;
+/// How much of the music is left while the voice is reading.
+const UNDER_VOICE: f32 = 0.4;
 
 /// A one-off sound.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -29,6 +33,8 @@ pub(crate) enum Effect {
     Click,
     /// A new paper lands on the desk.
     PageTurn,
+    /// A month turns on the calendar between turns.
+    CalendarPage,
     /// A decision is made.
     Stamp,
     /// Election night begins.
@@ -40,9 +46,10 @@ pub(crate) enum Effect {
 }
 
 impl Effect {
-    const ALL: [Effect; 6] = [
+    const ALL: [Effect; 7] = [
         Effect::Click,
         Effect::PageTurn,
+        Effect::CalendarPage,
         Effect::Stamp,
         Effect::Election,
         Effect::Resignation,
@@ -174,11 +181,25 @@ pub(crate) fn cues(prev: Kind, next: &Screen) -> Vec<Effect> {
     }
 }
 
+/// What else is happening this frame.
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct Now {
+    /// Election night is showing its result.
+    pub verdict: bool,
+    /// The mouse was clicked.
+    pub clicked: bool,
+    /// A page of the calendar began to turn.
+    pub page_turned: bool,
+    /// The pause menu, or a file lying over the paper, holds the voice.
+    pub paused: bool,
+}
+
 /// The open audio device and what plays on it.
 struct Out {
     sink: MixerDeviceSink,
     music: Arc<Control>,
     effects: Vec<(Effect, SamplesBuffer)>,
+    voice: Option<Voice>,
 }
 
 /// The game's sound. Silent when there is no device.
@@ -196,8 +217,9 @@ impl Audio {
         }
     }
 
-    /// Open the default device and start the music, or stay silent.
-    pub(crate) fn open() -> Self {
+    /// Open the default device and start the music, or stay silent. Voice
+    /// files are looked for beside the `content` folder.
+    pub(crate) fn open(content: Option<&Path>) -> Self {
         let mut audio = Self::silent();
         let mut sink = match DeviceSinkBuilder::open_default_sink() {
             Ok(s) => s,
@@ -215,38 +237,53 @@ impl Audio {
             .iter()
             .map(|&e| (e, buffer(effect(e))))
             .collect();
+        let voice = content.and_then(|c| Voice::open(sink.mixer(), c));
         audio.out = Some(Out {
             sink,
             music,
             effects,
+            voice,
         });
         audio
     }
 
-    /// Once a frame: follow the volumes, the mood and the screen. `verdict`
-    /// is whether election night is showing its result.
+    /// Another game is on the desk.
+    pub(crate) fn new_game(&mut self) {
+        if let Some(v) = self.out.as_mut().and_then(|o| o.voice.as_mut()) {
+            v.new_game();
+        }
+    }
+
+    /// Once a frame: follow the volumes, the mood and the screen.
     pub(crate) fn update(
         &mut self,
         settings: &Settings,
         screen: &Screen,
         game: Option<&sim::Game>,
-        verdict: bool,
-        clicked: bool,
+        now: Now,
     ) {
         let cues = cues(self.screen, screen);
         self.screen = kind(screen);
-        let Some(out) = &self.out else {
+        let Some(out) = &mut self.out else {
             return;
         };
         let music = gain(settings.master, settings.music, settings.muted);
-        let mood = mood(game, self.screen, verdict);
-        out.music.set(track(self.screen, mood), music * MUSIC_LEVEL);
+        let volume = gain(settings.master, settings.voice, settings.muted);
+        let speaking = out
+            .voice
+            .as_mut()
+            .is_some_and(|v| v.update(screen, game, volume, now.paused));
+        let under = if speaking { UNDER_VOICE } else { 1.0 };
+        let mood = mood(game, self.screen, now.verdict);
+        let level = music * MUSIC_LEVEL * under;
+        out.music.set(track(self.screen, mood), level);
         let fx = gain(settings.master, settings.effects, settings.muted);
         if fx <= 0.0 {
             return;
         }
-        let clicks = clicked.then_some(Effect::Click);
-        for e in clicks.into_iter().chain(cues) {
+        let clicks = now.clicked.then_some(Effect::Click);
+        let page = now.page_turned.then_some(Effect::CalendarPage);
+        for e in clicks.into_iter().chain(page).chain(cues) {
             if let Some((_, b)) = out.effects.iter().find(|(k, _)| *k == e) {
                 out.sink.mixer().add(b.clone().amplify(fx));
             }
@@ -331,6 +368,32 @@ fn effect(e: Effect) -> Vec<f32> {
                     low * (t * std::f32::consts::PI).sin().powi(2) * 0.9
                 })
                 .collect()
+        }
+        Effect::CalendarPage => {
+            // A swish that brightens as the page lifts, then a light slap
+            // as it goes over. Shorter than a page's turn, and softer than
+            // the other sounds because several come in a row.
+            let len = 0.26;
+            let slap = 0.17;
+            let n = (len * RATE as f32) as usize;
+            let mut low = 0.0;
+            let v = noise(n, 23)
+                .enumerate()
+                .map(|(i, x)| {
+                    let t = i as f32 / RATE as f32;
+                    let lift = (t / slap).min(1.0);
+                    low += (0.15 + 0.45 * lift) * (x - low);
+                    let swish = lift * lift * ((len - t) / (len - slap)).min(1.0);
+                    let after = t - slap;
+                    let hit = if after >= 0.0 {
+                        (after / 0.002).min(1.0) * (-after * 70.0).exp()
+                    } else {
+                        0.0
+                    };
+                    low * (0.5 * swish + 0.8 * hit)
+                })
+                .collect();
+            return finish(v, 0.6);
         }
         Effect::Stamp => {
             // A thud: a falling low tone with a click of noise on top.
@@ -502,6 +565,7 @@ mod tests {
             breakdown: Default::default(),
             count: Some(g.projected_election(0.0)),
             regions: Vec::new(),
+            groups: Vec::new(),
             hung: false,
         };
         g.state.elections.push(result.clone());
@@ -538,7 +602,7 @@ mod tests {
     fn no_game_is_calm_and_silent_audio_runs() {
         assert_eq!(mood(None, Kind::Playing, false), Mood::Calm);
         let mut a = Audio::silent();
-        a.update(&Settings::default(), &Screen::Playing, None, false, true);
+        a.update(&Settings::default(), &Screen::Playing, None, Now::default());
         assert_eq!(a.screen, Kind::Playing);
     }
 }

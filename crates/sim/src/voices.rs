@@ -115,12 +115,15 @@ impl Game {
     }
 
     /// Ask the street about a finished turn: up to [`MAX_VOICES`] people
-    /// from the factions it moved most go into `r`.
+    /// from the factions it moved most go into `r`, with any clues to what
+    /// comes next.
     pub(crate) fn hear_street(&mut self, r: &mut TurnReport) {
+        self.report_clues(r);
         let decision = if r.deferred {
             None
         } else {
-            self.state.history.last()
+            // Not one a minister took on the same evening.
+            self.state.history.iter().rev().find(|o| o.by.is_none())
         };
         let mut moved: Vec<(usize, &str, i32)> = self
             .content

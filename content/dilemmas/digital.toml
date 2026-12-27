@@ -49,7 +49,7 @@ text = "We would be funding their next attack, and every other gang will read th
 in_turns = 4
 chance = 0.5
 text = "A broker talks. The headline is that the government paid criminals, and kept it secret."
-effects = { press = -6, progressives = -1 }
+effects = { press = -6, progressives = -1, security = -3 }
 [[dilemma.options.delayed]]
 in_turns = 7
 chance = 0.3
@@ -60,13 +60,14 @@ effects = { treasury = -3, economy = -2 }
 label = "Refuse and rebuild"
 lean = 0
 outcome = "You go on air and say Calder does not pay ransoms. Engineers start rebuilding from backups that are six weeks old."
-effects = { stability = -5, standing = 3, treasury = -2 }
+effects = { stability = -5, standing = 3, treasury = -2, security = 3 }
 followup = "who_did_it"
 followup_in = 3
 [dilemma.options.why]
 stability = "Weeks of cancelled operations and lost test results."
 standing = "Allies quote your broadcast; refusing to pay is what they ask of everyone."
 treasury = "Rebuilding the system costs nearly as much as the ransom would have."
+security = "You told every gang listening that Calder doesn't pay."
 [[dilemma.options.advice]]
 advisor = "finance"
 stance = "for"
@@ -85,7 +86,7 @@ effects = { press = -4, progressives = -2 }
 label = "Let the services hack back"
 lean = 2
 outcome = "The cyber unit gets the order it has wanted for years. Within two days Grey Lantern's servers go dark, and the health system's keys come with them."
-effects = { military = 4, stability = 2, standing = -3, progressives = -3 }
+effects = { military = 4, stability = 2, standing = -3, progressives = -3, security = 3 }
 set_flags = ["hacked_back"]
 followup = "who_did_it"
 followup_in = 3
@@ -94,6 +95,7 @@ military = "The security services finally get to use their offensive tools."
 stability = "The system is back quickly and the public likes the story."
 standing = "Allies are uneasy: the servers sat in three neutral countries."
 progressives = "Nobody voted on Calder starting to attack other people's networks."
+security = "Whoever attacks Calder's hospitals gets hit back."
 [[dilemma.options.advice]]
 advisor = "interior"
 stance = "for"
@@ -136,12 +138,13 @@ text = "Durmark's hawks say this proves your earlier concessions bought nothing.
 label = "Accuse Durmark publicly"
 lean = 1
 outcome = "You name Durmark from the podium. Its ambassador walks out of the briefing room in front of the cameras."
-effects = { military = 3, workers = 2, standing = -3 }
+effects = { military = 2, workers = 1, standing = -3, security = 3 }
 set_flags = ["named_durmark"]
 [dilemma.options.why]
 military = "The services feel their work has been backed in public."
 workers = "Voters like a government that names who attacked their hospitals."
 standing = "Without evidence to show, allies hesitate to back you."
+security = "You looked a bigger neighbour in the eye and said its name."
 [[dilemma.options.advice]]
 advisor = "interior"
 stance = "for"
@@ -190,11 +193,12 @@ headline_left = "Hospital attack: the questions nobody will answer"
 headline_right = "Attacked, and not a word from the palace"
 lean = 0
 outcome = "No accusation, no statement. The budget gets a new line for cyber defence, and the rest stays secret."
-effects = { treasury = -4, press = -2, stability = 3 }
+effects = { treasury = -4, press = -2, stability = 3, workers = 2 }
 [dilemma.options.why]
 treasury = "New defences for every ministry and hospital."
 press = "Silence looks to the papers like you don't know who did it."
 stability = "Systems are visibly tougher; the next attack bounces off."
+workers = "Hospital staff can put the paper charts away and trust their screens."
 [[dilemma.options.advice]]
 advisor = "chief_of_staff"
 stance = "for"
@@ -258,12 +262,13 @@ text = "The video first appeared on accounts the cyber unit links to Durmark. Th
 label = "Order the platforms to remove it"
 lean = 1
 outcome = "Under emergency powers, the video comes down within hours. Copies stay up on smaller sites, along with a new clip about censorship."
-effects = { workers = 3, press = -4, progressives = -4 }
+effects = { workers = 3, press = -4, progressives = -4, fairness = -2 }
 confidence = { labour = 4 }
 [dilemma.options.why]
 workers = "The lie about the minister is stopped before the vote."
 press = "Editors see the government deciding what can be shown."
 progressives = "Civil liberties groups call it censorship, even of a fake."
+fairness = "Emergency powers, used four days before a vote to help your own candidate."
 [[dilemma.options.advice]]
 advisor = "labour"
 stance = "for"
@@ -282,11 +287,12 @@ effects = { progressives = -3, press = -2 }
 label = "Rebut it and let it run"
 lean = 0
 outcome = "Halloran does a live interview with the forensic lab beside her. Some people believe her, but the video keeps spreading."
-effects = { workers = -3, press = 2 }
+effects = { workers = -3, press = 2, fairness = 3 }
 confidence = { labour = -5 }
 [dilemma.options.why]
 workers = "Many union members saw the fake and not the rebuttal."
 press = "Journalists respect a government that answers with evidence."
+fairness = "You answered a lie with evidence and left the voters to judge."
 [[dilemma.options.advice]]
 advisor = "chief_of_staff"
 stance = "for"
@@ -309,7 +315,7 @@ effects = { workers = -2 }
 label = "Rush through a disinformation law"
 lean = -1
 outcome = "Platforms must label or remove proven fakes within a day, or pay heavy fines. It passes before the by-election."
-effects = { business = -3, press = -2, workers = 3, stability = 2, treasury = -1 }
+effects = { business = -3, press = -2, workers = 3, stability = 2, treasury = -1, fairness = 2 }
 set_flags = ["disinfo_law"]
 [dilemma.options.why]
 business = "Platforms and advertisers face new costs and new fines."
@@ -317,6 +323,7 @@ press = "Journalists worry about who decides what counts as 'proven'."
 workers = "The fake gets a warning label before polling day."
 stability = "People feel someone is finally in charge of the information mess."
 treasury = "A new regulator to staff."
+fairness = "One rule for every fake, whoever it hurts."
 [[dilemma.options.advice]]
 advisor = "justice"
 stance = "for"
@@ -350,13 +357,15 @@ text = "Campaigners who fought your disinformation law see a pattern: first spee
 label = "Sign it for fraud and crime"
 lean = 2
 outcome = "The contract is signed. By the end of the quarter, ten thousand households have a letter asking them to explain themselves."
-effects = { treasury = 6, stability = 2, progressives = -6, workers = -3 }
+effects = { treasury = 6, stability = 2, progressives = -6, workers = -3, security = 3, fairness = -4 }
 set_flags = ["fraud_algorithm"]
 [dilemma.options.why]
 treasury = "Fraud recovered and fewer inspectors needed."
 stability = "Police target patrols where the system says crime will happen."
 progressives = "A secret algorithm deciding who gets watched."
 workers = "The letters land mostly in poorer streets."
+security = "Fraudsters and street gangs have something new to fear."
+fairness = "People are accused by a machine that can't say why."
 [[dilemma.options.advice]]
 advisor = "finance"
 stance = "for"
@@ -379,11 +388,12 @@ effects = { progressives = -2 }
 label = "Fraud only, with a human check"
 lean = 0
 outcome = "The algorithm suggests; an inspector decides. Most of the savings survive, and so does an appeal process."
-effects = { treasury = 2, progressives = -1 }
+effects = { treasury = 2, progressives = -1, fairness = 2 }
 set_flags = ["fraud_algorithm"]
 [dilemma.options.why]
 treasury = "Some fraud recovered, but each flag costs an inspector's time."
 progressives = "Still a black box, even with a person at the end."
+fairness = "Anyone who is flagged can ask a person to look again."
 [[dilemma.options.advice]]
 advisor = "chief_of_staff"
 stance = "for"
@@ -402,12 +412,13 @@ effects = { press = -3, workers = -2 }
 label = "Build an open one in public"
 lean = -1
 outcome = "The civil service will build its own system, with published code and an independent audit. It will take a year."
-effects = { treasury = -4, progressives = 3, stability = 2, business = -3 }
+effects = { treasury = -4, progressives = 3, stability = 2, business = -3, fairness = 4 }
 [dilemma.options.why]
 treasury = "A year of building what you could have bought."
 progressives = "Open code that anyone can check."
 stability = "People trust a system they can see inside."
 business = "Orrin and its investors say Calder is closed to new technology."
+fairness = "The state shows its working before it judges anyone."
 [[dilemma.options.advice]]
 advisor = "justice"
 stance = "for"
@@ -426,11 +437,13 @@ effects = { treasury = -2 }
 label = "Reject it"
 lean = -2
 outcome = "No algorithm. The inspectors carry on with clipboards."
-effects = { progressives = 4, treasury = -2, business = -2 }
+effects = { progressives = 4, treasury = -2, business = -2, fairness = 3, security = -2 }
 [dilemma.options.why]
 progressives = "No black box judging people."
 treasury = "Fraud you could have caught carries on."
 business = "Investors see a country that turns down technology."
+fairness = "Nobody loses their benefits on a computer's hunch."
+security = "You turned down a tool the police had asked for."
 [[dilemma.options.advice]]
 advisor = "labour"
 stance = "for"
@@ -465,7 +478,7 @@ text = "The platforms point out they already answer to your disinformation regul
 label = "Ban it, with ID checks for everyone"
 lean = 1
 outcome = "From next spring, every account in Calder needs a verified age. Parents cheer outside parliament; adults queue to scan their passports to read the news."
-effects = { stability = 3, workers = 2, progressives = -4, business = -3 }
+effects = { stability = 3, workers = 2, progressives = -4, business = -3, security = 3 }
 set_flags = ["youth_ban", "age_checks"]
 followup = "ban_one_year_on"
 followup_in = 5
@@ -474,6 +487,7 @@ stability = "Parents feel the state has finally stepped in."
 workers = "The Ardens' campaign started at a school gate in Halden, and most of its signatures came from families like theirs."
 progressives = "Every adult must prove who they are to go online."
 business = "Platforms and advertisers lose a generation of users and pay for the checks."
+security = "Strangers can no longer reach children without a name attached."
 [[dilemma.options.advice]]
 advisor = "health"
 stance = "for"
@@ -496,7 +510,7 @@ effects = { progressives = -2 }
 label = "Ban it, and leave it to the platforms"
 lean = 0
 outcome = "The law sets the age at sixteen and fines platforms that let children in. How they check is up to them."
-effects = { stability = 1, workers = 2, business = -2 }
+effects = { stability = 1, workers = 2, business = -2, tradition = 2 }
 set_flags = ["youth_ban"]
 followup = "ban_one_year_on"
 followup_in = 5
@@ -504,6 +518,7 @@ followup_in = 5
 stability = "A ban is on the books, and nobody has to show a passport."
 workers = "The parents' campaign gets the law it asked for."
 business = "Platforms carry the cost and the risk of fines."
+tradition = "The law says childhood comes before the apps."
 [[dilemma.options.advice]]
 advisor = "chief_of_staff"
 stance = "for"
@@ -522,11 +537,12 @@ effects = { press = -3, workers = -2 }
 label = "Ban phones in schools, give parents the tools"
 lean = 0
 outcome = "Phones go in lockers from the first bell, and every family gets free parental controls. The Ardens call it a leaflet, not a law."
-effects = { treasury = -2, workers = -1, progressives = 1 }
+effects = { treasury = -2, workers = -1, progressives = 1, tradition = 3 }
 [dilemma.options.why]
 treasury = "Lockers for every school and a licence for the parental software."
 workers = "Safe at Sixteen says you looked at a dead child and offered a settings menu."
 progressives = "Civil liberties groups are relieved nobody has to prove their age."
+tradition = "Quiet classrooms, and parents in charge at home."
 [[dilemma.options.advice]]
 advisor = "labour"
 stance = "for"
@@ -545,11 +561,12 @@ effects = { stability = 2 }
 label = "No ban; teach them to cope online"
 lean = 1
 outcome = "Digital literacy joins the school curriculum. The platforms promise to do better, as they have before."
-effects = { business = 2, progressives = 2, workers = -3 }
+effects = { business = 2, progressives = 2, workers = -3, tradition = -3 }
 [dilemma.options.why]
 business = "The tech sector keeps its users and thanks you for trusting it."
 progressives = "Youth groups and free-speech campaigners say teenagers have rights too."
 workers = "Families who signed the petition feel ignored."
+tradition = "You trusted teenagers over their parents."
 [[dilemma.options.advice]]
 advisor = "finance"
 stance = "for"
@@ -587,12 +604,13 @@ text = "The disinformation regulator says it cannot police both laws on its budg
 label = "Extend it to gaming chat and VPNs"
 lean = 1
 outcome = "Gaming chat goes behind the age wall and VPN apps vanish from Calder's app stores. Safe at Sixteen sends flowers."
-effects = { stability = 2, workers = 2, business = -3, progressives = -3 }
+effects = { stability = 2, workers = 2, business = -3, progressives = -3, security = 3 }
 [dilemma.options.why]
 stability = "Parents see the gaps being closed."
 workers = "The campaign's families feel heard a second time."
 business = "Calder's games studios face the same costs as the platforms."
 progressives = "Blocking VPNs puts Calder in company it doesn't want to keep."
+security = "You followed the danger to where the children had gone."
 [[dilemma.options.advice]]
 advisor = "health"
 stance = "for"
@@ -629,13 +647,14 @@ label = "Scrap the ID checks, keep the ban"
 lean = -1
 requires = { flags = ["age_checks"] }
 outcome = "The identity records are deleted on camera. The ban stays, enforced by the platforms' own guesswork."
-effects = { progressives = 3, business = 2, workers = -2, stability = -1 }
+effects = { progressives = 3, business = 2, workers = -2, stability = -1, fairness = 3 }
 clear_flags = ["age_checks"]
 [dilemma.options.why]
 progressives = "The Register is gone."
 business = "Platforms stop paying for every check."
 workers = "Parents fear the ban is now for show."
 stability = "Children drift back to the mainstream apps under fake birthdays."
+fairness = "Nobody has to prove who they are to read the news."
 [[dilemma.options.advice]]
 advisor = "justice"
 stance = "for"

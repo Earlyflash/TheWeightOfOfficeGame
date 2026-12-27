@@ -172,6 +172,14 @@ mod tests {
     }
 
     #[test]
+    fn hidden_reading_takes_needle_and_colour_from_the_word() {
+        use crate::widgets::vote_word_look;
+        assert_eq!(vote_word_look("ahead"), (0.8, palette().good));
+        assert_eq!(vote_word_look("behind"), (0.2, palette().bad));
+        assert_eq!(vote_word_look("too close to call"), (0.5, palette().gold));
+    }
+
+    #[test]
     fn pixel_face_has_halves_line_and_needle() {
         // Needle far left: straight up is the winning line, left of it the
         // losing half, right of it the winning half; below the hub is empty.

@@ -134,7 +134,7 @@ pub fn decision_graph(game: &Game) -> DecisionGraph {
 
     // Decisions, with the changes logged on the day.
     for o in &st.history {
-        let text = format!("{}: {}", o.title, o.choice);
+        let text = o.log_text();
         let changes = st
             .log
             .iter()

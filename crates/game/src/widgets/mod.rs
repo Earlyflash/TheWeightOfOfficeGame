@@ -1,8 +1,12 @@
 //! Reusable pieces of the game screen: side panels, cards and small helpers.
 
+mod accounts;
 mod breaking;
+mod budget;
+mod bureau;
 mod cabinet;
 mod calendar;
+mod capital;
 mod coalition;
 mod danger;
 mod decision_map;
@@ -12,6 +16,7 @@ pub(crate) mod frame;
 mod gauges;
 mod handover;
 mod hemicycle;
+mod history_books;
 pub(crate) mod icons;
 mod log;
 mod meters;
@@ -33,26 +38,30 @@ mod timeline;
 mod trend;
 mod voters;
 
+pub(crate) use budget::{budget_card, budget_open, draft_budget};
+pub(crate) use bureau::bulletin_section;
 pub(crate) use cabinet::note_spare;
-pub(crate) use calendar::{calendar, fix_calendar_time};
+pub(crate) use calendar::{calendar, fix_calendar_time, take_page_turned};
+pub(crate) use capital::{capital_pips, set_spend};
 pub(crate) use coalition::coalition_card;
 pub(crate) use decision_map::decision_map;
-pub(crate) use dilemma::{Decision, dilemma_card, long_memory, select_option};
+pub(crate) use dilemma::{Decision, dilemma_card, full_paper, select_option};
 pub(crate) use election_night::{election_night, verdict_shown};
 pub(crate) use frame::{Kind, Pixel, plaque};
 pub(crate) use handover::{
     Handover, handover_card, handover_file, handover_verdict, take_handover_request, truth_page,
 };
 pub(crate) use hemicycle::{fix_seat_progress, set_reduced_motion};
+pub(crate) use history_books::history_books;
 pub(crate) use log::{log_panel, notebook_frame};
-pub(crate) use meters::{MeterList, meters_panel};
+pub(crate) use meters::{MeterList, MetersAsk, meters_panel};
 pub(crate) use ministries::{ministries_section, request_ministries, take_ministries_request};
 pub(crate) use polls::polls_section;
 pub(crate) use press_office::press_section;
 pub(crate) use red_box::{fix_red_box_time, red_box};
 pub(crate) use report::{ReportPage, ReportView, clock, report_card, take_appoint_request};
 pub(crate) use reshuffle::{ReshuffleAsk, preselect_sacking, reshuffle_section};
-pub(crate) use run_chart::run_chart;
+pub(crate) use run_chart::{chart_chip, chart_grid, run_chart};
 pub(crate) use swingometer::{Outlook, SWING, swingometer};
 pub(crate) use timeline::timeline;
 
@@ -106,6 +115,9 @@ pub(crate) struct View {
     pub ministries: bool,
     /// The handover file is open again (#446), from the Ministries window.
     pub handover: bool,
+    /// The statistics bureau's bulletin is open (#241), from the slip beside
+    /// "The nation".
+    pub bulletin: bool,
     /// The classic layout: plain panels and cards instead of the pixel-art
     /// office, folder, notebook and gauges. Easier to read for some players.
     pub classic: bool,
@@ -130,6 +142,17 @@ pub(crate) struct View {
     /// and the briefing takes the event picture's width, so it still fits
     /// without scrolling (#173).
     pub narrow: bool,
+}
+
+impl View {
+    /// Shuts the windows that open over the desk.
+    pub(crate) fn close_windows(&mut self) {
+        self.phone = false;
+        self.tray = false;
+        self.ministries = false;
+        self.bulletin = false;
+        self.handover = false;
+    }
 }
 
 /// A meter reduced to a word: which of `count` bands it is in (0 = worst).
@@ -292,6 +315,15 @@ pub(crate) fn vote_word(game: &sim::Game) -> &'static str {
     }
 }
 
+/// Where the swingometer's needle rests for a `vote_word`, and its colour.
+pub(crate) fn vote_word_look(word: &str) -> (f32, egui::Color32) {
+    match word {
+        "ahead" => (0.8, palette().good),
+        "behind" => (0.2, palette().bad),
+        _ => (0.5, palette().gold),
+    }
+}
+
 /// Marks the player's own party wherever parties are listed: the pixel
 /// star from the icon sheet, no taller than `ty`'s text.
 pub(crate) fn your_mark(ui: &mut egui::Ui, color: egui::Color32, ty: Type) -> egui::Response {
@@ -312,6 +344,10 @@ pub(crate) fn changes_row_in(
     }
     ui.horizontal_wrapped(|ui| {
         for (k, v) in fx {
+            // Your record is something people say, never a number.
+            if matches!(content.meter_ref(k), Some(MeterRef::Record(_))) {
+                continue;
+            }
             let name = content.meter(k).map(|m| m.name.as_str()).unwrap_or(k);
             let color = if *v >= 0 { good } else { bad };
             if !hidden {
@@ -384,12 +420,40 @@ pub(crate) fn card_sized(
     });
 }
 
+/// Height of [`page_turner`], with the gap above it.
+const TURNER: f32 = 36.0;
+
+/// The buttons under a page of the game-over card, named `[back, on]`, with
+/// the page number between them. Returns the page to show next.
+fn page_turner(ui: &mut egui::Ui, names: [&str; 2], page: usize, pages: usize) -> usize {
+    let mut to = page;
+    ui.horizontal(|ui| {
+        let w = crate::style::button_group_width(ui, &names);
+        let button = |name| crate::style::button(name).min_size(Vec2::new(w, 0.0));
+        if ui.add_enabled(page > 0, button(names[0])).clicked() {
+            to = page - 1;
+        }
+        ui.label(
+            RichText::new(format!("Page {} of {pages}", page + 1))
+                .ty(Type::Caption)
+                .color(palette().muted),
+        );
+        if ui.add_enabled(page + 1 < pages, button(names[1])).clicked() {
+            to = page + 1;
+        }
+    });
+    to
+}
+
+/// Height of a [`big_button`].
+pub(crate) const BIG_BUTTON: f32 = 44.0;
+
 pub(crate) fn big_button(ui: &mut egui::Ui, text: &str) -> egui::Response {
     // At least 260 wide, wider when the label needs it: never wrapped onto
     // two lines (#301).
     ui.add(
         egui::Button::new(RichText::new(text).ty(Type::Label))
             .wrap_mode(egui::TextWrapMode::Extend)
-            .min_size(Vec2::new(260.0, 44.0)),
+            .min_size(Vec2::new(260.0, BIG_BUTTON)),
     )
 }

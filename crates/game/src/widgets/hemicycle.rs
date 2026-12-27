@@ -19,12 +19,12 @@ const INNER: f32 = 0.38;
 /// closed, 1 = the verdict), for screenshots. Without it the night plays out
 /// and a click or Space skips to the end.
 pub(crate) fn fix_seat_progress(ctx: &egui::Context, progress: f32) {
-    ctx.data_mut(|m| m.insert_temp(fixed_key(), progress.clamp(0.0, 1.0)));
+    crate::memory::sitting(ctx).set(fixed_key(), progress.clamp(0.0, 1.0));
 }
 
 /// Reduced motion (#63): every count shows its result at once.
 pub(crate) fn set_reduced_motion(ctx: &egui::Context, on: bool) {
-    ctx.data_mut(|m| m.insert_temp(calm_key(), on));
+    crate::memory::sitting(ctx).set(calm_key(), on);
 }
 
 pub(super) fn calm_key() -> egui::Id {
@@ -183,6 +183,9 @@ pub(super) fn party_colour(index: usize) -> Color32 {
     palette().parties[index % palette().parties.len()]
 }
 
+/// A chamber narrower than this has no caption in its bowl.
+const SMALL_CHAMBER: f32 = 400.0;
+
 /// Title, chamber and legend for an election result, with `seats[i]` of
 /// party `i`'s seats declared so far (all of them once `done`). The chamber
 /// is at most `max_width` wide. Returns true when the chamber is clicked.
@@ -270,9 +273,12 @@ pub(crate) fn seat_chart(
         .filter(|&&i| on_side(count, &count.parties[i], done))
         .map(|&i| declared(i))
         .sum();
-    let big = (width / 9.0).clamp(22.0, 56.0);
+    // A small bowl has room for the number only.
+    let captioned = width >= SMALL_CHAMBER;
+    let lift = if captioned { 22.0 } else { 4.0 };
+    let big = (width / 9.0).clamp(18.0, 56.0);
     painter.text(
-        Pos2::new(centre.x, centre.y - 22.0),
+        Pos2::new(centre.x, centre.y - lift),
         egui::Align2::CENTER_BOTTOM,
         govt.to_string(),
         crate::style::pixel_font(big),
@@ -289,13 +295,15 @@ pub(crate) fn seat_chart(
     } else {
         "your coalition".to_string()
     };
-    painter.text(
-        Pos2::new(centre.x, centre.y - 4.0),
-        egui::Align2::CENTER_BOTTOM,
-        under,
-        Type::Caption.font(),
-        palette().muted,
-    );
+    if captioned {
+        painter.text(
+            Pos2::new(centre.x, centre.y - 4.0),
+            egui::Align2::CENTER_BOTTOM,
+            under,
+            Type::Caption.font(),
+            palette().muted,
+        );
+    }
 
     ui.add_space(8.0);
     legend(ui, game, el, count, &order, seats, done);

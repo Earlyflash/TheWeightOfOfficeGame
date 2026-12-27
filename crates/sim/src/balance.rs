@@ -3,8 +3,10 @@
 //! automated changes — it catches "solved" dilemmas, dead content and
 //! difficulty drift that a static validator can't see.
 
+use crate::capital::Spend;
 use crate::content::{Choice, Content, Effects, MeterRef};
-use crate::game::Game;
+use crate::election::shortfall;
+use crate::game::{Ending, Game};
 use crate::rng::Rng;
 use crate::scenario::ScenarioResult;
 use crate::unlocks::{self, Unlocks};
@@ -43,6 +45,24 @@ pub struct DilemmaStats {
     pub pick_share: Vec<f64>,
     /// Times the dilemma was put off ("Sleep on it") instead of decided.
     pub deferred: u64,
+    /// Times a minister decided it, on an evening the bot took another
+    /// paper (see [`crate::evenings`]). Left out when that never happened.
+    #[serde(skip_serializing_if = "none")]
+    pub delegated: u64,
+}
+
+fn none(n: &u64) -> bool {
+    *n == 0
+}
+
+/// How much one type or region of voters had to do with the lost elections.
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct LossCause {
+    /// Lost elections where it cost more votes than any other.
+    pub worst: u64,
+    /// Mean vote share (points) it cost over the lost elections, against
+    /// approval of 50. Below zero = it did better than that.
+    pub points: f64,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -59,7 +79,17 @@ pub struct BalanceReport {
     pub mean_turns: f64,
     /// Mean "Sleep on it" deferrals per game.
     pub mean_defers: f64,
+    /// Mean decisions per game softened with political capital.
+    pub mean_spends: f64,
+    /// Mean decisions per game left to a minister, on evenings with more
+    /// than one paper. Only while those are switched on.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mean_delegated: Option<f64>,
     pub endings: BTreeMap<String, u64>,
+    /// Who the elections that ended a game were lost with, by voter type and
+    /// by region. Empty when none was.
+    pub lost_by_type: BTreeMap<String, LossCause>,
+    pub lost_by_region: BTreeMap<String, LossCause>,
     pub mean_final: BTreeMap<String, f64>,
     pub dilemmas: BTreeMap<String, DilemmaStats>,
     /// Non-followup dilemmas that never fired across all runs.
@@ -90,6 +120,9 @@ pub fn run_with(
     let (mut met, mut gold) = (0u64, 0u64);
     let mut turns = 0u64;
     let mut endings: BTreeMap<String, u64> = BTreeMap::new();
+    let mut lost_by_type = BTreeMap::new();
+    let mut lost_by_region = BTreeMap::new();
+    let mut lost = 0u64;
     let mut final_sum: BTreeMap<String, f64> = BTreeMap::new();
     let mut picks: BTreeMap<String, Vec<u64>> = content
         .dilemmas
@@ -97,6 +130,8 @@ pub fn run_with(
         .map(|d| (d.id.clone(), vec![0; d.options.len()]))
         .collect();
     let mut defers: BTreeMap<String, u64> = BTreeMap::new();
+    let mut delegated: BTreeMap<String, u64> = BTreeMap::new();
+    let mut spends = 0u64;
 
     let mut seeder = Rng::new(seed);
     for _ in 0..runs {
@@ -114,11 +149,13 @@ pub fn run_with(
                 }
                 continue;
             }
+            take_paper(&mut game, policy, &mut bot);
             let Some(d) = game.current_dilemma() else {
                 break;
             };
             let id = d.id.clone();
             maybe_reshuffle(&mut game, policy, &mut bot);
+            set_budget(&mut game, policy, &mut bot);
             let opts = game.available_options();
             let pick = match policy {
                 Policy::Random => opts[bot.below(opts.len() as u64) as usize].0,
@@ -137,11 +174,17 @@ pub fn run_with(
             if let Some(v) = picks.get_mut(&id) {
                 v[pick] += 1;
             }
-            if game.choose(pick).is_err() {
+            take_sides(&mut game, policy, &mut bot);
+            let spend = worth_spending(&game, pick, policy);
+            spends += u64::from(spend.is_some());
+            if game.choose_spending(pick, spend).is_err() {
                 break;
             }
         }
         turns += game.state.turn as u64;
+        for o in game.state.history.iter().filter(|o| o.by.is_some()) {
+            *delegated.entry(o.dilemma.clone()).or_default() += 1;
+        }
         match game.scenario_result() {
             Some(ScenarioResult::Gold) => {
                 met += 1;
@@ -159,12 +202,24 @@ pub fn run_with(
             }
             None => *endings.entry("stalled".into()).or_default() += 1,
         }
-        for (k, v) in &game.state.values {
+        if let (Some(Ending::LostElection { .. }), Some(el)) =
+            (&game.state.ending, game.state.elections.last())
+        {
+            lost += 1;
+            let by_type = shortfall(&content, &el.groups, |g| Some(&g.faction));
+            let by_region = shortfall(&content, &el.groups, |g| g.region.as_deref());
+            blame(&mut lost_by_type, by_type);
+            blame(&mut lost_by_region, by_region);
+        }
+        for (k, v) in &game.meter_values() {
             *final_sum.entry(k.clone()).or_default() += *v as f64;
         }
     }
 
     let n = runs.max(1) as f64;
+    for cause in lost_by_type.values_mut().chain(lost_by_region.values_mut()) {
+        cause.points /= lost.max(1) as f64;
+    }
     let mut dilemmas = BTreeMap::new();
     let mut never_fired = Vec::new();
     let mut dominant_options = Vec::new();
@@ -172,6 +227,7 @@ pub fn run_with(
         let counts = &picks[&d.id];
         let fired: u64 = counts.iter().sum();
         let deferred = defers.get(&d.id).copied().unwrap_or(0);
+        let left = delegated.get(&d.id).copied().unwrap_or(0);
         let pick_share: Vec<f64> = counts
             .iter()
             .map(|c| {
@@ -183,7 +239,7 @@ pub fn run_with(
             })
             .collect();
         let open = unlocks::is_open(unlocks.as_ref(), &d.unlock);
-        if fired == 0 && !d.followup_only && open {
+        if fired + left == 0 && !d.followup_only && open {
             never_fired.push(d.id.clone());
         }
         if fired >= 20
@@ -206,6 +262,7 @@ pub fn run_with(
                 fired,
                 pick_share,
                 deferred,
+                delegated: left,
             },
         );
     }
@@ -220,12 +277,35 @@ pub fn run_with(
             .and_then(|g| g.gold.as_ref())
             .map(|_| gold as f64 / n),
         mean_turns: turns as f64 / n,
+        mean_spends: spends as f64 / n,
+        mean_delegated: content
+            .world
+            .evenings
+            .enabled
+            .then(|| delegated.values().sum::<u64>() as f64 / n),
         mean_defers: defers.values().sum::<u64>() as f64 / n,
         endings,
+        lost_by_type,
+        lost_by_region,
         mean_final: final_sum.into_iter().map(|(k, v)| (k, v / n)).collect(),
         dilemmas,
         never_fired,
         dominant_options,
+    }
+}
+
+/// Add one lost election's `cost` (points by type or region) to the causes.
+/// Points are summed here; [`run_with`] divides them at the end.
+fn blame(causes: &mut BTreeMap<String, LossCause>, cost: BTreeMap<&str, f32>) {
+    let mut worst: Option<(&str, f32)> = None;
+    for (id, pts) in cost {
+        causes.entry(id.to_string()).or_default().points += f64::from(pts);
+        if worst.is_none_or(|(_, w)| pts > w) {
+            worst = Some((id, pts));
+        }
+    }
+    if let Some((id, _)) = worst {
+        causes.entry(id.to_string()).or_default().worst += 1;
     }
 }
 
@@ -273,13 +353,134 @@ fn maybe_reshuffle(game: &mut Game, policy: Policy, rng: &mut Rng) {
     let _ = game.reshuffle(&pick);
 }
 
+/// The yearly budget, while the policies are switched on. A careful bot
+/// moves each policy it may still change this year to the level whose next
+/// year looks best from here. The random floor sometimes moves one for no
+/// reason.
+fn set_budget(game: &mut Game, policy: Policy, rng: &mut Rng) {
+    let defs: Vec<(String, usize)> = game
+        .content
+        .policies()
+        .iter()
+        .map(|p| (p.id.clone(), p.levels.len()))
+        .collect();
+    if defs.is_empty() {
+        return;
+    }
+    if policy == Policy::Random {
+        if rng.below(4) == 0 {
+            let (id, levels) = &defs[rng.below(defs.len() as u64) as usize];
+            // Refused if it has changed this year or is there already.
+            let _ = game.set_policy(id, rng.below(*levels as u64) as usize);
+        }
+        return;
+    }
+    let year = 12_u32.div_ceil(game.content.world.game.months_per_turn.max(1));
+    for (id, levels) in defs {
+        let Some(now) = game.policy_level(&id) else {
+            continue;
+        };
+        let value = |level: usize| {
+            let mut projected = game.meter_values();
+            let drift = game.policy_drift(year, &[(id.as_str(), level)]);
+            score_effects(game, &drift, policy, &mut projected) - danger(game, &projected)
+        };
+        let mut best = (value(now), now);
+        for level in 0..levels {
+            let v = value(level);
+            if v > best.0 && game.can_set_policy(&id, level).is_ok() {
+                best = (v, level);
+            }
+        }
+        if best.1 != now {
+            // Can't fail: `can_set_policy` just passed.
+            let _ = game.set_policy(&id, best.1);
+        }
+    }
+}
+
+/// Conflicting accounts: a careful bot backs the minister whose accounts
+/// have held up better so far, if either has. The random floor backs one of
+/// them, or neither, by chance.
+fn take_sides(game: &mut Game, policy: Policy, rng: &mut Rng) {
+    let who: Vec<String> = game.accounts().iter().map(|a| a.advisor.clone()).collect();
+    let [a, b] = who.as_slice() else {
+        return;
+    };
+    let pick = if policy == Policy::Random {
+        who.get(rng.below(3) as usize)
+    } else {
+        let score = |id: &str| {
+            let (right, all) = game.track_record(id);
+            2 * right as i32 - all as i32
+        };
+        match score(a).cmp(&score(b)) {
+            std::cmp::Ordering::Greater => Some(a),
+            std::cmp::Ordering::Less => Some(b),
+            std::cmp::Ordering::Equal => None,
+        }
+    };
+    // Can't fail: both just gave their accounts.
+    let _ = game.back(pick.map(String::as_str));
+}
+
+/// An evening with more than one paper: a careful bot takes the one where
+/// leaving it to the minister would cost most against its own pick. The
+/// random floor takes any.
+fn take_paper(game: &mut Game, policy: Policy, rng: &mut Rng) {
+    let ids: Vec<String> = game.papers().iter().map(|d| d.id.clone()).collect();
+    if ids.len() < 2 {
+        return;
+    }
+    let pick = if policy == Policy::Random {
+        rng.below(ids.len() as u64) as usize
+    } else {
+        let mut best = (0, f64::NEG_INFINITY);
+        for (n, id) in ids.iter().enumerate() {
+            // Can't fail: it is on the desk, and nothing has been put to a vote.
+            let _ = game.open_paper(id);
+            let cost = cost_of_leaving(game, policy);
+            if cost > best.1 {
+                best = (n, cost);
+            }
+        }
+        best.0
+    };
+    let _ = game.open_paper(&ids[pick]);
+}
+
+/// How much worse the minister's pick on the open paper looks than the best
+/// option, on the scale of [`score`].
+fn cost_of_leaving(game: &Game, policy: Policy) -> f64 {
+    let theirs = game
+        .current_dilemma()
+        .and_then(|d| game.decides(d))
+        .and_then(|seat| game.deputy_pick(seat));
+    let (mut best, mut left) = (f64::NEG_INFINITY, f64::NEG_INFINITY);
+    for (i, c) in game.available_options() {
+        let v = option_value(game, i, c, policy);
+        best = best.max(v);
+        if theirs == Some(i) {
+            left = v;
+        }
+    }
+    best - left
+}
+
+/// What taking option `i` of the pending dilemma looks worth.
+fn option_value(game: &Game, i: usize, c: &Choice, policy: Policy) -> f64 {
+    score(game, c, &game.option_effects(c), policy)
+        + cabinet_score(game, i, policy, None)
+        + c.capital
+            .as_ref()
+            .map_or(0.0, |g| g.gain as f64 * CAPITAL_POINT)
+}
+
 fn best_option(game: &Game, opts: &[(usize, &Choice)], policy: Policy, rng: &mut Rng) -> usize {
     let mut best = (f64::NEG_INFINITY, opts[0].0);
     for (i, c) in opts {
         // Tiny jitter breaks ties without biasing to option 0.
-        let s = score(game, c, &game.option_effects(c), policy)
-            + cabinet_score(game, *i, policy)
-            + rng.unit() * 0.01;
+        let s = option_value(game, *i, c, policy) + rng.unit() * 0.01;
         if s > best.0 {
             best = (s, *i);
         }
@@ -307,21 +508,60 @@ fn should_defer(game: &Game, opts: &[(usize, &Choice)], pick: usize, policy: Pol
     let Some(&(_, chosen)) = opts.iter().find(|(i, _)| *i == pick) else {
         return false;
     };
-    let now = score(game, chosen, &chosen.effects, policy) + cabinet_score(game, pick, policy);
+    let now =
+        score(game, chosen, &chosen.effects, policy) + cabinet_score(game, pick, policy, None);
     let later = opts
         .iter()
         .map(|(i, c)| {
             score(game, c, &Game::escalate(&c.effects, factor), policy)
-                + cabinet_score(game, *i, policy)
+                + cabinet_score(game, *i, policy, None)
         })
         .fold(f64::NEG_INFINITY, f64::max);
-    let cost = score_effects(game, &cfg.cost, policy, &mut game.state.values.clone());
+    let cost = score_effects(game, &cfg.cost, policy, &mut game.meter_values());
     cost + 0.85 * later > now
+}
+
+/// What a point of political capital is worth to a careful bot, on the
+/// scale of [`score`]: high, so that it spends only on the hard calls.
+const CAPITAL_POINT: f64 = 3.0;
+
+/// What a careful bot spends political capital on when it takes `option`:
+/// whichever use saves most over keeping the capital for a worse day, if
+/// any does. With the purse nearly full there is less to
+/// save it for. The random floor never spends.
+fn worth_spending(game: &Game, option: usize, policy: Policy) -> Option<Spend> {
+    if policy == Policy::Random {
+        return None;
+    }
+    let c = game.current_dilemma()?.options.get(option)?;
+    let value = |spend| {
+        score(game, c, &game.option_effects_with(c, spend), policy)
+            + cabinet_score(game, option, policy, spend)
+    };
+    let full = game.capital() + 2 >= game.content.world.capital.max;
+    let bar = if full {
+        CAPITAL_POINT / 2.0
+    } else {
+        CAPITAL_POINT
+    };
+    let plain = value(None);
+    let mut best: Option<(Spend, f64)> = None;
+    for spend in Spend::ALL {
+        if !game.can_spend(option, spend) {
+            continue;
+        }
+        let price = bar * game.capital_cost(spend) as f64;
+        let net = value(Some(spend)) - plain - price;
+        if net >= 0.0 && best.is_none_or(|(_, n)| net > n) {
+            best = Some((spend, net));
+        }
+    }
+    best.map(|(s, _)| s)
 }
 
 /// Keeping ministers on side: small value per point, steep penalty for
 /// pushing someone toward resignation (worse the closer to collapse).
-fn cabinet_score(game: &Game, option: usize, policy: Policy) -> f64 {
+fn cabinet_score(game: &Game, option: usize, policy: Policy, spend: Option<Spend>) -> f64 {
     let Some(d) = game.current_dilemma() else {
         return 0.0;
     };
@@ -329,7 +569,7 @@ fn cabinet_score(game: &Game, option: usize, policy: Policy) -> f64 {
     let weight = if policy == Policy::Populist { 0.1 } else { 0.4 };
     let pressure = 1.0 + game.state.resigned.len() as f64;
     let mut s = 0.0;
-    for (adv, delta) in game.cabinet_deltas(d, option) {
+    for (adv, delta) in game.cabinet_deltas_with(d, option, spend) {
         s += delta as f64 * weight;
         let after = game.confidence(&adv) + delta;
         let gap = (after - cfg.resign_below) as f64;
@@ -350,7 +590,8 @@ fn score_effects(
     let content = &game.content;
     let total_w: f32 = content.world.factions.iter().map(|f| f.weight).sum();
     let mut s = 0.0;
-    for (k, d) in effects {
+    // A trait counts as the approval it wins or loses, like any effect.
+    for (k, d) in content.landed(effects) {
         let Some(def) = content.meter(k) else {
             continue;
         };
@@ -367,9 +608,9 @@ fn score_effects(
         let span = (def.max - def.min).max(1) as f64;
         let frac = (cur - def.min) as f64 / span;
         let scarcity = (1.6 - frac * 1.2).clamp(0.4, 1.6);
-        s += *d as f64 * w * scarcity;
-        let v = projected.entry(k.clone()).or_insert(def.start);
-        *v = (*v + d).clamp(def.min, def.max);
+        s += d * w * scarcity;
+        let v = projected.entry(k.to_string()).or_insert(def.start);
+        *v = (*v + d.round() as i32).clamp(def.min, def.max);
     }
     s
 }
@@ -377,8 +618,7 @@ fn score_effects(
 /// Heuristic value of a choice: weighted meter deltas plus a steep penalty
 /// for approaching a fail line. Delayed effects are discounted.
 fn score(game: &Game, c: &Choice, effects: &Effects, policy: Policy) -> f64 {
-    let content = &game.content;
-    let mut projected = game.state.values.clone();
+    let mut projected = game.meter_values();
     let add = |effects: &Effects, factor: f64, projected: &mut BTreeMap<String, i32>| {
         factor * score_effects(game, effects, policy, projected)
     };
@@ -386,14 +626,22 @@ fn score(game: &Game, c: &Choice, effects: &Effects, policy: Policy) -> f64 {
     for d in &c.delayed {
         s += add(&d.effects, 0.6 * d.chance as f64, &mut projected);
     }
+    for r in c.if_right.values() {
+        s += add(&r.effects, 0.6 * 0.5, &mut projected);
+    }
     for cb in game.active_callbacks(c) {
         s += add(&cb.effects, 1.0, &mut projected);
         for d in &cb.delayed {
             s += add(&d.effects, 0.6 * d.chance as f64, &mut projected);
         }
     }
-    // Danger: distance to any fail line after the move.
-    for m in content.meters() {
+    s - danger(game, &projected)
+}
+
+/// Steep penalty for each meter `projected` leaves near its fail line.
+fn danger(game: &Game, projected: &BTreeMap<String, i32>) -> f64 {
+    let mut s = 0.0;
+    for m in game.content.meters() {
         let v = projected.get(&m.id).copied().unwrap_or(m.start);
         let gap = match (m.fail_below, m.fail_above) {
             (Some(lo), _) if v - lo < 15 => Some(v - lo),
@@ -402,7 +650,7 @@ fn score(game: &Game, c: &Choice, effects: &Effects, policy: Policy) -> f64 {
         };
         if let Some(g) = gap {
             let g = g.max(0) as f64;
-            s -= (15.0 - g).powi(2) * 0.4;
+            s += (15.0 - g).powi(2) * 0.4;
         }
     }
     s

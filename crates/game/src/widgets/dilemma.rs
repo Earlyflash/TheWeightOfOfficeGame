@@ -5,31 +5,38 @@
 
 use super::cabinet::{Line, cabinet_room};
 use super::frame::{self, Kind, Pixel};
-use super::icons::Icon;
+use super::icons::{ICON, Icon, icon_px, paint_icon};
 use super::{View, advisor_name, changes_row_in};
 use crate::assets::whole_scale;
 use crate::keys::Keys;
 use crate::portraits::{NATIVE, Portraits};
-use crate::style::palette;
 use crate::style::{Type, TypeExt};
+use crate::style::{large_text, palette};
 use eframe::egui::{self, Align, Align2, Layout, Pos2, RichText, Shape, Stroke};
 use eframe::egui::{Rect, Vec2, epaint::TextShape};
 use sim::content::{Choice, Effects, FACTION_BANDS, STAT_BANDS, Stance};
-use sim::{CabinetVote, Game};
+use sim::{CabinetVote, Game, Spend};
 
 /// Widest the event picture may be drawn, in points: 48px art at 2x.
 const PICTURE_WIDTH: f32 = 96.0;
 /// The picture's width in the packed layout for short windows (#173).
 const PICTURE_COMPACT: f32 = 64.0;
 
+/// Below this window height, in points, a paper's longest memories are set a
+/// size smaller in large text (#488).
+const SHORT_WINDOW: f32 = 900.0;
+
 /// What the player decided on the dilemma card.
 pub(crate) enum Decision {
-    /// Took this option (index into the dilemma's options).
-    Choose(usize),
+    /// Took this option (index into the dilemma's options), spending
+    /// political capital on it or not.
+    Choose(usize, Option<Spend>),
     /// "Sleep on it": put the dilemma off for now.
     Defer,
     /// Put it to a cabinet vote, which then binds the player.
     Vote,
+    /// Believe this minister's account of the facts, or nobody's (#210).
+    Back(Option<String>),
     /// An urgent dilemma's countdown ran out: events decide.
     TimeOut,
 }
@@ -53,7 +60,7 @@ pub(crate) fn dilemma_card(
     let options = game.available_options();
     // Remember the selection per dilemma (and turn, for repeatable ones).
     let key = selection_key(game);
-    let mut selected: Option<usize> = ui.data(|m| m.get_temp(key));
+    let mut selected: Option<usize> = crate::memory::game(ui.ctx()).get(key).flatten();
     // Once the cabinet has voted, only what carried is open.
     let vote = game.vote();
     let order: Vec<usize> = match vote {
@@ -87,6 +94,11 @@ pub(crate) fn dilemma_card(
         } else {
             PICTURE_WIDTH
         };
+        // The longest memories drop a size in large text on a short window
+        // (#488); a full HD one has room for them.
+        let short = ui.ctx().content_rect().height() < SHORT_WINDOW;
+        let crowded = short && large_text() && game.briefing().len() > 4;
+        let recalled = if crowded { Type::Caption } else { Type::Small };
         let briefing = |ui: &mut egui::Ui| {
             for (i, para) in paragraphs(game.briefing()).iter().enumerate() {
                 if i == 0 {
@@ -95,7 +107,7 @@ pub(crate) fn dilemma_card(
                     ui.add_space(4.0);
                     ui.label(
                         RichText::new(para)
-                            .ty(Type::Small)
+                            .ty(recalled)
                             .italics()
                             .color(palette().echo),
                     );
@@ -148,7 +160,9 @@ pub(crate) fn dilemma_card(
         // whole dilemma instead of jumping as the selection changes.
         let alternatives: Vec<_> = options
             .iter()
-            .map(|&(i, _)| room_lines(game, &options, Some(i), briefer_id, view))
+            .map(|&(i, _)| Some(i))
+            .chain([None].into_iter().filter(|_| !game.accounts().is_empty()))
+            .map(|i| room_lines(game, &options, i, briefer_id, view))
             .collect();
         cabinet_room(
             ui,
@@ -160,13 +174,16 @@ pub(crate) fn dilemma_card(
             view.compact,
         );
         ui.add_space(gap);
+        if let Some(who) = super::accounts::accounts_row(ui, game, keys, view.compact) {
+            picked = Some(Decision::Back(who));
+        }
         option_list(ui, game, portraits, &options, view, &mut selected);
         if let Some(v) = vote {
             selected = Some(v.option);
         }
         // A narrow packed desk puts Decide and Sleep on it up beside the
         // tab, a row less at the bottom (#173); the keys stay in the tips.
-        let strip = ui.data(|d| d.get_temp::<Rect>(tab_strip_id()));
+        let strip = crate::memory::sitting(ui.ctx()).get::<Rect>(tab_strip_id());
         let decided = match strip {
             Some(strip) if view.compact && view.narrow && !view.classic => {
                 let mut row = ui.new_child(
@@ -174,9 +191,9 @@ pub(crate) fn dilemma_card(
                         .max_rect(strip)
                         .layout(Layout::right_to_left(Align::Center)),
                 );
-                footer(&mut row, game, &options, selected, view.compact, false)
+                footer(&mut row, game, &options, selected, view, false)
             }
-            _ => footer(ui, game, &options, selected, view.compact, true),
+            _ => footer(ui, game, &options, selected, view, true),
         };
         if let Some(d) = decided {
             picked = Some(d);
@@ -202,21 +219,31 @@ pub(crate) fn dilemma_card(
     }
     // Enter takes the selected option, as the Decide button does.
     if picked.is_none() && keys.confirm {
-        picked = selected.filter(|s| order.contains(s)).map(Decision::Choose);
+        picked = selected
+            .filter(|s| order.contains(s))
+            .map(|s| Decision::Choose(s, None));
     }
-    ui.data_mut(|m| match selected {
-        Some(s) => {
-            m.insert_temp(key, s);
-        }
-        None => m.remove::<usize>(key),
-    });
+    if let Some(s) = selected.filter(|_| keys.capital) {
+        super::capital::cycle(ui.ctx(), game, s);
+    }
+    // Both ways of deciding spend what was set aside for the option.
+    if let Some(Decision::Choose(option, spend)) = &mut picked {
+        *spend = super::capital::chosen_spend(ui.ctx(), game, *option);
+    }
+    crate::memory::game(ui.ctx()).set(key, selected);
     picked
 }
 
 /// Whether this paper recalls so much of your past that a short desk has to
-/// pack it tighter (#480).
-pub(crate) fn long_memory(game: &Game) -> bool {
-    game.briefing().len() > 3
+/// pack it tighter (#480). Large text gets there a line sooner (#488).
+fn long_memory(game: &Game) -> bool {
+    game.briefing().len() > if large_text() { 2 } else { 3 }
+}
+
+/// Whether a short desk has to pack this paper tighter: it recalls a lot, or
+/// in large text it has the row for whose account you believe (#210).
+pub(crate) fn full_paper(game: &Game) -> bool {
+    long_memory(game) || (large_text() && !game.accounts().is_empty())
 }
 
 /// The briefing and the lines that recall your past, two or more of those
@@ -230,15 +257,46 @@ fn paragraphs(mut briefing: Vec<String>) -> Vec<String> {
     briefing
 }
 
-/// Where the selected option of the current dilemma is kept in egui memory.
-fn selection_key(game: &Game) -> egui::Id {
+/// Where the selected option of the current dilemma is kept (per game).
+pub(super) fn selection_key(game: &Game) -> egui::Id {
     let id = game.current_dilemma().map(|d| d.id.as_str());
     egui::Id::unique(("selected-option", id, game.state.turn))
 }
 
 /// Select option `index` of the current dilemma (for `--select`).
 pub(crate) fn select_option(ctx: &egui::Context, game: &Game, index: usize) {
-    ctx.data_mut(|m| m.insert_temp(selection_key(game), index));
+    crate::memory::game(ctx).set(selection_key(game), Some(index));
+}
+
+/// Whether the option slips lie two abreast: a long memory in large text
+/// leaves no height for a long list (#488).
+fn two_abreast(game: &Game, view: View) -> bool {
+    view.compact && large_text() && long_memory(game) && game.available_options().len() > 3
+}
+
+/// Whether the Capital button goes up beside Decide on the folder's tab. On
+/// a slip half the paper wide it would push the label onto a second line, so
+/// it goes there when the tab leaves room for it (#550).
+fn capital_on_tab(ui: &egui::Ui, game: &Game, view: View) -> bool {
+    if !two_abreast(game, view) || !view.narrow || view.classic {
+        return false;
+    }
+    let Some(strip) = crate::memory::sitting(ui.ctx()).get::<Rect>(tab_strip_id()) else {
+        return false;
+    };
+    let mut words = vec!["Decide"];
+    if game.vote().is_some() {
+        words = vec!["Carry it out"];
+    }
+    if game.can_defer() {
+        words.push("Sleep on it");
+    }
+    if game.can_put_to_cabinet() {
+        words.push("Put it to cabinet");
+    }
+    let gaps = 2.0 * ui.spacing().button_padding.x + ui.spacing().item_spacing.x;
+    let buttons: f32 = words.iter().map(|w| text_width(ui, w) + gaps).sum();
+    buttons + super::capital::widest_label(ui, game) + gaps <= strip.width()
 }
 
 fn option_list(
@@ -254,18 +312,27 @@ fn option_list(
         if view.compact {
             ui.spacing_mut().item_spacing.y = 4.0;
         }
-        for (n, (i, c)) in options.iter().enumerate() {
-            if option_row(
-                ui,
-                game,
-                portraits,
-                (*i, c),
-                n + 1,
-                view,
-                *selected == Some(*i),
-            ) {
-                *selected = Some(*i);
+        let abreast = if two_abreast(game, view) { 2 } else { 1 };
+        let mut slip = |ui: &mut egui::Ui, n: usize| {
+            let (i, c) = options[n];
+            let on = *selected == Some(i);
+            if option_row(ui, game, portraits, (i, c), n + 1, view, on) {
+                *selected = Some(i);
             }
+        };
+        if abreast > 1 {
+            ui.spacing_mut().item_spacing.y = 3.0;
+            // Each column stacks on its own, so a slip whose label or
+            // estimates wrap leaves no gap beside it (#550).
+            ui.columns(abreast, |cols| {
+                for n in 0..options.len() {
+                    slip(&mut cols[n % abreast], n);
+                }
+            });
+            return;
+        }
+        for n in 0..options.len() {
+            slip(ui, n);
             if !view.compact {
                 ui.add_space(6.0);
             }
@@ -275,7 +342,8 @@ fn option_list(
 
 /// Who speaks in the cabinet room: with an option selected, each minister
 /// for or against it; before that, the briefing minister handing you the
-/// floor (and, with "Ministers brief the numbers" on, their figures).
+/// floor (and, with "Ministers brief the numbers" on, their figures). When two
+/// ministers disagree about the facts, they give their accounts instead.
 fn room_lines<'a>(
     game: &'a Game,
     options: &[(usize, &'a Choice)],
@@ -284,6 +352,9 @@ fn room_lines<'a>(
     view: View,
 ) -> Vec<Line<'a>> {
     let Some(&(_, c)) = selected.and_then(|s| options.iter().find(|(i, _)| *i == s)) else {
+        if !game.accounts().is_empty() {
+            return game.accounts().iter().map(|a| account(game, a)).collect();
+        }
         return briefer
             .map(|id| {
                 let (name, role) = advisor_name(game, id);
@@ -324,6 +395,20 @@ fn room_lines<'a>(
             }
         })
         .collect()
+}
+
+/// A minister's account of the facts, in their own bubble.
+fn account<'a>(game: &'a Game, a: &'a sim::Account) -> Line<'a> {
+    let (name, role) = advisor_name(game, &a.advisor);
+    Line {
+        advisor: &a.advisor,
+        header: name.to_string(),
+        role: role.to_string(),
+        stance: None,
+        text: format!("“{}”", a.text),
+        color: palette().accent,
+        ballot: false,
+    }
 }
 
 /// The cabinet's vote, said aloud: each minister who voted, over their seat,
@@ -414,12 +499,12 @@ fn footer(
     game: &Game,
     options: &[(usize, &Choice)],
     selected: Option<usize>,
-    compact: bool,
+    view: View,
     hint: bool,
 ) -> Option<Decision> {
     let chosen = selected.and_then(|s| options.iter().find(|(i, _)| *i == s));
     let mut picked = None;
-    if compact {
+    if view.compact {
         ui.spacing_mut().button_padding.y = if hint { 4.0 } else { 1.0 };
     } else {
         ui.add_space(4.0);
@@ -442,7 +527,7 @@ fn footer(
                         tip = format!("{tip}\n\n{}", c.description);
                     }
                     if resp.on_hover_text(tip).clicked() {
-                        picked = Some(Decision::Choose(index));
+                        picked = Some(Decision::Choose(index, None));
                     }
                 }
                 None => {
@@ -455,9 +540,16 @@ fn footer(
             if put_to_cabinet(ui, game) {
                 picked = Some(Decision::Vote);
             }
+            if let Some(&(index, c)) = chosen.filter(|_| !hint && capital_on_tab(ui, game, view))
+                && let Some(rect) = super::capital::tab_button(ui, game, index)
+            {
+                super::capital::capital_menu(ui, game, (index, c), rect, view.estimates);
+            }
             if hint {
                 ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
-                    key_hint(ui, game, options.len(), chosen.is_some());
+                    let spend =
+                        selected.is_some_and(|s| !super::capital::open_to(game, s).is_empty());
+                    key_hint(ui, game, options.len(), chosen.is_some(), spend);
                 });
             }
         });
@@ -467,7 +559,7 @@ fn footer(
 
 /// The quiet words beside the buttons naming the keys, for playing without
 /// a mouse.
-fn key_hint(ui: &mut egui::Ui, game: &Game, options: usize, selected: bool) {
+fn key_hint(ui: &mut egui::Ui, game: &Game, options: usize, selected: bool, can_spend: bool) {
     use crate::pad::{Prompt, active, prompt};
     let ctx = ui.ctx().clone();
     if let Some(v) = game.vote() {
@@ -489,7 +581,12 @@ fn key_hint(ui: &mut egui::Ui, game: &Game, options: usize, selected: bool) {
     if game.can_put_to_cabinet() {
         parts.push(format!("{} for a vote", prompt(&ctx, Prompt::Vote)));
     }
-    parts.push(format!("{} for the menu", prompt(&ctx, Prompt::Back)));
+    if can_spend {
+        parts.push(format!("{} for capital", prompt(&ctx, Prompt::Capital)));
+    } else {
+        // One or the other: together they wrap at 1280 points wide.
+        parts.push(format!("{} for the menu", prompt(&ctx, Prompt::Back)));
+    }
     ui.add(
         egui::Label::new(
             RichText::new(parts.join(" · "))
@@ -594,10 +691,25 @@ fn option_row(
     } else {
         palette().parchment.gamma_multiply(0.9)
     };
+    let spend = super::capital::chosen_spend(ui.ctx(), game, index).filter(|_| selected);
+    let mut capital = None;
+    let on_tab = capital_on_tab(ui, game, view);
     let estimates = |ui: &mut egui::Ui| {
         let ink = (palette().ink_good, palette().ink_bad);
-        changes_row_in(ui, content, &game.option_effects(c), view.hidden_stats, ink);
+        changes_row_in(
+            ui,
+            content,
+            &game.option_effects_with(c, spend),
+            view.hidden_stats,
+            ink,
+        );
     };
+    let stamp_word = match vote {
+        Some(v) if v.tied => "CARRIED BY LOT",
+        Some(_) => "CARRIED",
+        None => "CHOSEN",
+    };
+    let mut squeezed = false;
     let frame = Pixel::new(Kind::Paper)
         .fill(paper)
         .outline(stroke)
@@ -666,27 +778,39 @@ fn option_row(
                         ui.add_space(6.0);
                     }
                 }
+                if selected && !on_tab {
+                    capital = super::capital::capital_button(ui, game, index, face_h);
+                    if capital.is_some() {
+                        ui.add_space(6.0);
+                    }
+                }
                 ui.with_layout(Layout::top_down(Align::Min), |ui| {
                     ui.spacing_mut().item_spacing = spacing;
                     // Packed slips keep their lines close (#173).
                     if view.compact {
                         ui.spacing_mut().item_spacing.y = 2.0;
                     }
+                    // A slip half the paper wide may be too narrow for the
+                    // label and its stamp: the label wraps clear of the faces
+                    // and the stub takes a tick instead (#488).
+                    let label_w = text_width(ui, &c.label);
+                    let stamp_w = if selected {
+                        text_width(ui, stamp_word) + STAMP_PAD + ui.spacing().item_spacing.x
+                    } else {
+                        0.0
+                    };
+                    squeezed = label_w + stamp_w > ui.available_width();
                     // The label, its stamp and (packed) the estimates, on one line.
                     let line = |ui: &mut egui::Ui, inline: bool| {
-                        ui.label(
+                        let label = egui::Label::new(
                             RichText::new(&c.label)
                                 .ty(Type::Label)
                                 .strong()
                                 .color(palette().ink),
                         );
-                        if selected {
-                            let word = match vote {
-                                Some(v) if v.tied => "CARRIED BY LOT",
-                                Some(_) => "CARRIED",
-                                None => "CHOSEN",
-                            };
-                            stamp(ui, word);
+                        ui.add(if squeezed { label.wrap() } else { label });
+                        if selected && !squeezed {
+                            stamp(ui, stamp_word);
                         }
                         if inline {
                             ui.add_space(12.0);
@@ -707,7 +831,7 @@ fn option_row(
                         }
                         line(ui, inline);
                     });
-                    super::danger::sink_line(ui, game, c, palette().ink_bad);
+                    super::danger::sink_line(ui, game, c, spend, palette().ink_bad);
                     if view.estimates && !inline {
                         estimates(ui);
                     }
@@ -715,7 +839,7 @@ fn option_row(
             });
         })
         .response;
-    tear_off_stub(ui.painter(), frame.rect, number);
+    tear_off_stub(ui.painter(), frame.rect, number, selected && squeezed);
     let resp = ui.interact(frame.rect, frame.id.with("click"), egui::Sense::click());
     if resp.hovered() && !selected {
         ui.painter().rect_stroke(
@@ -725,8 +849,14 @@ fn option_row(
             egui::StrokeKind::Inside,
         );
     }
-    resp.on_hover_cursor(egui::CursorIcon::PointingHand)
-        .clicked()
+    let clicked = resp
+        .on_hover_cursor(egui::CursorIcon::PointingHand)
+        .clicked();
+    // Registered after the slip, so the button wins where they overlap.
+    if let Some(rect) = capital {
+        super::capital::capital_menu(ui, game, (index, c), rect, view.estimates);
+    }
+    clicked
 }
 
 /// Where [`folder`] keeps the free wall beside its tab, for the frame it
@@ -753,8 +883,20 @@ fn one_line_width(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui)) -> f32 {
 /// Width of the numbered tear-off stub at the left of each option slip.
 const STUB: f32 = 30.0;
 
-/// The slip's numbered stub, cut off by a perforated line.
-fn tear_off_stub(painter: &egui::Painter, slip: Rect, number: usize) {
+/// How much wider the stamp is than its word: its border and slant.
+const STAMP_PAD: f32 = 22.0;
+
+/// The width of `text` as a slip's label, on one line.
+pub(super) fn text_width(ui: &egui::Ui, text: &str) -> f32 {
+    ui.painter()
+        .layout_no_wrap(text.to_string(), Type::Label.font(), palette().ink)
+        .size()
+        .x
+}
+
+/// The slip's stub, cut off by a perforated line: its number, or a tick in
+/// stamp ink when it is chosen and has no room for the stamp.
+fn tear_off_stub(painter: &egui::Painter, slip: Rect, number: usize, ticked: bool) {
     let x = slip.min.x + STUB;
     let mut y = slip.min.y + 3.0;
     while y < slip.max.y - 3.0 {
@@ -765,8 +907,16 @@ fn tear_off_stub(painter: &egui::Painter, slip: Rect, number: usize) {
         );
         y += 6.0;
     }
+    let centre = Pos2::new(slip.min.x + STUB / 2.0, slip.center().y);
+    if ticked {
+        let ppp = painter.ctx().pixels_per_point();
+        let px = icon_px(16.0, ppp);
+        let at = centre - Vec2::splat(ICON as f32 * px / 2.0);
+        paint_icon(painter, Icon::Tick, palette().stamp, at, px, ppp);
+        return;
+    }
     painter.text(
-        Pos2::new(slip.min.x + STUB / 2.0, slip.center().y),
+        centre,
         Align2::CENTER_CENTER,
         number.to_string(),
         Type::Small.font(),
@@ -779,7 +929,7 @@ fn stamp(ui: &mut egui::Ui, text: &str) {
     let galley = ui
         .painter()
         .layout_no_wrap(text.to_string(), Type::Label.font(), palette().stamp);
-    let size = galley.size() + Vec2::new(14.0, 6.0);
+    let size = galley.size() + Vec2::new(STAMP_PAD - 8.0, 6.0);
     // Only as tall as the label it sits beside: the stamp's border may
     // overhang the line, so picking an option doesn't grow its slip (#343).
     let (rect, _) = ui.allocate_exact_size(
@@ -830,7 +980,7 @@ fn folder(
             Pos2::new(left + 18.0 + galley.size().x + 28.0 + 12.0, top),
             Pos2::new(left + width - f32::from(EDGE), top + TAB_H),
         );
-        ui.data_mut(|d| d.insert_temp(tab_strip_id(), strip));
+        crate::memory::sitting(ui.ctx()).set(tab_strip_id(), strip);
         let outer = egui::Frame::new()
             .inner_margin(egui::Margin {
                 left: EDGE,
@@ -886,5 +1036,37 @@ mod tests {
         assert_eq!(p(1), ["Line 0."]);
         assert_eq!(p(2), ["Line 0.", "Line 1."]);
         assert_eq!(p(4), ["Line 0.", "Line 1. Line 2. Line 3."]);
+    }
+
+    #[test]
+    fn a_second_game_starts_with_no_option_picked() {
+        let ctx = egui::Context::default();
+        crate::style::setup_style(&ctx);
+        let dir = sim::find_content_dir().expect("content");
+        let content = std::sync::Arc::new(sim::Content::load_dir(dir).expect("loads"));
+        let mut portraits = Portraits::new(None);
+        let mut press = |game: &Game, keys: Keys| {
+            let mut picked = None;
+            let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+                picked = dilemma_card(ui, game, &mut portraits, View::default(), keys);
+            });
+            out.textures_delta.clear();
+            matches!(picked, Some(Decision::Choose(..)))
+        };
+        let down = Keys {
+            step: 1,
+            ..Keys::default()
+        };
+        let confirm = Keys {
+            confirm: true,
+            ..Keys::default()
+        };
+        let first = Game::new(content.clone(), 1);
+        assert!(!press(&first, down));
+        assert!(press(&first, confirm));
+        // The same dilemma on the same turn of another game: Enter has
+        // nothing to decide.
+        crate::memory::new_game(&ctx);
+        assert!(!press(&Game::new(content, 1), confirm));
     }
 }

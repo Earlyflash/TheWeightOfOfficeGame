@@ -16,7 +16,8 @@ use crate::style::palette;
 use crate::style::{Type, TypeExt};
 use eframe::egui::{self, Color32, RichText, Sense, Stroke, Vec2};
 use sim::content::{Choice, Dilemma, Effects, Stance};
-use sim::{Content, Game, TurnReport};
+use sim::game::Consequence;
+use sim::{ClueSource, Content, Game, TurnReport};
 
 /// The paper's masthead. Fictional, like everything in Calder.
 const MASTHEAD: &str = "THE CALDER COURIER";
@@ -61,17 +62,29 @@ pub(crate) enum ReportPage {
     /// Cabinet corridors and any new appointment (#420: split from Inside
     /// so neither needs a scrollbar).
     Cabinet,
+    /// The appointment alone, when too many ministers have something to say
+    /// for it to fit under them.
+    Appointment,
+    /// The small items and the talk that have nothing to do with your
+    /// decision (#564), when large text leaves no room for them on the
+    /// papers' and the street's pages.
+    Elsewhere,
     Street,
 }
 
+/// The most ministers' lines that leave room for an appointment under them.
+const LINES_WITH_APPOINTMENT: usize = 4;
+
 impl ReportPage {
-    pub(crate) const ALL: [ReportPage; 7] = [
+    pub(crate) const ALL: [ReportPage; 9] = [
         ReportPage::Resignation,
         ReportPage::Front,
         ReportPage::Memo,
         ReportPage::Papers,
         ReportPage::Inside,
         ReportPage::Cabinet,
+        ReportPage::Appointment,
+        ReportPage::Elsewhere,
         ReportPage::Street,
     ];
 
@@ -82,31 +95,39 @@ impl ReportPage {
             ReportPage::Memo => "Your deputy",
             ReportPage::Papers => "The papers",
             ReportPage::Street => "The street",
+            ReportPage::Elsewhere => "Elsewhere",
             ReportPage::Inside => "Inside",
             ReportPage::Cabinet => "Cabinet corridors",
+            ReportPage::Appointment => "New at the table",
         }
     }
 
-    /// `--report-page resignation|front|memo|papers|inside|cabinet|street`, for
-    /// screenshots.
+    /// What `--report-page` calls it, for screenshots.
+    pub(crate) fn name(self) -> &'static str {
+        match self {
+            ReportPage::Resignation => "resignation",
+            ReportPage::Front => "front",
+            ReportPage::Memo => "memo",
+            ReportPage::Papers => "papers",
+            ReportPage::Street => "street",
+            ReportPage::Elsewhere => "elsewhere",
+            ReportPage::Inside => "inside",
+            ReportPage::Cabinet => "cabinet",
+            ReportPage::Appointment => "appointment",
+        }
+    }
+
     pub(crate) fn parse(s: &str) -> Option<ReportPage> {
-        Some(match s {
-            "resignation" => ReportPage::Resignation,
-            "front" => ReportPage::Front,
-            "memo" => ReportPage::Memo,
-            "papers" => ReportPage::Papers,
-            "street" => ReportPage::Street,
-            "inside" => ReportPage::Inside,
-            "cabinet" => ReportPage::Cabinet,
-            _ => return None,
-        })
+        Self::ALL.into_iter().find(|p| p.name() == s)
     }
 
     /// The pages this report has something to print on.
-    fn shown(game: &Game, r: &TurnReport) -> Vec<ReportPage> {
+    pub(crate) fn shown(game: &Game, r: &TurnReport) -> Vec<ReportPage> {
         let inset = r.election.as_ref().is_some_and(|e| e.count.is_none());
-        let papers = !r.papers.is_empty() || inset;
-        let street = !game.street_voices(r).is_empty();
+        let apart = crate::style::large_text();
+        let from = |s: ClueSource| !apart && r.clues.iter().any(|c| c.source == s);
+        let papers = !r.papers.is_empty() || inset || from(ClueSource::Paper);
+        let street = !game.street_voices(r).is_empty() || from(ClueSource::Street);
         let inside = !r.callbacks.is_empty() || !r.events.is_empty();
         let cabinet = !r.cabinet.is_empty() || !r.appointments.is_empty();
         Self::ALL
@@ -117,11 +138,18 @@ impl ReportPage {
                 ReportPage::Memo => r.deputy.is_some(),
                 ReportPage::Papers => papers,
                 ReportPage::Street => street,
+                ReportPage::Elsewhere => apart && !r.clues.is_empty(),
                 ReportPage::Inside => inside,
                 ReportPage::Cabinet => cabinet,
+                ReportPage::Appointment => appointment_apart(r),
             })
             .collect()
     }
+}
+
+/// Whether the appointment has a page of its own.
+fn appointment_apart(r: &TurnReport) -> bool {
+    !r.appointments.is_empty() && r.cabinet.len() > LINES_WITH_APPOINTMENT
 }
 
 /// Returns true when the player clicks Continue on the last page (or
@@ -182,7 +210,7 @@ pub(crate) fn report_card(
     cont
 }
 
-/// Where the page the report is open at is kept in egui memory.
+/// Where the page the report is open at is kept (per game).
 fn page_id(game: &Game) -> egui::Id {
     let s = &game.state;
     egui::Id::unique(("report_page", s.seed, s.turn, s.history.len()))
@@ -190,7 +218,9 @@ fn page_id(game: &Game) -> egui::Id {
 
 /// The page the report is open at: the front page when it is new.
 fn open_page(ctx: &egui::Context, id: egui::Id) -> ReportPage {
-    ctx.data(|d| d.get_temp(id))
+    crate::memory::game(ctx)
+        .get(id)
+        .flatten()
         .unwrap_or_else(crate::screenshot::report_page)
 }
 
@@ -199,13 +229,7 @@ fn open_page(ctx: &egui::Context, id: egui::Id) -> ReportPage {
 /// it, and so does a second game on the same seed: both must start at the
 /// front page, not where the last paper was left (#479).
 fn keep_page(ctx: &egui::Context, id: egui::Id, page: ReportPage, done: bool) {
-    ctx.data_mut(|d| {
-        if done {
-            d.remove::<ReportPage>(id);
-        } else {
-            d.insert_temp(id, page);
-        }
-    });
+    crate::memory::game(ctx).set(id, (!done).then_some(page));
 }
 
 /// The masthead, folio and story of one page: everything above its buttons.
@@ -247,6 +271,9 @@ fn page_body(
         }
         ReportPage::Papers => {
             morning_papers(ui, r);
+            if !crate::style::large_text() {
+                other_news(ui, r);
+            }
             if let Some(el) = &r.election
                 && el.count.is_none()
             {
@@ -256,9 +283,18 @@ fn page_body(
                 election_inset(ui, game, el);
             }
         }
-        ReportPage::Street => super::street::voices_column(ui, game, r, still),
+        ReportPage::Street => super::street::street_page(ui, game, r, still),
+        ReportPage::Elsewhere => {
+            page_rule(ui);
+            other_news(ui, r);
+            super::street::overheard(ui, r);
+        }
         ReportPage::Inside => follow_ups(ui, game, r, hidden),
         ReportPage::Cabinet => cabinet_column(ui, game, portraits, r, hidden),
+        ReportPage::Appointment => {
+            page_rule(ui);
+            appointments(ui, game, portraits, r);
+        }
     }
 }
 
@@ -275,7 +311,7 @@ fn tallest_page(
 ) -> f32 {
     let width = ui.available_width();
     let key = id.with(("tallest", width.round() as i32, tight(ui)));
-    if let Some(h) = ui.data(|d| d.get_temp::<f32>(key)) {
+    if let Some(h) = crate::memory::game(ui.ctx()).get::<f32>(key) {
         return h;
     }
     let mut tallest: f32 = 0.0;
@@ -294,7 +330,7 @@ fn tallest_page(
         // after the last line counts the same in both.
         tallest = tallest.max(probe.cursor().top() - top);
     }
-    ui.data_mut(|d| d.insert_temp(key, tallest));
+    crate::memory::game(ui.ctx()).set(key, tallest);
     tallest
 }
 
@@ -776,12 +812,7 @@ fn lead_story(
         );
         vote(ui);
     }
-    let paragraphs: Vec<&str> = r
-        .consequences
-        .iter()
-        .map(|c| c.why.trim())
-        .filter(|w| !w.is_empty())
-        .collect();
+    let paragraphs = reasons(&r.consequences);
     // No minister talks to the paper about a secret.
     let quote = origin
         .filter(|_| secret.is_none())
@@ -978,15 +1009,25 @@ fn deputy_memo(ui: &mut egui::Ui, game: &Game, m: &sim::DeputyMemo, hidden: bool
     // What it did, as one paragraph rather than a line per effect, so the
     // note fits with large fonts and wide spacing (#289).
     let mut story = m.outcome.trim().to_string();
-    for c in &m.consequences {
-        let why = c.why.trim();
-        if !why.is_empty() {
-            story.push(' ');
-            story.push_str(&sentence(why));
-        }
+    for why in reasons(&m.consequences) {
+        story.push(' ');
+        story.push_str(&sentence(why));
     }
     ui.label(RichText::new(story.trim_start()).ty(Type::Small));
     tally(ui, &game.content, &m.changes, hidden);
+}
+
+/// Why things moved, each reason once: a change to your record can move
+/// several voter types for the same one.
+fn reasons(consequences: &[Consequence]) -> Vec<&str> {
+    let mut out: Vec<&str> = Vec::new();
+    for c in consequences {
+        let why = c.why.trim();
+        if !why.is_empty() && !out.contains(&why) {
+            out.push(why);
+        }
+    }
+    out
 }
 
 /// "What the papers say": each rival paper's front page on the decision,
@@ -1025,6 +1066,23 @@ fn morning_papers(ui: &mut egui::Ui, r: &TurnReport) {
             );
         }
     });
+}
+
+/// Small items that have nothing to do with your decision. They bear on the
+/// next one (#564), but the paper doesn't say so, and nor does the game.
+fn other_news(ui: &mut egui::Ui, r: &TurnReport) {
+    let news = r.clues.iter().filter(|c| c.source == ClueSource::Paper);
+    for (n, c) in news.enumerate() {
+        if n == 0 {
+            ui.add_space(if tight(ui) { 4.0 } else { 12.0 });
+            kicker(ui, "Also this morning", palette().ink);
+        }
+        ui.label(
+            RichText::new(c.text.trim())
+                .ty(Type::Small)
+                .color(palette().ink),
+        );
+    }
 }
 
 /// One paper's front page in miniature: masthead, motto, its take, headline
@@ -1228,11 +1286,7 @@ fn cabinet_column(
     let content = &game.content;
     let small = tight(ui);
     let set = |text: RichText| if small { text.ty(Type::Small) } else { text };
-    if !tight(ui) {
-        ui.add_space(12.0);
-        rule(ui, true);
-        ui.add_space(4.0);
-    }
+    page_rule(ui);
     kicker(ui, "Cabinet corridors", palette().ink);
     for (i, c) in r.cabinet.iter().enumerate() {
         let (_, role) = advisor_name(game, &c.advisor);
@@ -1299,6 +1353,24 @@ fn cabinet_column(
             });
         });
     }
+    if !appointment_apart(r) {
+        appointments(ui, game, portraits, r);
+    }
+}
+
+/// The rule over a page's first story, left out when it is set tight.
+fn page_rule(ui: &mut egui::Ui) {
+    if !tight(ui) {
+        ui.add_space(12.0);
+        rule(ui, true);
+        ui.add_space(4.0);
+    }
+}
+
+/// Anyone new at the cabinet table, and who else you could have.
+fn appointments(ui: &mut egui::Ui, game: &Game, portraits: &mut Portraits, r: &TurnReport) {
+    let small = tight(ui);
+    let set = |text: RichText| if small { text.ty(Type::Small) } else { text };
     for ap in &r.appointments {
         ui.add_space(8.0);
         kicker(ui, &format!("New {}", ap.role), palette().stamp);
@@ -1381,7 +1453,7 @@ fn appoint_request_id() -> egui::Id {
 /// The seat and successor (index into its `successors`) the player asked
 /// to appoint instead, since the last call.
 pub(crate) fn take_appoint_request(ctx: &egui::Context) -> Option<(String, usize)> {
-    ctx.data_mut(|d| d.remove_temp::<(String, usize)>(appoint_request_id()))
+    crate::memory::game(ctx).take::<(String, usize)>(appoint_request_id())
 }
 
 /// The appointment card's other half: while the seat a resignation just
@@ -1419,8 +1491,7 @@ fn appointment_choice(ui: &mut egui::Ui, game: &Game, portraits: &mut Portraits,
                 ui.label(RichText::new(s.blurb()).ty(Type::Caption).italics());
                 if b.clicked() {
                     let ask = (advisor.to_string(), i);
-                    ui.ctx()
-                        .data_mut(|d| d.insert_temp(appoint_request_id(), ask));
+                    crate::memory::game(ui.ctx()).set(appoint_request_id(), ask);
                 }
             });
         });
@@ -1567,7 +1638,8 @@ mod tests {
         for seed in 1..4 {
             let mut g = game(seed);
             for turn in 0..12 {
-                if g.is_over() {
+                // A hung parliament puts a deal on the desk, not a dilemma.
+                if g.is_over() || g.forming_government().is_some() {
                     break;
                 }
                 let r = if turn == 1 && g.can_defer() {
@@ -1594,6 +1666,7 @@ mod tests {
             title: String::new(),
             choice: choice.into(),
             deputy: false,
+            by: None,
         };
         let paid = origin("ransom_note", "Pay quietly");
         assert!(secret_choice(&g, &paid).is_some());
@@ -1613,6 +1686,8 @@ mod tests {
                 "papers",
                 "inside",
                 "cabinet",
+                "appointment",
+                "elsewhere",
                 "street",
             ][i];
             assert_eq!(ReportPage::parse(name), Some(*p));
@@ -1621,8 +1696,31 @@ mod tests {
         assert_eq!(ReportPage::ALL[0], ReportPage::Resignation);
         assert_eq!(ReportPage::ALL[1], ReportPage::Front);
         // The street is the last page, after the news (#191).
-        assert_eq!(ReportPage::ALL[6], ReportPage::Street);
+        assert_eq!(ReportPage::ALL[8], ReportPage::Street);
         assert_eq!(ReportPage::parse("back"), None);
+    }
+
+    #[test]
+    fn an_appointment_moves_to_its_own_page_when_the_corridors_are_full() {
+        let mut r = TurnReport::default();
+        r.appointments.push(sim::game::Appointment {
+            advisor: "finance".into(),
+            name: "Hal Rennick".into(),
+            role: "Minister of Finance".into(),
+            bio: String::new(),
+            replaces: "Ines Moravec".into(),
+        });
+        let line = sim::game::CabinetReaction {
+            advisor: "labour".into(),
+            delta: 5,
+            resigned: false,
+        };
+        r.cabinet = vec![line.clone(); LINES_WITH_APPOINTMENT];
+        assert!(!appointment_apart(&r));
+        r.cabinet.push(line);
+        assert!(appointment_apart(&r));
+        r.appointments.clear();
+        assert!(!appointment_apart(&r));
     }
 
     #[test]
