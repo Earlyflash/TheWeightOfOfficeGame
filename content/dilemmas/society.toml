@@ -344,7 +344,7 @@ effects = { press = -4, young = -3 }
 label = "Sue for defamation over the false stories"
 lean = 1
 outcome = "Your lawyers file against three specific broadcasts. The case will take two years. Kanal Nord calls it intimidation, live on air."
-effects = { press = -2, treasury = -1, young = -2 }
+effects = { press = -2, treasury = -1, young = -1 }
 [dilemma.options.why]
 press = "Suing journalists is never a good look, even when right."
 treasury = "Legal fees."

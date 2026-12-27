@@ -44,6 +44,10 @@ text = "Never sold so much this early in the year. Every cellar on Dock Street i
 by = "Piet, coal merchant, Selm"
 noticed = "the full coal cellars on Dock Street"
 
+[[dilemma.callbacks]]
+requires = { flags = ["project_deep_port"] }
+text = "The dockers have seen the plans for Kessel. They ask what a deepwater port over there leaves for Selm."
+
 [[dilemma.options]]
 label = "Meet the union's demands"
 lean = -2
@@ -480,6 +484,10 @@ text = "These are the same nurses who were applauded from balconies during the l
 [dilemma.deferred]
 text = "While you waited, the nurses walked out for a week. Operations were cancelled by the thousand, and the union says the next stoppage will be open-ended."
 
+[[dilemma.callbacks]]
+requires = { flags = ["project_care"] }
+text = "The new care centres pay better than the wards. Every carer you hire is a nurse somebody else has lost."
+
 [[dilemma.options]]
 label = "Pay what they ask"
 lean = -2
@@ -552,3 +560,24 @@ text = "You'll unite every union in Calder against us. Even the ones who hate ea
 advisor = "health"
 stance = "against"
 text = "You can't legislate nurses into staying."
+
+[[dilemma.options]]
+label = "Pay them with the great project's money"
+raids_project = true
+headline_left = "Nurses before monuments"
+headline_right = "Big plans raided to buy off a ballot"
+lean = -1
+outcome = "The nurses get most of what they asked for. The great project gets a letter that begins with the word 'regrettably'."
+effects = { workers = 4, retirees = 1, treasury = -1 }
+[dilemma.options.why]
+workers = "Nurses are paid from money that was already there."
+retirees = "The wards stay open through the winter."
+treasury = "The rise is still there next year, and the raided money isn't."
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "for"
+text = "I have never seen a monument change a dressing."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "That pays for one year. Nurses, I'm told, expect to be paid in the second one as well."

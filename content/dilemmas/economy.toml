@@ -151,6 +151,27 @@ advisor = "finance"
 stance = "against"
 text = "A frozen budget is a cut in disguise, and everyone will work that out by spring."
 
+[[dilemma.options]]
+label = "Take it from the great project"
+raids_project = true
+headline_left = "The future postponed to balance the books"
+headline_right = "Grand designs wait while bills are paid"
+lean = 1
+outcome = "Moravec moves one number from one column to another. On the site, somebody turns off a generator."
+effects = { treasury = 7, press = -1 }
+[dilemma.options.why]
+treasury = "A year of the great project's money fills the hole."
+press = "The papers send photographers to an empty site."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "for"
+text = "It is the only money in the building that nobody has eaten yet."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "against"
+text = "You put your name to it. People will notice whose name it is when the work stops."
+
+
 # ----------------------------------------------------------------------
 
 [[dilemma]]
@@ -593,6 +614,10 @@ source = "street"
 text = "There's a queue at the planning office before it opens. Big men, muddy boots, folding chairs. Same ones every day."
 by = "Anselm, night watchman, the capital"
 noticed = "the folding chairs outside the planning office"
+
+[[dilemma.callbacks]]
+requires = { flags = ["project_homes"] }
+text = "Your hundred thousand homes are coming. The people in this queue would like to know what to do until then."
 
 [[dilemma.options]]
 label = "Impose rent controls"

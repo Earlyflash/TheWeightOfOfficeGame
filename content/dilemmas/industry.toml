@@ -220,7 +220,7 @@ text = "You'll close the plant on a maybe, and every investor will remember it."
 label = "Publish, keep the plant open, fund a clean-up"
 lean = 0
 outcome = "Tankers bring water to Dorn. The plant keeps running. The clean-up will take years."
-effects = { treasury = -9, press = 2, farmers = -3, environment = 2, fairness = -2 }
+effects = { treasury = -7, press = 2, farmers = -3, environment = 2, fairness = -2 }
 [dilemma.options.why]
 treasury = "The state pays for the clean-up Velorum was exempted from."
 press = "Honest, if expensive."
@@ -276,7 +276,7 @@ id = "dorn_inquiry"
 title = "They Knew"
 advisor = "justice"
 requires = { flags = ["dorn_exposed"] }
-weight = 40
+weight = 200
 tags = ["scandal", "arc:velorum"]
 text = """
 Parliament has convened an inquiry into the Dorn report. The committee wants to know who decided to classify it. Lind has been called to testify first, and has asked whether he should tell the truth or 'the government's position'.

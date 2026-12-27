@@ -850,6 +850,105 @@ biographer = "The {leader} never went to the lenders, and was proud of it. But {
 opposition = "As a boss, {they} would have sacked a manager with these results."
 textbook = "The {leader} came from business and avoided foreign loans, but the economy did not flourish as {their} supporters had expected."
 
+# ── The great projects (#578): built, or given up. One left unfinished is
+# told by its own `unfinished` text in world.toml. ─────────────────────────
+
+[[fragment]]
+id = "project_fast_line_finished"
+weight = 14
+requires = { flags = ["project_fast_line_finished"] }
+biographer = "The mill towns got their railway, on time and in {their} own years. The first driver kept {their} photograph in the cab."
+opposition = "{They} built a railway. It is fast, we grant that. Ask four hundred farms in the Varn valley what it ran over."
+textbook = "The high-speed line from Harl to the north, the largest public work of the period, was completed under the {leader}."
+
+[[fragment]]
+id = "project_fast_line_cancelled"
+weight = 10
+requires = { flags = ["project_fast_line_cancelled"] }
+biographer = "{They} could not keep paying for the Northern Line, and said so. {They} never took the old road north again if {they} could help it."
+opposition = "An embankment, a bridge that goes nowhere, and a very good speech. That was the Northern Line."
+textbook = "The {leader} began a high-speed line to the north and cancelled it. The embankment is now a footpath."
+
+[[fragment]]
+id = "project_care_finished"
+weight = 14
+requires = { flags = ["project_care_finished"] }
+biographer = "Nobody in {country} grows old alone now, and few remember that it was once ordinary. That is what the {leader} did."
+opposition = "The care service works, and every employer in {country} pays for it, every month, for ever. {They} took the credit and left the levy."
+textbook = "The National Care Service, which gave free care at home to all who needed it, was founded and completed under the {leader}."
+
+[[fragment]]
+id = "project_care_cancelled"
+weight = 10
+requires = { flags = ["project_care_cancelled"] }
+biographer = "Ending the care service was the worst day of {their} time in office. {They} signed the letters to the families by hand."
+opposition = "{They} promised the old they would be looked after, and then sent them a phone number."
+textbook = "The {leader} founded a National Care Service, but it was wound up before it covered the whole country."
+
+[[fragment]]
+id = "project_clean_grid_finished"
+weight = 14
+requires = { flags = ["project_clean_grid_finished"] }
+biographer = "The last coal station closed on {their} watch. Children in Harl now draw the sky blue."
+opposition = "The lights stay on, and the hills are full of pylons. Nobody asked the hills."
+textbook = "{country} closed its last coal station under the {leader}, the first country in the region to do so."
+
+[[fragment]]
+id = "project_clean_grid_cancelled"
+weight = 10
+requires = { flags = ["project_clean_grid_cancelled"] }
+biographer = "{They} believed in the Clean Grid longer than the Treasury did, and it was the Treasury that had the money."
+opposition = "{They} promised clean power, and left a row of pylons with nothing on them."
+textbook = "The {leader} announced an end to coal power, but the programme was cancelled with the coal stations still open."
+
+[[fragment]]
+id = "project_homes_finished"
+weight = 14
+requires = { flags = ["project_homes_finished"] }
+biographer = "A hundred thousand front doors, and somebody behind each of them who had been on a list. {They} needed no other monument."
+opposition = "A hundred thousand boxes on what used to be fields. The tenants are pleased. The villages were not consulted."
+textbook = "A hundred thousand homes for rent were built under the {leader}, the largest housing programme in the history of {country}."
+
+[[fragment]]
+id = "project_homes_cancelled"
+weight = 10
+requires = { flags = ["project_homes_cancelled"] }
+biographer = "{They} had wanted a hundred thousand homes, and could count to the day {they} stopped how many families {they} had let down."
+opposition = "They sold the show home. That is all you need to know about the {leader} and housing."
+textbook = "The {leader} began a programme of a hundred thousand homes, which was cancelled before it was complete."
+
+[[fragment]]
+id = "project_deep_port_finished"
+weight = 14
+requires = { flags = ["project_deep_port_finished"] }
+biographer = "Kessel had been the end of the road for a hundred years. The {leader} made it the front door."
+opposition = "The ships came and the cranes left. {They} always did prefer the kind made of steel."
+textbook = "The deepwater port at Kessel, opened under the {leader}, made {country} a centre of trade. The marsh it replaced was lost."
+
+[[fragment]]
+id = "project_deep_port_cancelled"
+weight = 10
+requires = { flags = ["project_deep_port_cancelled"] }
+biographer = "The port at Kessel was the right idea in the wrong decade. {They} said that until the end."
+opposition = "{They} dug up a protected marsh, and then lost interest. The birds were not told."
+textbook = "The {leader} cancelled a deepwater port at Kessel after work had begun. The marsh did not recover."
+
+[[fragment]]
+id = "project_university_finished"
+weight = 14
+requires = { flags = ["project_university_finished"] }
+biographer = "Half the government that came a generation later had studied in the north, free. They still argue in the hall {they} opened."
+opposition = "A free university, paid for by people who never saw the inside of one. The professors speak highly of {them}."
+textbook = "The University of the North, free to all who passed its examination, awarded its first degrees under the {leader}."
+
+[[fragment]]
+id = "project_university_cancelled"
+weight = 10
+requires = { flags = ["project_university_cancelled"] }
+biographer = "{They} had to close the university {they} had opened. {They} kept the motto on {their} desk, and would not say why."
+opposition = "Students moved north for a promise, and were sent home with a form. An education of a kind."
+textbook = "The University of the North was founded by the {leader} and closed during the same government."
+
 # ── Verdicts: the state they left the country in (true values) ────────────
 
 [[fragment]]

@@ -7,9 +7,10 @@
 //!
 //! The yearly decision (go on, pause, cancel) belongs to the budget, beside
 //! the policy levels (see [`crate::policies`]). Content is `[[projects]]` in
-//! `world.toml`; without any, nothing here does anything.
+//! `world.toml`; without any, or with `projects_enabled` off, nothing here
+//! does anything.
 
-use crate::content::{Content, Effects, Reasons};
+use crate::content::{Advice, Content, Effects, Reasons, Stance};
 use crate::game::{Ending, Game, LogEntry, TurnReport};
 use crate::legacy::Voice;
 use crate::replay::Action;
@@ -21,6 +22,11 @@ use std::sync::Arc;
 /// project are built. 0 without one, or once it is cancelled.
 pub const STAGE: &str = "project_stage";
 
+/// The projects are laid before you from this turn on, counted from 0: you
+/// have met the country by the third paper, and with at most five months
+/// between papers the first calendar year is never over yet.
+const DUE_FROM: u32 = 2;
+
 /// One `[[projects]]` entry.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -31,6 +37,8 @@ pub struct ProjectDef {
     /// meter id -> what each year of work costs.
     pub cost: Effects,
     pub why: Reasons,
+    /// Ministers for and against it, before you choose.
+    pub advice: Vec<Advice>,
     /// What each year of work builds, in order.
     pub stage: Vec<ProjectStage>,
     /// A year you paused it.
@@ -105,6 +113,20 @@ impl ProjectOutcome {
     }
 }
 
+impl ProjectDef {
+    /// What building all of it adds up to for each meter, bills included.
+    pub fn in_all(&self) -> Effects {
+        let mut all = Effects::new();
+        for stage in &self.stage {
+            for (meter, d) in self.cost.iter().chain(&stage.effects) {
+                *all.entry(meter.clone()).or_default() += d;
+            }
+        }
+        all.retain(|_, d| *d != 0);
+        all
+    }
+}
+
 /// The project you chose, and how it stands.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ProjectRun {
@@ -133,6 +155,8 @@ pub enum ProjectMove {
     Start {
         project: String,
     },
+    /// None of them, thank you: they are not laid before you again.
+    Decline,
     /// No work, and no bill, until you resume it. Pausing and resuming
     /// share one change a calendar year.
     Pause,
@@ -204,8 +228,26 @@ pub(crate) fn flags(c: &Content) -> impl Iterator<Item = String> + '_ {
 }
 
 impl Content {
+    /// This content with the great projects switched on or off, whatever
+    /// `world.toml` says. It gets its own [`Content::version`], so saves
+    /// and replays never cross the switch.
+    pub fn with_projects(mut self, enabled: bool) -> Content {
+        self.world.projects_enabled = enabled;
+        self.refresh_version();
+        self
+    }
+
+    /// The projects on offer: none while they are switched off.
+    pub fn projects(&self) -> &[ProjectDef] {
+        if self.world.projects_enabled {
+            &self.world.projects
+        } else {
+            &[]
+        }
+    }
+
     pub fn project(&self, id: &str) -> Option<&ProjectDef> {
-        self.world.projects.iter().find(|p| p.id == id)
+        self.projects().iter().find(|p| p.id == id)
     }
 }
 
@@ -215,6 +257,13 @@ impl Game {
         let run = self.state.project.as_ref();
         let run = run.filter(|r| r.outcome.is_none())?;
         Some((self.content.project(&run.id)?, run))
+    }
+
+    /// Whether the projects are laid before you now, waiting for an answer.
+    pub fn project_due(&self) -> bool {
+        self.state.turn >= DUE_FROM
+            && !self.state.project_declined
+            && self.can_move_project(&ProjectMove::Decline).is_ok()
     }
 
     /// The value of [`STAGE`].
@@ -247,18 +296,26 @@ impl Game {
             return Err(ProjectError::NotNow);
         }
         let year = self.calendar_year();
-        if let ProjectMove::Start { project } = mv {
-            let def = self.content.project(project);
-            let def = def.ok_or(ProjectError::UnknownProject)?;
-            if self.state.project.is_some() {
-                return Err(ProjectError::AlreadyChosen);
+        // A scenario may be too short for some of them.
+        let years = self.month_at(self.content.last_turn()) / 12;
+        let fits = |def: &ProjectDef| year == 0 && def.stage.len() <= years as usize;
+        let choice = match mv {
+            ProjectMove::Start { project } => {
+                let def = self.content.project(project);
+                Some(fits(def.ok_or(ProjectError::UnknownProject)?))
             }
-            // A scenario may be too short for it.
-            let years = self.month_at(self.content.last_turn()) / 12;
-            if year > 0 || (years as usize) < def.stage.len() {
-                return Err(ProjectError::TooLate);
+            ProjectMove::Decline if self.state.project_declined => {
+                return Err(ProjectError::NoChange);
             }
-            return Ok(());
+            ProjectMove::Decline => Some(self.content.projects().iter().any(fits)),
+            _ => None,
+        };
+        if let Some(fits) = choice {
+            return match (&self.state.project, fits) {
+                (Some(_), _) => Err(ProjectError::AlreadyChosen),
+                (None, false) => Err(ProjectError::TooLate),
+                (None, true) => Ok(()),
+            };
         }
         let (def, run) = self.project().ok_or(ProjectError::NoProject)?;
         let toggle = |changes: bool| {
@@ -271,7 +328,7 @@ impl Game {
             }
         };
         match mv {
-            ProjectMove::Start { .. } | ProjectMove::Cancel => Ok(()),
+            ProjectMove::Start { .. } | ProjectMove::Decline | ProjectMove::Cancel => Ok(()),
             // Its money for the year is gone: pausing now would only dodge
             // the price of having raided it.
             ProjectMove::Pause => toggle(!run.paused && !run.raided),
@@ -287,13 +344,19 @@ impl Game {
         }
     }
 
-    /// Start, pause, resume, cancel or protect a project. Takes no turn.
+    /// Start, decline, pause, resume, cancel or protect a project. Takes no
+    /// turn.
     /// Only cancelling moves any meters there and then; the rest is settled
     /// when the calendar year turns.
     pub fn move_project(&mut self, mv: ProjectMove) -> Result<LogEntry, ProjectError> {
         self.can_move_project(&mv)?;
         let content = Arc::clone(&self.content);
         let year = self.calendar_year();
+        if mv == ProjectMove::Decline {
+            self.state.project_declined = true;
+            let text = "You put your name to no great project.".to_string();
+            return Ok(self.log_project(mv, text, Effects::new()));
+        }
         let id = match &mv {
             ProjectMove::Start { project } => Some(project),
             _ => self.state.project.as_ref().map(|r| &r.id),
@@ -317,6 +380,8 @@ impl Game {
                 self.state.flags.insert(flag(&def.id));
                 format!("You put your name to a great project: {name}.")
             }
+            // Answered above.
+            ProjectMove::Decline => String::new(),
             ProjectMove::Pause | ProjectMove::Resume => {
                 let paused = mv == ProjectMove::Pause;
                 if let Some(run) = &mut self.state.project {
@@ -340,6 +405,10 @@ impl Game {
                 format!("You call in favours to protect {name} for the year.")
             }
         };
+        Ok(self.log_project(mv, text, changes))
+    }
+
+    fn log_project(&mut self, mv: ProjectMove, text: String, changes: Effects) -> LogEntry {
         let entry = LogEntry {
             turn: self.state.turn,
             text,
@@ -349,7 +418,7 @@ impl Game {
         };
         self.state.log.push(entry.clone());
         self.state.actions.push(Action::Project { change: mv });
-        Ok(entry)
+        entry
     }
 
     fn end_project(&mut self, how: ProjectOutcome) {
@@ -484,6 +553,12 @@ pub(crate) fn check(c: &Content) -> Vec<(String, String)> {
         }
     }
     if c.world.projects.is_empty() {
+        if c.world.projects_enabled {
+            out.push((
+                "projects".into(),
+                "projects_enabled is true, but there are no [[projects]]".into(),
+            ));
+        }
         return out;
     }
     if c.meter(STAGE).is_some() {
@@ -506,6 +581,34 @@ pub(crate) fn check(c: &Content) -> Vec<(String, String)> {
             err(format!(
                 "has {n} stages, one a year; it must take longer than a term and leave a year to spare"
             ));
+        }
+        for a in &p.advice {
+            if !c.world.advisors.iter().any(|m| m.id == a.advisor) {
+                err(format!("advice from unknown minister '{}'", a.advisor));
+            }
+            if a.text.trim().is_empty() {
+                err(format!("the advice of '{}' needs a text", a.advisor));
+            }
+        }
+        for (stance, says) in [(Stance::For, "for"), (Stance::Against, "against")] {
+            if !p.advice.iter().any(|a| a.stance == stance) {
+                err(format!("needs a minister {says} it"));
+            }
+        }
+        // Whoever it is for, somebody has to lose by it.
+        let all = p.in_all();
+        let voters = c.world.factions.iter().filter(|f| f.weight > 0.0);
+        if !voters
+            .clone()
+            .any(|f| all.get(&f.id).is_some_and(|d| *d < 0))
+        {
+            err("no voters lose by it in all".into());
+        }
+        if !voters
+            .clone()
+            .any(|f| all.get(&f.id).is_some_and(|d| *d > 0))
+        {
+            err("no voters gain by it in all".into());
         }
         let mut names = BTreeSet::new();
         for (i, s) in p.stage.iter().enumerate() {

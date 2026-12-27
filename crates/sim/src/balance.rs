@@ -14,7 +14,7 @@ use crate::rng::Rng;
 use crate::scenario::ScenarioResult;
 use crate::unlocks::{self, Unlocks};
 use serde::Serialize;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -262,6 +262,12 @@ fn run_after(
     }
     let mut dilemmas = BTreeMap::new();
     let mut never_fired = Vec::new();
+    // Switched off, the great projects leave their dilemmas out of reach.
+    let project_flags = if content.projects().is_empty() {
+        crate::projects::flags(&content).collect()
+    } else {
+        BTreeSet::new()
+    };
     let mut dominant_options = Vec::new();
     for d in &content.dilemmas {
         let counts = &tally.picks[&d.id];
@@ -279,7 +285,9 @@ fn run_after(
             })
             .collect();
         let open = unlocks::is_open(unlocks.as_ref(), &d.unlock);
-        let possible = open && (inherits || !d.requires.needs_inheritance());
+        let possible = open
+            && (inherits || !d.requires.needs_inheritance())
+            && (project_flags.is_empty() || !d.requires.needs_project(&project_flags));
         if fired + left == 0 && !d.followup_only && possible {
             never_fired.push(d.id.clone());
         }
@@ -604,18 +612,17 @@ fn year_of_work(game: &Game, policy: Policy) -> f64 {
     share - score_effects(game, &def.starved.effects, policy, &mut game.meter_values())
 }
 
-/// The great project, if the content has any. A careful bot starts the one
-/// worth most to it, pauses it in a year whose bill would leave a meter
+/// The great project, if any are on offer. A careful bot starts the one
+/// worth most to it once they are laid before it, pauses it in a year whose bill would leave a meter
 /// near its fail line, and protects a raided year when it can spare the
 /// capital. The random floor does things for no reason.
 fn run_project(game: &mut Game, policy: Policy, rng: &mut Rng) {
-    if game.content.world.projects.is_empty() {
+    if game.content.projects().is_empty() {
         return;
     }
     let mut moves: Vec<ProjectMove> = game
         .content
-        .world
-        .projects
+        .projects()
         .iter()
         .map(|p| ProjectMove::Start {
             project: p.id.clone(),
@@ -636,9 +643,10 @@ fn run_project(game: &mut Game, policy: Policy, rng: &mut Rng) {
         return;
     }
     let pick = match game.project() {
+        None if !game.project_due() => None,
         None => {
             let mut best = (0.0, None);
-            for (def, mv) in game.content.world.projects.iter().zip(moves) {
+            for (def, mv) in game.content.projects().iter().zip(moves) {
                 let v = project_value(game, def, 0, policy);
                 if v > best.0 {
                     best = (v, Some(mv));

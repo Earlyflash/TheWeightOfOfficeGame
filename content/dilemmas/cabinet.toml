@@ -233,7 +233,7 @@ text = "Ashby's challengers counted on the unions in the leadership contest, and
 label = "Give the unions a seat at the budget table"
 lean = -2
 outcome = "Union leaders will sit in on budget talks. Halloran calls it 'a government remembering itself'."
-effects = { workers = 6, business = -6, treasury = -3 }
+effects = { workers = 5, business = -7, treasury = -4 }
 confidence = { labour = 15 }
 clear_flags = ["disloyal_labour"]
 set_flags = ["union_seat"]
@@ -254,7 +254,7 @@ text = "A veto over the budget for whoever shouts loudest. Every bond auction wi
 label = "Promise a pay review, nothing more"
 lean = -1
 outcome = "You announce an independent review of public-sector pay, reporting in a year. Halloran calls it 'a start', which from her is nearly a compliment."
-effects = { workers = 3, treasury = -4, business = -1 }
+effects = { workers = 5, treasury = -3, business = -1 }
 confidence = { labour = 15 }
 [dilemma.options.why]
 workers = "Something on the table, at last."

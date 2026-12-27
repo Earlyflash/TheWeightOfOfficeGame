@@ -1,0 +1,615 @@
+# The great projects' own papers (#578): one for each project in world.toml,
+# and one about any of them. The sim sets the `project_*` flags
+# (crates/sim/src/projects.rs), so these are only drawn while that project is
+# under way. An option with `raids_project` takes the year's money: no stage
+# is built, and the project's `starved` news is what it costs.
+
+# ----------------------------------------------------- The Northern Line ---
+
+[[dilemma]]
+id = "line_farmhouse"
+title = "The Last Farmhouse"
+advisor = "agriculture"
+weight = 30
+tags = ["rural", "arc:projects"]
+text = """
+One farmhouse still stands in the way of the Northern Line. Hanne Rook is eighty-one and was born in its kitchen. Her neighbours have parked forty tractors around it. The crews are paid by the day, whether they dig or not.
+"""
+requires = { flags = ["project_fast_line"], min = { project_stage = 1 } }
+[[dilemma.callbacks]]
+requires = { flags = ["oskel_dam"] }
+text = "The valley hasn't forgotten who was moved for the dam at Oskel."
+
+[[dilemma.options]]
+label = "Send the bailiffs"
+lean = 1
+headline_left = "Four police vans for one old woman"
+headline_right = "Tough but lawful: the line goes through"
+outcome = "They carry her out in her own armchair, gently, in front of eleven cameras. The digger starts within the hour."
+effects = { economy = 2, business = 2, farmers = -4, press = -2 }
+[dilemma.options.why]
+economy = "The crews dig again the same day."
+business = "Builders see that the route will hold."
+farmers = "Every farmer in the valley knows that kitchen."
+press = "The armchair is on every front page."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "for"
+text = "She was offered twice what the house is worth. Each day we wait costs more than the farm."
+[[dilemma.options.advice]]
+advisor = "agriculture"
+stance = "against"
+text = "The law is on your side. Forty tractors are on hers, and they vote."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.5
+text = "Hanne Rook dies in a tidy flat in Harl. The valley closes its shops for the funeral."
+effects = { farmers = -3, retirees = -2 }
+
+[[dilemma.options]]
+label = "Bend the line around her"
+lean = -1
+headline_left = "One woman, one railway, and the railway moved"
+headline_right = "The most expensive kitchen in Calder"
+outcome = "The line gets a bend that engineers abroad will ask about. Hanne Rook brings the surveyors soup."
+effects = { treasury = -3, farmers = 3, press = 2 }
+[dilemma.options.why]
+treasury = "Two kilometres of new track and a bridge."
+farmers = "Somebody in Harl listened."
+press = "The soup makes a better picture than the bridge."
+[[dilemma.options.advice]]
+advisor = "agriculture"
+stance = "for"
+text = "It is a bend in a railway. She has one house."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "There are sixty more houses on this route. They have all seen the news."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.5
+text = "Nine more families along the route ask for a bend. Their lawyer sends a photograph of soup."
+effects = { treasury = -2, business = -2 }
+
+[[dilemma.options]]
+label = "Stop work, and pay the valley"
+raids_project = true
+lean = 0
+headline_left = "Valley gets its money, line gets a rest"
+headline_right = "A year lost to forty tractors"
+outcome = "This year's railway money goes to the villages it runs through. The tractors go home. So do the crews."
+effects = { farmers = 4, stability = 2 }
+[dilemma.options.why]
+farmers = "Village halls, drains and a road, at last."
+stability = "The tractors leave by the ring road."
+[[dilemma.options.advice]]
+advisor = "agriculture"
+stance = "for"
+text = "They have had the mud and none of the money. Turn that round for one year."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "against"
+text = "Six thousand people are building that line. You'd be sending them home to please forty."
+
+# ------------------------------------------------ The National Care Service ---
+
+[[dilemma]]
+id = "care_night_shift"
+title = "The Night Shift"
+advisor = "health"
+weight = 30
+tags = ["health", "arc:projects"]
+text = """
+Three people died in one night at a new care centre in Ostra, where one carer was looking after sixty. She had rung for help four times. The centres opened early because you wanted them open. There aren't enough trained carers to staff the rest.
+"""
+requires = { flags = ["project_care"], min = { project_stage = 1 } }
+[[dilemma.callbacks]]
+requires = { flags = ["cut_services"] }
+text = "It is run on what was left after you cut public services."
+
+[[dilemma.options]]
+label = "Close centres until they're staffed"
+lean = 0
+headline_left = "Doors shut on the old while ministers hire"
+headline_right = "Safety first, and an awkward pause"
+outcome = "Thirty centres shut for the winter. Families drive their parents home again, with a bag of pills and a leaflet."
+effects = { retirees = -4, workers = -2, stability = 1, press = 2 }
+[dilemma.options.why]
+retirees = "The place they were promised has a notice on the door."
+workers = "Sons and daughters take unpaid leave again."
+stability = "People trust the centres that are left."
+press = "For once a minister shut something in time."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "for"
+text = "You know they aren't safe. If a fourth person dies, that sentence will be read out in court."
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "against"
+text = "Close them and those people go to nobody at all. They will die too, one at a time, where no one counts."
+
+[[dilemma.options]]
+label = "Hire carers from abroad"
+lean = -1
+headline_left = "Eight thousand carers welcomed at Harl station"
+headline_right = "Calder's old to be cared for by strangers"
+outcome = "Eight thousand carers arrive from six countries by the spring. Most of them have left parents of their own behind."
+effects = { treasury = -2, retirees = 5, workers = -1, tradition = -2 }
+[dilemma.options.why]
+treasury = "Flights, housing and a language course."
+retirees = "Somebody answers the bell at night."
+workers = "Carers here had hoped the shortage would raise their pay."
+tradition = "Some families find it hard to hear Calder change its accent."
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "for"
+text = "They are trained, they are willing, and they can start before the frost."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "against"
+text = "There are carers in Calder. They stack shelves, because shelves pay more. Fix that."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.4
+text = "A centre in the north is found to be keeping its foreign carers' passports in a safe."
+effects = { standing = -3, young = -2 }
+
+[[dilemma.options]]
+label = "Blame the centre's manager"
+lean = 1
+headline_left = "One manager sacked. Who opened the centre?"
+headline_right = "Heads roll over Ostra deaths"
+outcome = "The manager is gone by lunch. She had written to the ministry about the rota in March, and has kept a copy."
+effects = { stability = 2, business = 1, fairness = -3, workers = -2 }
+confidence = { health = -5 }
+[dilemma.options.why]
+stability = "Somebody has answered for it."
+business = "The employers who pay the levy hear that waste is punished."
+fairness = "The one who had warned you is the one who paid."
+workers = "Every carer wonders who is next."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "for"
+text = "The families want a name by the evening news. This one is on the rota."
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "against"
+text = "She asked us for staff and we sent her a poster. If you do this, nobody will write to us again."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.6
+text = "The manager's letter from March is printed in full. It is polite, and it has a date on it."
+effects = { press = -4, retirees = -2 }
+
+# --------------------------------------------------------- The Clean Grid ---
+
+[[dilemma]]
+id = "grid_cheap_turbines"
+title = "The Cheap Turbines"
+advisor = "foreign"
+weight = 30
+tags = ["energy", "foreign", "arc:projects"]
+text = """
+Velorum offers to build the rest of the Clean Grid at half the price. Its turbines are good. Its engineers would also run the control room, and could see every light in Calder go on and off. The works at Selm that makes your turbines now employs nine hundred people.
+"""
+requires = { flags = ["project_clean_grid"], min = { project_stage = 1 } }
+[[dilemma.callbacks]]
+requires = { flags = ["caved_selm"] }
+text = "The works at Selm stands beside the docks, and has the same union."
+
+[[dilemma.options]]
+label = "Take Velorum's offer"
+lean = 1
+headline_left = "Nine hundred jobs sold for a discount"
+headline_right = "Half price: a bargain with a neighbour attached"
+outcome = "The first ship of turbines arrives within the month. The works at Selm holds a last shift, and a very quiet party."
+effects = { treasury = 5, workers = -4, standing = -3 }
+[dilemma.options.why]
+treasury = "The grid costs half what was planned."
+workers = "Nine hundred people at Selm lose their jobs."
+standing = "The allies ask who holds the switch."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "for"
+text = "The same wind, the same light, at half the bill. I'd have to be very patriotic to say no."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "against"
+text = "You'd be giving a foreign power the light switch for every hospital and barracks in the country."
+[[dilemma.options.delayed]]
+in_turns = 4
+chance = 0.4
+text = "In a trade quarrel, Velorum's control room carries out 'essential maintenance'. Harl is dark for forty minutes."
+effects = { stability = -4, economy = -2 }
+
+[[dilemma.options]]
+label = "Stay with Selm"
+lean = -1
+headline_left = "Built in Calder, by Calder"
+headline_right = "Twice the price, and proud of it"
+outcome = "You put on a hard hat at Selm and say the words. The crowd is bigger than the order book."
+effects = { treasury = -3, workers = 3, standing = 1 }
+[dilemma.options.why]
+treasury = "Every turbine costs twice what it could."
+workers = "The works takes on another shift."
+standing = "The neighbours note that Calder can say no."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "for"
+text = "They learned to build these because you asked them to. Don't thank them with a boat from Velorum."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "We are paying double so that you can wear the hat."
+
+[[dilemma.options]]
+label = "Buy the turbines, keep the control room"
+lean = 0
+headline_left = "Half a deal: cheap blades, lost jobs"
+headline_right = "Turbines yes, keys no"
+outcome = "Velorum agrees after nine weeks, and is offended for longer. The price is no longer half."
+effects = { treasury = 2, workers = -2, economy = -1 }
+[dilemma.options.why]
+treasury = "It is still cheaper than before."
+workers = "Selm keeps the repairs and loses the building."
+economy = "Nine weeks of talks, with the crews standing by."
+[[dilemma.options.advice]]
+advisor = "foreign"
+stance = "for"
+text = "They want the sale more than the switch. I think."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "against"
+text = "You've kept the key and given away the workshop. My people can't eat a key."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.4
+text = "The spare parts from Velorum are late, and the invoice for them is early."
+effects = { treasury = -2, business = -2 }
+
+# ------------------------------------------------- A Hundred Thousand Homes ---
+
+[[dilemma]]
+id = "homes_cladding"
+title = "What the Walls Are Made Of"
+advisor = "justice"
+weight = 30
+tags = ["society", "arc:projects"]
+text = """
+The walls of the new homes can burn. A junior inspector has sent you the test results, and a photograph of a child's bike in a hallway. Eleven thousand families have moved in. Making the walls safe takes a year. The builder says the test was unfair.
+"""
+requires = { flags = ["project_homes"], min = { project_stage = 1 } }
+[[dilemma.callbacks]]
+requires = { flags = ["bank_failed"] }
+text = "The builder banked with Ostrand, and is close to the edge itself."
+
+[[dilemma.options]]
+label = "Move them all out tonight"
+lean = -1
+headline_left = "Eleven thousand families, one night, no answers"
+headline_right = "Panic move empties the new towns"
+outcome = "Coaches come at dusk. People carry out cats, televisions and a wedding cake. Nobody can say when they will be back."
+effects = { treasury = -2, young = -2, stability = 3, press = 3 }
+[dilemma.options.why]
+treasury = "Hotels for eleven thousand families."
+young = "They had been home for less than a year."
+stability = "Nobody will burn in a home the state built."
+press = "The inspector's letter is printed, and so is your answer."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "for"
+text = "You have the test on your desk. From tonight, whatever happens in those hallways is something you knew."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "against"
+text = "Eleven thousand families in the dark, in the rain, in coaches. That is how you get people killed."
+
+[[dilemma.options]]
+label = "Fix them with this year's money"
+raids_project = true
+lean = 0
+headline_left = "No new homes until the old ones are safe"
+headline_right = "Homes drive stalls over its own walls"
+outcome = "The crews stop building and start pulling walls off. Families sleep behind plastic sheets, with a warden on each stair."
+effects = { young = 3, workers = 3, stability = 3 }
+[dilemma.options.why]
+young = "They were told the truth, and could stay."
+workers = "Every crew is kept on to strip the walls."
+stability = "There is a warden on each stair."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "for"
+text = "The crews who put it up know how to take it down. Keep them on."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "A year of money, and not one new door at the end of it. Make the builder pay."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.3
+text = "A warden falls asleep and a kitchen catches light on the fourth floor. Everyone gets out. The film of it does too."
+effects = { press = -3, young = -3 }
+
+[[dilemma.options]]
+label = "Order a second test"
+secret = true
+headline = "New homes: inspectors to look again at walls"
+headline_left = "Second test for new homes. What did the first one say?"
+headline_right = "New homes pass every check but one, says ministry"
+lean = 1
+outcome = "The second test will take until spring. You ask for the wardens to be given better torches, and for the letter to be filed."
+effects = { business = 2, fairness = -3 }
+[dilemma.options.why]
+business = "The builder's shares stop falling."
+fairness = "The families have not been told."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "for"
+text = "One test, from one young inspector. I would want two before I spent a year's money."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "against"
+text = "You aren't asking for a second test. You are asking for a different answer."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.7
+text = "A fire goes up the outside of a block in nine minutes. Four people die. The inspector's letter turns out to have been copied."
+effects = { young = -6, workers = -3, press = -5, stability = -2 }
+
+# ---------------------------------------------------- The Deepwater Port ---
+
+[[dilemma]]
+id = "port_marsh_birds"
+title = "The Last Pair"
+advisor = "justice"
+weight = 30
+tags = ["environment", "arc:projects"]
+text = """
+The dredgers at Kessel have found the last pair of silver cranes in Calder, sitting on two eggs. A judge has given you until Friday to say what you'll do. The eggs hatch in seven weeks. Two shipping lines have said they won't wait seven weeks.
+"""
+requires = { flags = ["project_deep_port"], min = { project_stage = 1 } }
+[[dilemma.callbacks]]
+requires = { flags = ["dorn_coverup"] }
+text = "Since Dorn, nobody believes your ministry about marshes."
+
+[[dilemma.options]]
+label = "Stop the dredgers for the eggs"
+lean = -2
+headline_left = "Two eggs stop two hundred ships"
+headline_right = "Kessel port held up by a nest"
+outcome = "The machines go quiet. Half a million people watch the nest on a camera somebody has tied to a post."
+effects = { business = -4, economy = -2, young = 4, environment = 3 }
+[dilemma.options.why]
+business = "Two shipping lines sign with Durmark."
+economy = "The crews at Kessel are paid to watch birds."
+young = "Schools have the nest on the wall."
+environment = "The machines stopped for something that can't vote."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "for"
+text = "The law says you may not. It does not say 'unless you are in a hurry'."
+[[dilemma.options.advice]]
+advisor = "foreign"
+stance = "against"
+text = "The shipping lines won't be back in seven weeks. They will be in Durmark for thirty years."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.5
+text = "One egg hatches, live, at 5:12 in the morning. The other never does."
+effects = { young = 2, press = 2 }
+
+[[dilemma.options]]
+label = "Move the eggs to a zoo"
+lean = 0
+headline_left = "Last wild cranes to hatch under a lamp"
+headline_right = "Common sense at Kessel: eggs moved, work goes on"
+outcome = "Two keepers take the eggs away in a padded box. The parents stand by the empty nest until the digger comes."
+effects = { business = 3, economy = 1, young = -2, treasury = -1 }
+[dilemma.options.why]
+business = "The channel is dug on time."
+economy = "Kessel's crews keep their jobs."
+young = "They watched the parents wait."
+treasury = "A crane house, a vet and a lawyer."
+[[dilemma.options.advice]]
+advisor = "agriculture"
+stance = "for"
+text = "We hatch things under lamps every day. It isn't pretty, but it works."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "against"
+text = "The judge asked what you'd do for the marsh. 'Remove the witnesses' is not the answer."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.5
+text = "The crane chicks at the zoo think that a keeper named Olm is their mother. They won't ever live wild."
+effects = { young = -2, press = -1 }
+
+[[dilemma.options]]
+label = "Change the law by Friday"
+lean = 2
+headline_left = "They broke the law, so they changed it"
+headline_right = "Jobs before birds: Assembly clears the port"
+outcome = "The bill passes at four in the morning with nobody in the gallery. The dredger reaches the nest by nine."
+effects = { business = 3, economy = 2, young = -5, press = -2, fairness = -2 }
+[dilemma.options.why]
+business = "Nothing can hold up the port now."
+economy = "The first berth opens a season early."
+young = "It took you one night to undo that law."
+press = "The nest was still on camera."
+fairness = "Laws are for people who can't rewrite them."
+[[dilemma.options.advice]]
+advisor = "foreign"
+stance = "for"
+text = "Kessel has been poor for a hundred years. I'm sorry for the birds, but I would sign it."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "against"
+text = "Today it is a marsh. The next government will remember how quick it was."
+
+# ------------------------------------------- The University of the North ---
+
+[[dilemma]]
+id = "university_gift"
+title = "A Name Above the Door"
+advisor = "chief_of_staff"
+weight = 30
+tags = ["society", "arc:projects"]
+text = """
+Casper Thole will pay for half the University of the North. He made his money lending to people nobody else would lend to, at rates nobody else would charge. He wants his name above the door, and a say in who teaches economics. The students' parents have had his letters.
+"""
+requires = { flags = ["project_university"], min = { project_stage = 1 } }
+[[dilemma.callbacks]]
+requires = { flags = ["teachers_paid"] }
+text = "The teachers whose pay claim you met have signed a letter against him."
+
+[[dilemma.options]]
+label = "Take the money, and the name"
+lean = 2
+headline_left = "Loan shark buys himself a university"
+headline_right = "Private money builds what taxes couldn't"
+outcome = "Thole Hall opens with a string quartet. The new professor of economics has written a kind book about lending."
+effects = { treasury = 4, business = 2, young = -5, press = -2 }
+[dilemma.options.why]
+treasury = "Half the university is paid for."
+business = "Somebody who made money is thanked for it."
+young = "Students eat lunch under the name on their parents' debts."
+press = "Every paper knows someone who owes him."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "for"
+text = "Bad money teaches chemistry as well as good money does."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "against"
+text = "I have two open files on his firm. I would rather not have to post the summons to a university."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.5
+text = "Casper Thole is charged with fraud. Workmen take his name off the hall at night, and leave the shape of it."
+effects = { press = -3, standing = -2 }
+
+[[dilemma.options]]
+label = "Take the money, refuse the terms"
+lean = 0
+headline_left = "Thole pays up, and gets a plaque in the car park"
+headline_right = "Donor snubbed: will the next one bother?"
+outcome = "He agrees to a third of the sum and a bench. He sits on it once, for the photograph."
+effects = { treasury = 3, business = -2, young = -1 }
+[dilemma.options.why]
+treasury = "A third of what was offered is still something."
+business = "People who give money take note of the bench."
+young = "It is still his money."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "for"
+text = "He wants to be forgiven more than he wants a professor. Sell him that."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "You have managed to take a man's money and insult him with the same letter. He won't give twice."
+
+[[dilemma.options]]
+label = "Turn him down"
+lean = -2
+headline_left = "Not for sale: the north says no to Thole"
+headline_right = "Principles are expensive, students told"
+outcome = "You send the cheque back. The library will open with a third of its shelves, and a letter from you in a frame."
+effects = { treasury = -2, young = 3, fairness = 2, economy = -1 }
+[dilemma.options.why]
+treasury = "The state pays for what he would have paid for."
+young = "Somebody turned down money for them."
+fairness = "Nobody bought the place."
+economy = "Two laboratories are put off."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "for"
+text = "A university can recover from being poor."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "against"
+text = "Easy to be proud with a welder's taxes. She would have let him pay."
+
+# ------------------------------------------------------------ Any of them ---
+
+[[dilemma]]
+id = "works_ribbon"
+title = "A Ribbon to Cut"
+advisor = "chief_of_staff"
+weight = 25
+tags = ["politics", "arc:projects"]
+text = """
+Your great project won't be done before the election. Aldo Fenn has a plan. One corner of it could be finished in a month, with a band, a ribbon and children with flags. The engineers say it would be a stage set. Behind it, the real work would stop.
+"""
+requires = { any_flags = ["project_fast_line", "project_care", "project_clean_grid", "project_homes", "project_deep_port", "project_university"], min = { project_stage = 1 }, min_turn = 7, max_turn = 11 }
+
+[[dilemma.options]]
+label = "Build the corner, cut the ribbon"
+raids_project = true
+lean = 0
+headline_left = "The leader opens a door with nothing behind it"
+headline_right = "Bands play as the first corner opens"
+outcome = "It looks wonderful from the front. An engineer named Pell stands at the back with his arms folded, and is in every photograph."
+effects = { press = 4, workers = 2, business = 2 }
+[dilemma.options.why]
+press = "The picture is on every front page."
+workers = "People can finally see where the money went."
+business = "It looks as if it might really happen."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "for"
+text = "Nobody votes for a foundation. Give them something with a door."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "You'd spend a year's money on a photograph, and then you'd still have to build the thing."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.5
+text = "A reporter walks behind the corner you opened and films the field."
+effects = { press = -5, stability = -2 }
+
+[[dilemma.options]]
+label = "Show them the mud"
+lean = 0
+headline_left = "An honest hole in the ground"
+headline_right = "Vote for me: it isn't finished"
+outcome = "You take the cameras round the site in the rain and say how many years are left. The number is longer than people had hoped."
+effects = { stability = 2, business = -1, press = -2, young = -1 }
+[dilemma.options.why]
+stability = "People believe the rest of what you say, too."
+business = "Investors had been told a shorter number."
+press = "Mud makes a poor front page."
+young = "The number is a long one when you're twenty."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "for"
+text = "It costs nothing but a pair of boots."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "against"
+text = "You are going to stand in a hole, weeks before an election, and ask people to look at it."
+
+[[dilemma.options]]
+label = "Work nights to finish more of it"
+lean = -1
+headline_left = "Floodlights, overtime and an election"
+headline_right = "Ministers burn cash to beat the calendar"
+outcome = "The site is lit all night. The crews are glad of the money, and by the third week they are walking into things."
+effects = { treasury = -3, workers = 2, business = 2 }
+[dilemma.options.why]
+treasury = "Night work is paid double."
+workers = "Double pay for a whole season."
+business = "The contractors will remember you kindly."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "for"
+text = "If they're going to be used for a campaign, they should at least be paid for it."
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "against"
+text = "Tired people and heavy machines. I can tell you which hospital they'll come to."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.4
+text = "A crane driver at the end of a double shift drops a beam. Two men die. The inquiry asks who set the date."
+effects = { workers = -4, press = -2 }

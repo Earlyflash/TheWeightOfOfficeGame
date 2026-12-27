@@ -3,7 +3,7 @@
 //! change — that is what lets the automated pipeline grow the game safely.
 
 use serde::{Deserialize, Serialize};
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt;
 use std::path::{Path, PathBuf};
 
@@ -536,6 +536,9 @@ pub struct World {
     /// Whether the policy levels are in play (see [`crate::policies`]).
     #[serde(default)]
     pub policies_enabled: bool,
+    /// Whether a great project is on offer (see [`crate::projects`]).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub projects_enabled: bool,
     pub game: GameConfig,
     #[serde(default)]
     pub stats: Vec<MeterDef>,
@@ -967,6 +970,15 @@ impl Requirements {
         let inherited = |f: &String| f.starts_with(crate::inheritance::PREFIX);
         self.flags.iter().any(inherited)
             || (!self.any_flags.is_empty() && self.any_flags.iter().all(inherited))
+    }
+
+    /// Whether only a career with a great project can meet this (see
+    /// [`crate::projects`]). `flags` are those a project sets.
+    pub(crate) fn needs_project(&self, flags: &BTreeSet<String>) -> bool {
+        let set = |f: &String| flags.contains(f);
+        self.flags.iter().any(set)
+            || (!self.any_flags.is_empty() && self.any_flags.iter().all(set))
+            || self.min.get(crate::projects::STAGE).is_some_and(|v| *v > 0)
     }
 }
 
