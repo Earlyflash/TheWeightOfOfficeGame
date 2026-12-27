@@ -215,7 +215,7 @@ impl Profile {
         let c = &mut self.career;
         c.played += 1;
         c.won += u32::from(ending.is_win());
-        c.decisions += st.history.len() as u32;
+        c.decisions += game.decisions_taken() as u32;
         c.lean += i64::from(st.lean_total);
         for name in game.resigned_names() {
             *c.resigned.entry(name).or_default() += 1;
@@ -484,7 +484,7 @@ pub(crate) mod tests {
             );
             assert!(g.state.seen.keys().all(|id| p.dilemmas.contains_key(id)));
         }
-        let taken: usize = games.iter().map(|g| g.state.history.len()).sum();
+        let taken: usize = games.iter().map(Game::decisions_taken).sum();
         assert_eq!(p.career.decisions as usize, taken);
         let walked: usize = games.iter().map(|g| g.state.resigned.len()).sum();
         assert_eq!(p.career.resigned.values().sum::<u32>() as usize, walked);

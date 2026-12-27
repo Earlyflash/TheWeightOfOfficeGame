@@ -232,7 +232,7 @@ impl LeaderApp {
                         g.term(),
                         g.content.world.game.turn_label,
                         g.turn_in_term(),
-                        g.state.history.len()
+                        g.decisions_taken()
                     )
                 })
                 .unwrap_or_default(),

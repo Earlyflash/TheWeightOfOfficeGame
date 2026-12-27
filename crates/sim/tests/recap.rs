@@ -28,7 +28,7 @@ fn finished(content: &Arc<Content>, seed: u64) -> Game {
 
 /// Total size of every logged change that traces back to a decision.
 fn weight(g: &Game, o: &sim::game::Origin) -> i32 {
-    let text = format!("{}: {}", o.title, o.choice);
+    let text = o.log_text();
     g.state
         .log
         .iter()

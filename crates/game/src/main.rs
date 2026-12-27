@@ -126,6 +126,10 @@ struct Args {
     /// the budget. The levels, counted from 1, are where its sliders start,
     /// for screenshots.
     budget: Option<Vec<(String, usize)>>,
+    /// `--papers [N]`: stop on the choice between an evening's papers (#568),
+    /// with sheet N (from 0) picked. An automated run otherwise has the
+    /// first paper open.
+    papers: Option<Option<usize>>,
     /// Open on a new game's handover file, or with `--autoplay` its window
     /// (`--handover`, #446), for screenshots.
     handover: bool,
@@ -178,11 +182,12 @@ struct Args {
     /// screenshots.
     meters: Option<widgets::MeterList>,
     /// Open the turn report on this page (`resignation`, `front`, `memo`,
-    /// `papers`, `inside`, `cabinet`, `appointment` or `street`), for
+    /// `note`, `note-2`, `papers`, `inside`, `cabinet`, `appointment` or
+    /// `street`), for
     /// screenshots. An "Error:" line if the report has no such page.
     report_page: Option<Result<widgets::ReportPage, String>>,
     /// Print an "Error:" line unless this is where autoplay stops
-    /// (`--expect dilemma:ID|warning|record|government|budget|over|win`, #548).
+    /// (`--expect dilemma:ID|papers:N|warning|record|government|budget|over|win`, #548).
     expect: Vec<expect::Expect>,
     /// `--find-seed`: instead of opening the window, look for a seed that
     /// gives `--report-page` and `--expect` what they ask for.
@@ -299,6 +304,13 @@ impl Args {
                     }
                     a.budget = Some(parse_budget(picks.as_deref()));
                 }
+                "--papers" => {
+                    let n = it.peek().and_then(|t| t.parse().ok());
+                    if n.is_some() {
+                        it.next();
+                    }
+                    a.papers = Some(n);
+                }
                 "--handover" => a.handover = true,
                 "--vote" => a.vote = true,
                 "--sleep" => a.sleep = it.next().and_then(|v| v.parse().ok()).unwrap_or(0),
@@ -398,7 +410,7 @@ impl Args {
                 },
                 "--help" | "-h" => {
                     println!(
-                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N [--spend cabinet|voters]] [--back ID] [--chronicle] [--classic] [--no-timers] [--meters factions|cabinet] [--phone] [--tray] [--ministries] [--bulletin] [--budget [ID:LEVEL,..]] [--handover] [--sleep N] [--vote] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--unlock-all] [--choose-start] [--your-leader] [--leader] [--guide [N]] [--how-to-play] [--credits] [--record [endings|dilemmas|career]] [--seeds] [--careers [new|delete]] [--slot N] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--to-election] [--form-default] [--partners N] [--expect-over] [--report-page NAME] [--expect dilemma:ID|warning|record|government|budget|over|win] [--find-seed] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
+                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N [--spend cabinet|voters]] [--back ID] [--chronicle] [--classic] [--no-timers] [--meters factions|cabinet] [--phone] [--tray] [--ministries] [--bulletin] [--budget [ID:LEVEL,..]] [--papers [N]] [--handover] [--sleep N] [--vote] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--unlock-all] [--choose-start] [--your-leader] [--leader] [--guide [N]] [--how-to-play] [--credits] [--record [endings|dilemmas|career]] [--seeds] [--careers [new|delete]] [--slot N] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--to-election] [--form-default] [--partners N] [--expect-over] [--report-page NAME] [--expect dilemma:ID|papers:N|warning|record|government|budget|over|win] [--find-seed] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
                     );
                     println!(
                         "Hidden stats are on by default; --show-stats starts with exact numbers."
@@ -718,6 +730,16 @@ impl LeaderApp {
                 }
             }
         }
+        // An evening of two papers has the first open, unless `--papers`
+        // asks for the choice.
+        if let Some(game) = &app.game {
+            match app.args.papers {
+                Some(Some(n)) => widgets::pick_paper(&cc.egui_ctx, game, n),
+                Some(None) => {}
+                None if app.args.automated() => widgets::close_evening(&cc.egui_ctx, game),
+                None => {}
+            }
+        }
         if let Some(id) = &app.args.sack_pick {
             widgets::preselect_sacking(&cc.egui_ctx, id);
         }
@@ -793,6 +815,14 @@ impl LeaderApp {
         );
     }
 
+    /// Whether something else is on the desk ahead of the dilemma: the
+    /// handover file, the year's budget, or the choice between two papers.
+    fn before_the_paper(&self, ctx: &egui::Context, game: &sim::Game) -> bool {
+        self.handover.due(game)
+            || widgets::budget_open(ctx, game)
+            || widgets::evening_open(ctx, game)
+    }
+
     /// Telemetry's part of each frame: `session_start` once sharing is on,
     /// and the clock on the current decision.
     fn telemetry_frame(&mut self, ctx: &egui::Context) {
@@ -809,9 +839,8 @@ impl LeaderApp {
         let in_game = !matches!(self.screen, Screen::Title | Screen::Error(_));
         if let (true, Some(game)) = (in_game, self.game.as_ref()) {
             let focused = ctx.input(|i| i.viewport().focused.unwrap_or(true));
-            // Reading the handover file or setting the budget is not time
-            // spent on the dilemma.
-            let reading = self.handover.due(game) || widgets::budget_open(ctx, game);
+            // None of what comes before a paper is time spent on it.
+            let reading = self.before_the_paper(ctx, game);
             self.telemetry
                 .tick(game, dt, focused && !self.pause.open && !reading);
         }
@@ -1299,8 +1328,7 @@ impl eframe::App for LeaderApp {
             verdict,
             clicked,
             page_turned: widgets::take_page_turned(ui.ctx()),
-            paused: self.pause.open
-                || game.is_some_and(|g| self.handover.due(g) || widgets::budget_open(ui.ctx(), g)),
+            paused: self.pause.open || game.is_some_and(|g| self.before_the_paper(ui.ctx(), g)),
         };
         self.audio.update(&self.settings, &self.screen, game, now);
         self.handle_screenshot(ui.ctx());

@@ -16,6 +16,8 @@ const SEEDS: u64 = 5_000;
 pub(crate) enum Expect {
     /// `dilemma:ID`: this dilemma is on the desk.
     Dilemma(String),
+    /// `papers:N`: the desk has this many papers to choose from (#568).
+    Papers(usize),
     /// `warning`: a dilemma is on the desk, and a minister warns that a
     /// meter is one bad decision from its fail line.
     Warning,
@@ -43,10 +45,14 @@ impl Expect {
             "budget" => Expect::Budget,
             "over" => Expect::Over,
             "win" => Expect::Win,
-            _ => match s.strip_prefix("dilemma:") {
-                Some(id) => Expect::Dilemma(id.into()),
-                None => Expect::Unknown(s.into()),
-            },
+            _ => {
+                let papers = s.strip_prefix("papers:").and_then(|n| n.parse().ok());
+                match (s.strip_prefix("dilemma:"), papers) {
+                    (Some(id), _) => Expect::Dilemma(id.into()),
+                    (_, Some(n)) => Expect::Papers(n),
+                    _ => Expect::Unknown(s.into()),
+                }
+            }
         }
     }
 
@@ -70,6 +76,10 @@ impl Expect {
             Expect::Dilemma(id) => (
                 current.is_some_and(|d| d.id == *id),
                 format!("--expect dilemma:{id}"),
+            ),
+            Expect::Papers(n) => (
+                current.is_some() && game.papers().len() == *n,
+                format!("--expect papers:{n}"),
             ),
             Expect::Warning => (
                 current.is_some() && !game.meters_in_danger().is_empty(),
@@ -198,6 +208,7 @@ mod tests {
     fn a_new_game_meets_nothing_else() {
         let g = game();
         for what in [
+            "papers:2",
             "warning",
             "record",
             "government",
@@ -229,7 +240,7 @@ mod tests {
         let g = game();
         let report = Screen::Report(Box::default());
         assert_eq!(page_unmet(&parse_page("front"), &g, &report), None);
-        for page in ["memo", "resignation", "appointment", "typo"] {
+        for page in ["memo", "note", "resignation", "appointment", "typo"] {
             let why = page_unmet(&parse_page(page), &g, &report);
             assert!(why.is_some_and(|w| w.contains(page)), "{page}");
         }
