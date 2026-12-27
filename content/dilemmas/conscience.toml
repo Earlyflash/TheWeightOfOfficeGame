@@ -317,6 +317,11 @@ There is one course of a new antiviral in Calder, and the next shipment is six w
 [[dilemma.callbacks]]
 requires = { flags = ["fever_wave"] }
 text = "Since the fever wave, Calder has lost a fifth of its intensive-care doctors. Hana Elm trained most of the ones who are left."
+
+[[dilemma.callbacks]]
+requires = { flags = ["inherited_assisted_dying_law"] }
+text = "Since {last_leader}'s law on assisted dying, every hospital has an ethics board. This one sat all night and voted three to three."
+
 [[dilemma.callbacks]]
 requires = { flags = ["raske_unit"] }
 text = "The dose is being held at the Raske Unit, the transplant ward Edvin Raske paid for. He offers to fly in a second dose at his own expense, if the government thanks him for it in public."

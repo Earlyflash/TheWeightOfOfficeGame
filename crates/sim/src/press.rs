@@ -17,7 +17,7 @@
 //! option's own headlines (what the public can see) and open with one of
 //! the openings marked `secret`, which never name the choice.
 
-use crate::content::Choice;
+use crate::content::{Choice, Requirements};
 use crate::rotation::Aired;
 use serde::{Deserialize, Serialize};
 
@@ -79,6 +79,10 @@ pub struct Template {
     /// An opening for the morning after a `secret` option, kept for those.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub secret: bool,
+    /// Printed only while this holds, e.g. about a last leader
+    /// (`inherited_` flags, see [`crate::inheritance`]).
+    #[serde(default, skip_serializing_if = "Requirements::is_empty")]
+    pub requires: Requirements,
 }
 
 /// `content/press.toml`. Empty when the file is missing.
@@ -169,13 +173,22 @@ pub fn as_headline(s: &str) -> String {
 }
 
 /// The templates (by index) a paper on `side` can print in `tone`, after a
-/// `secret` option or an ordinary one.
-fn pool(templates: &[Template], tone: Tone, side: Side, secret: bool) -> Vec<usize> {
+/// `secret` option or an ordinary one, while what they require `holds`.
+fn pool(
+    templates: &[Template],
+    tone: Tone,
+    side: Side,
+    secret: bool,
+    holds: &dyn Fn(&Requirements) -> bool,
+) -> Vec<usize> {
     templates
         .iter()
         .enumerate()
         .filter(|(_, t)| {
-            t.secret == secret && t.tone == tone && (t.side == Side::Any || t.side == side)
+            t.secret == secret
+                && t.tone == tone
+                && (t.side == Side::Any || t.side == side)
+                && holds(&t.requires)
         })
         .map(|(i, _)| i)
         .collect()
@@ -183,7 +196,9 @@ fn pool(templates: &[Template], tone: Tone, side: Side, secret: bool) -> Vec<usi
 
 /// Every paper's front page on `choice` in dilemma `title`, in the press's
 /// `mood`. `seed` and `aired` keep the papers from repeating themselves:
-/// whatever is printed is marked there. Empty without press content.
+/// whatever is printed is marked there. `holds` says whether a line's
+/// `requires` does. Empty without press content.
+#[allow(clippy::too_many_arguments)]
 pub fn front_pages(
     press_def: &Press,
     vars: &[(&str, &str)],
@@ -192,6 +207,7 @@ pub fn front_pages(
     mood: Mood,
     seed: u64,
     aired: &mut Aired,
+    holds: &dyn Fn(&Requirements) -> bool,
 ) -> Vec<FrontPage> {
     let Mood { press, goodwill } = mood;
     let label = as_headline(&choice.label);
@@ -221,7 +237,7 @@ pub fn front_pages(
             let text = match authored {
                 Some(t) => t.to_string(),
                 None => {
-                    let pool = pool(&press_def.template, tone, p.side(), false);
+                    let pool = pool(&press_def.template, tone, p.side(), false, holds);
                     let i = aired.next(seed, "headline", &pool, &headlines)?;
                     headlines.push(i);
                     press_def.template[i].text.clone()
@@ -234,7 +250,7 @@ pub fn front_pages(
                 }
                 t
             };
-            let pool = pool(&press_def.opening, tone, p.side(), choice.secret);
+            let pool = pool(&press_def.opening, tone, p.side(), choice.secret, holds);
             let opening = aired
                 .next(seed, "opening", &pool, &openings)
                 .map(|i| {

@@ -1,0 +1,742 @@
+# ======================================================================
+# THE CALDER YOU LEFT: a finished career's decisions, met again years later
+# by whoever governs now (#574; docs/CONTENT.md, "Inherited countries").
+# None of this can come up in a normal game: every dilemma here requires an
+# `inherited_` flag. The last leader is history, never an opponent, and each
+# text leaves room for people who miss them and people who don't.
+#
+# The other inherited decisions come back as briefing callbacks on
+# dilemmas in the other files (search for `inherited_`).
+#
+# Reads: inherited_oskel_dam, inherited_bank_failed, inherited_velorum_built,
+# inherited_conscription, inherited_state_of_exception,
+# inherited_pension_age_raised, inherited_pension_two_tier, inherited_country.
+# Flags: ostrand_savers_answered, call_up_ended, selm_powers_ended,
+# pension_age_restored. Each undoes an inherited decision, so `carry` in
+# world.toml doesn't hand it on a second time.
+
+[[dilemma]]
+id = "oskel_crack"
+title = "The Crack at Oskel"
+advisor = "agriculture"
+requires = { flags = ["inherited_oskel_dam"], min_turn = 3 }
+weight = 40
+tags = ["environment", "economy", "arc:inherited"]
+text = """
+An inspector has found a crack in the Oskel dam, forty metres long and wider than it was in spring. The builders say every dam cracks as it settles. The inspector, Runa Voll, says she can't promise this one will last a wet winter. Emptying the reservoir would cut the power to a hundred thousand homes. Below the wall, in Harl, thirty thousand people sleep.
+"""
+[[dilemma.callbacks]]
+requires = { flags = ["varn_flood"] }
+text = "Harl has had the river in its streets once this term already. Nobody there needs the danger explained."
+
+[[dilemma.options]]
+label = "Empty the reservoir and mend the wall"
+lean = -1
+outcome = "The sluices run for eleven days. As the water drops, the steeple of Oskel church comes up out of it, green and leaning."
+effects = { treasury = -5, economy = -3, workers = 4, stability = 4, environment = 2 }
+[dilemma.options.why]
+treasury = "Two years of repairs, and power bought from abroad."
+economy = "The valley's cheap electricity is switched off."
+workers = "Harl can sleep, and the repair crews are hired there."
+stability = "The danger is gone before the winter comes."
+environment = "For two summers the Varn runs as it used to."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "We'd be scrapping two years of power sales over a crack the builders call normal. That dam hasn't paid for itself yet."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "for"
+text = "I can't evacuate thirty thousand people in the time a wall takes to fall. Take the water away."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.5
+text = "The families of Oskel walk out across the mud to their old church. They ask why the village had to be drowned for a dam that is now empty."
+effects = { press = -3, farmers = -2 }
+
+[[dilemma.options]]
+label = "Lower the water by half and publish every reading"
+lean = 0
+outcome = "Voll's gauge goes up on a public website. By the weekend it has more visitors than the football scores."
+effects = { economy = -2, treasury = -2, press = 4, stability = -2 }
+[dilemma.options.why]
+economy = "Half the water makes half the power."
+treasury = "The missing electricity has to be bought."
+press = "For once, everyone can see what the government sees."
+stability = "Harl now checks a number before it goes to bed."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "for"
+text = "If it goes wrong, we will be asked what we knew and whom we told. This way the answer is everything, and everyone."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "against"
+text = "You'll frighten a whole town with a decimal point. If it moves on a Tuesday night, they'll all be on one road out."
+[[dilemma.options.delayed]]
+in_turns = 4
+chance = 0.6
+text = "The gauge at Oskel hasn't moved all winter. Harl has stopped looking at it, and house prices there are creeping up."
+effects = { stability = 4, economy = 2 }
+
+[[dilemma.options]]
+label = "Trust the builders and keep it full"
+lean = 2
+outcome = "The turbines keep running. Voll asks for the decision in writing, and gets it."
+effects = { economy = 4, business = 4, treasury = 2, press = -3, workers = -2, prosperity = 2 }
+[dilemma.options.why]
+economy = "Cheap power, without a break."
+business = "The mills in the valley run on it."
+treasury = "The dam goes on earning."
+press = "Voll's report is on every front page."
+workers = "Mill families in Harl live under that wall."
+prosperity = "You kept the lights on when others said stop."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "for"
+text = "The people who built it say it's sound. If we shut down everything with a crack in it, we'd start with this building."
+[[dilemma.options.advice]]
+advisor = "agriculture"
+stance = "against"
+text = "My department signed for that dam. I would rather mend it than be the one who reads out the names."
+[[dilemma.options.delayed]]
+in_turns = 4
+chance = 0.45
+text = "At three in the morning the crack at Oskel opens by a hand's width, and Harl is emptied in the dark. The wall holds. An old man dies in the queue of cars."
+effects = { stability = -6, press = -5, workers = -4 }
+
+# ----------------------------------------------------------------------
+
+[[dilemma]]
+id = "ostrand_savers"
+title = "Still Waiting at the Counter"
+advisor = "finance"
+requires = { flags = ["inherited_bank_failed"], min_turn = 2 }
+weight = 40
+tags = ["economy", "welfare", "arc:inherited"]
+text = """
+Eleven thousand people who lost their savings in Ostrand Bank are still waiting to hear whether they will see any of it again. On the first of each month they stand outside the locked branch in Dorn, and every winter there are fewer of them. Paying them all back would cost as much as a new hospital. People who kept their money in duller banks ask why they should pay for it.
+"""
+
+[[dilemma.options]]
+label = "Pay every one of them back in full"
+lean = -1
+outcome = "The letters go out on a Friday. In Dorn a retired tram driver reads his aloud to the whole queue, then sits down on the step."
+effects = { treasury = -7, retirees = 5, workers = 4, stability = 3, business = -2, fairness = 2 }
+set_flags = ["ostrand_savers_answered"]
+[dilemma.options.why]
+treasury = "A hospital's worth of other people's losses."
+retirees = "Most of them had put it by for their old age."
+workers = "Whole streets in the north lost their wages that day."
+stability = "A sore that had been open for years is closed."
+business = "Careful banks see that being careful earned them nothing."
+fairness = "You paid people who had done nothing wrong."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "for"
+text = "They weren't gambling. They had an account at the bank on the corner. Give them their money."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "Do this and every saver in Calder will pick a bank by its interest rate, knowing we stand behind the worst of them."
+[[dilemma.options.delayed]]
+in_turns = 4
+chance = 0.4
+text = "A new bank advertises the highest interest in Calder. In small print, it says that the state has always paid in the end."
+effects = { economy = -3 }
+
+[[dilemma.options]]
+label = "Pay the small savers and draw a line"
+lean = 0
+outcome = "Everyone gets back what they lost, up to the price of a small car. Nine in ten are made whole. The tenth had sold a house the week before."
+effects = { treasury = -3, retirees = 4, workers = 3, stability = 1, press = -1 }
+set_flags = ["ostrand_savers_answered"]
+[dilemma.options.why]
+treasury = "Less than half of the full bill."
+retirees = "Most get all of it back."
+workers = "Wages that vanished in a day are repaid."
+stability = "The queue outside the branch in Dorn is down to a handful."
+press = "The papers find the people on the wrong side of the line."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "for"
+text = "A limit is the one part of this we can afford twice. And there will be a twice."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "against"
+text = "Any line you draw, I shall have to defend in court against the first person standing just beyond it."
+
+[[dilemma.options]]
+label = "Make the other banks pay for it"
+lean = -2
+outcome = "A levy on every bank left in Calder, for five years. Their chairmen arrive at the ministry in one car, to make a point about cost."
+effects = { business = -6, economy = -2, retirees = 4, workers = 4, fairness = 3 }
+set_flags = ["ostrand_savers_answered"]
+[dilemma.options.why]
+business = "Banks that did nothing wrong get the bill."
+economy = "They pass it on, a little in every loan."
+retirees = "Their savings come back over five years."
+workers = "For once the banks pay and not the taxpayer."
+fairness = "You sent the bill to those who could pay it."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "for"
+text = "When times were good they all told us banking was one family. Families pay each other's debts."
+[[dilemma.options.advice]]
+advisor = "foreign"
+stance = "against"
+text = "Two of those banks are owned abroad. Their governments will ask me why sound lenders are being fined."
+[[dilemma.options.delayed]]
+in_turns = 4
+chance = 0.4
+text = "The smallest bank in Calder closes its last nine village branches and blames the levy. Its managers had wanted to for years."
+effects = { farmers = -3, press = -2 }
+
+[[dilemma.options]]
+label = "Tell them the money is gone"
+lean = 2
+outcome = "You say it to their faces, outside the branch in Dorn, in the rain. A few of them thank you for coming. Most just go home."
+effects = { retirees = -4, workers = -3, business = 4, standing = 3, prosperity = 2 }
+capital = { gain = 1, why = "You gave bad news in person, and even your critics noticed." }
+[dilemma.options.why]
+retirees = "It was their old age, and now it's official."
+workers = "The north has heard this from the capital before."
+business = "Banks that were careful aren't made to pay for one that wasn't."
+standing = "Lenders abroad see a state that knows its limits."
+prosperity = "You didn't spend what the country hadn't got."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "for"
+text = "It's cruel, and it's true. They have been kept hoping because nobody wanted to be the one to say so."
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "against"
+text = "My clinics in the north see these people. Some have stopped heating the house. There will be a cost, and it will come to me."
+
+# ----------------------------------------------------------------------
+
+[[dilemma]]
+id = "velorum_clause"
+title = "Clause Nineteen"
+advisor = "finance"
+requires = { flags = ["inherited_velorum_built"], min_turn = 4 }
+weight = 40
+tags = ["economy", "business", "arc:inherited"]
+text = """
+Velorum has sent a bill for its battery works at Dorn, under a clause in the deal that {last_leader} signed. If power prices rise, Clause Nineteen makes the state pay half the difference, and they have risen by a third. The {last_party} says it was the price of bringing work to a town that had none. The bakery across the road from the works pays its whole bill itself.
+"""
+
+[[dilemma.options]]
+label = "Pay what was signed"
+lean = 1
+outcome = "The money goes to Velorum on the last day of the quarter. The bakery puts its own power bill up in the window."
+effects = { treasury = -5, business = 5, standing = 3, workers = 1, press = -2 }
+[dilemma.options.why]
+treasury = "Half of a very large power bill."
+business = "A contract with Calder is worth something, whoever governs."
+standing = "Investors abroad had been waiting to see."
+workers = "Nobody at the works is sent home."
+press = "The baker is interviewed eleven times."
+[[dilemma.options.advice]]
+advisor = "foreign"
+stance = "for"
+text = "Governments change. Signatures can't, or nobody will ask for ours again."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "against"
+text = "Every small firm in the north will ask where its clause is. I don't have an answer for them."
+
+[[dilemma.options]]
+label = "Pass a law that strikes the clause out"
+lean = -2
+outcome = "It takes the Assembly one afternoon. Velorum's lawyers watch from the gallery and take notes."
+effects = { treasury = 2, farmers = 3, workers = 3, business = -6, standing = -4 }
+[dilemma.options.why]
+treasury = "The bill goes back unpaid, and so will the next one."
+farmers = "Small places that never had a clause are pleased."
+workers = "The same power prices for everyone in Dorn."
+business = "If one contract can be undone in an afternoon, any can."
+standing = "Calder has gone back on its word in writing."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "for"
+text = "Nobody voted for Clause Nineteen, because nobody was told about it. Let the Assembly vote now."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "against"
+text = "We can change our law. We can't change the court abroad that the contract names, and I know how it rules."
+[[dilemma.options.delayed]]
+in_turns = 4
+chance = 0.5
+text = "A court abroad finds for Velorum. Calder must pay the bill after all, with interest and the company's costs."
+effects = { treasury = -5, press = -2 }
+
+[[dilemma.options]]
+label = "Offer to pay it for a share of the works"
+lean = -1
+outcome = "After six weeks of talks the state owns a tenth of a battery factory, and one chair at a very long table."
+effects = { treasury = -4, workers = 4, business = -2, economy = 2 }
+[dilemma.options.why]
+treasury = "You pay the bill, and get something for it."
+workers = "Somebody at the table has to think about Dorn."
+business = "Owners don't like it when the state sits down beside them."
+economy = "The works is tied to Calder for longer."
+[[dilemma.options.advice]]
+advisor = "agriculture"
+stance = "for"
+text = "If we're going to feed the cow, I'd like some of the milk."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "One vote in ten is no vote. We take on a tenth of their losses and decide none of them."
+[[dilemma.options.delayed]]
+in_turns = 5
+chance = 0.5
+text = "Velorum's works at Dorn has had a very good year. A tenth of it arrives at the Treasury with a stiff little note."
+effects = { treasury = 6 }
+
+# ----------------------------------------------------------------------
+
+[[dilemma]]
+id = "conscript_death"
+title = "Hut Fourteen"
+advisor = "interior"
+requires = { flags = ["inherited_conscription"], min_turn = 3 }
+weight = 40
+tags = ["security", "society", "arc:inherited"]
+text = """
+An eighteen-year-old conscript, Timo Maas, has died on a winter march at the Kessel training ground. He had told the medic twice that he was ill. His parents, who hung out a flag the day he was called up, want nobody else's child sent until they know why. The army says a third of its border posts are held by conscripts, and that there were empty beds before {last_leader} filled them.
+"""
+[[dilemma.callbacks]]
+requires = { any_flags = ["mobilised", "durmark_standoff"] }
+text = "With Durmark's troops across the pass, General Kerr says he can't spare a single hut."
+
+[[dilemma.options]]
+label = "End the call-up"
+lean = -2
+outcome = "The last intake goes home on a Thursday with its boots in plastic bags. At Hut Fourteen somebody has left the light on."
+effects = { young = 7, workers = 4, military = -7, standing = -2, security = -3 }
+set_flags = ["call_up_ended"]
+[dilemma.options.why]
+young = "They get the year back."
+workers = "Apprentices go straight to the shop floor again."
+military = "A third of the border posts have to be closed or left half empty."
+standing = "Allies had been counting those posts."
+security = "You put one death above the defence of the pass."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "for"
+text = "If the army is worth joining, let it ask. It never learned how, because it never had to."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "against"
+text = "I'll have dark huts all along the border by spring, and Durmark can count lights as well as we can."
+[[dilemma.options.delayed]]
+in_turns = 4
+chance = 0.4
+text = "A smuggler's lorry drives through an unmanned post at Kessel in daylight. The driver stops to photograph it."
+effects = { stability = -3, military = -2 }
+
+[[dilemma.options]]
+label = "Stop the marches and hold an open inquiry"
+lean = 0
+outcome = "Training is halted for a month. The medic is the first to give evidence, and asks for a glass of water before he can start."
+effects = { press = 2, young = 2, military = -6, stability = -1, fairness = 2 }
+[dilemma.options.why]
+press = "The hearings are open, and full."
+young = "Somebody is finally asking the conscripts."
+military = "Officers will be questioned in public by lawyers."
+stability = "Every family with a child in uniform waits by the radio."
+fairness = "A private soldier's death gets a judge."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "for"
+text = "A state that can order you to march has to be able to say how you died. That's the least of it."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "against"
+text = "Every sergeant will be afraid to give an order. You can't train soldiers who are all waiting for a lawyer."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.6
+text = "The inquiry finds that nine reports of sick conscripts had been filed that winter and not one was read. The parents of Timo Maas shake the medic's hand."
+effects = { press = 2, military = -2, young = 2 }
+
+[[dilemma.options]]
+label = "Stand by the army"
+lean = 2
+outcome = "You go to the funeral and say he died in the service of his country. His father looks at the flag on the coffin, not at you."
+effects = { military = 6, stability = 4, retirees = 3, young = -5, press = -2, security = 3 }
+[dilemma.options.why]
+military = "You didn't blame them in public."
+stability = "The posts stay manned."
+retirees = "Many of them served, and lost friends doing it."
+young = "The next intake reports on Monday."
+press = "The medic's notes have reached a newspaper."
+security = "You held the line at the pass."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "for"
+text = "Training is hard because the alternative is worse. Grieve for him, and keep the posts manned."
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "against"
+text = "He had pneumonia and a fever of forty. That isn't training. Any nurse in Calder would have put him to bed."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.5
+text = "Letters home from another hut are read out in the Assembly. One says: 'They told me to walk it off, like they told Timo.'"
+effects = { young = -3, press = -4 }
+
+[[dilemma.options]]
+label = "Hire paid soldiers to replace them"
+lean = -1
+outcome = "The call-up will shrink each year as volunteers are found. The adverts show a mountain at sunrise and don't mention the huts."
+effects = { treasury = -5, young = 4, military = -2, workers = 3 }
+[dilemma.options.why]
+treasury = "A soldier who can say no costs four times as much."
+young = "Each year fewer of them are sent."
+military = "It will be years before the army is as big as it is today."
+workers = "A steady wage for anyone who wants it."
+[[dilemma.options.advice]]
+advisor = "foreign"
+stance = "for"
+text = "Our allies all did this a generation ago. It's slow and dear, and none of them has gone back."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "You're asking me to buy an army we already have. I can find the money once. This is every year."
+
+# ----------------------------------------------------------------------
+
+[[dilemma]]
+id = "powers_never_returned"
+title = "The Powers Nobody Handed Back"
+advisor = "justice"
+requires = { flags = ["inherited_state_of_exception"], min_turn = 2 }
+weight = 40
+tags = ["security", "justice", "arc:inherited"]
+text = """
+Selm is still under the emergency powers that {last_leader} gave the police, and nobody ever set a date for them to end. Shootings are down by two thirds, and children play on the stairs of Harbour Rise again. Four hundred people from the same stairs are in cells without a trial date. One mother has taken a birthday cake to the prison gate three years running.
+"""
+
+[[dilemma.options]]
+label = "End them tonight: charge people or let them go"
+lean = -2
+outcome = "The gates open at midnight. A hundred and ninety are charged by morning, and the rest walk out carrying their things in pillowcases."
+effects = { young = 5, press = 4, standing = 3, stability = -6, retirees = -3, fairness = 4 }
+set_flags = ["selm_powers_ended"]
+[dilemma.options.why]
+young = "Most of them went in as teenagers."
+press = "Photographs of reunions, on every front page."
+standing = "Courts abroad had been asking for years."
+stability = "Some of those who walk out did what they were held for."
+retirees = "On Harbour Rise the old have started locking their doors again."
+fairness = "Nobody is held without a charge."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "for"
+text = "I have read all four hundred files. In half of them the only page is the arrest."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "against"
+text = "In the other half the witnesses are too frightened to sign. You'll be sending those men home to live upstairs from them."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.5
+text = "Two men freed from the Selm cells are arrested for a shooting on Harbour Rise. A third, freed the same night, had pulled a child out of the way."
+effects = { stability = -3, press = -2 }
+
+[[dilemma.options]]
+label = "Hand them back over a year, street by street"
+lean = 0
+outcome = "Each month a judge clears one street and one row of cells. Harbour Rise is last on the list, and knows it."
+effects = { stability = 1, young = 2, workers = 2, treasury = -4, press = -2 }
+set_flags = ["selm_powers_ended"]
+[dilemma.options.why]
+stability = "Nothing happens suddenly, which on Harbour Rise is new."
+young = "It ends, but some will wait another year in a cell."
+workers = "The docks quarter can stay out after dark again."
+treasury = "Forty extra judges, borrowed from everywhere."
+press = "Both sides call it cowardice."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "for"
+text = "No midnight gates and no photographs. If one street goes wrong, we stop at one street."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "against"
+text = "If holding them is unlawful, it's unlawful today. I can't tell a judge that it stops being right in October."
+
+[[dilemma.options]]
+label = "Make the powers permanent"
+lean = 3
+outcome = "The emergency ends, in law: it is now simply how Selm is policed. The mother with the cake is told that there is no visiting on Sundays."
+effects = { stability = 6, retirees = 4, business = 3, young = -6, standing = -4, press = -4, security = 4 }
+[dilemma.options.why]
+stability = "The quiet on Harbour Rise is here to stay."
+retirees = "People who can sit on their balconies again don't want to go back."
+business = "Shops have reopened along the front."
+young = "It could be any of them, on any staircase."
+standing = "Calder now holds people without trial, as a policy."
+press = "Editors ask which city will be next."
+security = "You chose safe streets, and wrote it down."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "for"
+text = "Ask the people who live there, not the people who write about it. They'd vote for this tomorrow."
+[[dilemma.options.advice]]
+advisor = "foreign"
+stance = "against"
+text = "I lecture other countries on this. After today they will lecture me, and they'll be right on the law."
+[[dilemma.options.delayed]]
+in_turns = 4
+chance = 0.4
+text = "A Selm teacher is held for nine days because he has the same name as somebody else. His class of eleven-year-olds writes to you, one letter each."
+effects = { press = -3, workers = -3 }
+
+# ----------------------------------------------------------------------
+
+[[dilemma]]
+id = "one_shift_too_many"
+title = "Eleven Months Short"
+advisor = "labour"
+requires = { any_flags = ["inherited_pension_age_raised", "inherited_pension_two_tier"], min_turn = 3 }
+weight = 40
+tags = ["economy", "welfare", "arc:inherited"]
+text = """
+A hospital porter of sixty-five, Anton Brill, has died on a night shift in Harl, eleven months before he could draw his pension. His workmates have hung his coat on the gates of the Assembly. Letting people stop at 63 again would cost more each year than the whole police force. The pension fund says it can now pay everyone it owes, for the first time in a generation, and that {last_leader} took the blame for that.
+"""
+[[dilemma.callbacks]]
+requires = { flags = ["inherited_pension_age_raised"] }
+text = "Under the old law he would have stopped work two years ago."
+[[dilemma.callbacks]]
+requires = { flags = ["inherited_pension_two_tier"] }
+text = "People in manual work can stop at 63. The pension tribunal had ruled, by four votes to three, that pushing beds isn't manual work."
+
+[[dilemma.options]]
+label = "Let everyone stop at 63 again"
+lean = -2
+outcome = "Brill's coat is taken down from the gates and given back to his wife. The fund's actuaries start a new chart, with a red line on it."
+effects = { workers = 7, retirees = 4, treasury = -6, business = -4, fairness = 3, prosperity = -3 }
+set_flags = ["pension_age_restored"]
+[dilemma.options.why]
+workers = "Three years of their lives, handed back."
+retirees = "People just past the line know what it's worth."
+treasury = "Every pension now has to be paid for longer."
+business = "Firms lose their most experienced hands, and pay more for the rest."
+fairness = "The people who die first are no longer the ones who wait."
+prosperity = "A hole that had been filled is dug again."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "for"
+text = "He'd pushed beds for forty-one years. We owed that man two summers in his garden."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "The fund is sound because of three hard years that somebody else took the blame for. You'd spend that in a morning."
+[[dilemma.options.delayed]]
+in_turns = 5
+chance = 0.5
+text = "The pension fund warns that it will run short again within twelve years. It has kept the old press release and changed the date."
+effects = { treasury = -4 }
+
+[[dilemma.options]]
+label = "Let anyone over sixty turn down nights and lifting"
+lean = -1
+outcome = "Rotas across Calder are torn up and drawn again. The young take the nights, and some of them say so."
+effects = { workers = 5, business = -4, economy = -2, young = -2 }
+[dilemma.options.why]
+workers = "The last years at work get lighter."
+business = "Small firms can't find anyone else for the heavy jobs."
+economy = "Hospitals and mills run short at night."
+young = "Somebody has to do the nights."
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "for"
+text = "It's nights that kill them, not birthdays. Take away the nights and most can work to 66."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "against"
+text = "Then nobody will hire a man of fifty-nine. I've seen what happens to a kindness when a foreman does the sums."
+[[dilemma.options.delayed]]
+in_turns = 4
+chance = 0.5
+text = "Sick days among the over-sixties have fallen by a third. A hospital in Harl names its new day rota after Anton Brill."
+effects = { economy = 2, workers = 2, press = 2 }
+
+[[dilemma.options]]
+label = "Keep the law, and look after his family"
+lean = 1
+outcome = "His widow gets his pension as if he had lived to draw it. She sends back the first payment with a note: 'He would have liked the time.'"
+effects = { workers = -5, retirees = -2, business = 4, treasury = 2, press = -2, prosperity = 3 }
+[dilemma.options.why]
+workers = "The law that kept him at work stays."
+retirees = "The nearly-retired had been hoping."
+business = "Employers can plan."
+treasury = "The fund goes on filling up."
+press = "They print the note."
+prosperity = "You kept the sums that make every other pension safe."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "for"
+text = "One death is a tragedy, and a poor way to write a law. Millions of pensions depend on this one."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "against"
+text = "That coat is still on the gates. Every camera in Calder walks past it on the way to ask you a question."
+
+# ----------------------------------------------------------------------
+
+[[dilemma]]
+id = "voice_from_before"
+title = "The Voice From Before"
+advisor = "chief_of_staff"
+requires = { flags = ["inherited_country"], min_turn = 4 }
+weight = 16
+tags = ["media", "politics", "arc:inherited"]
+text = """
+Sunniva Thorne, a junior minister in the last government until she was sacked by text message, now has the most popular radio programme in Calder. People on both sides trust her, because she is as hard on her own old party as on anyone. This week she read out a warning about unsafe care homes that she wrote for {last_leader} and never had answered. It is in your files too, and nobody has answered it there either.
+"""
+
+[[dilemma.options]]
+label = "Publish the warning and act on it"
+lean = -1
+outcome = "Inspectors go into six hundred care homes in a month. Thorne reads out the results without comment, which is worse."
+effects = { treasury = -3, retirees = 6, press = 3, business = -2 }
+[dilemma.options.why]
+treasury = "Inspectors, repairs and forty homes to replace."
+retirees = "Somebody has finally looked behind the door."
+press = "A government that admits something is still news."
+business = "The firms that run the homes are told to pay for repairs."
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "for"
+text = "She was right then and she's right now. I would have told you, if I'd read it sooner."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "If a radio programme can write one budget line, there'll be another one next week. She's on every morning."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.4
+text = "Eleven small care homes close because they can't pay for the repairs. Some of the residents had lived there for twenty years."
+effects = { retirees = -3 }
+
+[[dilemma.options]]
+label = "Offer her a job in your government"
+lean = 0
+outcome = "She thinks about it for a week, on air. Then she takes it, and asks for the same desk she was sacked from."
+effects = { press = 4, stability = 2, retirees = 2, workers = -1 }
+confidence = { chief_of_staff = -6, health = -4 }
+[dilemma.options.why]
+press = "The country's favourite critic has joined you."
+stability = "It looks like a government that isn't afraid of advice."
+retirees = "They listen to her every morning, and now you do too."
+workers = "They liked her better on their side of the radio."
+[[dilemma.options.advice]]
+advisor = "foreign"
+stance = "for"
+text = "Better to have her asking us in here than asking the whole country out there."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "against"
+text = "She kept every message the last lot sent her, and read them out. She will keep yours."
+[[dilemma.options.delayed]]
+in_turns = 5
+chance = 0.45
+text = "Thorne resigns, live, on her old programme. She says you were kinder than the last lot, and did just as little."
+effects = { press = -5, retirees = -2 }
+
+[[dilemma.options]]
+label = "Go on her programme and take questions"
+lean = 0
+outcome = "An hour, live, with no notes. The fourth caller has a mother in one of the homes, and you don't have an answer. You say so."
+effects = { press = 3, young = 3, stability = -4, retirees = -1 }
+capital = { gain = 1, why = "You answered to people's faces, and got through it." }
+[dilemma.options.why]
+press = "Nobody in your job had dared."
+young = "They have never heard a President say 'I don't know'."
+stability = "The whole country heard you say it."
+retirees = "They wanted a date, not honesty."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "for"
+text = "People forgive a government that turns up. They don't forgive one that sends a statement."
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "against"
+text = "You'd be asked about six hundred homes, and my department can tell you about ninety. Please don't make me watch."
+
+[[dilemma.options]]
+label = "Say it was a matter for the last government"
+lean = 1
+outcome = "Your spokesman says it four times. Thorne plays all four, one after another, and wishes everybody a good morning."
+effects = { treasury = 2, business = 3, stability = 2, press = -4, retirees = -3 }
+[dilemma.options.why]
+treasury = "No new inspectors, and no new bill."
+business = "The firms that run the homes are left alone."
+stability = "Ministries aren't sent off after somebody else's papers."
+press = "It was in your files too, and she can prove it."
+retirees = "It's still their care home."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "for"
+text = "She was sacked by them, not by you. Let the {last_party} explain her."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "against"
+text = "Once a warning is in our files, the law says that we were warned. It doesn't ask who was President."
+
+# ----------------------------------------------------------------------
+
+[[dilemma]]
+id = "portrait_on_the_stairs"
+title = "The Portrait on the Stairs"
+advisor = "chief_of_staff"
+requires = { flags = ["inherited_country"], min_turn = 2, max_turn = 14 }
+weight = 16
+tags = ["politics", "society", "arc:inherited"]
+text = """
+The official portrait of {last_leader} is finished, and by custom it hangs on the Assembly stairs with all the others. One petition calls the sitter the last grown-up in politics. Another, just as long, says there are families in Calder who shouldn't have to walk past that face. The {last_party} has booked a band. Greta Solberg, whose husband died in a hospital corridor during those years, has asked to speak.
+"""
+
+[[dilemma.options]]
+label = "Hang it, with the band and the usual speeches"
+lean = 1
+outcome = "You say the office is bigger than anyone who holds it. The band plays a little too long. Outside, Greta Solberg reads her speech to eleven people and one camera."
+effects = { retirees = 4, stability = 3, young = -3, workers = -2, tradition = 3 }
+[dilemma.options.why]
+retirees = "Some things are still done properly."
+stability = "One government honours the last, whatever it thought of it."
+young = "The powerful look after their own, in oils."
+workers = "They remember that hospital corridor."
+tradition = "The custom is older than the staircase."
+[[dilemma.options.advice]]
+advisor = "foreign"
+stance = "for"
+text = "Every portrait on those stairs had its enemies. Yours will too. Be generous now and hope it's catching."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "against"
+text = "My members were in those corridors, pushing the trolleys. They'll be asked to stand up when the band starts."
+
+[[dilemma.options]]
+label = "Hang it, and let Greta Solberg speak"
+lean = -1
+outcome = "She speaks for four minutes and doesn't raise her voice. Some of the {last_party} walk out. One of them comes back in, and listens from the door."
+effects = { press = 4, workers = 3, young = 2, retirees = -3, stability = -2, fairness = 2 }
+[dilemma.options.why]
+press = "It is the only ceremony anyone can remember watching."
+workers = "One of theirs was heard on those stairs."
+young = "Honour and blame, on the same afternoon."
+retirees = "It was meant to be a day for good manners."
+stability = "Half the Assembly takes it as an ambush."
+fairness = "A widow was given the same floor as a President."
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "for"
+text = "If we can hang the picture, we can hear what happened under it."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "against"
+text = "One day they'll finish yours. Think hard about who you'd like to see invited."

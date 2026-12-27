@@ -26,6 +26,22 @@ text = "The engineers point out, without quite looking at you, that levee mainte
 requires = { flags = ["durmark_channel"] }
 text = "Mira Castell mentions that the back channel to Durmark is still open, and Durmark controls the reservoirs upstream."
 
+[[dilemma.callbacks]]
+requires = { flags = ["inherited_state_flood_cover"] }
+text = "The state insures every home in the river's path, a promise from {last_leader}'s time. The Treasury has started to add them up."
+
+[[dilemma.callbacks]]
+requires = { flags = ["inherited_managed_retreat"] }
+text = "The lowest streets are half empty: {last_leader} paid those families to move away. The neighbours who stayed are carrying their beds upstairs."
+
+[[dilemma.callbacks]]
+requires = { flags = ["inherited_wetlands_restored"] }
+text = "The marshes {last_leader} restored upstream have soaked up two days of rain. They are full now."
+
+[[dilemma.callbacks]]
+requires = { flags = ["inherited_oskel_dam"] }
+text = "The Oskel dam was built to stop this. It is full to the brim, and its engineers are letting water out to save the wall."
+
 [[dilemma.options]]
 label = "Open the sluices onto the farmland"
 lean = 0

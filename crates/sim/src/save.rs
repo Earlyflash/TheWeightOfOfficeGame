@@ -106,6 +106,7 @@ impl Game {
             Some(l) if content.leader.is_none() => Arc::new(content.with_leader(l)),
             _ => content,
         };
+        let content = Content::for_inheritance(content, save.state.inheritance.as_ref());
         if save.format != SAVE_FORMAT {
             return Err(SaveError::UnknownFormat { found: save.format });
         }

@@ -700,3 +700,97 @@ job = "retired librarian"
 place = "Harl"
 region = "varn_valley"
 text = "I've worked out which room I can live in. It's the kitchen. The books will have to manage without me."
+
+# ── About the last leader ─────────────────────────────────────────────────
+# Only in a career that inherits another's country, where they join the
+# pools above. Some people miss {last_leader}, and some don't.
+
+[[line]]
+faction = "workers"
+mood = "pleased"
+name = "Bartek"
+job = "tram mechanic"
+place = "Harl"
+region = "varn_valley"
+requires = { flags = ["inherited_country"] }
+text = "I waited years for {last_leader} to do one thing for this depot. You've been in five minutes. Don't spoil it."
+
+[[line]]
+faction = "workers"
+mood = "angry"
+name = "Lena"
+job = "crane driver"
+place = "Selm"
+region = "selm_coast"
+requires = { flags = ["inherited_country"] }
+text = "I marched against {last_leader} twice. I've still got the placard. I only need to change the name."
+
+[[line]]
+faction = "business"
+mood = "worried"
+name = "Conrad"
+job = "furniture maker"
+place = "Dorn"
+region = "north"
+requires = { flags = ["inherited_country"] }
+text = "I've only just finished filling in the forms from {last_leader}'s time. Now there'll be new ones."
+
+[[line]]
+faction = "farmers"
+mood = "angry"
+name = "Hilde"
+job = "dairy farmer"
+place = "the Varn valley"
+region = "varn_valley"
+requires = { flags = ["inherited_country"] }
+text = "We cursed {last_leader} at this table every night. My husband says he'd have them to supper now."
+
+[[line]]
+faction = "farmers"
+mood = "pleased"
+name = "Oskar"
+job = "sheep farmer"
+place = "the Kessel hills"
+region = "kessel"
+requires = { flags = ["inherited_country"] }
+text = "I voted for the {last_party} all my life. I'd not have thought it of you. Fair's fair."
+
+[[line]]
+faction = "young"
+mood = "worried"
+name = "Emmi"
+job = "student nurse"
+place = "the capital"
+region = "capital"
+requires = { flags = ["inherited_country"] }
+text = "I was at school when {last_leader} decided all this for us. I'm still waiting for the good part."
+
+[[line]]
+faction = "retirees"
+mood = "worried"
+name = "Wilma"
+job = "retired teacher"
+place = "the northern mill towns"
+region = "north"
+requires = { flags = ["inherited_country"] }
+text = "{Last_leader} came to our hall once and stayed for the washing up. I don't say it was good government. I say I remember it."
+
+[[line]]
+faction = "retirees"
+mood = "pleased"
+name = "Ruud"
+job = "retired signalman"
+place = "the capital"
+region = "capital"
+requires = { flags = ["inherited_country"] }
+text = "My sister won't hear a word against {last_leader}. I read her this over the telephone. There was quite a long pause."
+
+[[line]]
+faction = "military"
+mood = "worried"
+name = "Sergeant Weld"
+job = "drill sergeant"
+place = "the Kessel border"
+region = "kessel"
+requires = { flags = ["inherited_country"] }
+text = "I've trained recruits under {last_leader} and I've trained them under you. The boots are the same. They still leak."

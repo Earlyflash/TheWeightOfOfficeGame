@@ -10,7 +10,7 @@ use crate::content::{
 use crate::election::{self, Count, RegionResult, Shift};
 use crate::electorate::{RECORD_START, TRAITS};
 use crate::evenings::Decider;
-use crate::inheritance::{Inheritance, inherited};
+use crate::inheritance::{self, Inheritance, inherited};
 use crate::newsroom::PressError;
 use crate::replay::Action;
 use crate::rng::Rng;
@@ -757,6 +757,7 @@ impl Game {
         unlocks: Option<Unlocks>,
         inheritance: Option<Inheritance>,
     ) -> Self {
+        let content = Content::for_inheritance(content, inheritance.as_ref());
         let inherits = inheritance.as_ref().zip(content.world.inheritance.as_ref());
         let values = match inherits {
             Some((i, cfg)) => i.start_values(cfg, &content),
@@ -773,6 +774,7 @@ impl Game {
         let mut intro = content.active_scenario().map(|s| s.intro.clone());
         if let Some((i, cfg)) = inherits {
             flags.extend(i.standing(cfg).map(|c| inherited(&c.flag)));
+            flags.insert(inheritance::COUNTRY.to_string());
             intro = Some(cfg.intro.replace("{years}", &cfg.years.to_string()));
         }
         // A scenario's opening dilemma is a followup due at once.
@@ -2376,7 +2378,8 @@ impl Game {
         } else {
             50
         };
-        crate::press::front_pages(
+        let mut aired = std::mem::take(&mut self.state.aired);
+        let pages = crate::press::front_pages(
             &self.content.press,
             &[("leader", &cfg.leader_title), ("country", &cfg.country)],
             &dilemma.title,
@@ -2386,8 +2389,11 @@ impl Game {
                 goodwill: &self.state.press_goodwill,
             },
             self.state.seed,
-            &mut self.state.aired,
-        )
+            &mut aired,
+            &|r| self.meets(r),
+        );
+        self.state.aired = aired;
+        pages
     }
 
     fn apply_cabinet(&mut self, deltas: BTreeMap<String, i32>, report: &mut TurnReport) {
