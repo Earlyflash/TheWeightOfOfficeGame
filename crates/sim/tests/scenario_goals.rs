@@ -170,7 +170,8 @@ fn saves_and_replays_keep_the_result() {
     let goals = base.scenarios.iter().filter(|s| s.goal.is_some());
     for id in goals.map(|s| s.id.as_str()) {
         let mut g = Game::new(Arc::new(base.with_scenario(id).unwrap()), 5);
-        assert!(g.state.log.last().unwrap().text.starts_with("Your goal"));
+        // The first dilemma may have put its clues in after it.
+        assert!(g.state.log.iter().any(|e| e.text.starts_with("Your goal")));
         play(&mut g, 4);
         let save = SaveGame::from_json(&g.to_save().to_json()).unwrap();
         let mut resumed = Game::from_save(Arc::clone(&base), save).unwrap();

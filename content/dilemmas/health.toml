@@ -12,6 +12,36 @@ text = """
 A respiratory virus is spreading in the eastern provinces. Hospitals there are at capacity. Oskar Lind wants a two-week national lockdown starting tomorrow. Ines Moravec says two weeks will become two months, and that a lockdown kills too — just more slowly, and off camera.
 """
 
+# Two accounts of how deadly the fever is: see docs/CONTENT.md, "Conflicting briefings".
+[dilemma.briefings]
+in_turns = 3
+[[dilemma.briefings.accounts]]
+advisor = "health"
+text = "It kills one in fifty of those who catch it, and it does not only take the old. I have seen the ward lists."
+truth = "The count is in: the fever killed one in fifty of those who caught it, many of them under forty."
+[[dilemma.briefings.accounts.clues]]
+source = "paper"
+text = "The eastern provinces have ordered new ledgers for births, marriages and deaths. The old ones usually last until spring."
+noticed = "the eastern registry offices running out of pages"
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "I've been asked for eleven this week, and three of them short. I'm not a man who counts, as a rule."
+by = "Matthis, joiner, the eastern provinces"
+noticed = "the joiner in the east with eleven orders in a week"
+[[dilemma.briefings.accounts]]
+advisor = "finance"
+text = "Ten times as many have had it as the wards know of, and most took it for a cold. It is no worse than a flu winter."
+truth = "The count is in: for each patient in a ward, a hundred had shrugged it off. It killed no more than a flu winter."
+[[dilemma.briefings.accounts.clues]]
+source = "paper"
+text = "Chemists in the east report record sales of throat sweets and handkerchiefs. Sales of everything else are normal."
+noticed = "the record sales of throat sweets in the east"
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "Whole shift had it at the mill, me included. Three days of soup and back on the Thursday."
+by = "Rena, spinner, the eastern line"
+noticed = "the mill shift that was back at work by Thursday"
+
 [[dilemma.options]]
 label = "National lockdown, starting tomorrow"
 lean = -2
@@ -26,6 +56,9 @@ stability = "A country that pulled together."
 young = "Science-led government."
 security = "You shut the country down before the wards overflowed."
 prosperity = "You closed the shops first and counted the cost later."
+[dilemma.options.if_right]
+health = { text = "Shutting the country early saved tens of thousands of lives, and people know it.", effects = { stability = 9, press = 6, workers = 4, retirees = 5, standing = 5 } }
+finance = { text = "You closed a whole country for a bad cold.", effects = { press = -4, business = -2, economy = -2 } }
 [[dilemma.options.advice]]
 advisor = "health"
 stance = "for"
@@ -49,6 +82,9 @@ effects = { economy = -2, farmers = -4, fairness = -2 }
 economy = "Some disruption, contained."
 farmers = "The east feels sacrificed for the capital."
 fairness = "The east was locked in while the capital stayed out late."
+[dilemma.options.if_right]
+health = { text = "Half the east is in mourning, and the rest of the country was barely warned.", effects = { stability = -4, farmers = -3, press = -2 } }
+finance = { text = "The east asks why it alone was shut in for so little.", effects = { farmers = -2, press = -1 } }
 [[dilemma.options.advice]]
 advisor = "agriculture"
 stance = "against"
@@ -75,6 +111,9 @@ economy = "No lost output."
 young = "Gambling with lives."
 prosperity = "You kept the country at work."
 security = "You were warned about the hospitals and left the doors open."
+[dilemma.options.if_right]
+health = { text = "You left the doors open to something that killed the young as well as the old.", effects = { stability = -10, press = -7, young = -5, workers = -4, retirees = -4 } }
+finance = { text = "You held your nerve, and the shops, schools and wages are all still there.", effects = { economy = 2, stability = 2, workers = 2 } }
 [[dilemma.options.advice]]
 advisor = "finance"
 stance = "for"
@@ -86,8 +125,8 @@ text = "This isn't a bad flu. In three weeks you'll have the pictures of the cor
 [[dilemma.options.delayed]]
 in_turns = 2
 chance = 0.8
-text = "Hospitals overflow. Field morgues appear on the evening news."
-effects = { stability = -8, young = -6, workers = -4, press = -6, fairness = -2 }
+text = "Everyone seems to catch it at once. Hospital corridors fill with trolleys, and half the buses have nobody to drive them."
+effects = { stability = -4, young = -3, workers = -3, press = -3, fairness = -2 }
 set_flags = ["fever_wave"]
 
 [[dilemma.options]]
@@ -101,6 +140,9 @@ farmers = "Feels like doing something."
 military = "The army controls the crossings."
 economy = "Cross-border trade halts."
 security = "You guarded the crossings, whatever the doctors said."
+[dilemma.options.if_right]
+health = { text = "The border was shut on something already inside, and weeks were lost.", effects = { stability = -5, press = -4 } }
+finance = { text = "You stopped the trade with Durmark over a bad winter's coughing.", effects = { economy = -2, standing = -1 } }
 [[dilemma.options.advice]]
 advisor = "interior"
 stance = "for"
