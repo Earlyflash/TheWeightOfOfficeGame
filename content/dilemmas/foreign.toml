@@ -10,11 +10,41 @@ advisor = "foreign"
 weight = 14
 tags = ["foreign", "migration", "arc:refugees"]
 text = """
-Three thousand people fleeing a civil war across the sea have landed on Calder's southern beaches in a week. More are coming. The coastal towns are overwhelmed, the bloc is watching how you respond, and a fishing village has started patrolling its own beach at night.
+Three thousand people fleeing a civil war across the sea have landed on Calder's southern beaches in a week. Nobody knows how many more will come. The coastal towns are overwhelmed, the bloc is watching, and one fishing village now patrols its beach by night.
 """
 [[dilemma.callbacks]]
 requires = { flags = ["arms_to_regime"] }
 text = "Several of the refugees tell reporters what they fled: armoured vehicles in their streets. Calder-made ones, from the Halle works."
+
+# Two accounts of how many are still to come: see docs/CONTENT.md, "Conflicting briefings".
+[dilemma.briefings]
+in_turns = 2
+[[dilemma.briefings.accounts]]
+advisor = "interior"
+text = "This is the first week of many. There are thirty thousand on the far shore, and they are building boats."
+truth = "Thirty thousand people were waiting on the far shore, and most of them have now crossed."
+[[dilemma.briefings.accounts.clues]]
+source = "paper"
+text = "The price of outboard motors has doubled in every port across the sea. Dealers there say they cannot get enough of them."
+noticed = "the price of outboard motors across the sea"
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "My cousin fishes the far side. He says there isn't a plank or a tin of tar to be had on that whole coast."
+by = "Klaas, net mender, Port Arn"
+noticed = "the coast with no planks or tar left to buy"
+[[dilemma.briefings.accounts]]
+advisor = "foreign"
+text = "These are the last of them. Both sides over there are worn out, and there will be a ceasefire within weeks."
+truth = "The ceasefire across the sea holds, and the boats thin to a handful."
+[[dilemma.briefings.accounts.clues]]
+source = "paper"
+text = "A hotel in a neutral lakeside town has cancelled every booking this month. It says it has two large parties who mustn't meet."
+noticed = "the lakeside hotel with two parties who mustn't meet"
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "One of the women off the boats asked me what the fare home would be. Not now, she said. By harvest, maybe."
+by = "Klaas, net mender, Port Arn"
+noticed = "the woman who asked the fare home by harvest"
 
 [[dilemma.options]]
 label = "Welcome them and resettle nationally"
@@ -29,6 +59,9 @@ farmers = "Small towns told to take strangers without being asked."
 treasury = "Housing, language classes, healthcare."
 fairness = "Every town took a share, and nobody was sent back to a war."
 tradition = "Small towns changed in a season, and nobody asked them."
+[dilemma.options.if_right]
+interior = { text = "Towns that had made room for a few families are asked for ten times as many.", effects = { stability = -5, treasury = -2, farmers = -3 } }
+foreign = { text = "A few thousand people have found homes and work, and the row is over.", effects = { economy = 2, stability = 3, press = 2, workers = 2 } }
 [[dilemma.options.advice]]
 advisor = "foreign"
 stance = "for"
@@ -49,6 +82,9 @@ treasury = "Running the camps."
 standing = "Camps behind fences make bad photographs."
 farmers = "Contained, and somewhere else."
 security = "Nobody left the coast until you knew who they were."
+[dilemma.options.if_right]
+interior = { text = "Port Arn had beds, clerks and a queue ready when the rest came ashore.", effects = { stability = 5, standing = 2, farmers = 2, press = 1 } }
+foreign = { text = "The tents and fences were for a crowd that never came.", effects = { standing = -4, press = -4, young = -3 } }
 [[dilemma.options.advice]]
 advisor = "interior"
 stance = "for"
@@ -70,6 +106,9 @@ young = "Shameful."
 military = "The coastguard follows orders."
 security = "The landings stopped the week you gave the order."
 fairness = "Families running from a war were sent back out to sea."
+[dilemma.options.if_right]
+interior = { text = "Word goes round the far shore, and most of the boats head somewhere else.", effects = { stability = 4, farmers = 2, treasury = 2 } }
+foreign = { text = "You sent back the last few people who were going to ask.", effects = { standing = -3, press = -4 } }
 [[dilemma.options.advice]]
 advisor = "interior"
 stance = "for"
@@ -100,6 +139,9 @@ standing = "Outsourcing your obligations to a hostile neighbour."
 farmers = "Out of sight."
 young = "Paying an autocrat to warehouse people."
 fairness = "You paid somebody else to be hard on them."
+[dilemma.options.if_right]
+interior = { text = "Durmark's price was fixed, and it is now housing ten times what you paid for.", effects = { treasury = 5, stability = 3 } }
+foreign = { text = "You paid Durmark a fortune to solve something that was ending by itself.", effects = { press = -4, treasury = -2 } }
 [[dilemma.options.advice]]
 advisor = "finance"
 stance = "for"
@@ -357,6 +399,36 @@ text = "The bloc's rights commissioner has asked, politely and in writing, why C
 requires = { flags = ["castell_sacked"] }
 text = "Castell's replacement is still learning the bloc's acronyms. The bloc's negotiators, who liked Castell, have noticed."
 
+# Two accounts of what staying out would mean: see docs/CONTENT.md, "Conflicting briefings".
+[dilemma.briefings]
+in_turns = 3
+[[dilemma.briefings.accounts]]
+advisor = "foreign"
+text = "They are about to raise a tariff wall against everyone outside. This is the last open door."
+truth = "The bloc puts a tariff of a fifth on everything that comes from outside its borders."
+[[dilemma.briefings.accounts.clues]]
+source = "paper"
+text = "The bloc is hiring four thousand customs officers. A spokesman said there had been a lot of retirements."
+noticed = "the four thousand customs officers the bloc was hiring"
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "Every haulier I know is rushing loads over before spring. Ask them why and they talk about the weather."
+by = "Rutger, freight driver, the northern crossing"
+noticed = "the hauliers rushing their loads over before spring"
+[[dilemma.briefings.accounts]]
+advisor = "agriculture"
+text = "They need what we sell. Stay out, and within the year they will offer us a plain trade deal, no farm rules."
+truth = "The bloc offers all its neighbours a plain trade deal, with no farm rules attached."
+[[dilemma.briefings.accounts.clues]]
+source = "paper"
+text = "Bakers in three bloc capitals have put up the price of a loaf. Their trade body blames a shortage it expects to be brief."
+noticed = "the dearer bread in three of the bloc's capitals"
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "Two buyers from the bloc walked my barley and asked what I'd want for five years of it. Never said who sent them."
+by = "Hanne, barley farmer, the Varn valley"
+noticed = "the buyers who wanted five years of Calder barley"
+
 [[dilemma.options]]
 label = "Sign the treaty"
 lean = 1
@@ -372,6 +444,9 @@ retirees = "They retired to market towns that will have no market."
 workers = "State-aided factories face cuts."
 prosperity = "You opened Calder to two hundred million customers."
 tradition = "The village farms were part of the price."
+[dilemma.options.if_right]
+foreign = { text = "Calder was inside before the gate shut, and factories are moving in behind it.", effects = { economy = 4, business = 3, standing = 2 } }
+agriculture = { text = "Your neighbours get for nothing what you paid for with the farms.", effects = { farmers = -5, press = -5, stability = -3, standing = -2 } }
 [[dilemma.options.advice]]
 advisor = "foreign"
 stance = "for"
@@ -399,6 +474,9 @@ economy = "Membership, eventually."
 business = "Relief."
 farmers = "The provinces voted no and lost."
 fairness = "Everyone in Calder had a say in it, win or lose."
+[dilemma.options.if_right]
+foreign = { text = "The country argued until the last week, but it was inside when the gate shut.", effects = { economy = 1, business = 2 } }
+agriculture = { text = "Half the country had voted against paying for what is now free.", effects = { stability = -4, farmers = -3, press = -3 } }
 [[dilemma.options.advice]]
 advisor = "justice"
 stance = "for"
@@ -421,6 +499,9 @@ business = "Exporters face tariffs."
 economy = "Investment flows to bloc members instead."
 tradition = "Calder's farms kept Calder's rules."
 prosperity = "You turned down the biggest market on offer."
+[dilemma.options.if_right]
+foreign = { text = "Calder's exporters are on the wrong side of the wall.", effects = { economy = -5, business = -4, standing = -2 } }
+agriculture = { text = "You kept the farms and got the market too.", effects = { economy = 6, business = 6, standing = 5, press = 5 } }
 [[dilemma.options.advice]]
 advisor = "agriculture"
 stance = "for"
@@ -522,6 +603,36 @@ text = """
 A wealthy autocracy wants to buy two hundred armoured vehicles from Calder's state arms works in Halle. It would secure three thousand jobs for a decade. It would also put Calder-made vehicles on the streets of a regime that fired on protesters last spring.
 """
 
+# Two accounts of Halle's order book: see docs/CONTENT.md, "Conflicting briefings".
+[dilemma.briefings]
+in_turns = 3
+[[dilemma.briefings.accounts]]
+advisor = "labour"
+text = "There is nothing else on Halle's books. Without this order, the gates shut by winter."
+truth = "Halle's books are opened to the unions: there was no other order, and no sign of one."
+[[dilemma.briefings.accounts.clues]]
+source = "paper"
+text = "Halle's works band is selling its instruments. The bandmaster says it is only to make room."
+noticed = "the Halle works band selling its instruments"
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "Nobody at the works will buy on tick this month. They count it out in coins, and they buy the small loaf."
+by = "Signe, baker, Halle"
+noticed = "the Halle welders buying the small loaf"
+[[dilemma.briefings.accounts]]
+advisor = "foreign"
+text = "The bloc wants four hundred ambulances, and its people have been round Halle twice. That order is coming."
+truth = "The bloc orders four hundred ambulances from Halle, enough to keep the works busy for years."
+[[dilemma.briefings.accounts.clues]]
+source = "paper"
+text = "Halle's best hotel is full of visitors from the bloc. They told the waiter they had come for the walking."
+noticed = "the visitors from the bloc who came to Halle for the walking"
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "My lad in the paint shop's been told to mix up a great deal of white. White! For armoured cars?"
+by = "Signe, baker, Halle"
+noticed = "the paint shop at Halle mixing so much white"
+
 [[dilemma.options]]
 label = "Approve the sale"
 lean = 2
@@ -536,6 +647,9 @@ young = "Arming a regime that shoots protesters."
 standing = "Human rights groups take note."
 prosperity = "You put the order book first."
 fairness = "You knew what the vehicles would be used for."
+[dilemma.options.if_right]
+labour = { text = "Nothing else stood between Halle and closed gates.", effects = { workers = 4, economy = 5, stability = 3 } }
+foreign = { text = "Halle has to turn ambulances away: its lines are full of armoured cars.", effects = { press = -6, standing = -5, young = -3 } }
 [[dilemma.options.advice]]
 advisor = "labour"
 stance = "for"
@@ -562,6 +676,9 @@ workers = "Most of the jobs."
 young = "A fig leaf."
 standing = "Few are fooled."
 prosperity = "Halle kept most of its order."
+[dilemma.options.if_right]
+labour = { text = "The smaller order keeps the gates open, on short time.", effects = { workers = 2, economy = 1 } }
+foreign = { text = "Halle could have built ambulances with its hands clean.", effects = { press = -3, standing = -3 } }
 [[dilemma.options.advice]]
 advisor = "foreign"
 stance = "for"
@@ -588,6 +705,9 @@ military = "The defence industry loses its biggest contract."
 standing = "A principled small nation."
 fairness = "You wouldn't sell to people who shoot protesters."
 prosperity = "You turned away the biggest order in Halle's history."
+[dilemma.options.if_right]
+labour = { text = "The gates shut in the first week of winter, and the town has nothing else.", effects = { economy = -5, workers = -3, stability = -3 } }
+foreign = { text = "Every welder who was laid off is asked back, to build something they can talk about.", effects = { workers = 7, economy = 4, standing = 3, press = 3 } }
 [[dilemma.options.advice]]
 advisor = "justice"
 stance = "for"

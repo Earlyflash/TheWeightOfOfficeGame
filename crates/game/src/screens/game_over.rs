@@ -144,9 +144,10 @@ pub(crate) fn game_over_card(
             .opposition
             .as_ref()
             .filter(|_| game.can_lead_opposition());
-        // In large text there is only room for it on hover.
+        // In large text, or under the comparison with your other games,
+        // there is only room for it on hover.
         let pitch = offer
-            .filter(|_| !crate::style::large_text())
+            .filter(|_| !crate::style::large_text() && page != OverPage::Record)
             .map(|o| RichText::new(o.offer.trim()).ty(Type::Body));
         match page {
             OverPage::Verdict => {
@@ -301,8 +302,15 @@ fn verdict(ui: &mut egui::Ui, game: &Game, body: &str, news: Option<&News>) {
     ui.label(RichText::new(body).ty(Type::Body));
     if let Some(news) = news {
         ui.add_space(6.0);
+        // A gold result fills the card, so large text leaves no room to
+        // print these any larger.
+        let size = match crate::style::line_spacing() {
+            crate::style::LineSpacing::Wide => Type::Small,
+            _ if crate::style::large_text() => Type::Body,
+            _ => Type::Lead,
+        };
         let best = format!("New best: {}", news.best.label());
-        icons::icon_label(ui, icons::medal(news.best), RichText::new(best), Type::Lead);
+        icons::icon_label(ui, icons::medal(news.best), RichText::new(best), size);
         // One line for them all, so two unlocks still fit at the largest text.
         let names: Vec<String> = (news.unlocked.iter())
             .filter_map(|id| Some(game.content.scenario_def(id)?.name.clone()))
@@ -311,7 +319,7 @@ fn verdict(ui: &mut egui::Ui, game: &Game, body: &str, news: Option<&News>) {
         if !names.is_empty() {
             let open = (Icon::Unlocked, palette().good);
             let text = format!("Unlocked: {}", names.join(", "));
-            icons::icon_label(ui, open, RichText::new(text), Type::Lead);
+            icons::icon_label(ui, open, RichText::new(text), size);
         }
     }
     goal_result(ui, game);
