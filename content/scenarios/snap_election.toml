@@ -16,8 +16,8 @@ stability = 48
 press = 46
 workers = 43
 business = 49
-rural = 46
-progressives = 46
+farmers = 46
+young = 46
 
 [goal]
 summary = "Win the election at the end of the year with stability at 48 or better."

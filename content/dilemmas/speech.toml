@@ -29,7 +29,7 @@ text = "Your manifesto pledge is a few weeks old. The papers will listen for whe
 
 [[dilemma.callbacks]]
 requires = { flags = ["coalition"] }
-text = "You are back only because another party's voters put you there. Their leader is waiting in the wings, and their members want proof they weren't bought cheap."
+text = "You are back only because another party's voters put you there, and their members want proof they weren't bought cheap."
 [[dilemma.callbacks]]
 requires = { flags = ["partner_common_cause"] }
 text = "Common Cause's leader is a union man, and the unions are already calling it their government."
@@ -38,7 +38,7 @@ requires = { flags = ["partner_enterprise"] }
 text = "The Enterprise Party's leader has told the business pages the grown-ups are now in charge."
 [[dilemma.callbacks]]
 requires = { flags = ["partner_country_league"] }
-text = "The Country League's leader is waiting in the corridor with a list of market towns."
+text = "The Country League's leader is outside with a list of market towns."
 [[dilemma.callbacks]]
 requires = { flags = ["partner_new_dawn"] }
 text = "New Dawn's young leader has a speech of their own ready, and it mentions the coal plants."
@@ -52,7 +52,7 @@ lean = -1
 headline_left = "A second term that reaches out"
 headline_right = "Fine words, and a bill to follow"
 outcome = "You thank the voters who chose someone else and promise them a fair hearing. The hall applauds politely. Across the country, people who never voted for you nod at their televisions."
-effects = { stability = 3, workers = 1, progressives = 1, business = -1 }
+effects = { stability = 3, workers = 1, young = 1, business = -1 }
 set_flags = ["speech_unity"]
 confidence = { finance = -3 }
 followup = "speech_played_back"
@@ -60,7 +60,7 @@ followup_in = 4
 [dilemma.options.why]
 stability = "A winner who reaches out takes the heat out of a bitter count."
 workers = "Families who expected to be forgotten hear their towns named."
-progressives = "They hear a government willing to listen."
+young = "They hear a government willing to listen."
 business = "Employers hear a second term of spending promises."
 [[dilemma.options.callbacks]]
 requires = { flags = ["minority_government"] }
@@ -78,7 +78,7 @@ text = "Lower the temperature tonight and the first year is ours to spend on gov
 in_turns = 5
 chance = 0.5
 text = "Opposition members quote your 'all of Calder' line every time a region misses out on funding."
-effects = { rural = -2, press = -1 }
+effects = { farmers = -2, press = -1 }
 
 [[dilemma.options]]
 label = "Claim the win as yours"
@@ -87,7 +87,7 @@ lean = 1
 headline_left = "Victory speech has no room for the losers"
 headline_right = "A mandate, and the nerve to use it"
 outcome = "You tell the hall the country has spoken and the manifesto will be delivered, line by line. The activists roar. The opposition benches take careful notes."
-effects = { business = 2, standing = 1, progressives = -2, press = -1 }
+effects = { business = 2, standing = 1, young = -2, press = -1 }
 set_flags = ["speech_mandate"]
 confidence = { labour = -3 }
 followup = "speech_played_back"
@@ -95,7 +95,7 @@ followup_in = 4
 [dilemma.options.why]
 business = "Investors like a government that knows what it will do for three years."
 standing = "Foreign capitals see a leader with a clear hand on the wheel."
-progressives = "They hear a winner with no time for those who lost."
+young = "They hear a winner with no time for those who lost."
 press = "Commentators call it triumphal before you have left the stage."
 [[dilemma.options.callbacks]]
 requires = { flags = ["minority_government"] }
@@ -129,15 +129,15 @@ lean = 0
 headline_left = "A winner who admits mistakes"
 headline_right = "Second term opens with an apology"
 outcome = "You name the things your first term got wrong and promise to listen harder. The room goes quiet. Commentators call it brave; your backbenchers call it something else."
-effects = { press = 2, rural = 1, progressives = 1, standing = -1, stability = -1 }
+effects = { press = 2, farmers = 1, young = 1, standing = -1, stability = -1 }
 set_flags = ["speech_humble"]
 confidence = { chief_of_staff = -4 }
 followup = "speech_played_back"
 followup_in = 4
 [dilemma.options.why]
 press = "Humility on a winning night is rare enough to be news."
-rural = "The provinces that felt ignored hear themselves named."
-progressives = "They like a government that admits it can be wrong."
+farmers = "The provinces that felt ignored hear themselves named."
+young = "They like a government that admits it can be wrong."
 standing = "Abroad, an apology on election night reads as a government unsure of itself."
 stability = "Your own benches wonder why they campaigned for a record you have just disowned."
 [[dilemma.options.advice]]
@@ -177,11 +177,11 @@ effects = { workers = 1 }
 [[dilemma.options.callbacks]]
 requires = { flags = ["partner_country_league"] }
 text = "The market towns see their own leader beside you."
-effects = { rural = 1 }
+effects = { farmers = 1 }
 [[dilemma.options.callbacks]]
 requires = { flags = ["partner_new_dawn"] }
 text = "Young voters see New Dawn's leader at the top table."
-effects = { progressives = 1 }
+effects = { young = 1 }
 [[dilemma.options.callbacks]]
 requires = { flags = ["partner_enterprise"] }
 text = "The business pages see the Enterprise Party's leader at the top table."
@@ -229,7 +229,7 @@ text = "Draw the lines now and I won't have to fight for them in every budget."
 in_turns = 4
 chance = 0.5
 text = "A red line you drew on election night blocks a deal on the regional budget."
-effects = { rural = -2 }
+effects = { farmers = -2 }
 
 [[dilemma]]
 id = "speech_played_back"
@@ -267,7 +267,7 @@ press = "Refusing to give an inch is the story, not the speech."
 [[dilemma.options.callbacks]]
 requires = { flags = ["speech_mandate"] }
 text = "Doubling down on 'the country has spoken' delights the hall and nobody else."
-effects = { progressives = -2 }
+effects = { young = -2 }
 [[dilemma.options.advice]]
 advisor = "health"
 stance = "against"

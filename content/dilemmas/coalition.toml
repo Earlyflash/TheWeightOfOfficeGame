@@ -60,7 +60,7 @@ text = "A coalition that eats together stays together. This is the cheapest stab
 [[dilemma.options.callbacks]]
 requires = { flags = ["partner_common_cause"] }
 text = "Pensioners and public-sector staff feel it first."
-effects = { workers = 4, business = -3 }
+effects = { workers = 2, retirees = 3, business = -3 }
 [[dilemma.options.callbacks]]
 requires = { flags = ["partner_enterprise"] }
 text = "The rates cut lands in every shopfront in Calder."
@@ -68,11 +68,11 @@ effects = { business = 4, workers = -3 }
 [[dilemma.options.callbacks]]
 requires = { flags = ["partner_country_league"] }
 text = "The buses run again in the hill towns."
-effects = { rural = 4, progressives = -2 }
+effects = { farmers = 4, young = -2 }
 [[dilemma.options.callbacks]]
 requires = { flags = ["partner_new_dawn"] }
 text = "The coal towns read the closure date in the morning papers."
-effects = { progressives = 4, rural = -3 }
+effects = { young = 4, farmers = -3 }
 [[dilemma.options.delayed]]
 in_turns = 4
 chance = 0.5
@@ -196,12 +196,12 @@ effects = { stability = -2 }
 label = "Buy them off with a ministry"
 lean = 0
 outcome = "You hand the partners the agriculture ministry in exchange for their votes. The bill passes. Your agriculture minister learns about it from the radio."
-effects = { military = 3, stability = 1, rural = -3 }
+effects = { military = 3, stability = 1, farmers = -3 }
 confidence = { agriculture = -15 }
 [dilemma.options.why]
 military = "The police get their powers after all."
 stability = "The coalition holds, at a price."
-rural = "The farmers' ministry is now run by a party they didn't vote for."
+farmers = "The farmers' ministry is now run by a party they didn't vote for."
 [[dilemma.options.advice]]
 advisor = "agriculture"
 stance = "against"
@@ -214,7 +214,7 @@ text = "Ministries are the currency of coalitions. Spend one and keep the bill."
 in_turns = 3
 chance = 0.5
 text = "The partners' new agriculture minister reverses two of your old farm schemes in a month."
-effects = { rural = -3 }
+effects = { farmers = -3 }
 
 [[dilemma]]
 id = "confidence_vote"
@@ -232,10 +232,10 @@ The motion is down for Thursday. Without your old partners you are short by a ha
 label = "Win over the independents with regional money"
 lean = 0
 outcome = "Four independent members find, after long talks, that their districts' hospitals and roads matter more than the motion. You survive by two votes."
-effects = { treasury = -8, rural = 3, press = -3, stability = 2 }
+effects = { treasury = -8, farmers = 3, press = -3, stability = 2 }
 [dilemma.options.why]
 treasury = "Every vote came with a road, a ward or a bridge."
-rural = "The independents' districts are mostly rural."
+farmers = "The independents' districts are mostly rural."
 press = "The papers print the price of each vote."
 stability = "The government survives, narrowly."
 [[dilemma.options.advice]]

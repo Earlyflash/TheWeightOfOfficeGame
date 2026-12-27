@@ -13,7 +13,7 @@ intro = "The first shells fell on Ostrel's capital the week you took office. You
 treasury = 50
 stability = 58
 military = 56
-rural = 50
+farmers = 50
 
 [goal]
 summary = "Hold stability and the Military at 50 or better, with 30 in the treasury."

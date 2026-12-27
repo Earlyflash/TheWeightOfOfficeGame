@@ -52,11 +52,11 @@ effects = { stability = -2 }
 label = "Vote against and call it a tax on working people"
 lean = 1
 outcome = "You lead your party into the No lobby and promise to scrap the rise. The budget passes anyway. Your members cheer; the hospital trusts write to ask which waiting lists you would leave alone."
-effects = { workers = 3, business = 2, progressives = -3, press = -1 }
+effects = { workers = 3, business = 2, young = -3, press = -1 }
 [dilemma.options.why]
 workers = "Commuters and hauliers hear someone take their side."
 business = "Firms with fleets of vans like a party that fights fuel duty."
-progressives = "Voting against hospital money, whatever the tax, reads as cynicism."
+young = "Voting against hospital money, whatever the tax, reads as cynicism."
 press = "The papers note that you planned the same rise in office."
 [[dilemma.options.advice]]
 advisor = "chief_of_staff"
@@ -76,9 +76,9 @@ effects = { press = -3 }
 label = "Table a levy on energy profits instead"
 lean = -2
 outcome = "You put down an amendment: same hospital money, paid by a levy on the energy companies' profits. It fails by twenty votes, but it is the first thing the new government has had to argue against."
-effects = { progressives = 3, workers = 2, business = -4 }
+effects = { young = 3, workers = 2, business = -4 }
 [dilemma.options.why]
-progressives = "Making the big firms pay is the fight your left flank wanted."
+young = "Making the big firms pay is the fight your left flank wanted."
 workers = "The pump price stays where it is, at least on paper."
 business = "Boardrooms hear that you have learned nothing from losing."
 [[dilemma.options.advice]]

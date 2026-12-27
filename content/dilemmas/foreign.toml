@@ -20,12 +20,12 @@ text = "Several of the refugees tell reporters what they fled: armoured vehicles
 label = "Welcome them and resettle nationally"
 lean = -3
 outcome = "Refugees are dispersed to towns across Calder. Some towns hold welcome dinners. Others hold meetings."
-effects = { standing = 7, progressives = 6, rural = -7, treasury = -5, fairness = 3, tradition = -3 }
+effects = { standing = 7, young = 6, farmers = -7, treasury = -5, fairness = 3, tradition = -3 }
 set_flags = ["welcomed_refugees"]
 [dilemma.options.why]
 standing = "Calder praised across the bloc."
-progressives = "Humanity first."
-rural = "Small towns told to take strangers without being asked."
+young = "Humanity first."
+farmers = "Small towns told to take strangers without being asked."
 treasury = "Housing, language classes, healthcare."
 fairness = "Every town took a share, and nobody was sent back to a war."
 tradition = "Small towns changed in a season, and nobody asked them."
@@ -42,12 +42,12 @@ text = "You're asking towns that lost their own young people to the cities to ab
 label = "Process them in camps on the coast"
 lean = 0
 outcome = "Tents go up behind fences at Port Arn. Applications will be processed 'within six months'."
-effects = { treasury = -3, standing = -2, rural = 2, security = 2 }
+effects = { treasury = -3, standing = -2, farmers = 2, security = 2 }
 set_flags = ["refugee_camps"]
 [dilemma.options.why]
 treasury = "Running the camps."
 standing = "Camps behind fences make bad photographs."
-rural = "Contained, and somewhere else."
+farmers = "Contained, and somewhere else."
 security = "Nobody left the coast until you knew who they were."
 [[dilemma.options.advice]]
 advisor = "interior"
@@ -62,11 +62,11 @@ text = "'Six months' in a tent becomes two years. I've seen these camps elsewher
 label = "Turn the boats back"
 lean = 3
 outcome = "Coastguard vessels escort the boats back out to sea. The landings stop. The bloc summons your ambassador."
-effects = { standing = -10, rural = 6, progressives = -9, military = 2, security = 4, fairness = -4 }
+effects = { standing = -10, farmers = 6, young = -9, military = 2, security = 4, fairness = -4 }
 [dilemma.options.why]
 standing = "A breach of international law, in public."
-rural = "The government protected its borders."
-progressives = "Shameful."
+farmers = "The government protected its borders."
+young = "Shameful."
 military = "The coastguard follows orders."
 security = "The landings stopped the week you gave the order."
 fairness = "Families running from a war were sent back out to sea."
@@ -86,19 +86,19 @@ text = "Someone will drown. Then the coastguard captain will ask who gave the or
 in_turns = 3
 chance = 0.55
 text = "A boat turned back by the Calder coastguard capsizes in a storm. Thirty-one people drown, eleven of them children."
-effects = { standing = -8, progressives = -8, press = -8, fairness = -2 }
+effects = { standing = -8, young = -8, press = -8, fairness = -2 }
 set_flags = ["drowning"]
 
 [[dilemma.options]]
 label = "Pay Durmark to take them"
 lean = 1
 outcome = "Durmark agrees to host the refugees — for a price, and a favour to be named later."
-effects = { treasury = -7, standing = -4, rural = 4, progressives = -5, fairness = -3 }
+effects = { treasury = -7, standing = -4, farmers = 4, young = -5, fairness = -3 }
 [dilemma.options.why]
 treasury = "Durmark's price is steep."
 standing = "Outsourcing your obligations to a hostile neighbour."
-rural = "Out of sight."
-progressives = "Paying an autocrat to warehouse people."
+farmers = "Out of sight."
+young = "Paying an autocrat to warehouse people."
 fairness = "You paid somebody else to be hard on them."
 [[dilemma.options.advice]]
 advisor = "finance"
@@ -127,11 +127,11 @@ A fire swept through the Port Arn camp overnight. Four children died. The camp w
 label = "Close the camp and resettle everyone"
 lean = -2
 outcome = "Buses take the survivors to towns across Calder. The camp is bulldozed."
-effects = { standing = 5, progressives = 5, rural = -6, treasury = -5, fairness = 4 }
+effects = { standing = 5, young = 5, farmers = -6, treasury = -5, fairness = 4 }
 [dilemma.options.why]
 standing = "Doing the right thing, late."
-progressives = "Ending a shameful policy."
-rural = "The resettlement you avoided the first time."
+young = "Ending a shameful policy."
+farmers = "The resettlement you avoided the first time."
 treasury = "Housing two and a half thousand people."
 fairness = "The survivors were given homes instead of another fence."
 [[dilemma.options.advice]]
@@ -147,11 +147,11 @@ text = "Close it, and every smuggler on the far shore will hear that fire gets y
 label = "Rebuild the camp, properly this time"
 lean = 1
 outcome = "A new camp: brick buildings, no padlocks, a school. Still a camp."
-effects = { treasury = -6, standing = -2, progressives = -3, security = 2 }
+effects = { treasury = -6, standing = -2, young = -3, security = 2 }
 [dilemma.options.why]
 treasury = "Permanent buildings cost money."
 standing = "A camp is a camp, however it's built."
-progressives = "Making detention comfortable rather than ending it."
+young = "Making detention comfortable rather than ending it."
 security = "You kept the fence and fixed what was inside it."
 [[dilemma.options.advice]]
 advisor = "interior"
@@ -166,11 +166,11 @@ text = "You're building a better cage and calling it reform."
 label = "Prosecute the camp contractor"
 lean = 0
 outcome = "The private security firm running Port Arn is charged with manslaughter. Its directors point at the government contract that told them to lock the doors."
-effects = { press = 2, business = -4, progressives = 2, fairness = 2 }
+effects = { press = 2, business = -4, young = 2, fairness = 2 }
 [dilemma.options.why]
 press = "Accountability, of a kind."
 business = "Government contractors worry they'll be next."
-progressives = "Someone pays."
+young = "Someone pays."
 fairness = "Somebody answered for the padlocks."
 [[dilemma.options.advice]]
 advisor = "chief_of_staff"
@@ -184,7 +184,7 @@ text = "The contract we signed specified 'secure perimeter'. Their lawyers will 
 in_turns = 3
 chance = 0.6
 text = "At the contractor's trial, the defence reads out a ministry email: 'Whatever it takes to stop absconding.'"
-effects = { press = -8, progressives = -4, fairness = -4 }
+effects = { press = -8, young = -4, fairness = -4 }
 
 # ----------------------------------------------------------------------
 
@@ -203,10 +203,10 @@ Prosecutors want to charge Captain Joran Rell, the coastguard officer who turned
 label = "Let the prosecution proceed"
 lean = -2
 outcome = "Rell is charged. On the steps of the court he says: 'Ask the President who wrote my orders.'"
-effects = { standing = 5, progressives = 4, military = -12, press = -4, fairness = 4, security = -3 }
+effects = { standing = 5, young = 4, military = -12, press = -4, fairness = 4, security = -3 }
 [dilemma.options.why]
 standing = "Calder shows it takes international law seriously."
-progressives = "Accountability for thirty-one deaths."
+young = "Accountability for thirty-one deaths."
 military = "An officer prosecuted for following orders."
 press = "Rell's words lead every bulletin."
 fairness = "Thirty-one deaths were answered for in a court."
@@ -224,11 +224,11 @@ text = "If you prosecute Rell, no officer will ever follow a hard order from you
 label = "Pardon Rell and take responsibility"
 lean = 1
 outcome = "You pardon Rell before trial. 'The order was mine,' you say. The bloc opens infringement proceedings against Calder."
-effects = { military = 6, standing = -8, progressives = -6, press = -2, security = 3, fairness = -3 }
+effects = { military = 6, standing = -8, young = -6, press = -2, security = 3, fairness = -3 }
 [dilemma.options.why]
 military = "You protected one of their own."
 standing = "Pardoning a man over thirty-one deaths."
-progressives = "Impunity."
+young = "Impunity."
 press = "Brave or shameless, depending on the paper."
 security = "You stood by the men you send to guard the coast."
 fairness = "The families will never have their day in court."
@@ -245,11 +245,11 @@ text = "A pardon before trial means no one ever learns what happened. The famili
 label = "Commission an independent inquiry first"
 lean = 0
 outcome = "A judge-led inquiry is set up. It will report in two years. Both the families and the officers call it a delay."
-effects = { press = -3, military = -3, progressives = -3 }
+effects = { press = -3, military = -3, young = -3 }
 [dilemma.options.why]
 press = "'Kicking the boat down the road.'"
 military = "Rell lives under suspicion for two years."
-progressives = "Justice delayed."
+young = "Justice delayed."
 [[dilemma.options.advice]]
 advisor = "chief_of_staff"
 stance = "for"
@@ -276,11 +276,11 @@ Among the refugees you resettled are 140 doctors and 300 nurses. Rural hospitals
 label = "Fast-track their licences"
 lean = -2
 outcome = "Within months, refugee doctors staff a dozen rural clinics. Waiting lists in the provinces fall by a third."
-effects = { rural = 4, progressives = 3, stability = 2, press = -4, security = -3 }
+effects = { farmers = 4, young = 3, stability = 2, press = -4, security = -3 }
 [dilemma.options.why]
 security = "You let people practise before their papers were checked."
-rural = "The provinces get doctors they haven't had in years."
-progressives = "Integration that works."
+farmers = "The provinces get doctors they haven't had in years."
+young = "Integration that works."
 stability = "Public services improve where it matters."
 press = "'Unchecked doctors on our wards', says every tabloid."
 [[dilemma.options.advice]]
@@ -295,19 +295,19 @@ text = "If one fast-tracked doctor makes a fatal mistake, it'll sink the whole r
 in_turns = 4
 chance = 0.3
 text = "A fast-tracked doctor misdiagnoses a child in a rural clinic. The child survives, but the story goes national."
-effects = { press = -6, rural = -4 }
+effects = { press = -6, farmers = -4 }
 
 [[dilemma.options]]
 label = "Fund an accelerated one-year exam"
 capital = { gain = 1, why = "One standard for every doctor: an argument you can win in any town hall." }
 lean = -1
 outcome = "A special programme: one year of supervised practice, then full licences."
-effects = { treasury = -3, rural = 2, progressives = 1, fairness = 4 }
+effects = { treasury = -3, farmers = 2, young = 1, fairness = 4 }
 [dilemma.options.why]
 fairness = "The same exam for everyone, and a fair chance to sit it."
 treasury = "Training places and supervisors."
-rural = "Doctors, eventually."
-progressives = "A sensible compromise."
+farmers = "Doctors, eventually."
+young = "A sensible compromise."
 [[dilemma.options.advice]]
 advisor = "chief_of_staff"
 stance = "for"
@@ -321,10 +321,10 @@ text = "A bespoke programme for 440 people? The four-year route already exists a
 label = "Let the Medical Association decide"
 lean = 1
 outcome = "The four-year process stands. Some of the refugee doctors move on to Durmark, which licenses them in six months."
-effects = { rural = -3, standing = -2, tradition = 2 }
+effects = { farmers = -3, standing = -2, tradition = 2 }
 [dilemma.options.why]
 tradition = "The profession keeps the keys to its own door."
-rural = "Clinics stay empty."
+farmers = "Clinics stay empty."
 standing = "Durmark gets the doctors."
 [[dilemma.options.advice]]
 advisor = "justice"
@@ -360,13 +360,14 @@ text = "Castell's replacement is still learning the bloc's acronyms. The bloc's 
 label = "Sign the treaty"
 lean = 1
 outcome = "The treaty is signed in a gilded hall abroad. In Calder, the tractors start their engines."
-effects = { economy = 6, business = 7, standing = 6, rural = -10, workers = -3, prosperity = 1, tradition = -3 }
+effects = { economy = 6, business = 7, standing = 6, farmers = -10, retirees = -3, workers = -3, prosperity = 1, tradition = -3 }
 set_flags = ["in_trade_bloc"]
 [dilemma.options.why]
 economy = "Access to a vast market."
 business = "Exporters celebrate."
 standing = "Calder at the top table."
-rural = "Farmers exposed to industrial agriculture."
+farmers = "Farmers exposed to industrial agriculture."
+retirees = "They retired to market towns that will have no market."
 workers = "State-aided factories face cuts."
 prosperity = "You opened Calder to two hundred million customers."
 tradition = "The village farms were part of the price."
@@ -389,13 +390,13 @@ label = "Hold a referendum"
 capital = { gain = 1, why = "You trusted the country with the decision, and the country noticed." }
 lean = -1
 outcome = "The campaign is ugly. It passes 50.6% to 49.4%. Nobody accepts the result."
-effects = { stability = -3, economy = 3, business = 3, rural = -6, fairness = 2 }
+effects = { stability = -3, economy = 3, business = 3, farmers = -6, fairness = 2 }
 set_flags = ["in_trade_bloc"]
 [dilemma.options.why]
 stability = "A country split down the middle."
 economy = "Membership, eventually."
 business = "Relief."
-rural = "The provinces voted no and lost."
+farmers = "The provinces voted no and lost."
 fairness = "Everyone in Calder had a say in it, win or lose."
 [[dilemma.options.advice]]
 advisor = "justice"
@@ -410,10 +411,11 @@ text = "Referendums don't settle questions. They create tribes."
 label = "Decline politely"
 lean = -1
 outcome = "Calder stays out. The bloc moves on without you."
-effects = { standing = -4, rural = 4, business = -6, economy = -2, tradition = 3, prosperity = -2 }
+effects = { standing = -4, farmers = 4, retirees = 2, business = -6, economy = -2, tradition = 3, prosperity = -2 }
 [dilemma.options.why]
 standing = "Calder left out of the room."
-rural = "Farms protected."
+farmers = "Farms protected."
+retirees = "They remember when Calder fed itself, and liked it."
 business = "Exporters face tariffs."
 economy = "Investment flows to bloc members instead."
 tradition = "Calder's farms kept Calder's rules."
@@ -451,10 +453,10 @@ text = "Because you turned down the Strait Summit, the bloc's farm commissioner 
 label = "Subsidise our farmers"
 lean = -1
 outcome = "Payments go out within a month. The bloc warns that this breaches state-aid rules."
-effects = { treasury = -8, rural = 8, standing = -3, tradition = 3, prosperity = -2 }
+effects = { treasury = -8, farmers = 8, standing = -3, tradition = 3, prosperity = -2 }
 [dilemma.options.why]
 treasury = "Propping up a whole sector."
-rural = "Farms survive another year."
+farmers = "Farms survive another year."
 standing = "Breaking bloc rules within a year of joining."
 tradition = "You paid to keep the family farms alive."
 prosperity = "Public money went to farms that lose it."
@@ -471,10 +473,10 @@ text = "We signed the rules. Breaking them in the first year tells every member 
 label = "Invoke the bloc's emergency safeguard"
 lean = 0
 outcome = "Calder triggers the safeguard clause. Imports are capped for two years, and the bloc remembers."
-effects = { standing = -5, rural = 5, business = -3, tradition = 2 }
+effects = { standing = -5, farmers = 5, business = -3, tradition = 2 }
 [dilemma.options.why]
 standing = "Using the emergency clause marks you as a troublemaker."
-rural = "Relief, for now."
+farmers = "Relief, for now."
 business = "Exporters fear retaliation."
 tradition = "You put the farms before the bloc's good opinion."
 [[dilemma.options.advice]]
@@ -490,9 +492,9 @@ text = "The bloc will find a way to make our exporters pay for this."
 label = "Tell farmers to modernise or sell"
 lean = 3
 outcome = "You say what economists have said for years. The tractors stay on the ring road for a month."
-effects = { rural = -12, business = 4, economy = 3, stability = -4, prosperity = 3, tradition = -4 }
+effects = { farmers = -12, business = 4, economy = 3, stability = -4, prosperity = 3, tradition = -4 }
 [dilemma.options.why]
-rural = "Contempt, as the provinces hear it."
+farmers = "Contempt, as the provinces hear it."
 business = "Efficiency."
 economy = "Cheaper food, more productive land."
 stability = "Blockades and protests across the provinces."
@@ -523,13 +525,13 @@ A wealthy autocracy wants to buy two hundred armoured vehicles from Calder's sta
 label = "Approve the sale"
 lean = 2
 outcome = "Halle's order book is full for a decade. The vehicles ship within the year."
-effects = { treasury = 9, workers = 4, military = 3, progressives = -8, standing = -3, prosperity = 2, fairness = -3 }
+effects = { treasury = 9, workers = 4, military = 3, young = -8, standing = -3, prosperity = 2, fairness = -3 }
 set_flags = ["arms_to_regime"]
 [dilemma.options.why]
 treasury = "A huge export contract."
 workers = "Three thousand jobs secured in Halle."
 military = "The defence industry thrives."
-progressives = "Arming a regime that shoots protesters."
+young = "Arming a regime that shoots protesters."
 standing = "Human rights groups take note."
 prosperity = "You put the order book first."
 fairness = "You knew what the vehicles would be used for."
@@ -545,18 +547,18 @@ text = "If those vehicles are used on civilians, Calder is complicit. It's that 
 in_turns = 5
 chance = 0.5
 text = "Footage emerges of Calder-built armoured vehicles firing on protesters in the buyer's capital. The Halle factory logo is clearly visible."
-effects = { standing = -8, progressives = -6, press = -6 }
+effects = { standing = -8, young = -6, press = -6 }
 
 [[dilemma.options]]
 label = "Approve with end-use monitoring"
 lean = 0
 outcome = "The deal is signed with inspection rights that both sides know will never be used."
-effects = { treasury = 5, workers = 2, progressives = -3, standing = -1, prosperity = 1 }
+effects = { treasury = 5, workers = 2, young = -3, standing = -1, prosperity = 1 }
 set_flags = ["arms_to_regime"]
 [dilemma.options.why]
 treasury = "A smaller contract; the buyer haggles over the conditions."
 workers = "Most of the jobs."
-progressives = "A fig leaf."
+young = "A fig leaf."
 standing = "Few are fooled."
 prosperity = "Halle kept most of its order."
 [[dilemma.options.advice]]
@@ -571,15 +573,15 @@ text = "Monitoring clauses in arms deals are decoration. Everyone in this room k
 in_turns = 5
 chance = 0.35
 text = "Calder-made vehicles appear in footage of a crackdown. The 'monitoring' never happened."
-effects = { standing = -6, progressives = -5, press = -6, fairness = -3 }
+effects = { standing = -6, young = -5, press = -6, fairness = -3 }
 
 [[dilemma.options]]
 label = "Block it"
 lean = -2
 outcome = "The sale is refused. The buyer goes to Durmark's arms makers instead. Halle announces 1,200 redundancies."
-effects = { progressives = 5, workers = -6, military = -3, standing = 2, fairness = 3, prosperity = -2 }
+effects = { young = 5, workers = -6, military = -3, standing = 2, fairness = 3, prosperity = -2 }
 [dilemma.options.why]
-progressives = "Principle over profit."
+young = "Principle over profit."
 workers = "Halle's jobs are gone."
 military = "The defence industry loses its biggest contract."
 standing = "A principled small nation."
@@ -614,12 +616,12 @@ text = "Because you went to Vessa, the Durmark premier opens the talks by recall
 label = "Accept: cheap heat for a few pastures"
 lean = 1
 outcome = "The deal is signed. Heating bills fall in November. The family of the conscript killed at Kessel Pass returns his medal."
-effects = { economy = 7, workers = 5, military = -10, rural = -6, standing = 2, prosperity = 3, security = -4 }
+effects = { economy = 7, workers = 5, military = -10, farmers = -6, standing = 2, prosperity = 3, security = -4 }
 [dilemma.options.why]
 economy = "Cheap energy for industry and homes."
 workers = "Lower heating bills for everyone."
 military = "Trading land where a soldier died."
-rural = "The Kessel farmers lose their summer pastures."
+farmers = "The Kessel farmers lose their summer pastures."
 standing = "A dispute resolved peacefully."
 prosperity = "You brought every heating bill in the country down."
 security = "You signed away ground that a soldier died on."
@@ -654,9 +656,9 @@ text = "This channel took a year to open. It'll take ten to reopen."
 label = "Put it to a vote in the Kessel valley"
 lean = -1
 outcome = "The valley votes no, 71%. The rest of Calder grumbles about its heating bills."
-effects = { rural = 4, workers = -3, economy = -2, standing = -1, fairness = 2, prosperity = -2 }
+effects = { farmers = 4, workers = -3, economy = -2, standing = -1, fairness = 2, prosperity = -2 }
 [dilemma.options.why]
-rural = "The valley got to decide its own fate."
+farmers = "The valley got to decide its own fate."
 workers = "No cheaper heating."
 economy = "Expensive energy stays expensive."
 standing = "Durmark is insulted."
@@ -694,13 +696,13 @@ text = "Castell reminds you the bloc's guarantee came with a condition: Calder m
 label = "Compulsory service for all eighteen-year-olds"
 lean = 2
 outcome = "From next September every eighteen-year-old serves a year. The first intake is forty thousand strong, and the army has barracks for half of them."
-effects = { military = 7, rural = 2, stability = 2, progressives = -5, workers = -2, economy = -2, security = 4, tradition = 2 }
+effects = { military = 7, farmers = 2, stability = 2, young = -5, workers = -2, economy = -2, security = 4, tradition = 2 }
 set_flags = ["conscription"]
 [dilemma.options.why]
 military = "The army gets the numbers it has asked for since the shooting."
-rural = "Border villages see a country ready to defend them."
+farmers = "Border villages see a country ready to defend them."
 stability = "A shared year in uniform, Kerr says, binds a country together."
-progressives = "A year of a young person's life taken by the state."
+young = "A year of a young person's life taken by the state."
 workers = "Apprentices pulled off the shop floor for a year."
 economy = "Forty thousand young workers leave the labour market."
 security = "You gave the army the numbers to hold the pass."
@@ -717,18 +719,18 @@ text = "Every factory in the north takes its apprentices at eighteen. You're clo
 in_turns = 3
 chance = 0.5
 text = "Two thousand eighteen-year-olds refuse their call-up papers on the steps of the Defence Ministry. The first one prosecuted, a trainee nurse from Selm, becomes the face of every front page."
-effects = { progressives = -3, press = -3, stability = -2 }
+effects = { young = -3, press = -3, stability = -2 }
 
 [[dilemma.options]]
 label = "A ballot: draw a few thousand by lottery"
 lean = 1
 outcome = "Six thousand birth dates are drawn live on television. The families whose dates come up do not see it as a game."
-effects = { military = 4, treasury = -2, progressives = -2, security = 2 }
+effects = { military = 4, treasury = -2, young = -2, security = 2 }
 set_flags = ["conscription"]
 [dilemma.options.why]
 military = "Not the army Kerr wanted, but a real one."
 treasury = "Training and paying six thousand conscripts."
-progressives = "Young lives decided by a drum of numbered balls."
+young = "Young lives decided by a drum of numbered balls."
 security = "The army grew, by a few thousand at least."
 [[dilemma.options.advice]]
 advisor = "foreign"
@@ -748,11 +750,11 @@ effects = { press = -4, stability = -1, fairness = -4 }
 label = "Pay volunteers, with university credit"
 lean = -1
 outcome = "A year in uniform now comes with a salary and a free first year of university. The adverts run on every bus in the capital."
-effects = { treasury = -5, workers = 2, progressives = 2, military = 1, fairness = 3 }
+effects = { treasury = -5, workers = 2, young = 2, military = 1, fairness = 3 }
 [dilemma.options.why]
 treasury = "Salaries and tuition for every volunteer."
 workers = "A paid route to university for families who could never afford one."
-progressives = "Nobody is forced into uniform."
+young = "Nobody is forced into uniform."
 military = "A few more recruits, if they come."
 fairness = "You offered the young a way up instead of a summons."
 [[dilemma.options.advice]]

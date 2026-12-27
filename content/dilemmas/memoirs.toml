@@ -148,12 +148,12 @@ effects = { press = -2 }
 label = "Sue for breach of cabinet confidence"
 lean = 2
 outcome = "Government lawyers win an injunction that halts the serialisation. The book stays in the shops. The cover gets a new sticker."
-effects = { press = -4, stability = 2, progressives = -2 }
+effects = { press = -4, stability = 2, young = -2 }
 set_flags = ["memoir_sued"]
 [dilemma.options.why]
 press = "A government suing over a book is a better story than the book."
 stability = "Serving ministers see that what is said in cabinet stays there."
-progressives = "Gagging a critic is what the other lot do."
+young = "Gagging a critic is what the other lot do."
 [[dilemma.options.advice]]
 advisor = "interior"
 stance = "for"
