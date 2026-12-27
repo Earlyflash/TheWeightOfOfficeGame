@@ -47,6 +47,14 @@ text = "Ostrand Bank pays its first dividend to the state. Moravec has framed th
 requires = { flags = ["inherited_imf_program"] }
 text = "The International Monetary Fund is still being repaid for its loan to the last government. Its inspectors have an office down the hall, and a view on every line."
 
+[[dilemma.callbacks]]
+requires = { any_flags = ["selm_purse", "selm_home_powers"] }
+text = "Selm keeps its harbour dues now. Moravec has left the line in, with a nought beside it."
+
+[[dilemma.callbacks]]
+requires = { flags = ["selm_vote_refused"] }
+text = "Since you refused its vote, Selm has sent in its accounts late, and in pencil."
+
 [[dilemma.options]]
 label = "Raise taxes on the wealthy"
 breaks = ["promise_no_tax"]

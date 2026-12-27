@@ -121,6 +121,38 @@ opposition = "Thirty-one people drowned, eleven of them children, because this g
 textbook = "A boat turned back under the {leader}'s border policy capsized, drowning thirty-one people. The disaster became a reference point in debates on migration for decades."
 
 [[fragment]]
+id = "dec_selm_vote_won"
+weight = 8
+requires = { flags = ["selm_vote_yes"], any_flags = ["selm_assembly", "selm_lot_council"] }
+biographer = "{They} let Selm vote, and when Selm voted yes {they} did not pretend to have misheard. Calder has stayed in one piece ever since, partly because it was asked."
+opposition = "{They} let a rich coast vote on whether to go on helping a poor north. Nobody asked the north."
+textbook = "Under the {leader}, the Selm coast voted by a narrow margin for an assembly of its own. It remained part of {country}."
+
+[[fragment]]
+id = "dec_selm_vote_lost"
+weight = 7
+requires = { any_flags = ["selm_stays", "selm_lot_council"], not_flags = ["selm_vote_yes"] }
+biographer = "{They} trusted Selm with the question, and Selm chose to stay as it was. {They} never called it a victory in front of anyone from the coast."
+opposition = "{They} split a town down the middle to find out that it wanted no change. The town is still finding out who voted which way."
+textbook = "The Selm coast was allowed a vote on having its own assembly and narrowly rejected it. The campaign divided the region for years."
+
+[[fragment]]
+id = "dec_selm_vote_refused"
+weight = 7
+requires = { flags = ["selm_vote_refused"] }
+biographer = "{They} refused Selm its vote because {they} had read the other petition, the one from the north. Few people remember that there were two."
+opposition = "Three hundred thousand people asked for a vote, and {they} read them somebody else's letter."
+textbook = "The {leader} refused the Selm coast a vote on self-rule. The question was raised again by almost every government that followed."
+
+[[fragment]]
+id = "dec_selm_harbour_deal"
+weight = 6
+requires = { flags = ["selm_home_powers"] }
+biographer = "Where others saw a crisis at Selm, {they} saw a harbour, and gave it to the people who worked there. There was no vote, and in the end there was no need of one."
+opposition = "{They} settled Selm over dinner with nine mayors, and sent the bill to two clinics in the north."
+textbook = "The {leader} avoided a vote on self-rule by handing the Selm coast control of its port and ferries, an arrangement that is still in force."
+
+[[fragment]]
 id = "dec_selm_martyr"
 weight = 9
 requires = { flags = ["selm_martyr"] }
