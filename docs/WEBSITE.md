@@ -96,9 +96,11 @@ scripts:
   coreutils, curl, git and zola. It copies the Markdown sources, the self-hosted fonts
   (`crates/game/assets/fonts/`, OFL), the minister portraits and
   `docs/screenshots/` into the site (these copies are git-ignored), zips the
-  press kit, runs `zola build` into `site/public`, and then fails if any
-  page or stylesheet names an outside URL other than GitHub links: the
-  site makes no third-party requests.
+  press kit (the scene renders and the screenshots listed in
+  `site/data/press.toml`), runs `zola build` into `site/public`, and then
+  fails if any page or stylesheet names an outside URL other than GitHub
+  links (the site makes no third-party requests) or any file is over 25 MiB,
+  which Cloudflare refuses to deploy.
 
 ## Previewing locally
 
