@@ -1,7 +1,7 @@
 //! The yearly budget (#203): on the first paper of each calendar year a
 //! sheet with a slider for every policy, what each level does and why, and
 //! what the whole budget adds to the meters over the year ahead. Shown only
-//! while the policies are in play (`policies_enabled`, or `--budget`); the
+//! while the policies are in play (`policies_enabled` in world.toml); the
 //! rules are in `sim::policies`. Presentation only: the caller sets what the
 //! player signs.
 
@@ -72,6 +72,14 @@ fn draft(ctx: &egui::Context, game: &Game) -> Draft {
 /// Whether the budget is on the desk instead of the year's first paper.
 pub(crate) fn budget_open(ctx: &egui::Context, game: &Game) -> bool {
     game.budget_due() && !draft(ctx, game).done
+}
+
+/// Leave this year's budget as it stands (automated runs, which only show
+/// the sheet with `--budget`).
+pub(crate) fn close_budget(ctx: &egui::Context, game: &Game) {
+    let mut d = draft(ctx, game);
+    d.done = true;
+    crate::memory::game(ctx).set(draft_id(), d);
 }
 
 /// Start with policy `id`'s slider at `level`, counted from 1 (for
@@ -178,8 +186,8 @@ pub(crate) fn budget_card(
                 ui.label(RichText::new(title).ty(Type::Heading));
                 ui.label(
                     RichText::new(
-                        "Once a year you may move each policy. What you sign takes effect \
-                         from your next decision and stands until you change it.",
+                        "Once a year you may move each policy. What you sign is felt within \
+                         the year and stands until you change it.",
                     )
                     .ty(Type::Small),
                 );
@@ -539,8 +547,13 @@ mod tests {
         assert_eq!((d.row, d.levels[1]), (Some(1), 1));
         let want = vec![("tax".to_string(), 4), ("welfare".to_string(), 1)];
         assert_eq!(d.changes(&g), want);
-        // Four turns of +1 from tax, and two from welfare every other turn.
-        assert_eq!(d.year_ahead(&g).get("treasury"), Some(&6));
+        let year = |id: &str, level: usize| {
+            let p = policies.iter().find(|p| p.id == id).unwrap();
+            let l = &p.levels[level];
+            l.drift["treasury"] * (4 / l.drift_every) as i32
+        };
+        let treasury = year("tax", 4) + year("welfare", 1);
+        assert_eq!(d.year_ahead(&g).get("treasury"), Some(&treasury));
     }
 
     #[test]

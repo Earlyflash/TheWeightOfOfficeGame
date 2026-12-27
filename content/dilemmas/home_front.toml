@@ -1,7 +1,7 @@
 # ARC: The home front. Everyday pressures that land on ordinary
 # households: classrooms, heating bills, a station camera, a drug crisis.
 # Flags: teachers_paid (read by "The Winter Bill"), price_cap (read by
-# "The Annual Budget"), face_scanners (read by "The Room on Kade Street").
+# "A Hole in the Budget"), face_scanners (read by "The Room on Kade Street").
 
 [[dilemma]]
 id = "teachers_strike"

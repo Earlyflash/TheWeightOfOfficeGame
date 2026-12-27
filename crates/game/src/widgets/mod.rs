@@ -41,7 +41,7 @@ mod timeline;
 mod trend;
 mod voters;
 
-pub(crate) use budget::{budget_card, budget_open, draft_budget};
+pub(crate) use budget::{budget_card, budget_open, close_budget, draft_budget};
 pub(crate) use bureau::bulletin_section;
 pub(crate) use cabinet::note_spare;
 pub(crate) use calendar::{calendar, fix_calendar_time, take_page_turned};

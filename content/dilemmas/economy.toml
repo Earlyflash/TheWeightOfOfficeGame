@@ -4,14 +4,14 @@
 
 [[dilemma]]
 id = "budget_review"
-title = "The Annual Budget"
+title = "A Hole in the Budget"
 advisor = "finance"
 once = false
 cooldown = 4
 weight = 16
 tags = ["economy", "recurring"]
 text = """
-Ines Moravec lays out the coming year's budget. The numbers don't add up, as usual. Something has to give, and every option has a constituency that will never forgive you for it.
+The year's budget has stopped adding up. Ines Moravec has brought the bills nobody planned for, and they come to more than the reserve. Something has to give before the books close, and every option has a constituency that will never forgive you for it.
 """
 [[dilemma.callbacks]]
 requires = { flags = ["leaned_on_bank"] }
