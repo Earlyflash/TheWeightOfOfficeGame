@@ -30,6 +30,10 @@ struct Cli {
     /// with a goal also reports how often each bot meets it.
     #[arg(long, global = true)]
     scenario: Option<String>,
+    /// Play as a leader who was this before politics (a `[[background]]` id
+    /// in content/leader.toml), for `balance` and `play`.
+    #[arg(long, global = true)]
+    background: Option<String>,
     #[command(subcommand)]
     cmd: Cmd,
 }
@@ -62,6 +66,10 @@ enum Cmd {
         /// policy's own targets.
         #[arg(long, conflicts_with_all = ["tighten", "history"])]
         chain: bool,
+        /// Report how each policy does with every background the player can
+        /// pick. `--check` holds each to that policy's own targets.
+        #[arg(long, conflicts_with_all = ["tighten", "history", "chain", "background"])]
+        backgrounds: bool,
         #[arg(long)]
         json: bool,
         /// Compare against targets and exit 1 on failure.
@@ -157,6 +165,19 @@ fn main() -> ExitCode {
             }
         },
     };
+    let content = match cli.background.as_deref() {
+        None => content,
+        Some(id) => match content.with_background(id) {
+            Some(c) => Arc::new(c),
+            None => {
+                let known: Vec<&str> = (content.leader_choices.background.iter())
+                    .map(|b| b.id.as_str())
+                    .collect();
+                eprintln!("no background '{id}' (have: {})", known.join(", "));
+                return ExitCode::from(2);
+            }
+        },
+    };
 
     match cli.cmd {
         Cmd::Validate { json, strict } => cmd_validate(&content, json, strict),
@@ -166,6 +187,7 @@ fn main() -> ExitCode {
             policies,
             locked,
             chain,
+            backgrounds,
             json,
             check,
             tighten,
@@ -189,6 +211,7 @@ fn main() -> ExitCode {
                     policies: &policies,
                     locked,
                     chain,
+                    backgrounds,
                     json,
                     check,
                     tighten,
@@ -286,6 +309,7 @@ struct BalanceArgs<'a> {
     policies: &'a str,
     locked: bool,
     chain: bool,
+    backgrounds: bool,
     json: bool,
     check: bool,
     tighten: bool,
@@ -300,6 +324,7 @@ fn cmd_balance(content: Arc<Content>, args: BalanceArgs) -> ExitCode {
         policies,
         locked,
         chain,
+        backgrounds,
         json,
         check,
         tighten,
@@ -309,6 +334,7 @@ fn cmd_balance(content: Arc<Content>, args: BalanceArgs) -> ExitCode {
     let unlocks = locked.then(sim::Unlocks::default);
     let mut reports = Vec::new();
     let mut chains = Vec::new();
+    let mut pasts = Vec::new();
     for p in policies.split(',').map(str::trim).filter(|s| !s.is_empty()) {
         let policy: Policy = match p.parse() {
             Ok(p) => p,
@@ -326,6 +352,11 @@ fn cmd_balance(content: Arc<Content>, args: BalanceArgs) -> ExitCode {
             chains.push((p.to_string(), r));
             continue;
         }
+        if backgrounds {
+            let r = balance::run_backgrounds(&content, policy, runs, seed, unlocks.as_ref());
+            pasts.push((p.to_string(), r));
+            continue;
+        }
         reports.push((
             p.to_string(),
             balance::run_with(Arc::clone(&content), policy, runs, seed, unlocks.clone()),
@@ -333,6 +364,9 @@ fn cmd_balance(content: Arc<Content>, args: BalanceArgs) -> ExitCode {
     }
     if chain {
         return finish_chain(&content, &chains, json, check.then_some(targets_path));
+    }
+    if backgrounds {
+        return finish_backgrounds(&pasts, json, check.then_some(targets_path));
     }
 
     if json {
@@ -442,6 +476,58 @@ fn finish_chain(
             println!();
         }
     }
+    let groups = chains
+        .iter()
+        .map(|(name, r)| (name, kinds(r).map(|(kind, r)| (kind.to_string(), r))));
+    // Dead content and dominant options are judged on normal games, except
+    // for the dilemmas only an inherited country has.
+    let ours = |id: &str| {
+        let d = content.dilemma(id);
+        d.is_some_and(|d| d.requires.needs_inheritance())
+    };
+    check_groups(groups, ours, targets)
+}
+
+/// Print `balance --backgrounds`, and hold it to the targets file if given
+/// one.
+fn finish_backgrounds(
+    pasts: &[(String, Vec<(String, BalanceReport)>)],
+    json: bool,
+    targets: Option<&PathBuf>,
+) -> ExitCode {
+    use std::collections::BTreeMap;
+    if json {
+        let map: BTreeMap<_, BTreeMap<_, _>> = pasts
+            .iter()
+            .map(|(name, rs)| (name, rs.iter().map(|(id, r)| (id, r)).collect()))
+            .collect();
+        println!("{}", serde_json::to_string_pretty(&map).unwrap());
+    } else {
+        for (name, rs) in pasts {
+            println!("== {name}, by who the leader was before");
+            for (id, r) in rs {
+                let (win, turns) = (r.win_rate * 100.0, r.mean_turns);
+                println!("   {id:<30} win rate {win:>5.1}%, mean turns {turns:>5.1}");
+            }
+            println!();
+        }
+    }
+    let groups = pasts.iter().map(|(name, rs)| {
+        let as_was = |(id, r): &(String, BalanceReport)| (format!("as {id}"), r.clone());
+        (name, rs.iter().map(as_was))
+    });
+    // Dead content and dominant options are judged on normal games.
+    check_groups(groups, |_| false, targets)
+}
+
+/// Hold each policy's reports, each with what kind of game it covers, to
+/// that policy's own targets, and the dilemmas `judged` picks to those for
+/// dead content and dominant options. No targets file = nothing to hold them to.
+fn check_groups<'a, R: IntoIterator<Item = (String, BalanceReport)>>(
+    groups: impl Iterator<Item = (&'a String, R)>,
+    judged: impl Fn(&str) -> bool,
+    targets: Option<&PathBuf>,
+) -> ExitCode {
     let Some(path) = targets else {
         return ExitCode::SUCCESS;
     };
@@ -454,22 +540,16 @@ fn finish_chain(
             return ExitCode::from(2);
         }
     };
-    // Dead content and dominant options are judged on normal games, except
-    // for the dilemmas only an inherited country has.
-    let ours = |id: &String| {
-        let d = content.dilemma(id);
-        d.is_some_and(|d| d.requires.needs_inheritance())
-    };
     let each = Targets {
         max_never_fired: None,
         ..targets
     };
     let mut failures = Vec::new();
-    for (name, r) in chains {
+    for (name, reports) in groups {
         let mut all = Vec::new();
-        for (kind, mut r) in kinds(r) {
-            r.never_fired.retain(ours);
-            r.dominant_options.retain(|(id, _, _)| ours(id));
+        for (kind, mut r) in reports {
+            r.never_fired.retain(|id| judged(id));
+            r.dominant_options.retain(|(id, _, _)| judged(id));
             all.push((name.clone(), r.clone()));
             let fails = check_targets(&each, &[(name.clone(), r)]);
             failures.extend(fails.iter().map(|f| format!("{kind}, {f}")));

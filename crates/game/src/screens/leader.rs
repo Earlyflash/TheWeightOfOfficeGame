@@ -1,7 +1,8 @@
 //! "Your leader": the screen between "Choose your start" and the first
 //! dilemma, where the player names their leader and party and picks
-//! pronouns, an age and a portrait (#103). Everything here is cosmetic and
-//! starts filled in, so Enter goes straight on to the game.
+//! pronouns, an age and a portrait (#103), and who they were before (#575).
+//! Only that last one changes how the game plays. Everything starts filled
+//! in, so Enter goes straight on to the game.
 //!
 //! Every row works the same way: the arrows either side of it (or
 //! left/right on the row in focus) go through what's on offer, so a gamepad
@@ -25,6 +26,8 @@ use sim::{Content, Leader, Pronouns};
 pub(crate) struct LeaderState {
     pub(crate) open: bool,
     draft: Option<Leader>,
+    /// What they did before politics, by id. `None` = nothing that matters.
+    pub(crate) background: Option<String>,
     row: usize,
     /// A name was being typed on the last frame, so the keys belong to it.
     typing: bool,
@@ -36,16 +39,20 @@ enum Row {
     Party,
     Pronouns,
     Age,
+    Before,
     Portrait,
 }
 
-const ROWS: [Row; 5] = [
+const ROWS: [Row; 6] = [
     Row::Name,
     Row::Party,
     Row::Pronouns,
     Row::Age,
+    Row::Before,
     Row::Portrait,
 ];
+/// The gallery's place in [`ROWS`], after the rows beside the portrait.
+const GALLERY: usize = ROWS.len() - 1;
 const ROW_HEIGHT: f32 = 36.0;
 /// Wide enough for an arrow button, padding and all.
 const ARROW_WIDTH: f32 = 40.0;
@@ -58,6 +65,7 @@ impl Row {
             Row::Party => "PARTY",
             Row::Pronouns => "PRONOUNS",
             Row::Age => "AGE",
+            Row::Before => "BEFORE",
             Row::Portrait => "PORTRAIT",
         }
     }
@@ -78,7 +86,16 @@ fn cycle<T: PartialEq + Clone>(list: &[T], now: &T, by: isize) -> T {
     list[at.rem_euclid(n) as usize].clone()
 }
 
-fn change(l: &mut Leader, c: &Content, row: Row, by: isize) {
+/// What the screen fills in: the leader, and who they were before.
+struct Draft {
+    leader: Leader,
+    background: Option<String>,
+    /// A shared seed, which everyone plays without a background.
+    shared: bool,
+}
+
+fn change(d: &mut Draft, c: &Content, row: Row, by: isize) {
+    let l = &mut d.leader;
     let offer = &c.leader_choices;
     match row {
         Row::Name => l.name = cycle(&offer.names, &l.name, by),
@@ -89,6 +106,12 @@ fn change(l: &mut Leader, c: &Content, row: Row, by: isize) {
                 .age
                 .saturating_add_signed(by as i32)
                 .clamp(*AGES.start(), *AGES.end());
+        }
+        Row::Before if d.shared => {}
+        Row::Before => {
+            let ids = offer.background.iter().map(|b| Some(b.id.clone()));
+            let list: Vec<_> = std::iter::once(None).chain(ids).collect();
+            d.background = cycle(&list, &d.background, by);
         }
         Row::Portrait => l.portrait = cycle(&offer.portraits, &l.portrait, by),
     }
@@ -114,6 +137,25 @@ fn preview(c: &Content, l: &Leader) -> Result<String, String> {
     })
 }
 
+/// What the picked background means: its story, and who starts warmer and
+/// cooler to you for it.
+fn before_words(c: &Content, d: &Draft) -> String {
+    if d.shared {
+        return "Everyone who plays this seed starts the same, so your past stays out of it."
+            .into();
+    }
+    let Some(b) = d.background.as_deref().and_then(|id| c.background_def(id)) else {
+        return "Nothing in your past opens a door in this game, or closes one.".into();
+    };
+    let l = c.leanings(b);
+    format!(
+        "{} Warmer to you: {}. Cooler: {}.",
+        b.story,
+        l.warmer.join(", "),
+        l.cooler.join(", ")
+    )
+}
+
 impl LeaderApp {
     /// Open the screen, on the leader made last time or the default one.
     pub(crate) fn open_leader(&mut self) {
@@ -127,11 +169,13 @@ impl LeaderApp {
     }
 
     pub(super) fn leader_screen(&mut self, ui: &mut egui::Ui, c: &Content, now: f64, shot: bool) {
+        let shared = self.title.pick.is_some();
         let state = &mut self.title.leader;
-        let mut l = state
-            .draft
-            .take()
-            .unwrap_or_else(|| c.leader_choices.default_leader());
+        let mut d = Draft {
+            leader: (state.draft.take()).unwrap_or_else(|| c.leader_choices.default_leader()),
+            background: state.background.take(),
+            shared,
+        };
         let (mut begin, mut back) = (false, false);
         if !state.typing {
             // Taken before the widgets see them, so a focused button
@@ -148,7 +192,7 @@ impl LeaderApp {
             let n = ROWS.len() as i32;
             state.row = (state.row as i32 + keys.step).rem_euclid(n) as usize;
             if left || right {
-                change(&mut l, c, ROWS[state.row], if right { 1 } else { -1 });
+                change(&mut d, c, ROWS[state.row], if right { 1 } else { -1 });
             }
             begin = keys.confirm;
             back = esc;
@@ -168,9 +212,9 @@ impl LeaderApp {
                 title_scene::draw(painter, screen, building, t, Vec2::ZERO);
                 painter.rect_filled(screen, 0.0, crate::style::shade(90));
 
-                let width = 640.0_f32.min(screen.width() - 32.0);
+                let width = 720.0_f32.min(screen.width() - 32.0);
                 let left = screen.center().x - width / 2.0;
-                let top = screen.top() + (screen.height() * 0.08).max(16.0);
+                let top = screen.top() + (screen.height() * 0.04).max(16.0);
                 let panel = egui::Rect::from_min_size(pos2(left, top), vec2(width, 10.0));
                 let card = ui.scope_builder(egui::UiBuilder::new().max_rect(panel), |ui| {
                     panel_frame().show(ui, |ui| {
@@ -178,8 +222,7 @@ impl LeaderApp {
                         ui.vertical_centered(|ui| plaque(ui, "YOUR LEADER"));
                         ui.label(
                             RichText::new(
-                                "Who takes the oath? This changes what people call you and \
-                                 how you look, never how the game plays.",
+                                "Who takes the oath? Only your past changes how the game plays.",
                             )
                             .ty(Type::Body)
                             .color(palette().parchment),
@@ -190,12 +233,13 @@ impl LeaderApp {
                                 assets::allocate(ui, Vec2::splat(NATIVE as f32), 160.0);
                             ui.painter()
                                 .rect_filled(rect, 0.0, crate::style::veil(palette().plum, 255));
+                            let l = &d.leader;
                             faces.paint(ui, rect, &l.portrait, &l.name, crate::style::TINT_NONE);
                             frame(ui, rect, palette().menu_edge);
                             ui.add_space(8.0);
                             ui.vertical(|ui| {
-                                for (n, &r) in ROWS[..4].iter().enumerate() {
-                                    let hit = value_row(ui, c, &mut l, r, row == n);
+                                for (n, &r) in ROWS[..GALLERY].iter().enumerate() {
+                                    let hit = value_row(ui, c, &mut d, r, row == n);
                                     if hit.touched {
                                         row = n;
                                     }
@@ -203,12 +247,14 @@ impl LeaderApp {
                                 }
                             });
                         });
-                        ui.add_space(8.0);
-                        if gallery(ui, faces, c, &mut l, row == 4) {
-                            row = 4;
+                        ui.add_space(6.0);
+                        before_box(ui, c, &d);
+                        ui.add_space(6.0);
+                        if gallery(ui, faces, c, &mut d.leader, row == GALLERY) {
+                            row = GALLERY;
                         }
                         ui.add_space(8.0);
-                        let (words, ink) = match preview(c, &l) {
+                        let (words, ink) = match preview(c, &d.leader) {
                             Ok(words) => (words, palette().gold),
                             Err(why) => {
                                 blocked = true;
@@ -251,7 +297,8 @@ impl LeaderApp {
         let state = &mut self.title.leader;
         state.row = row;
         state.typing = typing;
-        state.draft = Some(l.clone());
+        state.draft = Some(d.leader.clone());
+        state.background = d.background;
         if shot {
             return;
         }
@@ -268,7 +315,7 @@ impl LeaderApp {
             }
         } else if begin && !blocked {
             state.open = false;
-            self.new_game(Some(&l));
+            self.new_game(Some(&d.leader));
         }
     }
 }
@@ -302,7 +349,7 @@ fn row_name(ui: &mut egui::Ui, row: Row, focused: bool) {
 
 /// "NAME  < Rowan Hale >": a row's name, its value and an arrow either side.
 /// Placed by hand, so the arrows line up whatever the value's own size.
-fn value_row(ui: &mut egui::Ui, c: &Content, l: &mut Leader, row: Row, focused: bool) -> Hit {
+fn value_row(ui: &mut egui::Ui, c: &Content, d: &mut Draft, row: Row, focused: bool) -> Hit {
     let mut hit = Hit::default();
     let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), ROW_HEIGHT), Sense::hover());
     let (name, rest) = rect.split_left_right_at_x(rect.left() + LABEL_WIDTH);
@@ -317,9 +364,13 @@ fn value_row(ui: &mut egui::Ui, c: &Content, l: &mut Leader, row: Row, focused: 
     let (value, more) = rest.split_left_right_at_x(rest.right() - ARROW_WIDTH);
     let value = value.shrink2(vec2(8.0, 0.0));
     for (at, text, by) in [(less, "<", -1), (more, ">", 1)] {
+        // Nothing to change on a shared seed.
+        if row == Row::Before && d.shared {
+            continue;
+        }
         let arrow = crate::style::button(text).min_size(at.size());
         if ui.put(at, arrow).clicked() {
-            change(l, c, row, by);
+            change(d, c, row, by);
             hit.touched = true;
         }
     }
@@ -338,6 +389,7 @@ fn value_row(ui: &mut egui::Ui, c: &Content, l: &mut Leader, row: Row, focused: 
         hit.touched |= r.has_focus();
         hit.typing = r.has_focus();
     };
+    let l = &mut d.leader;
     let text = match row {
         Row::Name => {
             field(&mut l.name, MAX_NAME);
@@ -348,6 +400,11 @@ fn value_row(ui: &mut egui::Ui, c: &Content, l: &mut Leader, row: Row, focused: 
             return hit;
         }
         Row::Pronouns => l.pronouns.label().to_string(),
+        Row::Before => (d.background.as_deref())
+            .filter(|_| !d.shared)
+            .and_then(|id| c.background_def(id))
+            .map_or("None", |b| &b.name)
+            .to_string(),
         _ => l.age.to_string(),
     };
     ui.painter().text(
@@ -358,6 +415,30 @@ fn value_row(ui: &mut egui::Ui, c: &Content, l: &mut Leader, row: Row, focused: 
         palette().parchment,
     );
     hit
+}
+
+/// [`before_words`], in a box as tall as the longest of them, so that going
+/// through the backgrounds moves nothing below.
+fn before_box(ui: &mut egui::Ui, c: &Content, d: &Draft) {
+    let width = ui.available_width();
+    let lay = |words: String| {
+        ui.painter()
+            .layout(words, Type::Small.font(), palette().parchment, width)
+    };
+    let ids = (c.leader_choices.background.iter()).map(|b| b.id.clone());
+    let tallest = ids
+        .map(|id| {
+            let other = Draft {
+                leader: d.leader.clone(),
+                background: Some(id),
+                shared: false,
+            };
+            lay(before_words(c, &other)).size().y
+        })
+        .fold(0.0, f32::max);
+    let galley = lay(before_words(c, d));
+    let (rect, _) = ui.allocate_exact_size(vec2(width, tallest), Sense::hover());
+    ui.painter().galley(rect.min, galley, palette().parchment);
 }
 
 /// Every portrait on offer in one row, the picked one framed in gold.
@@ -412,6 +493,14 @@ mod tests {
         Content::load_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/../../content")).unwrap()
     }
 
+    fn draft(c: &Content) -> Draft {
+        Draft {
+            leader: c.leader_choices.default_leader(),
+            background: None,
+            shared: false,
+        }
+    }
+
     #[test]
     fn the_arrows_go_round_what_is_on_offer() {
         let list = ["a", "b", "c"];
@@ -426,12 +515,32 @@ mod tests {
     #[test]
     fn age_stops_at_its_limits() {
         let c = content();
-        let mut l = c.leader_choices.default_leader();
-        l.age = *AGES.end();
-        change(&mut l, &c, Row::Age, 1);
-        assert_eq!(l.age, *AGES.end());
-        change(&mut l, &c, Row::Age, -1);
-        assert_eq!(l.age, *AGES.end() - 1);
+        let mut d = draft(&c);
+        d.leader.age = *AGES.end();
+        change(&mut d, &c, Row::Age, 1);
+        assert_eq!(d.leader.age, *AGES.end());
+        change(&mut d, &c, Row::Age, -1);
+        assert_eq!(d.leader.age, *AGES.end() - 1);
+    }
+
+    #[test]
+    fn who_you_were_goes_round_but_not_on_a_shared_seed() {
+        let c = content();
+        let mut d = draft(&c);
+        let plain = before_words(&c, &d);
+        let n = c.leader_choices.background.len();
+        for i in 0..n {
+            change(&mut d, &c, Row::Before, 1);
+            let b = &c.leader_choices.background[i];
+            assert_eq!(d.background.as_ref(), Some(&b.id));
+            assert!(before_words(&c, &d).starts_with(&b.story));
+        }
+        change(&mut d, &c, Row::Before, 1);
+        assert_eq!(d.background, None);
+        assert_eq!(before_words(&c, &d), plain);
+        d.shared = true;
+        change(&mut d, &c, Row::Before, 1);
+        assert_eq!(d.background, None);
     }
 
     #[test]

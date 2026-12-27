@@ -968,6 +968,9 @@ pub fn validate(c: &Content) -> Vec<Issue> {
         );
         settable.insert(crate::inheritance::COUNTRY.into());
     }
+    crate::background::check(c, &settable, &mut err);
+    let backgrounds = &c.leader_choices.background;
+    settable.extend(backgrounds.iter().map(|b| crate::background::flag(&b.id)));
     check_scenarios(c, &read, &settable, &mut err);
     let settable_ref: BTreeSet<&str> = settable.iter().map(String::as_str).collect();
     let settable = settable_ref;
@@ -1042,7 +1045,14 @@ pub fn validate(c: &Content) -> Vec<Issue> {
     // Decisions nothing ever remembers.
     for f in &settable {
         // The sim sets these for every minister; content needn't read all.
-        let sim_set = ["resigned_", "sacked_", "disloyal_", "loyal_", "partner_"];
+        let sim_set = [
+            "resigned_",
+            "sacked_",
+            "disloyal_",
+            "loyal_",
+            "partner_",
+            "was_",
+        ];
         let known = *f == crate::vote::RULE_BY_CABINET // for the history books
             || *f == crate::leaks::TOLERATED // the sim reads these two
             || *f == crate::leaks::TRAP_SPRUNG
@@ -1142,6 +1152,8 @@ pub fn validate(c: &Content) -> Vec<Issue> {
                 "every option has requirements; at least one should always be available".into(),
             );
         }
+
+        crate::background::check_options(c, d, &loc, &mut err);
 
         let advisors_heard: BTreeSet<&str> = d
             .options

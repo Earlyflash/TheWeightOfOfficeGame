@@ -117,6 +117,9 @@ struct Args {
     /// Play as the leader the "Your leader" screen starts with, even in
     /// an automated run (`--leader`), for screenshots.
     leader: bool,
+    /// Who the leader was before politics (`--background ID`, from
+    /// content/leader.toml), on that screen and in automated runs.
+    background: Option<String>,
     /// Start with the pollsters' window open (the phone picked up).
     phone: bool,
     /// Start with the in-tray open (the dilemmas you put off).
@@ -412,6 +415,7 @@ impl Args {
                 "--choose-start" => a.choose_start = true,
                 "--your-leader" => a.your_leader = true,
                 "--leader" => a.leader = true,
+                "--background" => a.background = it.next(),
                 "--cabinet-room" => a.cabinet_room = true,
                 "--scene-time" => a.scene_time = it.next().and_then(|v| v.parse().ok()),
                 "--screenshot" => a.screenshot = it.next().map(Into::into),
@@ -430,7 +434,7 @@ impl Args {
                 },
                 "--help" | "-h" => {
                     println!(
-                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER[:region|wealth]] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N [--spend cabinet|voters]] [--back ID] [--chronicle] [--classic] [--no-timers] [--meters factions|cabinet] [--phone] [--tray] [--ministries] [--bulletin] [--moods] [--crisis [--crisis-folder]] [--budget [ID:LEVEL,..]] [--papers [N]] [--handover] [--sleep N] [--vote] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--unlock-all] [--choose-start] [--your-leader] [--leader] [--guide [N]] [--how-to-play] [--credits] [--record [endings|dilemmas|career]] [--past-games N [--inherit]] [--seeds] [--careers [new|delete]] [--slot N] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--to-election] [--form-default] [--partners N] [--expect-over] [--report-page NAME] [--expect dilemma:ID|papers:N|crisis:N|warning|record|government|budget|over|win] [--find-seed] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
+                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER[:region|wealth]] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N [--spend cabinet|voters]] [--back ID] [--chronicle] [--classic] [--no-timers] [--meters factions|cabinet] [--phone] [--tray] [--ministries] [--bulletin] [--moods] [--crisis [--crisis-folder]] [--budget [ID:LEVEL,..]] [--papers [N]] [--handover] [--sleep N] [--vote] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--unlock-all] [--choose-start] [--your-leader] [--leader] [--background ID] [--guide [N]] [--how-to-play] [--credits] [--record [endings|dilemmas|career]] [--past-games N [--inherit]] [--seeds] [--careers [new|delete]] [--slot N] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--to-election] [--form-default] [--partners N] [--expect-over] [--report-page NAME] [--expect dilemma:ID|papers:N|crisis:N|warning|record|government|budget|over|win] [--find-seed] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
                     );
                     println!(
                         "Hidden stats are on by default; --show-stats starts with exact numbers."
@@ -663,6 +667,12 @@ impl LeaderApp {
         } else {
             screens::Building::pick(seed_from_time())
         };
+        if let (Some(id), Some(c)) = (&app.args.background, &app.content) {
+            if c.background_def(id).is_none() {
+                eprintln!("--background {id}: no such background");
+            }
+            app.title.leader.background = Some(id.clone());
+        }
         app.title.choosing = app.args.choose_start;
         if app.args.your_leader {
             app.open_leader();
@@ -1244,6 +1254,11 @@ impl LeaderApp {
                 None => content,
             };
             let pick = self.title.pick.take();
+            // A picked seed is the same game for everyone, whoever they were.
+            let before = self.title.leader.background.as_deref();
+            let content = (before.filter(|_| pick.is_none()))
+                .and_then(|id| content.with_background(id))
+                .map_or(content, Arc::new);
             let seed = pick.as_ref().map_or(self.seed, |p| p.seed);
             // A picked seed leaves out what this player has unlocked, so
             // everyone who enters it plays the same game.

@@ -1347,8 +1347,8 @@ shows the public finding out at once.
 ## `leader.toml`
 
 What "Your leader" offers before a new game (`sim::leader`): the player's
-name, their party's name and a portrait. Cosmetic only, so it isn't part of
-the content version. The first of each list is the default.
+name, their party's name and a portrait. Those are cosmetic, so they aren't
+part of the content version. The first of each list is the default.
 
 ```toml
 names = ["Rowan Hale", "Maren Keane"]        # at most 24 characters
@@ -1366,6 +1366,51 @@ autoplay) all of them read "the President", known as "they".
 
 The validator wants plain names within the limits, no repeats, the first
 party to match `world.toml`, no rival's name and art for every portrait.
+
+### Who you were before (`[[background]]`)
+
+What the player did before politics (`sim::background`). Unlike the rest of
+the file it changes how a game plays, so its numbers count towards the
+content version (its words don't).
+
+```toml
+[[background]]
+id = "doctor"                                  # sets the flag was_doctor
+name = "Doctor"                                # at most 20 characters
+story = "Before politics you ran a hospital ward. ..."  # at most 150
+start = { retirees = 6, press = -6 }           # meters, 1 to 8 either way
+confidence = { health = 10, chief_of_staff = -10 }  # ministers, 1 to 12
+```
+
+- `start` and `confidence` each add up to 0: no background is the easy one.
+  The story opens the chronicle; the picker adds who starts warmer and
+  cooler by itself.
+- "None" is always on offer and plays as if backgrounds didn't exist. Shared
+  seeds and the daily challenge always play it. Saves and replays keep the
+  pick.
+- `was_<id>` reads like any other flag, in `requires` and `callbacks`. Only a
+  background can set one.
+
+An option can depend on the background, with the reason shown on its slip
+(at most 90 characters):
+
+```toml
+[[dilemma.options]]
+label = "Ring the generals yourself"
+open_to = { army_officer = "You served with half of them." }
+
+[[dilemma.options]]
+label = "Close the hospital"
+closed_to = { doctor = "You trained there. You can't sign this." }
+```
+
+- `open_to`: only these backgrounds are offered it. Nobody else hears of it.
+- `closed_to`: these backgrounds see it under a padlock and can't take it.
+- Not both on one option. Whoever the player was, and with "None", at least
+  two options without `requires` must stay open.
+
+Check them with `polsim balance --backgrounds`, or play one with
+`polsim --background doctor play` or `leader --background doctor`.
 
 ## Validator checks (`polsim validate`)
 

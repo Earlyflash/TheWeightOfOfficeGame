@@ -22,6 +22,7 @@ step "website feature cards"; scripts/check-site-features.sh > /dev/null
 step "balance";  "$POLSIM" balance --runs "${BALANCE_RUNS:-3000}" --check > /dev/null
 step "balance, nothing unlocked"; "$POLSIM" balance --locked --runs "${BALANCE_RUNS:-3000}" --check > /dev/null
 step "balance, inherited countries"; "$POLSIM" balance --chain --policies greedy --runs "${BALANCE_RUNS:-3000}" --check > /dev/null
+step "balance, every background"; "$POLSIM" balance --backgrounds --policies greedy --runs "${BALANCE_RUNS:-3000}" --check > /dev/null
 # The website needs zola; skip it where zola isn't installed (the palette
 # drift test above runs either way).
 if command -v zola >/dev/null; then step "website"; scripts/build-site.sh > /dev/null; fi

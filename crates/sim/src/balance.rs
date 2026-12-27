@@ -129,6 +129,34 @@ pub fn run_with(
     run_after(content, policy, runs, seed, unlocks, &[])
 }
 
+/// [`run_with`] once for every background the player can pick, by id, side
+/// by side. Each plays the same seeds, so they differ only by who you were.
+pub fn run_backgrounds(
+    content: &Content,
+    policy: Policy,
+    runs: u64,
+    seed: u64,
+    unlocks: Option<&Unlocks>,
+) -> Vec<(String, BalanceReport)> {
+    let backgrounds = &content.leader_choices.background;
+    std::thread::scope(|s| {
+        let jobs: Vec<_> = backgrounds
+            .iter()
+            .filter_map(|b| Some((b.id.clone(), Arc::new(content.with_background(&b.id)?))))
+            .map(|(id, c)| {
+                let unlocks = unlocks.cloned();
+                (
+                    id,
+                    s.spawn(move || run_with(c, policy, runs, seed, unlocks)),
+                )
+            })
+            .collect();
+        jobs.into_iter()
+            .map(|(id, job)| (id, job.join().expect("a balance run panicked")))
+            .collect()
+    })
+}
+
 /// [`run_with`], with game `i` started from inheritance `i` of `left` (and
 /// round again); none = normal new games.
 fn run_after(

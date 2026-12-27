@@ -1057,6 +1057,13 @@ pub struct Choice {
     /// Option is hidden unless these hold.
     #[serde(default)]
     pub requires: Requirements,
+    /// Only for these backgrounds: background id -> the reason shown on the
+    /// option (see [`crate::background`]). Empty = open to everyone.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub open_to: BTreeMap<String, String>,
+    /// Shown, but not open, to these backgrounds: id -> the reason shown.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub closed_to: BTreeMap<String, String>,
     /// The left-leaning paper's headline on this option, instead of a
     /// `press.toml` template (see [`crate::press`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1384,7 +1391,8 @@ pub struct Content {
     /// (see [`crate::voices`]). Text only, so not part of the version.
     pub voices: crate::voices::Voices,
     /// `leader.toml`: names, parties and portraits offered to the player
-    /// (see [`crate::leader`]). Text only, so not part of the version.
+    /// (see [`crate::leader`]). Text only, so not part of the version,
+    /// except for what the backgrounds change.
     pub leader_choices: crate::leader::LeaderChoices,
     /// The player's leader, once [`Content::with_leader`] has written them
     /// in. `None` = an unnamed one.
@@ -1392,6 +1400,9 @@ pub struct Content {
     /// Whether the last leader has been written in, for a career that
     /// inherits their country (see [`Content::with_last_leader`]).
     pub names_last_leader: bool,
+    /// What the player did before politics, by id (see
+    /// [`Content::with_background`]). `None` = nothing that matters.
+    pub background: Option<String>,
     /// The folder this content was loaded from (`None` for in-memory
     /// content). The validator checks referenced art exists under it.
     pub root: Option<PathBuf>,
@@ -1467,6 +1478,7 @@ impl Content {
         let leader_path = dir.join("leader.toml");
         if leader_path.is_file() {
             content.leader_choices = parse_file(&leader_path)?;
+            content.refresh_version();
         }
         Ok(content)
     }
@@ -1527,6 +1539,7 @@ impl Content {
         out.leader_choices = self.leader_choices.clone();
         out.leader = self.leader.clone();
         out.names_last_leader = self.names_last_leader;
+        out.background = self.background.clone();
         out.root = self.root.clone();
         out.scenario = Some(sc.id);
         out.refresh_version();
@@ -1549,14 +1562,26 @@ impl Content {
         );
         // The papers' slants steer the newsroom, so they count too.
         if !self.press.paper.is_empty() {
-            let papers = serde_json::to_string(&self.press.paper).unwrap_or_default();
-            let mut hash = u64::from_str_radix(&self.version, 16).unwrap_or(0);
-            for b in papers.bytes() {
-                hash ^= u64::from(b);
-                hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
-            }
-            self.version = format!("{hash:016x}");
+            self.add_to_version(&serde_json::to_string(&self.press.paper).unwrap_or_default());
         }
+        // So does what each background changes, but not its words.
+        if !self.leader_choices.background.is_empty() {
+            let backgrounds = &self.leader_choices.background;
+            let rules: Vec<_> = (backgrounds.iter())
+                .map(|b| (&b.id, &b.start, &b.confidence))
+                .collect();
+            self.add_to_version(&serde_json::to_string(&rules).unwrap_or_default());
+        }
+    }
+
+    /// Fold `text` into the version.
+    fn add_to_version(&mut self, text: &str) {
+        let mut hash = u64::from_str_radix(&self.version, 16).unwrap_or(0);
+        for b in text.bytes() {
+            hash ^= u64::from(b);
+            hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+        }
+        self.version = format!("{hash:016x}");
     }
 
     /// This content with one more `dilemmas/*.toml` file's worth, for trying
@@ -1628,6 +1653,7 @@ impl Content {
             leader_choices: Default::default(),
             leader: None,
             names_last_leader: false,
+            background: None,
             root: None,
             dilemma_index,
             meter_index,

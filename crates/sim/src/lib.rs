@@ -3,6 +3,7 @@
 //! front-end via godot-rust) drives the same [`Game`].
 
 pub mod accounts;
+pub mod background;
 pub mod balance;
 pub mod briefing;
 pub mod bureau;
@@ -37,6 +38,7 @@ pub mod voices;
 pub mod vote;
 
 pub use accounts::{Account, Briefings, Conflict, Reckoning};
+pub use background::Background;
 pub use bureau::{Bulletin, Figure};
 pub use capital::{CapitalChange, Spend};
 pub use clues::{Clue, ClueSource};
