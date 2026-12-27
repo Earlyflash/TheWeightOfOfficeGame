@@ -162,6 +162,39 @@ text = "Cases keep rising despite the closed border. The fever spreads through t
 effects = { stability = -5, press = -4, security = -2 }
 set_flags = ["fever_wave"]
 
+[[dilemma.options]]
+label = "Ask people to stay in, doctor to patient"
+open_to = { doctor = "People will take this from someone who has worked a ward." }
+headline_left = "The doctor will see you all now"
+headline_right = "No orders, just a doctor asking"
+lean = -1
+outcome = "You go on air in a cardigan and explain how a fever moves through a house. No law, no police, no closed shops. Most people stay in. The ones who don't have usually got a shift to go to."
+effects = { economy = -4, business = -3, treasury = -2, stability = 2, workers = -3, security = 1 }
+[dilemma.options.why]
+economy = "Half the country stays at home, and the other half has no customers."
+business = "Shops are open, empty, and not entitled to any help."
+treasury = "Sick pay for those who asked for it."
+stability = "People like being asked."
+workers = "Staying in is free advice for those who can afford it."
+security = "Some of the spread was slowed."
+[dilemma.options.if_right]
+health = { text = "You were gentle with a thing that killed one in fifty, and doctors ask why you of all people were.", effects = { stability = -5, press = -4, retirees = -3 } }
+finance = { text = "You kept your voice down, and it turned out to be the right volume.", effects = { press = 4, stability = 2, business = 2 } }
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "for"
+text = "No fines, no soldiers, nobody to sue us. And you do have the voice for it."
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "against"
+text = "You know better than anyone what patients do with advice. They nod, and then they go to work."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.6
+text = "The fever went where people couldn't stay in: the mills, the kitchens, the buses. By now it is everywhere else too."
+effects = { workers = -3, stability = -3, press = -2 }
+set_flags = ["fever_wave"]
+
 # ----------------------------------------------------------------------
 
 [[dilemma]]

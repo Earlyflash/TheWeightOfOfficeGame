@@ -175,6 +175,39 @@ text = "With pharmacies empty, the Interior Ministry sends army trucks to run in
 effects = { stability = -5, workers = -5, press = -5 }
 set_flags = ["selm_martyr"]
 
+[[dilemma.options]]
+label = "Bargain it yourself in the union hall"
+open_to = { union_organiser = "You ran strikes in this hall. They still keep your chair." }
+headline_left = "Back in the hall: a leader sits down with Selm"
+headline_right = "Whose side of the table was that? Operators cry foul"
+lean = -1
+outcome = "It takes eleven hours and most of the biscuits. The cranes start in the spring, no docker is sacked for five years, and Selm gets a training college. The operators sign last, and don't shake hands."
+effects = { treasury = -5, workers = 4, business = -7, economy = 2, fairness = 2, prosperity = 1 }
+set_flags = ["selm_deal"]
+[dilemma.options.why]
+treasury = "The state pays for the training college, and for wages until it opens."
+workers = "You came in person, and you came back with something."
+business = "The operators found a former organiser in the chair meant for a referee."
+economy = "The cranes are working by the spring."
+fairness = "Nobody lost a job, and nobody was starved into signing."
+prosperity = "Selm got its new cranes after all."
+[dilemma.options.if_right]
+finance = { text = "You knew that hall well, and still missed that the strike was three weeks from folding.", effects = { business = -3, press = -2 } }
+labour = { text = "They could have held until spring. They signed because it was you.", effects = { stability = 3, press = 2 } }
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "for"
+text = "They'll shout at you for an hour because you left. Then they'll listen, because you came back."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "The operators need a referee. You'd be walking in wearing the other team's scarf."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.5
+text = "The dockers expected more from one of their own. Someone has turned your old chair in the union hall to face the wall."
+effects = { workers = -4, stability = -2 }
+
 # ----------------------------------------------------------------------
 
 [[dilemma]]

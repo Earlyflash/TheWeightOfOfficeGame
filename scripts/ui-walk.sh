@@ -89,6 +89,7 @@ screens=(
   "your-leader|--your-leader"
   "your-leader-past|--your-leader --background company_boss"
   "your-leader-officer|--your-leader --background army_officer"
+  "your-leader-doctor|--your-leader --background doctor"
   "how-to-play|--how-to-play"
   "credits|--credits"
   "record-new|--record endings"
@@ -121,6 +122,9 @@ screens=(
   "desk-accounts-docks|--seed 33 --autoplay 5 --estimates --expect dilemma:port_strike"
   "desk-accounts-boats|--seed 27 --autoplay 3 --back interior --select 0 --estimates --expect dilemma:refugee_boats"
   "desk-accounts-prisons|--seed 43 --autoplay 5 --back labour --select 1 --estimates --expect dilemma:prisons_full"
+  "desk-past-opens|--background company_boss --seed 70 --autoplay 8 --estimates --expect dilemma:bridge_collapse"
+  "desk-past-picked|--background company_boss --seed 70 --autoplay 8 --select 4 --estimates --expect dilemma:bridge_collapse"
+  "desk-past-closes|--background doctor --seed 18 --autoplay 6 --estimates --expect dilemma:budget_review"
   "desk-all-panels|--seed 3 --autoplay 6 --estimates --show-stats --chronicle"
   "careers|--careers"
   "desk-factions|--seed 3 --autoplay 2 --meters factions --slot 2"
@@ -177,6 +181,7 @@ screens=(
   "game-over-chart|--seed 3 --autoplay 30 --report --form-default --over-page record --past-games 7 --expect over"
   "game-over-unlock|--seed 5 --autoplay 30 --form-default --scenario after_the_crash --expect win"
   "game-over-inherited|--past-games 1 --inherit --seed 4 --autoplay 40 --form-default --over-page score --expect over"
+  "game-over-aim|--background doctor --seed 3 --autoplay 60 --form-default --over-page history --expect over"
   "game-over-leader|--seed 3 --autoplay 30 --report --form-default --leader --expect over"
 )
 # label | arguments: a laptop, a full HD monitor, and full HD at 150% zoom

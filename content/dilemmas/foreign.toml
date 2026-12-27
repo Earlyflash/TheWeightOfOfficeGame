@@ -515,6 +515,39 @@ requires = { flags = ["allied_guarantee"] }
 text = "Because Calder took the bloc's security guarantee and then refused its trade treaty, the bloc's patience runs out."
 effects = { standing = -5, military = -3 }
 
+[[dilemma.options]]
+label = "Join, but haggle for ten years' grace"
+open_to = { company_boss = "You have closed harder deals than this one, and walked out of a few." }
+headline_left = "Ten years to say goodbye to the farms"
+headline_right = "Calder joins the bloc, on Calder's terms"
+lean = 1
+outcome = "You walk out twice and leave your hat behind once. Farms and mills get ten years before the rules bite. In return Calder pays in from the first day, and gets no vote until the last."
+effects = { treasury = -4, economy = 4, business = 4, standing = -3, farmers = -4, prosperity = 2 }
+set_flags = ["in_trade_bloc"]
+[dilemma.options.why]
+treasury = "Full membership fees for a tenth of a membership."
+economy = "The market opens, a gate at a time."
+business = "Exporters are in, though not yet in the room."
+standing = "Nobody abroad enjoyed the haggling, and they said so."
+farmers = "Ten years is long enough to sell up, and they know it."
+prosperity = "You got Calder through the door."
+[dilemma.options.if_right]
+foreign = { text = "The wall went up behind you, and you had haggled right on the step.", effects = { economy = 3, business = 2 } }
+agriculture = { text = "You haggled hard over a thing the neighbours were about to be given.", effects = { press = -4, farmers = -3, treasury = -2 } }
+[[dilemma.options.advice]]
+advisor = "agriculture"
+stance = "for"
+text = "Ten years is a herd's lifetime. It's the first offer I could read out in the valley."
+[[dilemma.options.advice]]
+advisor = "foreign"
+stance = "against"
+text = "This is a treaty and not a used lorry. They will remember how we came in every time we ask for something."
+[[dilemma.options.delayed]]
+in_turns = 4
+chance = 0.45
+text = "The bloc has passed a rule on farm machinery without asking Calder, which has no vote. A third of the Varn valley's tractors are now illegal."
+effects = { farmers = -3, standing = -2 }
+
 # ----------------------------------------------------------------------
 
 [[dilemma]]
@@ -720,6 +753,40 @@ text = "Some money you don't take."
 advisor = "labour"
 stance = "against"
 text = "Go to Halle and explain to the welders that their jobs were too immoral to keep."
+
+[[dilemma.options]]
+label = "Sell them, and send officers with them"
+open_to = { army_officer = "You trained troops abroad. You know what a good officer can stop." }
+headline_left = "Calder officers to march beside a tyrant's army"
+headline_right = "Guns with guidance: Calder's officers go too"
+lean = 1
+outcome = "Sixty Calder officers go out with the vehicles, to teach the buyer's army when not to fire. The first class is well attended. Somebody at the back is taking photographs of the teachers."
+effects = { treasury = 6, workers = 3, military = 2, young = -7, standing = -2, prosperity = 2, fairness = -2 }
+set_flags = ["arms_to_regime"]
+[dilemma.options.why]
+treasury = "The full contract, less the cost of keeping sixty officers abroad."
+workers = "Halle has its order book."
+military = "Officers like a posting that matters."
+young = "Calder's uniform is now standing next to theirs."
+standing = "Allies are not sure whose army those officers are helping."
+prosperity = "Halle can plan for ten years."
+fairness = "You knew who was buying."
+[dilemma.options.if_right]
+labour = { text = "Halle had no other order, and the gates stayed open.", effects = { workers = 3, economy = 3 } }
+foreign = { text = "Halle could have been building ambulances, and your officers could have been at home.", effects = { press = -4, standing = -3 } }
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "for"
+text = "If those vehicles are going anyway, I'd rather someone aboard them had read our rulebook."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "against"
+text = "When they fire on a crowd, our officers will be in the photograph. That makes us a party to it, and not only the shop."
+[[dilemma.options.delayed]]
+in_turns = 4
+chance = 0.5
+text = "The buyer's army fires on a march. A Calder major stands in front of one vehicle and it stops. The other eleven go round her."
+effects = { young = -3, standing = -3, press = -3, military = -3 }
 
 # ----------------------------------------------------------------------
 

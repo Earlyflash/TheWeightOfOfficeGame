@@ -68,7 +68,9 @@ fn there_are_four_and_each_starts_as_told() {
             let by = b.confidence.get(&a.id).copied().unwrap_or(0);
             assert_eq!(g.confidence(&a.id), plain.confidence(&a.id) + by);
         }
-        assert!(g.state.log.iter().any(|e| e.text == b.story));
+        let told =
+            |e: &sim::game::LogEntry| e.text.starts_with(&b.story) && e.text.contains(&b.aim);
+        assert!(g.state.log.iter().any(told));
         let l = c.leanings(b);
         assert_eq!((l.warmer.len(), l.cooler.len()), (2, 2), "{}", b.id);
     }
@@ -132,6 +134,65 @@ fn a_background_goes_with_a_scenario() {
     }
 }
 
+/// Options, as (dilemma, option index).
+type Options = Vec<(String, usize)>;
+
+/// The options a background opens and the ones it closes.
+fn touched(c: &Content, id: &str) -> (Options, Options) {
+    let find = |on: fn(&sim::Choice) -> &std::collections::BTreeMap<String, String>| {
+        (c.dilemmas.iter())
+            .flat_map(|d| (d.options.iter().enumerate()).map(move |(i, o)| (d, i, o)))
+            .filter(|(_, _, o)| on(o).contains_key(id))
+            .map(|(d, i, _)| (d.id.clone(), i))
+            .collect()
+    };
+    (find(|o| &o.open_to), find(|o| &o.closed_to))
+}
+
+#[test]
+fn every_past_opens_five_options_and_closes_one() {
+    let c = content();
+    for b in &c.leader_choices.background {
+        let (open, closed) = touched(&c, &b.id);
+        assert_eq!((open.len(), closed.len()), (5, 1), "{}", b.id);
+        // The random bot takes each of them, and never a closed one.
+        let r = sim::balance::run(with(&c, &b.id), sim::balance::Policy::Random, 250, 5);
+        for (d, i) in &open {
+            assert!(r.dilemmas[d].pick_share[*i] > 0.0, "{}: {d}", b.id);
+        }
+        let (d, i) = &closed[0];
+        assert!(r.dilemmas[d].fired > 0 && r.dilemmas[d].pick_share[*i] == 0.0);
+    }
+}
+
+#[test]
+fn the_history_books_judge_every_private_aim_once() {
+    let c = content();
+    let aims = |g: &Game| -> Vec<String> {
+        let told = sim::legacy::fragments(g).into_iter();
+        told.filter(|f| f.id.starts_with("aim_"))
+            .map(|f| f.id.rsplit('_').next().unwrap().to_string())
+            .collect()
+    };
+    for b in &c.leader_choices.background {
+        let past = with(&c, &b.id);
+        let mut seen = std::collections::BTreeMap::<String, u32>::new();
+        for seed in 0..120 {
+            let mut g = Game::new(Arc::clone(&past), seed);
+            play(&mut g, u32::MAX);
+            let told = aims(&g);
+            assert_eq!(told.len(), 1, "{} seed {seed}: {told:?}", b.id);
+            *seen.entry(told[0].clone()).or_default() += 1;
+        }
+        for how in ["met", "short", "broken"] {
+            assert!(seen.contains_key(how), "{} never {how}: {seen:?}", b.id);
+        }
+    }
+    let mut plain = Game::new(Arc::new(c), 3);
+    play(&mut plain, u32::MAX);
+    assert!(aims(&plain).is_empty());
+}
+
 #[test]
 fn options_open_and_close_with_the_reason() {
     let c = gated(4);
@@ -192,6 +253,7 @@ fn the_validator_holds_backgrounds_to_the_rules() {
     }
     broken(|c| past(c).id = "doctor".into(), "unique snake_case");
     broken(|c| past(c).story.clear(), "needs a story");
+    broken(|c| past(c).aim.clear(), "needs a aim");
     broken(
         |c| *past(c).start.get_mut("workers").unwrap() = 7,
         "start must add up to 0",
@@ -241,4 +303,23 @@ fn the_validator_holds_backgrounds_to_the_rules() {
         },
         "leaves fewer than 2 options without requirements to doctor",
     );
+}
+
+#[test]
+fn a_leader_with_no_past_never_feels_the_options_they_cannot_see() {
+    let c = content();
+    let mut plain = c.clone();
+    for d in &mut plain.dilemmas {
+        d.options.retain(|o| o.open_to.is_empty());
+    }
+    let (c, plain) = (Arc::new(c), Arc::new(plain));
+    for seed in 0..25 {
+        let mut with = Game::new(c.clone(), seed);
+        let mut without = Game::new(plain.clone(), seed);
+        play(&mut with, 60);
+        play(&mut without, 60);
+        assert_eq!(json(&with), json(&without), "seed {seed}");
+        let roads = |g: &Game| format!("{:?}", sim::path::decision_graph(g));
+        assert_eq!(roads(&with), roads(&without), "seed {seed}");
+    }
 }
