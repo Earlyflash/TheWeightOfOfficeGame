@@ -222,6 +222,11 @@ struct Args {
     /// Games to have finished already (`--past-games N`, seeds 1 to N), for
     /// screenshots of the comparison.
     past_games: u64,
+    /// `--inherit`: take over the country the last of `--past-games` left
+    /// (#573), for screenshots. Opens on what you inherit, picks its row
+    /// with `--choose-start` and plays it with `--autoplay`; the past games
+    /// follow one another too.
+    inherit: bool,
     /// Open the game-over card's Record page on the comparison
     /// (`--compare`), for screenshots.
     compare: bool,
@@ -361,6 +366,7 @@ impl Args {
                     a.past_games = it.next().and_then(|v| v.parse().ok()).unwrap_or(0);
                 }
                 "--compare" => a.compare = true,
+                "--inherit" => a.inherit = true,
                 "--seeds" => a.seeds = true,
                 "--careers" => {
                     let page = it.peek().and_then(|t| screens::CareersState::parse(t));
@@ -424,7 +430,7 @@ impl Args {
                 },
                 "--help" | "-h" => {
                     println!(
-                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER[:region|wealth]] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N [--spend cabinet|voters]] [--back ID] [--chronicle] [--classic] [--no-timers] [--meters factions|cabinet] [--phone] [--tray] [--ministries] [--bulletin] [--moods] [--crisis [--crisis-folder]] [--budget [ID:LEVEL,..]] [--papers [N]] [--handover] [--sleep N] [--vote] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--unlock-all] [--choose-start] [--your-leader] [--leader] [--guide [N]] [--how-to-play] [--credits] [--record [endings|dilemmas|career]] [--seeds] [--careers [new|delete]] [--slot N] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--to-election] [--form-default] [--partners N] [--expect-over] [--report-page NAME] [--expect dilemma:ID|papers:N|crisis:N|warning|record|government|budget|over|win] [--find-seed] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
+                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER[:region|wealth]] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N [--spend cabinet|voters]] [--back ID] [--chronicle] [--classic] [--no-timers] [--meters factions|cabinet] [--phone] [--tray] [--ministries] [--bulletin] [--moods] [--crisis [--crisis-folder]] [--budget [ID:LEVEL,..]] [--papers [N]] [--handover] [--sleep N] [--vote] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--unlock-all] [--choose-start] [--your-leader] [--leader] [--guide [N]] [--how-to-play] [--credits] [--record [endings|dilemmas|career]] [--past-games N [--inherit]] [--seeds] [--careers [new|delete]] [--slot N] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--to-election] [--form-default] [--partners N] [--expect-over] [--report-page NAME] [--expect dilemma:ID|papers:N|crisis:N|warning|record|government|budget|over|win] [--find-seed] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
                     );
                     println!(
                         "Hidden stats are on by default; --show-stats starts with exact numbers."
@@ -671,6 +677,13 @@ impl LeaderApp {
         app.load_profile();
         if app.args.screenshot.is_some() {
             app.invent_past_games(app.args.past_games);
+        }
+        if app.args.inherit {
+            let past = (app.content.as_ref()).and_then(|c| screens::Past::last(c, &app.profile));
+            let elsewhere = app.args.choose_start || app.args.record.is_some();
+            app.title.inherit.open = !elsewhere && past.is_some();
+            app.title.inherit.picked = true;
+            app.title.inherit.past = past;
         }
         screenshot::COMPARE.store(app.args.compare, std::sync::atomic::Ordering::Relaxed);
         let over_page = match app.args.over_page {
@@ -1216,11 +1229,13 @@ impl LeaderApp {
     /// (`None` = an unnamed President, as automated runs play).
     fn new_game(&mut self, leader: Option<&sim::Leader>) {
         let slot = self.take_slot();
+        let past = self.title.inherit.past.take();
         if let Some(c) = &self.content {
-            // The picked scenario, applied to the content this game runs on.
+            // The picked scenario (none in an inherited country), applied to the content this game runs on.
             let content = c
                 .scenarios
                 .get(self.title.scenario)
+                .filter(|_| past.is_none())
                 .and_then(|s| c.with_scenario(&s.id))
                 .map(Arc::new)
                 .unwrap_or_else(|| Arc::clone(c));
@@ -1237,7 +1252,9 @@ impl LeaderApp {
                 None if self.args.unlock_all => None,
                 None => Some(self.profile.unlocks(c)),
             };
-            let game = Game::with_unlocks(content, seed, unlocks);
+            let game = past
+                .and_then(|p| Game::inheriting(Arc::clone(&content), seed, unlocks.clone(), p.left))
+                .unwrap_or_else(|| Game::with_unlocks(content, seed, unlocks));
             self.slot = slot;
             self.telemetry.use_slot(slot);
             self.telemetry.game_start(&game);
