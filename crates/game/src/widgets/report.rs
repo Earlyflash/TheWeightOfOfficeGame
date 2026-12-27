@@ -1252,21 +1252,29 @@ fn tally(ui: &mut egui::Ui, content: &Content, fx: &Effects, hidden: bool) {
     );
 }
 
-/// The inside page's stories, set a size down on a busy evening that would
-/// run off the page.
-fn follow_ups(ui: &mut egui::Ui, game: &Game, r: &TurnReport, hidden: bool) {
+/// Whether what `add` sets would run off the page from here, measured out
+/// of sight.
+fn runs_off(ui: &mut egui::Ui, id: &str, add: impl FnOnce(&mut egui::Ui)) -> bool {
     let at = ui.cursor().min;
     let room = ui.clip_rect().bottom() - at.y - BELOW_PAGE;
     let page = egui::Rect::from_min_size(at, Vec2::new(ui.available_width(), 10_000.0));
     let mut probe = ui.new_child(
         egui::UiBuilder::new()
-            .id_salt("stories-measure")
+            .id_salt(id)
             .max_rect(page)
             .layout(egui::Layout::top_down(egui::Align::Min))
             .invisible(),
     );
-    stories(&mut probe, game, r, hidden, false);
-    let small = probe.min_rect().height() > room;
+    add(&mut probe);
+    probe.min_rect().height() > room
+}
+
+/// The inside page's stories, set a size down on a busy evening that would
+/// run off the page.
+fn follow_ups(ui: &mut egui::Ui, game: &Game, r: &TurnReport, hidden: bool) {
+    let small = runs_off(ui, "stories-measure", |ui| {
+        stories(ui, game, r, hidden, false);
+    });
     ui.scope(|ui| stories(ui, game, r, hidden, small));
 }
 
@@ -1342,7 +1350,8 @@ fn stories(ui: &mut egui::Ui, game: &Game, r: &TurnReport, hidden: bool, small: 
     }
 }
 
-/// How the ministers took it, and anyone new at the table.
+/// How the ministers took it, and anyone new at the table, set a size down
+/// when so many have something to say that they would run off the page.
 fn cabinet_column(
     ui: &mut egui::Ui,
     game: &Game,
@@ -1350,11 +1359,25 @@ fn cabinet_column(
     r: &TurnReport,
     hidden: bool,
 ) {
+    let small = tight(ui)
+        || runs_off(ui, "cabinet-measure", |ui| {
+            cabinet_lines(ui, game, portraits, r, hidden, false);
+        });
+    cabinet_lines(ui, game, portraits, r, hidden, small);
+}
+
+fn cabinet_lines(
+    ui: &mut egui::Ui,
+    game: &Game,
+    portraits: &mut Portraits,
+    r: &TurnReport,
+    hidden: bool,
+    small: bool,
+) {
     if r.cabinet.is_empty() && r.appointments.is_empty() {
         return;
     }
     let content = &game.content;
-    let small = tight(ui);
     let set = |text: RichText| if small { text.ty(Type::Small) } else { text };
     page_rule(ui);
     kicker(ui, "Cabinet corridors", palette().ink);

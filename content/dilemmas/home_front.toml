@@ -27,13 +27,15 @@ text = "The teachers' union has framed a front page from last year on its office
 label = "Meet their pay claim in full"
 lean = -2
 outcome = "The strike ends overnight and the exams go ahead. In the Treasury, someone starts a spreadsheet titled 'Who's next'."
-effects = { treasury = -7, workers = 6, progressives = 3, business = -3 }
+effects = { treasury = -7, workers = 6, progressives = 3, business = -3, fairness = 3, prosperity = -2 }
 set_flags = ["teachers_paid"]
 [dilemma.options.why]
 treasury = "A tenth more pay for every teacher in the country."
 workers = "A union win, and a public one."
 progressives = "Schools come first."
 business = "They expect the bill to arrive as tax."
+fairness = "Teachers got back what ten years had taken from them."
+prosperity = "You settled the bill first and asked for nothing back."
 [[dilemma.options.advice]]
 advisor = "labour"
 stance = "for"
@@ -52,12 +54,13 @@ effects = { treasury = -4, stability = -2 }
 label = "Offer half, tied to a new appraisal scheme"
 lean = 1
 outcome = "The union calls the offer 'performance pay by the back door' but puts it to a ballot. The exams go ahead under a cloud."
-effects = { treasury = -4, workers = -3, business = 2, stability = -2 }
+effects = { treasury = -4, workers = -3, business = 2, stability = -2, prosperity = 2 }
 [dilemma.options.why]
 treasury = "Half the cost, still a cost."
 workers = "Unions hate appraisal schemes."
 business = "Reform in return for money."
 stability = "Weeks of picket lines before the ballot closes."
+prosperity = "You wanted something back for the money."
 [[dilemma.options.advice]]
 advisor = "finance"
 stance = "for"
@@ -71,12 +74,13 @@ text = "You'll be judging teachers by the exam results of children they had for 
 label = "Cancel the exams and use teachers' grades"
 lean = -1
 outcome = "Nobody sits a paper this year. Grades come out high, and the universities say quietly they no longer know what an A means."
-effects = { stability = 2, progressives = 2, economy = -2, press = -4 }
+effects = { stability = 2, progressives = 2, economy = -2, press = -4, tradition = -3 }
 [dilemma.options.why]
 stability = "The strike loses its leverage, and the protests stop."
 progressives = "No child punished for a dispute between adults."
 economy = "Employers stop trusting a year of grades."
 press = "'The Lost Year.'"
+tradition = "The first summer without exams that anyone can remember."
 [[dilemma.options.advice]]
 advisor = "health"
 stance = "for"
@@ -95,12 +99,14 @@ effects = { progressives = -3, press = -3 }
 label = "Bring in agency staff and invigilators"
 lean = 2
 outcome = "Exams go ahead in sports halls, supervised by temps and retired officers. The picket lines outside are the longest Calder has seen."
-effects = { treasury = -3, workers = -8, business = 3, stability = -3 }
+effects = { treasury = -3, workers = -8, business = 3, stability = -3, tradition = 2, fairness = -3 }
 [dilemma.options.why]
 treasury = "Agency rates are not cheap."
 workers = "Strike-breaking, in schools."
 business = "A government that won't be pushed around."
 stability = "Picket lines at every school gate."
+tradition = "The exams went ahead on the day, as they always have."
+fairness = "You paid strangers to do the strikers' jobs."
 [[dilemma.options.advice]]
 advisor = "interior"
 stance = "for"
@@ -138,13 +144,15 @@ text = "Durmark gas flows through the pipeline Castell's treaty was meant to sec
 label = "Cap household bills; the state pays the gap"
 lean = -2
 outcome = "Bills are frozen at last winter's level. Nobody knows what it will cost, because nobody knows the price of gas in March."
-effects = { treasury = -10, workers = 6, rural = 3, progressives = -2 }
+effects = { treasury = -10, workers = 6, rural = 3, progressives = -2, fairness = 3, environment = -2 }
 set_flags = ["price_cap"]
 [dilemma.options.why]
 treasury = "An open-ended bill for the difference."
 workers = "Nobody has to choose between heating and eating."
 rural = "Draughty farmhouses use the most gas."
 progressives = "Subsidising fossil fuel, at scale."
+fairness = "Every home was kept warm, whoever lived in it."
+environment = "You paid people to go on burning gas."
 [[dilemma.options.advice]]
 advisor = "labour"
 stance = "for"
@@ -163,12 +171,13 @@ effects = { treasury = -4, economy = -2 }
 label = "Pay the poorest households directly"
 lean = 0
 outcome = "Means-tested payments go out to a million homes. A million more, just above the line, get nothing and say so."
-effects = { treasury = -6, workers = 2, press = -3, business = -1 }
+effects = { treasury = -6, workers = 2, press = -3, business = -1, fairness = 2 }
 [dilemma.options.why]
 treasury = "Cheaper than a cap, still a lot."
 workers = "The poorest are protected; the nearly poor are not."
 press = "Stories of the family who missed out by a few crowns."
 business = "Firms get no help with their own bills."
+fairness = "The help went first to those with least."
 [[dilemma.options.advice]]
 advisor = "finance"
 stance = "for"
@@ -183,12 +192,14 @@ label = "Tax the energy firms' windfall to fund help"
 breaks = ["promise_no_tax"]
 lean = -1
 outcome = "The levy passes. Two firms announce they are 'reviewing' new gas fields in Calder's waters."
-effects = { treasury = 1, business = -6, workers = 4, economy = -2 }
+effects = { treasury = 1, business = -6, workers = 4, economy = -2, fairness = 3, prosperity = -3 }
 [dilemma.options.why]
 treasury = "The levy raises a little more than the help costs."
 business = "A tax on profits, introduced after the fact."
 workers = "Someone else pays for once."
 economy = "Investment in domestic supply stalls."
+fairness = "Those who did well out of the winter paid for it."
+prosperity = "You taxed a profit after it was made."
 [[dilemma.options.advice]]
 advisor = "labour"
 stance = "for"
@@ -207,12 +218,14 @@ effects = { economy = -3, standing = -2 }
 label = "Let prices rise and urge people to save energy"
 lean = 2
 outcome = "A public campaign tells households to turn down the thermostat. The market finds its level, and some homes find theirs at freezing."
-effects = { treasury = 2, workers = -7, rural = -3, press = -3 }
+effects = { treasury = 2, workers = -7, rural = -3, press = -3, environment = 2, fairness = -4 }
 [dilemma.options.why]
 treasury = "No new spending at all."
 workers = "Families are left to absorb the bill."
 rural = "Old houses, long winters, no help."
 press = "'Wear a jumper,' says the government."
+environment = "The country burned less gas, though not by choice."
+fairness = "The cold fell on those who couldn't pay to keep it out."
 [[dilemma.options.advice]]
 advisor = "finance"
 stance = "for"
@@ -247,13 +260,15 @@ text = "Your surveillance law is already on the books. The cameras would plug st
 label = "Roll the cameras out nationwide"
 lean = 2
 outcome = "Cameras go up in forty stations by spring. Arrests of wanted suspects rise. So do complaints from people stopped for being someone else."
-effects = { treasury = -4, military = 4, stability = 3, progressives = -6 }
+effects = { treasury = -4, military = 4, stability = 3, progressives = -6, security = 4, fairness = -2 }
 set_flags = ["face_scanners"]
 [dilemma.options.why]
 treasury = "Cameras, servers and the contract to run them."
 military = "Security hawks approve."
 stability = "Commuters feel safer, at least at first."
 progressives = "Mass biometric surveillance of innocent people."
+security = "You put a watchful eye on every platform."
+fairness = "Some passengers are stopped far more often than others."
 [[dilemma.options.advice]]
 advisor = "interior"
 stance = "for"
@@ -266,18 +281,19 @@ text = "A system that gets some citizens wrong more often than others isn't a to
 in_turns = 4
 chance = 0.5
 text = "A young man spends a night in a cell after the cameras mistake him for a fugitive. His mother's interview goes everywhere."
-effects = { progressives = -4, press = -4 }
+effects = { progressives = -4, press = -4, fairness = -2 }
 
 [[dilemma.options]]
 label = "Pilot it at two stations, with warrants"
 lean = 0
 outcome = "Two stations, every match checked by a person, every search signed by a judge. The police call it 'surveillance with the handbrake on'."
-effects = { treasury = -2, military = -1, progressives = -1, stability = 1 }
+effects = { treasury = -2, military = -1, progressives = -1, stability = 1, fairness = 2 }
 [dilemma.options.why]
 treasury = "A smaller contract, plus judges' time."
 military = "Half-measures on public safety."
 stability = "Commuters see something being done, carefully."
 progressives = "Still cameras, but with a leash."
+fairness = "A judge signed for every search."
 [[dilemma.options.advice]]
 advisor = "justice"
 stance = "for"
@@ -291,11 +307,12 @@ text = "Warrants take hours. A suspect on a train takes minutes."
 label = "Refuse, and put more officers on the platforms"
 lean = -1
 outcome = "Two hundred more officers patrol the stations. They're visible, and expensive, and they can't be everywhere."
-effects = { treasury = -5, progressives = 3, military = -3 }
+effects = { treasury = -5, progressives = 3, military = -3, fairness = 2 }
 [dilemma.options.why]
 treasury = "Officers cost more than cameras."
 progressives = "No biometric dragnet."
 military = "'Ignoring the technology that works.'"
+fairness = "Nobody was treated as a suspect for catching a train."
 [[dilemma.options.advice]]
 advisor = "labour"
 stance = "for"
@@ -308,7 +325,7 @@ text = "Two hundred salaries, forever, to avoid buying cameras once."
 in_turns = 5
 chance = 0.35
 text = "Another attack, at a smaller station with no patrols. The police union says the cameras would have been there."
-effects = { stability = -4, military = -3 }
+effects = { stability = -4, military = -3, security = -3 }
 
 # ----------------------------------------------------------------------
 
@@ -330,12 +347,14 @@ text = "Since the cameras went up at Central Station, the dealers have moved two
 label = "Open the room on Kade Street"
 lean = -2
 outcome = "The room opens in a former clinic. In its first month, staff reverse eleven overdoses. Outside, the street notices the queue."
-effects = { treasury = -3, progressives = 4, rural = -3, stability = -2 }
+effects = { treasury = -3, progressives = 4, rural = -3, stability = -2, fairness = 3, tradition = -3 }
 [dilemma.options.why]
 treasury = "Staff around the clock."
 progressives = "Evidence over moral panic."
 rural = "'The capital hands out needles.'"
 stability = "Residents protest outside every week."
+fairness = "You treated addicts as patients."
+tradition = "A room for injecting, on the way to school."
 [[dilemma.options.advice]]
 advisor = "health"
 stance = "for"
@@ -354,11 +373,12 @@ effects = { progressives = 2, stability = -1 }
 label = "Open it, but at the hospital, away from homes"
 lean = -1
 outcome = "The service opens in a hospital wing across town. It is safe, quiet and two bus rides from where people use."
-effects = { treasury = -4, progressives = 1, stability = 1 }
+effects = { treasury = -4, progressives = 1, stability = 1, tradition = -1 }
 [dilemma.options.why]
 treasury = "Hospital space is dearer than a shopfront."
 progressives = "A compromise, and a cautious one."
 stability = "No protests on anyone's doorstep."
+tradition = "The state helps people take drugs, if out of sight."
 [[dilemma.options.advice]]
 advisor = "chief_of_staff"
 stance = "for"
@@ -377,12 +397,14 @@ effects = { press = -3, stability = -1 }
 label = "No room: a crackdown on the dealers instead"
 lean = 2
 outcome = "Police raids close three stash houses in a fortnight. The drug comes back cheaper, and stronger, within the month."
-effects = { treasury = -3, military = 3, rural = 2, progressives = -4 }
+effects = { treasury = -3, military = 3, rural = 2, progressives = -4, security = 3, tradition = 2 }
 [dilemma.options.why]
 treasury = "Raids, overtime and court time."
 military = "Tough on crime."
 rural = "The provinces want order, not clinics."
 progressives = "Policing a health crisis."
+security = "You went after the dealers, door by door."
+tradition = "You said no to a room for drugs, as the parents asked."
 [[dilemma.options.advice]]
 advisor = "interior"
 stance = "for"
@@ -395,4 +417,4 @@ text = "When supply drops, users buy whatever's left, and what's left is stronge
 in_turns = 3
 chance = 0.55
 text = "A batch of an even stronger opioid hits Port Arn after the raids. Nineteen people die in a single weekend."
-effects = { stability = -3, press = -4, progressives = -2 }
+effects = { stability = -3, press = -4, progressives = -2, security = -2 }
