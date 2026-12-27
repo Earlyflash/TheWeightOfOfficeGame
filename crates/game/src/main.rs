@@ -40,6 +40,9 @@ use std::sync::atomic::AtomicBool;
 use style::{Type, TypeExt, palette, setup_style};
 use widgets::View;
 
+/// A made-up crisis for screenshots and tests (`--crisis`).
+pub(crate) const CRISIS_FIXTURE: &str = include_str!("../fixtures/crisis.toml");
+
 /// Command-line options. Mostly for automation: `--screenshot` lets agents
 /// and CI capture the UI without a human.
 #[derive(Default, Clone)]
@@ -121,6 +124,11 @@ struct Args {
     ministries: bool,
     /// Start with the statistics bureau's bulletin open (#241).
     bulletin: bool,
+    /// `--crisis`: play with the made-up crisis in `fixtures/crisis.toml`
+    /// added (#570), which starts on the second turn, for screenshots.
+    crisis: bool,
+    /// Start with the running crisis's folder open (`--crisis-folder`).
+    crisis_folder: bool,
     /// `--budget [ID:LEVEL,..]`: play with the policy levels switched on
     /// (#203; they are off in world.toml until #204), so each year opens on
     /// the budget. The levels, counted from 1, are where its sliders start,
@@ -187,7 +195,7 @@ struct Args {
     /// screenshots. An "Error:" line if the report has no such page.
     report_page: Option<Result<widgets::ReportPage, String>>,
     /// Print an "Error:" line unless this is where autoplay stops
-    /// (`--expect dilemma:ID|papers:N|warning|record|government|budget|over|win`, #548).
+    /// (`--expect dilemma:ID|papers:N|crisis:N|warning|record|government|budget|over|win`, #548).
     expect: Vec<expect::Expect>,
     /// `--find-seed`: instead of opening the window, look for a seed that
     /// gives `--report-page` and `--expect` what they ask for.
@@ -297,6 +305,8 @@ impl Args {
                 "--tray" => a.tray = true,
                 "--ministries" => a.ministries = true,
                 "--bulletin" => a.bulletin = true,
+                "--crisis" => a.crisis = true,
+                "--crisis-folder" => a.crisis_folder = true,
                 "--budget" => {
                     let picks = it.peek().filter(|t| !t.starts_with("--")).cloned();
                     if picks.is_some() {
@@ -410,7 +420,7 @@ impl Args {
                 },
                 "--help" | "-h" => {
                     println!(
-                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N [--spend cabinet|voters]] [--back ID] [--chronicle] [--classic] [--no-timers] [--meters factions|cabinet] [--phone] [--tray] [--ministries] [--bulletin] [--budget [ID:LEVEL,..]] [--papers [N]] [--handover] [--sleep N] [--vote] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--unlock-all] [--choose-start] [--your-leader] [--leader] [--guide [N]] [--how-to-play] [--credits] [--record [endings|dilemmas|career]] [--seeds] [--careers [new|delete]] [--slot N] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--to-election] [--form-default] [--partners N] [--expect-over] [--report-page NAME] [--expect dilemma:ID|papers:N|warning|record|government|budget|over|win] [--find-seed] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
+                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N [--spend cabinet|voters]] [--back ID] [--chronicle] [--classic] [--no-timers] [--meters factions|cabinet] [--phone] [--tray] [--ministries] [--bulletin] [--crisis [--crisis-folder]] [--budget [ID:LEVEL,..]] [--papers [N]] [--handover] [--sleep N] [--vote] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--unlock-all] [--choose-start] [--your-leader] [--leader] [--guide [N]] [--how-to-play] [--credits] [--record [endings|dilemmas|career]] [--seeds] [--careers [new|delete]] [--slot N] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--to-election] [--form-default] [--partners N] [--expect-over] [--report-page NAME] [--expect dilemma:ID|papers:N|crisis:N|warning|record|government|budget|over|win] [--find-seed] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
                     );
                     println!(
                         "Hidden stats are on by default; --show-stats starts with exact numbers."
@@ -613,6 +623,7 @@ impl LeaderApp {
             tray: app.args.tray,
             ministries: app.args.ministries,
             bulletin: app.args.bulletin,
+            crisis: app.args.crisis_folder,
             handover: app.args.handover && app.args.autoplay > 0,
             classic: app.args.classic || s.classic,
             briefed: app.args.briefed || s.briefed,
@@ -1066,6 +1077,10 @@ impl LeaderApp {
             .map(|c| match args.budget {
                 Some(_) => c.with_policies(true),
                 None => c,
+            })
+            .and_then(|c| match args.crisis {
+                true => c.with_file(CRISIS_FIXTURE).map_err(|e| e.to_string()),
+                false => Ok(c),
             });
         match loaded {
             Ok(c) => Self {

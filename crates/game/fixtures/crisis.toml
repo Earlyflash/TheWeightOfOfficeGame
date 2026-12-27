@@ -1,0 +1,393 @@
+# A made-up crisis for screenshots and tests (#570), never in the game:
+# `leader --crisis` adds it to the real content. It has the most stages a
+# crisis can have, with long labels, so the folder is checked at its fullest.
+# It starts on the second turn of every game.
+
+[[crisis]]
+id = "fixture_dam"
+title = "The Crack in Harl Dam"
+advisor = "interior"
+chance = 1.0
+severity = 45
+drift = 3
+settles_below = 50
+intro = "Surveyors find a crack in Harl Dam, above two towns and a third of the country's orchards."
+push = [
+  { requires = { min = { crisis_spent = 6 } }, severity = -2, why = "The money is reaching the crews at last." },
+  { requires = { min = { crisis_severity = 60 } }, severity = 2, why = "Every week of rain makes the next repair harder." },
+]
+won = { text = "Harl Dam holds. The valley comes home.", effects = { stability = 4 } }
+lost = { text = "Harl Dam gives way at night.", effects = { stability = -8 } }
+backed_out = { text = "You hand Harl Dam to the province, and the bill with it." }
+
+[[crisis.stage]]
+name = "First cracks"
+dilemma = "fixture_dam_cracks"
+
+[[crisis.stage]]
+name = "The valley road"
+dilemma = "fixture_dam_evacuation"
+
+[[crisis.stage]]
+name = "Who built it"
+dilemma = "fixture_dam_contractor"
+
+[[crisis.stage]]
+name = "The winter rain"
+dilemma = "fixture_dam_winter"
+
+[[crisis.stage]]
+name = "The second bill"
+dilemma = "fixture_dam_bill"
+
+[[crisis.stage]]
+name = "The opening day"
+dilemma = "fixture_dam_reopening"
+
+[[dilemma]]
+id = "fixture_dam_cracks"
+title = "The Crack in Harl Dam"
+advisor = "interior"
+followup_only = true
+deferrable = false
+tags = ["environment"]
+text = "A survey of Harl Dam has found a crack as long as a bus. The engineers want the reservoir lowered now. The farms below it want their summer water."
+[[dilemma.options]]
+label = "Pay for the full repair and move the families out first"
+outcome = "It is done by the evening."
+effects = { treasury = -4, farmers = -2 }
+crisis = { severity = -12 }
+[dilemma.options.why]
+treasury = "Crews, concrete and four thousand hotel beds."
+farmers = "The farms lose their water."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "There is no line in the budget for this, and no end to it."
+[[dilemma.options]]
+label = "Patch it and watch it"
+outcome = "It is done by the evening."
+effects = { treasury = -1, stability = -1 }
+crisis = { severity = 4 }
+[dilemma.options.why]
+treasury = "A cheap patch."
+stability = "Nobody in the valley sleeps."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "against"
+text = "A patch is a promise the concrete has not made."
+[[dilemma.options]]
+label = "Tell the valley the dam is safe"
+outcome = "It is done by the evening."
+effects = { press = -3 }
+crisis = { severity = 9 }
+[dilemma.options.why]
+press = "The papers have seen the survey."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "against"
+text = "If it is not safe, that sentence is your epitaph."
+[[dilemma.options]]
+label = "Hand the dam to the province"
+outcome = "It is done by the evening."
+effects = { stability = -6, farmers = -4 }
+crisis = { back_out = true }
+[dilemma.options.why]
+stability = "The capital walks away."
+farmers = "The valley is on its own."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "against"
+text = "The province has two engineers and one of them is retiring."
+
+[[dilemma]]
+id = "fixture_dam_evacuation"
+title = "The valley road"
+advisor = "interior"
+followup_only = true
+deferrable = false
+tags = ["environment"]
+text = "The crack has grown. Four thousand people live on the valley road below the dam, and the engineers can't say how long they have. Moving them would empty two towns."
+[[dilemma.options]]
+label = "Pay for the full repair and move the families out first"
+outcome = "It is done by the evening."
+effects = { treasury = -4, farmers = -2 }
+crisis = { severity = -12 }
+[dilemma.options.why]
+treasury = "Crews, concrete and four thousand hotel beds."
+farmers = "The farms lose their water."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "There is no line in the budget for this, and no end to it."
+[[dilemma.options]]
+label = "Patch it and watch it"
+outcome = "It is done by the evening."
+effects = { treasury = -1, stability = -1 }
+crisis = { severity = 4 }
+[dilemma.options.why]
+treasury = "A cheap patch."
+stability = "Nobody in the valley sleeps."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "against"
+text = "A patch is a promise the concrete has not made."
+[[dilemma.options]]
+label = "Tell the valley the dam is safe"
+outcome = "It is done by the evening."
+effects = { press = -3 }
+crisis = { severity = 9 }
+[dilemma.options.why]
+press = "The papers have seen the survey."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "against"
+text = "If it is not safe, that sentence is your epitaph."
+[[dilemma.options]]
+label = "Hand the dam to the province"
+outcome = "It is done by the evening."
+effects = { stability = -6, farmers = -4 }
+crisis = { back_out = true }
+[dilemma.options.why]
+stability = "The capital walks away."
+farmers = "The valley is on its own."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "against"
+text = "The province has two engineers and one of them is retiring."
+
+[[dilemma]]
+id = "fixture_dam_contractor"
+title = "Who built it"
+advisor = "interior"
+followup_only = true
+deferrable = false
+tags = ["environment"]
+text = "The firm that poured the concrete offers to repair the dam at cost if the inquiry leaves it alone. Nobody else can start before the autumn."
+[[dilemma.callbacks]]
+requires = { min = { crisis_spent = 5 } }
+text = "The Treasury reminds you what the dam has swallowed already."
+[[dilemma.options]]
+label = "Pay for the full repair and move the families out first"
+outcome = "It is done by the evening."
+effects = { treasury = -4, farmers = -2 }
+crisis = { severity = -12 }
+[dilemma.options.why]
+treasury = "Crews, concrete and four thousand hotel beds."
+farmers = "The farms lose their water."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "There is no line in the budget for this, and no end to it."
+[[dilemma.options]]
+label = "Patch it and watch it"
+outcome = "It is done by the evening."
+effects = { treasury = -1, stability = -1 }
+crisis = { severity = 4 }
+[dilemma.options.why]
+treasury = "A cheap patch."
+stability = "Nobody in the valley sleeps."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "against"
+text = "A patch is a promise the concrete has not made."
+[[dilemma.options]]
+label = "Tell the valley the dam is safe"
+outcome = "It is done by the evening."
+effects = { press = -3 }
+crisis = { severity = 9 }
+[dilemma.options.why]
+press = "The papers have seen the survey."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "against"
+text = "If it is not safe, that sentence is your epitaph."
+[[dilemma.options]]
+label = "Hand the dam to the province"
+outcome = "It is done by the evening."
+effects = { stability = -6, farmers = -4 }
+crisis = { back_out = true }
+[dilemma.options.why]
+stability = "The capital walks away."
+farmers = "The valley is on its own."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "against"
+text = "The province has two engineers and one of them is retiring."
+
+[[dilemma]]
+id = "fixture_dam_winter"
+title = "The winter rain"
+advisor = "interior"
+followup_only = true
+deferrable = false
+tags = ["environment"]
+text = "The reservoir is filling faster than it can be drained. Crews are working by floodlight, and one of them has been killed."
+[[dilemma.callbacks]]
+requires = { min = { crisis_spent = 5 } }
+text = "The Treasury reminds you what the dam has swallowed already."
+[[dilemma.options]]
+label = "Pay for the full repair and move the families out first"
+outcome = "It is done by the evening."
+effects = { treasury = -4, farmers = -2 }
+crisis = { severity = -12 }
+[dilemma.options.why]
+treasury = "Crews, concrete and four thousand hotel beds."
+farmers = "The farms lose their water."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "There is no line in the budget for this, and no end to it."
+[[dilemma.options]]
+label = "Patch it and watch it"
+outcome = "It is done by the evening."
+effects = { treasury = -1, stability = -1 }
+crisis = { severity = 4 }
+[dilemma.options.why]
+treasury = "A cheap patch."
+stability = "Nobody in the valley sleeps."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "against"
+text = "A patch is a promise the concrete has not made."
+[[dilemma.options]]
+label = "Tell the valley the dam is safe"
+outcome = "It is done by the evening."
+effects = { press = -3 }
+crisis = { severity = 9 }
+[dilemma.options.why]
+press = "The papers have seen the survey."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "against"
+text = "If it is not safe, that sentence is your epitaph."
+[[dilemma.options]]
+label = "Hand the dam to the province"
+outcome = "It is done by the evening."
+effects = { stability = -6, farmers = -4 }
+crisis = { back_out = true }
+[dilemma.options.why]
+stability = "The capital walks away."
+farmers = "The valley is on its own."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "against"
+text = "The province has two engineers and one of them is retiring."
+
+[[dilemma]]
+id = "fixture_dam_bill"
+title = "The second bill"
+advisor = "interior"
+followup_only = true
+deferrable = false
+tags = ["environment"]
+text = "The repair will cost twice what you were told. The towns below the dam want to come home; the engineers want another season."
+[[dilemma.callbacks]]
+requires = { min = { crisis_spent = 5 } }
+text = "The Treasury reminds you what the dam has swallowed already."
+[[dilemma.options]]
+label = "Pay for the full repair and move the families out first"
+outcome = "It is done by the evening."
+effects = { treasury = -4, farmers = -2 }
+crisis = { severity = -12 }
+[dilemma.options.why]
+treasury = "Crews, concrete and four thousand hotel beds."
+farmers = "The farms lose their water."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "There is no line in the budget for this, and no end to it."
+[[dilemma.options]]
+label = "Patch it and watch it"
+outcome = "It is done by the evening."
+effects = { treasury = -1, stability = -1 }
+crisis = { severity = 4 }
+[dilemma.options.why]
+treasury = "A cheap patch."
+stability = "Nobody in the valley sleeps."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "against"
+text = "A patch is a promise the concrete has not made."
+[[dilemma.options]]
+label = "Tell the valley the dam is safe"
+outcome = "It is done by the evening."
+effects = { press = -3 }
+crisis = { severity = 9 }
+[dilemma.options.why]
+press = "The papers have seen the survey."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "against"
+text = "If it is not safe, that sentence is your epitaph."
+[[dilemma.options]]
+label = "Hand the dam to the province"
+outcome = "It is done by the evening."
+effects = { stability = -6, farmers = -4 }
+crisis = { back_out = true }
+[dilemma.options.why]
+stability = "The capital walks away."
+farmers = "The valley is on its own."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "against"
+text = "The province has two engineers and one of them is retiring."
+
+[[dilemma]]
+id = "fixture_dam_reopening"
+title = "The opening day"
+advisor = "interior"
+followup_only = true
+deferrable = false
+tags = ["environment"]
+text = "The work is nearly done. The engineers would like a year of tests. The valley would like its water, its houses and an apology."
+[[dilemma.callbacks]]
+requires = { min = { crisis_spent = 5 } }
+text = "The Treasury reminds you what the dam has swallowed already."
+[[dilemma.options]]
+label = "Pay for the full repair and move the families out first"
+outcome = "It is done by the evening."
+effects = { treasury = -4, farmers = -2 }
+crisis = { severity = -12 }
+[dilemma.options.why]
+treasury = "Crews, concrete and four thousand hotel beds."
+farmers = "The farms lose their water."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "There is no line in the budget for this, and no end to it."
+[[dilemma.options]]
+label = "Patch it and watch it"
+outcome = "It is done by the evening."
+effects = { treasury = -1, stability = -1 }
+crisis = { severity = 4 }
+[dilemma.options.why]
+treasury = "A cheap patch."
+stability = "Nobody in the valley sleeps."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "against"
+text = "A patch is a promise the concrete has not made."
+[[dilemma.options]]
+label = "Tell the valley the dam is safe"
+outcome = "It is done by the evening."
+effects = { press = -3 }
+crisis = { severity = 9 }
+[dilemma.options.why]
+press = "The papers have seen the survey."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "against"
+text = "If it is not safe, that sentence is your epitaph."
+[[dilemma.options]]
+label = "Hand the dam to the province"
+outcome = "It is done by the evening."
+effects = { stability = -6, farmers = -4 }
+crisis = { back_out = true }
+[dilemma.options.why]
+stability = "The capital walks away."
+farmers = "The valley is on its own."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "against"
+text = "The province has two engineers and one of them is retiring."

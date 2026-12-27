@@ -156,6 +156,8 @@ pub(crate) type Mark = &'static [&'static str];
 pub(crate) const MARK_DIAMOND: Mark = &["..#..", ".###.", "#####", ".###.", "..#.."];
 /// A minister who left.
 pub(crate) const MARK_CROSS: Mark = &["#...#", ".#.#.", "..#..", ".#.#.", "#...#"];
+/// A turn of a long crisis: a warning flag.
+pub(crate) const MARK_CRISIS: Mark = &["###..", "#####", "###..", "#....", "#...."];
 /// The latest point on a trend line.
 pub(crate) const MARK_POINT: Mark = &[".##.", "####", "####", ".##."];
 /// A section that is folded shut, and one that is open. The open one also
@@ -491,6 +493,7 @@ mod tests {
         for mark in [
             MARK_DIAMOND,
             MARK_CROSS,
+            MARK_CRISIS,
             MARK_POINT,
             MARK_SHUT,
             MARK_OPEN,

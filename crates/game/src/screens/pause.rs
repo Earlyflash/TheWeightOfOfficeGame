@@ -111,17 +111,8 @@ impl LeaderApp {
             if !self.pause.open {
                 // The phone, in-tray and ministries windows are the inner
                 // layer: close them first.
-                if self.view.phone
-                    || self.view.tray
-                    || self.view.ministries
-                    || self.view.bulletin
-                    || self.view.handover
-                {
-                    self.view.phone = false;
-                    self.view.tray = false;
-                    self.view.ministries = false;
-                    self.view.bulletin = false;
-                    self.view.handover = false;
+                if self.view.window_open() {
+                    self.view.close_windows();
                 } else {
                     self.pause.open_at(Page::Main);
                 }
@@ -277,11 +268,7 @@ impl LeaderApp {
             Item::Confirm(Leave::Title) => {
                 self.autosave();
                 self.pause = PauseState::default();
-                self.view.phone = false;
-                self.view.tray = false;
-                self.view.ministries = false;
-                self.view.bulletin = false;
-                self.view.handover = false;
+                self.view.close_windows();
                 self.screen = Screen::Title;
                 self.refresh_careers();
                 // Straight to the menu, not the "press any key" splash.

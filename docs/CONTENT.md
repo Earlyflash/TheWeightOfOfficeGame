@@ -907,6 +907,14 @@ crisis = { back_out = true }     # ends it here
   has you abroad it waits, and your deputy never decides its papers.
   They can't be slept on.
 
+While it runs, a folder on the desk shows its `title`, the current stage's
+`name` and which way it is heading, in the words of the minister in `advisor`
+(#570). Open, it lists each decision and its cost, and the minister gives the
+`why` of any `push` at work, so write a `why` they could say aloud. The
+severity itself is never shown. Keep `title` short (about 30 characters) so it
+fits the folder and the calendar. `leader --crisis` plays with a made-up
+crisis (`crates/game/fixtures/crisis.toml`) for screenshots.
+
 `Game::crisis` gives the running one and how it stands, `Game::crisis_turn`
 says whether its paper is on the desk, and `state.crises` keeps every decision,
 its cost and the outcome.

@@ -2,10 +2,10 @@
 //! as a row of quarters. Each decision shows its ministry's icon (picked by
 //! the dilemma's tags), each "because of …" consequence a diamond with a
 //! line drawn back to the decision behind it, each minister who left a red
-//! mark, and the term's election a ballot box at the end. Hover a quarter
+//! mark, each paper of a long crisis a flag, and the term's election a ballot box at the end. Hover a quarter
 //! for what happened in it. Presentation only: read from the game state.
 
-use super::icons::{MARK_BALLOT, MARK_CROSS, MARK_DIAMOND, paint_mark};
+use super::icons::{MARK_BALLOT, MARK_CRISIS, MARK_CROSS, MARK_DIAMOND, paint_mark};
 use super::{ministry, when};
 use crate::style::{Type, TypeExt, palette};
 use eframe::egui::{
@@ -35,6 +35,8 @@ pub(crate) struct Quarter {
     pub echoes: Vec<u32>,
     /// Ministers who resigned or were sacked this quarter.
     pub departures: u32,
+    /// You decided a long crisis's paper this quarter too (#570).
+    pub crisis: bool,
     /// The quarter has been played (or is being played now).
     pub reached: bool,
 }
@@ -78,7 +80,13 @@ pub(crate) fn quarters(game: &Game) -> (u32, Vec<Quarter>) {
                 .content
                 .dilemma(&o.dilemma)
                 .map_or(&[][..], |d| &d.tags[..]);
-            q.decision = Some(ministry_for(tags));
+            // The icon is the quarter's ordinary paper; a flag marks the
+            // crisis paper that came after it.
+            let on_crisis = super::crisis::is_paper(game, &o.dilemma);
+            q.crisis |= on_crisis;
+            if !on_crisis || q.decision.is_none() {
+                q.decision = Some(ministry_for(tags));
+            }
         }
     }
     for e in &game.state.log {
@@ -223,7 +231,7 @@ pub(crate) fn timeline(ui: &mut egui::Ui, game: &Game, notebook: bool) {
             let at = Pos2::new(x - size / 2.0, icon_top + (ICONS - size) / 2.0);
             ministry::paint_icon_crisp(&painter, m, at, px, ppp);
         }
-        let marks = q.echoes.len().min(2) + (q.departures as usize).min(2);
+        let marks = q.echoes.len().min(2) + (q.departures as usize).min(2) + usize::from(q.crisis);
         let mut mx = x - (marks as f32 - 1.0) * 3.5;
         for _ in 0..q.echoes.len().min(2) {
             paint_mark(
@@ -238,6 +246,9 @@ pub(crate) fn timeline(ui: &mut egui::Ui, game: &Game, notebook: bool) {
         for _ in 0..(q.departures as usize).min(2) {
             paint_mark(&painter, MARK_CROSS, ink.bad, Pos2::new(mx, marks_y), ppp);
             mx += 7.0;
+        }
+        if q.crisis {
+            paint_mark(&painter, MARK_CRISIS, ink.now, Pos2::new(mx, marks_y), ppp);
         }
     }
 
@@ -271,6 +282,13 @@ fn quarter_detail(ui: &mut egui::Ui, game: &Game, q: &Quarter, i: usize, n: usiz
         ui.label(RichText::new("Still to come.").ty(Type::Caption).italics());
     }
     for e in game.state.log.iter().filter(|e| e.turn == q.turn) {
+        if let Some(crisis) = super::crisis::entry_of(game, e) {
+            ui.label(
+                RichText::new(format!("Crisis: {crisis}"))
+                    .ty(Type::Caption)
+                    .strong(),
+            );
+        }
         ui.label(RichText::new(&e.text).ty(Type::Caption));
         if let Some(o) = &e.origin {
             super::icons::icon_label(
@@ -316,6 +334,26 @@ mod tests {
         assert_eq!(ministry_for(&tags(&["economy", "rural"])), "finance");
         assert_eq!(ministry_for(&tags(&["arc:wilk"])), "seal");
         assert_eq!(ministry_for(&[]), "seal");
+    }
+
+    #[test]
+    fn a_crisis_turn_keeps_the_ordinary_icon_and_adds_a_flag() {
+        let mut g = crate::widgets::crisis::tests::game(3);
+        while g.state.history.len() < 5 {
+            g.choose(0).expect("choose");
+        }
+        let (_, qs) = quarters(&g);
+        // Turn 0 has one paper; turns 1 and 2 have the crisis's as well.
+        assert_eq!(
+            [0, 1, 2, 3].map(|t| qs[t].crisis),
+            [false, true, true, false]
+        );
+        let tags =
+            |o: &sim::game::Origin| g.content.dilemma(&o.dilemma).expect("known").tags.clone();
+        assert_eq!(
+            qs[1].decision,
+            Some(ministry_for(&tags(&g.state.history[1])))
+        );
     }
 
     #[test]
