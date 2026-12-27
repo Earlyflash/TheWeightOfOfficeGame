@@ -265,6 +265,12 @@ fn wordy(game: &Game) -> bool {
     slips(game) > 3 && (game.briefing().first()).is_some_and(|t| t.chars().count() > LONG_BRIEFING)
 }
 
+/// Whether a long list of options ends with raiding your great project (#578).
+fn raided(game: &Game) -> bool {
+    let options = game.available_options();
+    slips(game) > 3 && options.iter().any(|(_, o)| o.raids_project)
+}
+
 /// Whether a slip has a line about who you were before politics: an option
 /// your past opens, or one it closes (#576).
 fn past_shown(game: &Game) -> bool {
@@ -274,12 +280,12 @@ fn past_shown(game: &Game) -> bool {
 
 /// Whether a short desk has to pack this paper tighter: it recalls a lot, a
 /// full list of options has a line about your past, or in large text it has
-/// the row for whose account you believe (#210) or a long briefing over a
-/// long list of options.
+/// the row for whose account you believe (#210), a long briefing over a long
+/// list of options, or an offer to raid your great project at the end of one.
 pub(crate) fn full_paper(game: &Game) -> bool {
     long_memory(game)
         || (past_shown(game) && slips(game) > if large_text() { 3 } else { 4 })
-        || (large_text() && (!game.accounts().is_empty() || wordy(game)))
+        || (large_text() && (!game.accounts().is_empty() || wordy(game) || raided(game)))
 }
 
 /// The briefing and the lines that recall your past, two or more of those
@@ -752,13 +758,20 @@ fn option_row(
     let on_tab = capital_on_tab(ui, game, view);
     let estimates = |ui: &mut egui::Ui| {
         let ink = (palette().ink_good, palette().ink_bad);
-        changes_row_in(
-            ui,
-            content,
-            &game.option_effects_with(c, spend),
-            view.hidden_stats,
-            ink,
-        );
+        let fx = game.option_effects_with(c, spend);
+        if !c.raids_project {
+            changes_row_in(ui, content, &fx, view.hidden_stats, ink);
+            return;
+        }
+        // It takes the great project's money (#578): the cost is the year.
+        ui.horizontal(|ui| {
+            ui.label(
+                RichText::new("Project loses a year")
+                    .ty(Type::Caption)
+                    .color(ink.1),
+            );
+            changes_row_in(ui, content, &fx, view.hidden_stats, ink);
+        });
     };
     let stamp_word = match vote {
         Some(v) if v.tied => "CARRIED BY LOT",

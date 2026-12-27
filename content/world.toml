@@ -5,8 +5,8 @@
 # out of the game.
 policies_enabled = true
 # The great projects ([[projects]] below, #578). `false` takes them out of
-# the game: off until their screens are built.
-projects_enabled = false
+# the game.
+projects_enabled = true
 
 [game]
 title = "The Weight of Office"

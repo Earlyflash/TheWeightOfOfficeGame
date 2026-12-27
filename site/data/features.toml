@@ -79,6 +79,14 @@ area = "Decisions"
 version = "unreleased"
 
 [[feature]]
+title = "One great project"
+text = "Put your name to a railway, a care service or a new port. It takes longer than a term, so you have to win to see it finished."
+shot = "great-projects.png"
+alt = "The sheet of six great projects, with one project's bill, its stages and two ministers' advice."
+area = "Decisions"
+version = "unreleased"
+
+[[feature]]
 title = "Seen through your ministers"
 text = "You never see the true numbers. Each minister briefs you on their own patch, and some of them shade the truth."
 shot = "briefed-meters.png"

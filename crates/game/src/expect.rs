@@ -16,6 +16,9 @@ const SEEDS: u64 = 5_000;
 pub(crate) enum Expect {
     /// `dilemma:ID`: this dilemma is on the desk.
     Dilemma(String),
+    /// `raid:ID`: this dilemma is on the desk, with an option that takes the
+    /// great project's money (#578).
+    Raid(String),
     /// `papers:N`: the desk has this many papers to choose from (#568).
     Papers(usize),
     /// `crisis:N`: a crisis is running, with this many of its papers decided
@@ -31,6 +34,8 @@ pub(crate) enum Expect {
     Government,
     /// `budget`: the year's budget is still to be set (`--budget`, #203).
     Budget,
+    /// `projects`: the great projects are laid out to choose from (#578).
+    Projects,
     /// `over`: the game has ended.
     Over,
     /// `win`: it has ended well.
@@ -46,8 +51,10 @@ impl Expect {
             "record" => Expect::Record,
             "government" => Expect::Government,
             "budget" => Expect::Budget,
+            "projects" => Expect::Projects,
             "over" => Expect::Over,
             "win" => Expect::Win,
+            _ if s.starts_with("raid:") => Expect::Raid(s[5..].into()),
             _ => {
                 let papers = s.strip_prefix("papers:").and_then(|n| n.parse().ok());
                 let crisis = s.strip_prefix("crisis:").and_then(|n| n.parse().ok());
@@ -82,6 +89,14 @@ impl Expect {
                 current.is_some_and(|d| d.id == *id),
                 format!("--expect dilemma:{id}"),
             ),
+            Expect::Raid(id) => (
+                current.is_some_and(|d| d.id == *id)
+                    && game
+                        .available_options()
+                        .iter()
+                        .any(|(_, c)| c.raids_project),
+                format!("--expect raid:{id}"),
+            ),
             Expect::Papers(n) => (
                 current.is_some() && game.papers().len() == *n,
                 format!("--expect papers:{n}"),
@@ -106,6 +121,7 @@ impl Expect {
                 "--expect government".into(),
             ),
             Expect::Budget => (game.budget_due(), "--expect budget".into()),
+            Expect::Projects => (game.project_due(), "--expect projects".into()),
             Expect::Over => (game.is_over(), "--expect over".into()),
             Expect::Win => (
                 game.state.ending.as_ref().is_some_and(|e| e.is_win()),

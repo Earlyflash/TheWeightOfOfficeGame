@@ -139,6 +139,13 @@ struct Args {
     /// sliders at these levels, counted from 1, for screenshots. An
     /// automated run otherwise leaves the budget as it stands.
     budget: Option<Vec<(String, usize)>>,
+    /// `--projects [N]`: stop on the sheet of great projects (#578), with
+    /// the Nth picked.
+    projects: Option<Option<usize>>,
+    /// `--fund ID[:pause|resume|protect|cancel]`: put your name to this great
+    /// project when it is offered during autoplay, and with `--budget` start
+    /// the sheet on that choice about it.
+    fund: Option<String>,
     /// `--papers [N]`: stop on the choice between an evening's papers (#568),
     /// with sheet N (from 0) picked. An automated run otherwise has the
     /// first paper open.
@@ -200,7 +207,7 @@ struct Args {
     /// screenshots. An "Error:" line if the report has no such page.
     report_page: Option<Result<widgets::ReportPage, String>>,
     /// Print an "Error:" line unless this is where autoplay stops
-    /// (`--expect dilemma:ID|papers:N|crisis:N|warning|record|government|budget|over|win`, #548).
+    /// (`--expect dilemma:ID|raid:ID|papers:N|crisis:N|warning|record|government|budget|projects|over|win`, #548).
     expect: Vec<expect::Expect>,
     /// `--find-seed`: instead of opening the window, look for a seed that
     /// gives `--report-page` and `--expect` what they ask for.
@@ -325,6 +332,14 @@ impl Args {
                     }
                     a.budget = Some(parse_budget(picks.as_deref()));
                 }
+                "--projects" => {
+                    let n = it.peek().and_then(|t| t.parse().ok());
+                    if n.is_some() {
+                        it.next();
+                    }
+                    a.projects = Some(n);
+                }
+                "--fund" => a.fund = it.next(),
                 "--papers" => {
                     let n = it.peek().and_then(|t| t.parse().ok());
                     if n.is_some() {
@@ -433,7 +448,7 @@ impl Args {
                 },
                 "--help" | "-h" => {
                     println!(
-                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER[:region|wealth]] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N [--spend cabinet|voters]] [--back ID] [--chronicle] [--classic] [--no-timers] [--meters factions|cabinet] [--phone] [--tray] [--ministries] [--bulletin] [--moods] [--crisis [--crisis-folder]] [--budget [ID:LEVEL,..]] [--papers [N]] [--handover] [--sleep N] [--vote] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--unlock-all] [--choose-start] [--your-leader] [--leader] [--background ID] [--guide [N]] [--how-to-play] [--credits] [--record [endings|dilemmas|career]] [--past-games N [--inherit]] [--seeds] [--careers [new|delete]] [--slot N] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--to-election] [--form-default] [--partners N] [--expect-over] [--report-page NAME] [--expect dilemma:ID|papers:N|crisis:N|warning|record|government|budget|over|win] [--find-seed] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
+                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER[:region|wealth]] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N [--spend cabinet|voters]] [--back ID] [--chronicle] [--classic] [--no-timers] [--meters factions|cabinet] [--phone] [--tray] [--ministries] [--bulletin] [--moods] [--crisis [--crisis-folder]] [--budget [ID:LEVEL,..]] [--projects [N]] [--fund ID[:MOVE]] [--papers [N]] [--handover] [--sleep N] [--vote] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--unlock-all] [--choose-start] [--your-leader] [--leader] [--background ID] [--guide [N]] [--how-to-play] [--credits] [--record [endings|dilemmas|career]] [--past-games N [--inherit]] [--seeds] [--careers [new|delete]] [--slot N] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--to-election] [--form-default] [--partners N] [--expect-over] [--report-page NAME] [--expect dilemma:ID|raid:ID|papers:N|crisis:N|warning|record|government|budget|projects|over|win] [--find-seed] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
                     );
                     println!(
                         "Hidden stats are on by default; --show-stats starts with exact numbers."
@@ -771,6 +786,27 @@ impl LeaderApp {
         if let (true, None, Some(game)) = (app.args.automated(), &app.args.budget, &app.game) {
             widgets::close_budget(&cc.egui_ctx, game);
         }
+        match app.args.projects {
+            Some(Some(n)) => widgets::pick_project(&cc.egui_ctx, n),
+            None if app.args.automated() => widgets::close_projects(&cc.egui_ctx),
+            _ => {}
+        }
+        if let (Some((_, mv)), Some(game)) = (
+            app.args.fund.as_ref().and_then(|f| f.split_once(':')),
+            &app.game,
+        ) {
+            let mv = match mv {
+                "pause" => Some(sim::ProjectMove::Pause),
+                "resume" => Some(sim::ProjectMove::Resume),
+                "protect" => Some(sim::ProjectMove::Protect),
+                "cancel" => Some(sim::ProjectMove::Cancel),
+                _ => None,
+            };
+            match mv.filter(|mv| game.can_move_project(mv).is_ok()) {
+                Some(mv) => widgets::draft_project(&cc.egui_ctx, game, mv),
+                None => eprintln!("Error: --fund: that can't be done to it now"),
+            }
+        }
         // An evening of two papers has the first open, unless `--papers`
         // asks for the choice.
         if let Some(game) = &app.game {
@@ -857,10 +893,12 @@ impl LeaderApp {
     }
 
     /// Whether something else is on the desk ahead of the dilemma: the
-    /// handover file, the year's budget, or the choice between two papers.
+    /// handover file, the year's budget, the great projects, or the choice
+    /// between two papers.
     fn before_the_paper(&self, ctx: &egui::Context, game: &sim::Game) -> bool {
         self.handover.due(game)
             || widgets::budget_open(ctx, game)
+            || widgets::projects_open(ctx, game)
             || widgets::evening_open(ctx, game)
     }
 
@@ -998,6 +1036,13 @@ impl LeaderApp {
                     self.screen = Screen::Report(Box::new(r));
                 }
                 continue;
+            }
+            if let Some(fund) = self.args.fund.as_ref().filter(|_| game.project_due()) {
+                let id = fund.split(':').next().unwrap_or(fund);
+                let project = id.to_string();
+                if let Err(e) = game.move_project(sim::ProjectMove::Start { project }) {
+                    unmet.push(expect::at(game, &format!("--fund {id}: {e}")));
+                }
             }
             let opts = game.available_options();
             let pick = opts[step as usize % opts.len()].0;
