@@ -769,7 +769,7 @@ while the switch is on. Tests switch it on with `Content::with_policies`.
 One national project the player puts their name to in the first year, or none
 (#577, `crates/sim/src/projects.rs`). It needs feeding every year and only a
 second term finishes it. The six in the game (#578) are switched by the
-top-level `projects_enabled`; while it is `false`, games play as if this
+top-level `projects_enabled` (on since #578); while it is `false`, games play as if this
 didn't exist (`Content::with_projects` flips it in tests).
 
 ```toml

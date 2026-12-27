@@ -114,7 +114,7 @@ pub(crate) fn project_card(
                         let ink = ui.visuals_mut().override_text_color.take();
                         let size = vec2(LIST, 30.0);
                         let enter = prompt(&ctx, Prompt::Confirm);
-                        let label = format!("Put your name to it ({enter})");
+                        let label = format!("Start it ({enter})");
                         let button = crate::style::button(label).min_size(size);
                         start |= ui
                             .add_enabled(picked.is_some(), button)
@@ -165,7 +165,7 @@ fn row(ui: &mut egui::Ui, n: usize, p: &ProjectDef, on: bool) -> bool {
     };
     let frame = egui::Frame::NONE
         .fill(if on {
-            palette().manila
+            palette().parchment
         } else {
             egui::Color32::TRANSPARENT
         })
@@ -219,7 +219,7 @@ fn file(
     };
     ui.label(RichText::new(&p.description).ty(running));
     heading(ui, "EACH YEAR OF WORK");
-    reasons(ui, &effect_lines(game, &p.cost, &p.why));
+    reasons(ui, &effect_lines(game, &p.cost, &p.why), Type::Small);
     heading(ui, "WHAT IT BUILDS");
     let stages: Vec<&str> = p.stage.iter().map(|s| s.name.as_str()).collect();
     ui.label(RichText::new(stages.join(" · ")).ty(Type::Small));
@@ -334,20 +334,18 @@ pub(super) fn strip(
                         .on_hover_text("Built when the year ends, if it is paid for.");
                 }
             });
-            ui.horizontal_wrapped(|ui| {
+            ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 8.0;
                 let ink = ui.visuals().override_text_color;
                 ui.visuals_mut().override_text_color = None;
                 for mv in choices(game) {
                     let label = match &mv {
-                        None if run.paused => "Leave it paused".to_string(),
-                        None => "Pay for the year".to_string(),
-                        Some(ProjectMove::Pause) => "Pause it".to_string(),
+                        None if run.paused => "Leave paused".to_string(),
+                        None => "Pay".to_string(),
+                        Some(ProjectMove::Pause) => "Pause".to_string(),
                         Some(ProjectMove::Resume) => "Start again".to_string(),
-                        Some(ProjectMove::Protect) => {
-                            format!("Protect it ({} capital)", def.protect_cost)
-                        }
-                        _ => "Cancel for good".to_string(),
+                        Some(ProjectMove::Protect) => "Protect".to_string(),
+                        _ => "Cancel".to_string(),
                     };
                     let mut button = crate::style::button(label);
                     if mv == *at {
@@ -355,7 +353,7 @@ pub(super) fn strip(
                             .fill(palette().selected)
                             .stroke(Stroke::new(1.5, palette().accent));
                     }
-                    if ui.add(button).on_hover_text(tip(&mv)).clicked() {
+                    if ui.add(button).on_hover_text(tip(&mv, def)).clicked() {
                         clicked = Some(mv);
                     }
                 }
@@ -374,17 +372,21 @@ pub(super) fn strip(
     clicked
 }
 
-fn tip(mv: &Option<ProjectMove>) -> &'static str {
-    match mv {
+fn tip(mv: &Option<ProjectMove>, def: &ProjectDef) -> String {
+    let text = match mv {
         None => "Go on as it is.",
         Some(ProjectMove::Pause) => "No bill and no work until you start it again.",
         Some(ProjectMove::Resume) => "The bill and the work begin again this year.",
         Some(ProjectMove::Protect) => {
-            "Political capital covers this year: the work is done even if its money is taken or \
-             runs out."
+            return format!(
+                "Spend {} political capital: this year's work is done even if its money is \
+                 taken or runs out.",
+                def.protect_cost
+            );
         }
         _ => "The work stops today, and never starts again.",
-    }
+    };
+    text.to_string()
 }
 
 /// A square per stage, filled when it is built.

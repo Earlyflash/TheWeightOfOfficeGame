@@ -752,13 +752,20 @@ fn option_row(
     let on_tab = capital_on_tab(ui, game, view);
     let estimates = |ui: &mut egui::Ui| {
         let ink = (palette().ink_good, palette().ink_bad);
-        changes_row_in(
-            ui,
-            content,
-            &game.option_effects_with(c, spend),
-            view.hidden_stats,
-            ink,
-        );
+        let fx = game.option_effects_with(c, spend);
+        if !c.raids_project {
+            changes_row_in(ui, content, &fx, view.hidden_stats, ink);
+            return;
+        }
+        // It takes the great project's money (#578): the cost is the year.
+        ui.horizontal(|ui| {
+            ui.label(
+                RichText::new("Project loses a year")
+                    .ty(Type::Caption)
+                    .color(ink.1),
+            );
+            changes_row_in(ui, content, &fx, view.hidden_stats, ink);
+        });
     };
     let stamp_word = match vote {
         Some(v) if v.tied => "CARRIED BY LOT",

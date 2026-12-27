@@ -31,6 +31,8 @@ const ACROSS: usize = 4;
 const SHORT_BELOW: f32 = 760.0;
 /// The same, at the widest line spacing.
 const SHORT_BELOW_WIDE: f32 = 900.0;
+/// The height a great project's strip takes.
+const STRIP: f32 = 90.0;
 
 /// The sheet while it is being filled in.
 #[derive(Clone, Debug, PartialEq)]
@@ -197,14 +199,24 @@ pub(crate) fn budget_card(
         });
         d.steer(policies, &super::projects::choices(game), keys, side);
     }
-    let tight = ctx.content_rect().height() < SHORT_BELOW || line_spacing() != LineSpacing::Normal;
+    // A great project's strip takes the room of the asides on a short window.
+    let strip = game.project().is_some();
+    let height = ctx.content_rect().height() - if strip { STRIP } else { 0.0 };
+    let tight = height < SHORT_BELOW || line_spacing() != LineSpacing::Normal;
     // Large text on a short window: a wider sheet, with the asides left to
     // the hover text.
     let room = match line_spacing() {
         LineSpacing::Wide => SHORT_BELOW_WIDE,
         _ => SHORT_BELOW,
     };
-    let packed = large_text() && ctx.content_rect().height() < room;
+    let packed = if large_text() {
+        height < room
+    } else {
+        strip && ctx.content_rect().height() < SHORT_BELOW
+    };
+    // The widest text on the shortest window: smaller reasons, too.
+    let crowded = strip && packed && line_spacing() == LineSpacing::Wide;
+    let ty = if crowded { Type::Caption } else { Type::Small };
     let widest = if packed { WIDTH_PACKED } else { WIDTH };
     let mut signed = keys.confirm;
     ui.vertical_centered(|ui| {
@@ -218,13 +230,15 @@ pub(crate) fn budget_card(
                 ui.spacing_mut().item_spacing.y = if tight { 2.0 } else { 4.0 };
                 let title = format!("The budget, Year {}", d.year + 1);
                 ui.label(RichText::new(title).ty(Type::Heading));
-                ui.label(
-                    RichText::new(
-                        "Once a year you may move each policy. What you sign is felt within \
+                if !crowded {
+                    ui.label(
+                        RichText::new(
+                            "Once a year you may move each policy. What you sign is felt within \
                          the year and stands until you change it.",
-                    )
-                    .ty(Type::Small),
-                );
+                        )
+                        .ty(Type::Small),
+                    );
+                }
                 ui.add_space(if tight { 2.0 } else { 8.0 });
                 let column = (width - GAP) / 2.0;
                 for from in (0..policies.len()).step_by(2) {
@@ -234,7 +248,7 @@ pub(crate) fn budget_card(
                     let tallest = policies[row.clone()]
                         .iter()
                         .flat_map(|p| &p.levels)
-                        .map(|l| reasons_height(ui, game, l, column - 2.0 * PAD))
+                        .map(|l| reasons_height(ui, game, l, column - 2.0 * PAD, ty))
                         .fold(0.0, f32::max);
                     let about = policies[row.clone()]
                         .iter()
@@ -245,7 +259,7 @@ pub(crate) fn budget_card(
                         for i in row {
                             let size = vec2(column, tallest);
                             let about = (!packed).then_some(about);
-                            policy_box(ui, game, i, &mut d, size, about);
+                            policy_box(ui, game, i, &mut d, (size, ty), about);
                         }
                     });
                     ui.add_space(if tight { 4.0 } else { 10.0 });
@@ -286,7 +300,7 @@ fn policy_box(
     game: &Game,
     i: usize,
     d: &mut Draft,
-    size: egui::Vec2,
+    (size, ty): (egui::Vec2, Type),
     about: Option<f32>,
 ) {
     let p = &game.content.policies()[i];
@@ -329,7 +343,7 @@ fn policy_box(
                 ui.allocate_ui(vec2(inner, size.y), |ui| {
                     ui.set_min_size(vec2(inner, size.y));
                     let level = &p.levels[d.levels[i]];
-                    reasons(ui, &effect_lines(game, &level.drift, &level.why));
+                    reasons(ui, &effect_lines(game, &level.drift, &level.why), ty);
                 });
             });
         });
@@ -354,17 +368,13 @@ pub(super) fn effect_lines<'a>(
 const NEUTRAL: &str = "It moves nothing by itself.";
 
 /// Those lines, each with its arrow.
-pub(super) fn reasons(ui: &mut egui::Ui, lines: &[(&MeterDef, i32, String)]) {
+pub(super) fn reasons(ui: &mut egui::Ui, lines: &[(&MeterDef, i32, String)], ty: Type) {
     if lines.is_empty() {
-        ui.label(
-            RichText::new(NEUTRAL)
-                .ty(Type::Small)
-                .color(palette().ink_faded),
-        );
+        ui.label(RichText::new(NEUTRAL).ty(ty).color(palette().ink_faded));
     }
     for (m, change, text) in lines {
         let mark = (arrow(*change), ink(m, *change));
-        icons::icon_label(ui, mark, RichText::new(text), Type::Small);
+        icons::icon_label(ui, mark, RichText::new(text), ty);
     }
 }
 
@@ -376,12 +386,12 @@ pub(super) fn text_height(ui: &egui::Ui, text: &str, ty: Type, width: f32) -> f3
 }
 
 /// How tall [`reasons`] is for `level` in `width`.
-fn reasons_height(ui: &egui::Ui, game: &Game, level: &PolicyLevel, width: f32) -> f32 {
+fn reasons_height(ui: &egui::Ui, game: &Game, level: &PolicyLevel, width: f32, ty: Type) -> f32 {
     // icon_label's mark and the gap after it.
     let ppp = ui.ctx().pixels_per_point();
-    let mark = icons::ICON as f32 * icons::icon_px(Type::Small.size() * 0.8, ppp)
-        + (Type::Small.size() * 0.3).round();
-    let tall = |text: &str, width: f32| text_height(ui, text, Type::Small, width);
+    let mark =
+        icons::ICON as f32 * icons::icon_px(ty.size() * 0.8, ppp) + (ty.size() * 0.3).round();
+    let tall = |text: &str, width: f32| text_height(ui, text, ty, width);
     let lines = effect_lines(game, &level.drift, &level.why);
     if lines.is_empty() {
         return tall(NEUTRAL, width);

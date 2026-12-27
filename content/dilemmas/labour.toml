@@ -46,7 +46,7 @@ noticed = "the full coal cellars on Dock Street"
 
 [[dilemma.callbacks]]
 requires = { flags = ["project_deep_port"] }
-text = "The dockers have seen the plans for Kessel. They ask what a deepwater port over there leaves for Selm."
+text = "The dockers ask what your new port at Kessel will leave for Selm."
 
 [[dilemma.options]]
 label = "Meet the union's demands"
@@ -486,7 +486,7 @@ text = "While you waited, the nurses walked out for a week. Operations were canc
 
 [[dilemma.callbacks]]
 requires = { flags = ["project_care"] }
-text = "The new care centres pay better than the wards. Every carer you hire is a nurse somebody else has lost."
+text = "The new care centres pay better than the wards."
 
 [[dilemma.options]]
 label = "Pay what they ask"

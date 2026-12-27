@@ -16,6 +16,9 @@ const SEEDS: u64 = 5_000;
 pub(crate) enum Expect {
     /// `dilemma:ID`: this dilemma is on the desk.
     Dilemma(String),
+    /// `raid:ID`: this dilemma is on the desk, with an option that takes the
+    /// great project's money (#578).
+    Raid(String),
     /// `papers:N`: the desk has this many papers to choose from (#568).
     Papers(usize),
     /// `crisis:N`: a crisis is running, with this many of its papers decided
@@ -51,6 +54,7 @@ impl Expect {
             "projects" => Expect::Projects,
             "over" => Expect::Over,
             "win" => Expect::Win,
+            _ if s.starts_with("raid:") => Expect::Raid(s[5..].into()),
             _ => {
                 let papers = s.strip_prefix("papers:").and_then(|n| n.parse().ok());
                 let crisis = s.strip_prefix("crisis:").and_then(|n| n.parse().ok());
@@ -84,6 +88,14 @@ impl Expect {
             Expect::Dilemma(id) => (
                 current.is_some_and(|d| d.id == *id),
                 format!("--expect dilemma:{id}"),
+            ),
+            Expect::Raid(id) => (
+                current.is_some_and(|d| d.id == *id)
+                    && game
+                        .available_options()
+                        .iter()
+                        .any(|(_, c)| c.raids_project),
+                format!("--expect raid:{id}"),
             ),
             Expect::Papers(n) => (
                 current.is_some() && game.papers().len() == *n,
