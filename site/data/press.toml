@@ -1,0 +1,13 @@
+# Screenshots on the website's Press kit page and in its zip, in order: file
+# names in docs/screenshots/ without ".png". Keep the list short: Cloudflare
+# refuses to deploy a file over 25 MiB (scripts/build-site.sh checks).
+shots = [
+  "cabinet-room-debate",
+  "in-tray-open",
+  "your-party-election",
+  "day-night-crisis",
+  "day-night-dawn-report",
+  "decision-map",
+  "coalition-deal",
+  "legacy-recap-win",
+]
