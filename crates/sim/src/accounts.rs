@@ -11,10 +11,16 @@
 //! weighted by how straight each of the two briefs, so nothing here moves
 //! the game's random stream. After that it is a fact: it stays as it is if
 //! you put the dilemma off or a seat changes hands.
+//!
+//! You may also ask one of the two to put it in writing (#624). A minister
+//! who is right nearly always signs; one who is wrong usually finds caveats,
+//! but may sign anyway. It costs a little of their confidence, and a signed
+//! note changes the news when the truth comes out.
 
 use crate::briefing::fnv;
 use crate::content::{Choice, Dilemma, Effects};
 use crate::game::{Game, GameError, LogEntry, Origin};
+use crate::replay::Action;
 use crate::rng::Rng;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -23,6 +29,9 @@ use std::collections::{BTreeMap, BTreeSet};
 pub const MAX_ACCOUNT_CHARS: usize = 170;
 /// However shifty a minister is, their account keeps this much weight.
 const LEAST_WEIGHT: f32 = 0.15;
+/// Longest a minister's answer may be when asked for it in writing: it shares
+/// their speech bubble with the account itself (characters).
+pub const MAX_WRITING_CHARS: usize = 70;
 
 /// `[dilemma.briefings]`: two ministers who disagree about the facts.
 #[derive(Debug, Clone, Deserialize, Serialize)]
@@ -80,6 +89,55 @@ pub struct BackingConfig {
     pub wrong_text: String,
 }
 
+/// `[briefings.writing]`: asking a minister to put their account in writing.
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+#[serde(deny_unknown_fields, default)]
+pub struct WritingConfig {
+    /// Confidence in you the minister you ask loses, there and then.
+    pub cost: i32,
+    /// The chance (0 to 1) that a minister whose account is true signs it.
+    pub true_signs: f32,
+    /// The same for a false account: from a perfectly straight minister, and
+    /// what each full step of shading (see [`Game::briefed`]) adds. Never
+    /// more than `false_most`.
+    pub false_signs: f32,
+    pub false_shading: f32,
+    pub false_most: f32,
+    /// Replaces `wrong_text` when the account you backed was wrong and
+    /// signed; `wrong_effects` are then halved. `{minister}` signed it.
+    pub signed_wrong_text: String,
+    /// Added when you backed the other account and the signed one was right:
+    /// the note gets out.
+    pub leaked_effects: Effects,
+    pub leaked_text: String,
+    /// advisor id -> what whoever holds that seat says.
+    pub lines: BTreeMap<String, WritingLines>,
+}
+
+/// How one department answers "Put it in writing."
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct WritingLines {
+    pub signs: Vec<String>,
+    pub hedges: Vec<String>,
+}
+
+/// A minister's answer when you asked for their account in writing.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Note {
+    /// Whose account it is (index into the dilemma's accounts).
+    pub account: usize,
+    /// Who gave it (see [`Game::holder_key`]), and their name.
+    pub holder: String,
+    pub minister: String,
+    /// They signed it; otherwise it is all caveats.
+    pub signed: bool,
+    /// What they said as they handed it over.
+    pub text: String,
+    /// Which account is true (index), settled by now. Never show it.
+    pub truth: usize,
+}
+
 /// A decision taken on conflicting accounts.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Conflict {
@@ -101,6 +159,9 @@ pub struct Conflict {
     /// Its clues could be seen before you decided.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub clued: bool,
+    /// The account you got in writing before you decided, or tried to.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub note: Option<Note>,
 }
 
 impl Game {
@@ -146,6 +207,102 @@ impl Game {
         Ok(())
     }
 
+    /// The answer to your one request for something in writing on the pending
+    /// dilemma, if you made it. `None` again if that minister has gone.
+    pub fn note(&self) -> Option<&Note> {
+        self.note_on(self.current_dilemma()?)
+    }
+
+    fn note_on(&self, d: &Dilemma) -> Option<&Note> {
+        let note = self.state.notes.get(&d.id)?;
+        let a = self.accounts_of(d).get(note.account)?;
+        (self.holder_key(&a.advisor) == note.holder).then_some(note)
+    }
+
+    /// Whether you may ask `advisor` to put their account in writing: once
+    /// per dilemma, before you decide.
+    pub fn can_ask_in_writing(&self, advisor: &str) -> bool {
+        let lines = &self.content.world.briefings.writing.lines;
+        let Some(d) = self.current_dilemma().filter(|_| !self.is_over()) else {
+            return false;
+        };
+        !self.state.notes.contains_key(&d.id)
+            && self.accounts().iter().any(|a| a.advisor == advisor)
+            && lines
+                .get(advisor)
+                .is_some_and(|l| !l.signs.is_empty() && !l.hedges.is_empty())
+    }
+
+    /// Ask `advisor` to put their account of the pending dilemma in writing.
+    /// They mind being asked. The answer is drawn from its own [`Rng`], so it
+    /// never moves the game's random stream.
+    pub fn ask_in_writing(&mut self, advisor: &str) -> Result<Note, GameError> {
+        if self.is_over() {
+            return Err(GameError::GameOver);
+        }
+        if self.state.current.is_none() {
+            return Err(GameError::NoDilemma);
+        }
+        if !self.can_ask_in_writing(advisor) {
+            return Err(GameError::CannotAskInWriting);
+        }
+        let content = std::sync::Arc::clone(&self.content);
+        let cfg = &content.world.briefings.writing;
+        let d = self.current_dilemma().ok_or(GameError::NoDilemma)?;
+        let accounts = self.accounts_of(d);
+        let account = accounts
+            .iter()
+            .position(|a| a.advisor == advisor)
+            .ok_or(GameError::CannotAskInWriting)?;
+        let truth = self.settled_truth(d, accounts);
+        let mut rng = Rng::new(
+            self.state.seed
+                ^ fnv(&d.id)
+                ^ fnv(advisor).rotate_left(17)
+                ^ self.times_disputed(d).wrapping_mul(0xA24B_AED4_963E_E407),
+        );
+        let chance = if account == truth {
+            cfg.true_signs
+        } else {
+            (cfg.false_signs + cfg.false_shading * self.shading(advisor)).min(cfg.false_most)
+        };
+        let signed = (rng.unit() as f32) < chance;
+        let lines = &cfg.lines[advisor];
+        let lines = if signed { &lines.signs } else { &lines.hedges };
+        let text = lines[rng.below(lines.len() as u64) as usize]
+            .trim()
+            .to_string();
+        let note = Note {
+            account,
+            holder: self.holder_key(advisor),
+            minister: self.minister_name(advisor).to_string(),
+            signed,
+            text,
+            truth,
+        };
+        let dilemma = d.id.clone();
+        if let Some(c) = self.state.confidence.get_mut(advisor) {
+            *c = (*c - cfg.cost).clamp(0, 100);
+        }
+        let how = if signed { "signs" } else { "hedges" };
+        self.state.log.push(LogEntry {
+            turn: self.state.turn,
+            text: format!(
+                "You ask {} to put it in writing. The minister {how}: “{}”",
+                note.minister, note.text
+            ),
+            changes: Effects::new(),
+            origin: None,
+            proven_right: Vec::new(),
+        });
+        self.state.notes.insert(dilemma.clone(), note.clone());
+        self.state.actions.push(Action::Write {
+            dilemma,
+            advisor: advisor.to_string(),
+        });
+        Ok(note)
+    }
+
     /// How the minister in `advisor`'s seat has done when accounts
     /// conflicted: (times theirs was right, times the truth came out). It
     /// follows the person through a swap, and starts afresh with a successor.
@@ -173,17 +330,27 @@ impl Game {
             .collect()
     }
 
-    /// Which of `d`'s accounts is true. A pure function of the seed, the
+    /// Which of `d`'s accounts is true: as settled when it reached the desk
+    /// or when you had one put in writing, or else drawn now.
+    pub(crate) fn settled_truth(&self, d: &Dilemma, accounts: &[Account]) -> usize {
+        let fact = self.state.facts.get(&d.id).map(|f| f.truth);
+        fact.or_else(|| self.state.notes.get(&d.id).map(|n| n.truth))
+            .unwrap_or_else(|| self.true_account(d, accounts))
+    }
+
+    /// 1 the first time `d`'s facts are disputed, 2 the second...
+    fn times_disputed(&self, d: &Dilemma) -> u64 {
+        let of = |c: &&Conflict| c.origin.dilemma == d.id;
+        self.state.conflicts.iter().filter(of).count() as u64 + 1
+    }
+
+    /// Draw which of `d`'s accounts is true. A pure function of the seed, the
     /// dilemma (and how often it has come up before) and the two ministers.
-    pub(crate) fn true_account(&self, d: &Dilemma, accounts: &[Account]) -> usize {
-        let before = self
-            .state
-            .conflicts
-            .iter()
-            .filter(|c| c.origin.dilemma == d.id)
-            .count() as u64;
+    fn true_account(&self, d: &Dilemma, accounts: &[Account]) -> usize {
         let mut rng = Rng::new(
-            self.state.seed ^ fnv(&d.id) ^ (before + 1).wrapping_mul(0x8CB9_2BA7_2F3D_8DD7),
+            self.state.seed
+                ^ fnv(&d.id)
+                ^ self.times_disputed(d).wrapping_mul(0x8CB9_2BA7_2F3D_8DD7),
         );
         let weights: Vec<f32> = accounts
             .iter()
@@ -211,7 +378,10 @@ impl Game {
     ) -> Option<String> {
         let accounts = self.accounts_of(d);
         let backed = self.backed_account();
+        let truth = (!accounts.is_empty()).then(|| self.settled_truth(d, accounts));
+        let note = self.note_on(d).cloned();
         self.state.backing = None;
+        self.state.notes.remove(&d.id);
         let fact = self.state.facts.remove(&d.id);
         let b = d.briefings.as_ref().filter(|_| !accounts.is_empty())?;
         let backed_name = backed.map_or(String::new(), |i| {
@@ -228,15 +398,13 @@ impl Game {
                 .iter()
                 .map(|a| self.holder_key(&a.advisor))
                 .collect(),
-            // Not settled yet if a seat was empty when it reached the desk.
-            truth: fact
-                .as_ref()
-                .map_or_else(|| self.true_account(d, accounts), |f| f.truth),
+            truth: truth?,
             backed,
             backed_name,
             origin: origin.clone(),
             settled: false,
             clued: fact.is_some(),
+            note,
         };
         self.state.conflicts.push(conflict);
         line
@@ -246,6 +414,7 @@ impl Game {
     pub(crate) fn settle_conflicts(&mut self, turn: u32) -> Vec<LogEntry> {
         let content = std::sync::Arc::clone(&self.content);
         let cfg = &content.world.briefings.backing;
+        let writing = &content.world.briefings.writing;
         let mut out = Vec::new();
         for n in 0..self.state.conflicts.len() {
             let c = &mut self.state.conflicts[n];
@@ -275,11 +444,35 @@ impl Game {
                 } else {
                     (&cfg.wrong_effects, &cfg.wrong_text)
                 };
+                // A signed note only matters if you believed the wrong one.
+                let note = c.note.as_ref().filter(|n| n.signed && b != c.truth);
+                let theirs = note.is_some_and(|n| n.account == b);
                 for (k, v) in extra {
+                    // Their name is on it, so part of the blame is too.
+                    let v = if theirs {
+                        crate::capital::halve(*v)
+                    } else {
+                        *v
+                    };
                     *effects.entry(k.clone()).or_default() += v;
                 }
+                let line = if theirs {
+                    &writing.signed_wrong_text
+                } else {
+                    line
+                };
                 let line = line.trim().replace("{minister}", &c.backed_name);
                 text = format!("{text} {line}");
+                if let Some(n) = note.filter(|_| !theirs) {
+                    for (k, v) in &writing.leaked_effects {
+                        *effects.entry(k.clone()).or_default() += v;
+                    }
+                    let line = writing
+                        .leaked_text
+                        .trim()
+                        .replace("{minister}", &n.minister);
+                    text = format!("{text} {line}");
+                }
             }
             if c.clued
                 && let Some(line) = crate::clues::noticed(account, c.origin.turn, &cfg.clue_text)
@@ -364,6 +557,12 @@ pub(crate) fn check(c: &crate::Content) -> Vec<(String, String)> {
             err(format!("{name} is {v}; it must be 0 to 20"));
         }
     }
+    if used {
+        check_writing(c, &mut |m| {
+            out.push(("world.briefings.writing".to_string(), m));
+        });
+    }
+    let mut err = |m: String| out.push(("world.briefings.backing".to_string(), m));
     let sides = [
         ("right_effects", &cfg.right_effects, 1),
         ("wrong_effects", &cfg.wrong_effects, -1),
@@ -379,6 +578,66 @@ pub(crate) fn check(c: &crate::Content) -> Vec<(String, String)> {
         }
     }
     out
+}
+
+/// `[briefings.writing]`: every department needs its own answers.
+fn check_writing(c: &crate::Content, err: &mut dyn FnMut(String)) {
+    let cfg = &c.world.briefings.writing;
+    if !(0..=20).contains(&cfg.cost) {
+        err(format!("cost is {}; it must be 0 to 20", cfg.cost));
+    }
+    for (name, v) in [
+        ("true_signs", cfg.true_signs),
+        ("false_signs", cfg.false_signs),
+        ("false_shading", cfg.false_shading),
+        ("false_most", cfg.false_most),
+    ] {
+        if !(0.0..=1.0).contains(&v) {
+            err(format!("{name} is {v}; it must be 0 to 1"));
+        }
+    }
+    if cfg.false_signs > cfg.false_most || cfg.false_most >= cfg.true_signs {
+        err("a false account must be signed less often than a true one: false_signs <= false_most < true_signs".into());
+    }
+    for (name, text) in [
+        ("signed_wrong_text", &cfg.signed_wrong_text),
+        ("leaked_text", &cfg.leaked_text),
+    ] {
+        if !text.contains("{minister}") {
+            err(format!("{name} must name the {{minister}}"));
+        }
+    }
+    for (k, v) in &cfg.leaked_effects {
+        if c.meter(k).is_none() {
+            err(format!("leaked_effects on unknown meter '{k}'"));
+        }
+        if !(-10..0).contains(v) {
+            err(format!("leaked_effects on '{k}' must be -10 to -1"));
+        }
+    }
+    for a in &c.world.advisors {
+        let Some(l) = cfg.lines.get(&a.id) else {
+            err(format!("no lines for '{}'", a.id));
+            continue;
+        };
+        for (name, lines) in [("signs", &l.signs), ("hedges", &l.hedges)] {
+            if lines.len() < 2 {
+                err(format!("lines.{}.{name} needs at least two lines", a.id));
+            }
+            for t in lines {
+                let n = t.trim().chars().count();
+                if n == 0 || n > MAX_WRITING_CHARS {
+                    err(format!(
+                        "lines.{}.{name} has a line of {n} characters; it must be 1 to {MAX_WRITING_CHARS}",
+                        a.id
+                    ));
+                }
+            }
+        }
+    }
+    for id in cfg.lines.keys().filter(|id| c.advisor(id).is_none()) {
+        err(format!("lines for unknown advisor '{id}'"));
+    }
 }
 
 fn check_option(c: &crate::Content, o: &Choice, who: &BTreeSet<&str>, err: &mut dyn FnMut(String)) {

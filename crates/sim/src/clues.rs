@@ -75,7 +75,7 @@ impl Game {
         if accounts.is_empty() || self.state.facts.contains_key(&d.id) {
             return;
         }
-        let truth = self.true_account(d, accounts);
+        let truth = self.settled_truth(d, accounts);
         let turn = self.state.turn;
         self.state.facts.insert(d.id.clone(), Fact { truth, turn });
         for c in &accounts[truth].clues {

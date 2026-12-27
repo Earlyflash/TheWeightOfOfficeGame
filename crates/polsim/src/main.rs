@@ -887,6 +887,7 @@ fn cmd_replay(content: Arc<Content>, file: &std::path::Path, turns: Option<usize
                 a.replaces, a.role, a.name
             ),
             Ok(sim::Step::Voted(v)) => println!("{header} · {}", cabinet_vote(&game, &v)),
+            Ok(sim::Step::Wrote(n)) => println!("{header} · {}", written(&n)),
             Ok(sim::Step::Answered(a)) => {
                 println!(
                     "{header} · question time ({}): {}",
@@ -1068,6 +1069,9 @@ fn play_loop(content: &Arc<Content>, game: &mut Game, reveal: bool) -> ExitCode 
                 a.text,
                 a.advisor
             );
+            if game.can_ask_in_writing(&a.advisor) {
+                println!("  [w {}] Ask for it in writing", a.advisor);
+            }
         }
         let opts = game.available_options();
         for (n, (_, c)) in opts.iter().enumerate() {
@@ -1124,7 +1128,7 @@ fn play_loop(content: &Arc<Content>, game: &mut Game, reveal: bool) -> ExitCode 
         }
         let mut vote = false;
         let mut spend = None;
-        let mut back: Option<String> = None;
+        let mut back = game.backing().map(str::to_string);
         let pick = loop {
             print!("> ");
             std::io::stdout().flush().ok();
@@ -1164,6 +1168,15 @@ fn play_loop(content: &Arc<Content>, game: &mut Game, reveal: bool) -> ExitCode 
                 println!("You believe {}.", game.minister_name(id.trim()));
                 back = Some(id.trim().to_string());
                 continue;
+            }
+            // "w finance": ask Finance to put their account in writing.
+            if let Some(id) = line.trim().strip_prefix("w ")
+                && game.can_ask_in_writing(id.trim())
+            {
+                game.back(back.as_deref()).expect("gave an account");
+                let note = game.ask_in_writing(id.trim()).expect("can be asked");
+                println!("{}\n", written(&note));
+                continue 'desk;
             }
             // "2m" or "2v": option 2, softened with political capital.
             let (number, on) = match line.trim().strip_suffix('m') {
@@ -1762,6 +1775,12 @@ fn verdict_word(el: &sim::game::ElectionResult) -> &'static str {
     } else {
         "defeated"
     }
+}
+
+/// "Ines Moravec signs: ..." or "... hedges: ...".
+fn written(n: &sim::Note) -> String {
+    let how = if n.signed { "signs" } else { "hedges" };
+    format!("{} {how}: \"{}\"", n.minister, n.text)
 }
 
 /// "The cabinet votes. Ines Moravec: Pay; ... Carried: Pay (2 of 3 votes)."

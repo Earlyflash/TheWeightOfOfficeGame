@@ -504,6 +504,35 @@ two accounts from different ministers, an option missing an `if_right` entry
 or with the same effects for both, and briefings on campaign, speech or
 urgent dilemmas.
 
+#### In writing (`[briefings.writing]`)
+
+Once per disputed dilemma, before deciding, the player may ask one of the
+two ministers to put their account in writing (#624). The minister signs or
+hedges. It works on every dilemma with `[dilemma.briefings]`; nothing in the
+dilemma itself needs writing for it.
+
+```toml
+[briefings.writing]              # world.toml
+cost = 2                         # confidence the minister asked loses at once
+true_signs = 0.9                 # chance that a true account is signed
+false_signs = 0.15               # ...and a false one, by a perfectly straight minister
+false_shading = 0.6              # added per full step of shading (honesty, agenda, confidence)
+false_most = 0.75                # never more than this; must stay below true_signs
+signed_wrong_text = "..."        # you believed {minister}, who signed and was wrong:
+                                 #   replaces wrong_text, and wrong_effects are halved
+leaked_effects = { press = -2 }  # you believed the other one, and {minister}, who signed,
+leaked_text = "..."              #   was right: added to the news
+
+[briefings.writing.lines.finance]   # one table per advisor
+signs = ["...", "..."]           # at least two of each, 70 characters at most
+hedges = ["...", "..."]
+```
+
+Write the lines in the department's voice, never the person's (successors
+say them too), and about no particular fact, since any dilemma may use them.
+The answer is drawn from its own Rng, like the truth, so it never moves the
+game's random stream. It is kept if the dilemma is put off.
+
 #### Clues (`[[dilemma.briefings.accounts.clues]]`)
 
 Small things a watchful player could notice *before* deciding (#564). Which

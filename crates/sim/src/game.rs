@@ -528,6 +528,9 @@ pub enum GameError {
     /// That minister gave no account of the pending dilemma (see
     /// [`Game::back`]).
     CannotBack,
+    /// That minister can't be asked to put it in writing (see
+    /// [`Game::can_ask_in_writing`]).
+    CannotAskInWriting,
     /// That paper isn't on your desk, or you are committed to the open one
     /// (see [`Game::open_paper`]).
     CannotOpen,
@@ -546,6 +549,9 @@ impl std::fmt::Display for GameError {
             GameError::InvalidGovernment => write!(f, "that government can't be formed"),
             GameError::NoOpposition => write!(f, "leading the opposition is not on offer"),
             GameError::CannotBack => write!(f, "that minister gave no account of this"),
+            GameError::CannotAskInWriting => {
+                write!(f, "that minister can't be asked to put this in writing")
+            }
             GameError::CannotOpen => write!(f, "that paper can't be opened now"),
             GameError::CannotSpend => write!(f, "political capital can't be spent on this"),
         }
@@ -712,6 +718,10 @@ pub struct GameState {
     /// (see [`crate::accounts`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub backing: Option<String>,
+    /// dilemma id -> the account of it you asked for in writing, until you
+    /// decide it (see [`Game::ask_in_writing`]).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub notes: BTreeMap<String, crate::accounts::Note>,
     /// Decisions taken on conflicting accounts, oldest first.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub conflicts: Vec<crate::accounts::Conflict>,
@@ -864,6 +874,7 @@ impl Game {
                 project: None,
                 project_declined: false,
                 backing: None,
+                notes: BTreeMap::new(),
                 conflicts: Vec::new(),
                 facts: BTreeMap::new(),
                 overruled: BTreeMap::new(),

@@ -677,6 +677,98 @@ right_text = "You had believed {minister}, and were ready for it."
 wrong_effects = { press = -3 }
 wrong_text = "You had believed {minister}, and the papers want to know why."
 
+# "Put it in writing" (#624): once per disputed dilemma you may ask one of the
+# two to sign their account, for `cost` confidence. A true account is signed
+# with chance true_signs; a false one with false_signs plus false_shading
+# times how far that minister bends the truth (honesty, agenda, confidence),
+# at most false_most: about one in three for a typical minister. If you
+# believed a signed account that was wrong, signed_wrong_text replaces
+# wrong_text and its effects are halved. If you believed the other one and the
+# signed account was right, the note leaks. Two or more of each line per
+# department, at most 70 characters, and nothing about the facts themselves.
+[briefings.writing]
+cost = 2
+true_signs = 0.9
+false_signs = 0.15
+false_shading = 0.6
+false_most = 0.75
+signed_wrong_text = "You had believed {minister}, and it is that signature the papers want explained."
+leaked_effects = { press = -2 }
+leaked_text = "The signed note from {minister} that you set aside finds its way into the papers."
+
+[briefings.writing.lines.finance]
+signs = [
+  "Dated, initialled, and copied to the Treasury file.",
+  "There. I would sign it in front of the auditors.",
+]
+hedges = [
+  "On current information, and subject to the usual revisions.",
+  "I've put a range. The Treasury prefers a range.",
+]
+[briefings.writing.lines.interior]
+signs = [
+  "Signed. My officers will stand behind every word.",
+  "Here. Put it in the safe and quote me if you must.",
+]
+hedges = [
+  "It says 'assessed as likely'. That's as far as sources let me go.",
+  "Operational reasons. I've left the second page blank.",
+]
+[briefings.writing.lines.labour]
+signs = [
+  "Gladly. I've signed harder things on a picket line.",
+  "My name, today's date. Read it out to anyone you like.",
+]
+hedges = [
+  "I've written 'as reported to the department'. It's a fair wording.",
+  "Call it a summary. People tell us things, and things change.",
+]
+[briefings.writing.lines.foreign]
+signs = [
+  "Signed and sealed. You may show it to any ambassador.",
+  "Here it is, without a single 'however'.",
+]
+hedges = [
+  "I've called it a preliminary reading. Diplomacy likes the word.",
+  "Paragraph two reserves our position. Purely customary.",
+]
+[briefings.writing.lines.health]
+signs = [
+  "Signed, as I would sign a chart.",
+  "There you are. I'd give a patient's family the same page.",
+]
+hedges = [
+  "I've noted the margin of error. It is rather a wide one.",
+  "Pending further results, it says. One always waits for results.",
+]
+[briefings.writing.lines.agriculture]
+signs = [
+  "There. Signed on the bonnet of the car, but signed.",
+  "My hand on it, and now my name as well.",
+]
+hedges = [
+  "I've put 'weather permitting'. You learn to, in the regions.",
+  "It's what I was told at the market. I've written it that way.",
+]
+[briefings.writing.lines.justice]
+signs = [
+  "Signed and witnessed. It would stand up in court.",
+  "Here is my statement. I have struck nothing out.",
+]
+hedges = [
+  "Without prejudice, naturally. And subject to review.",
+  "You'll see 'it is understood that'. Understood by whom is a footnote.",
+]
+[briefings.writing.lines.chief_of_staff]
+signs = [
+  "Done, dated and filed. The duplicate is in your red box.",
+  "Signed. If I'm wrong, you'll know whose desk to clear.",
+]
+hedges = [
+  "I've kept it to a line. Paper has a way of travelling.",
+  "It says 'our present understanding'. I'd leave it at that.",
+]
+
 # --------------------------------------------------- statistics bureau ---
 # An independent office that publishes the true figures one quarter late
 # (#241, crates/sim/src/bureau.rs), so you can check what a minister told you
