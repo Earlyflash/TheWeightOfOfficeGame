@@ -7,7 +7,7 @@ use crate::LeaderApp;
 use crate::fit::ShowFit;
 use crate::keys::{self, Action};
 use crate::profile::{Career, Met, Profile};
-use crate::style::{Menu, Type, TypeExt, menu_look, palette};
+use crate::style::{Menu, Type, TypeExt, large_text, menu_look, palette};
 use crate::widgets::icons::{self, Icon};
 use crate::widgets::{Kind, Pixel, plaque};
 use eframe::egui::{self, Align2, Key, RichText, Sense, pos2, vec2};
@@ -684,6 +684,14 @@ const SHARE: f32 = 60.0;
 
 fn detail(ui: &mut egui::Ui, d: &Dilemma, met: Option<&Met>) {
     let pal = palette();
+    // Large text brings its own space between lines, so the gaps can shrink:
+    // the longest dilemmas need the room (#623).
+    let gap = if large_text() {
+        ui.spacing_mut().item_spacing.y = 2.0;
+        4.0
+    } else {
+        8.0
+    };
     let say = |ui: &mut egui::Ui, text: String, ty: Type, color| {
         ui.add(egui::Label::new(RichText::new(text).ty(ty).color(color)).wrap());
     };
@@ -698,7 +706,7 @@ fn detail(ui: &mut egui::Ui, d: &Dilemma, met: Option<&Met>) {
         None => "A dilemma that stands alone".to_string(),
     };
     say(ui, story, Type::Small, pal.muted);
-    ui.add_space(8.0);
+    ui.add_space(gap);
     let Some(met) = met else {
         let text = "It has not reached your desk yet.".to_string();
         say(ui, text, Type::Body, pal.parchment);
@@ -709,7 +717,7 @@ fn detail(ui: &mut egui::Ui, d: &Dilemma, met: Option<&Met>) {
         n => format!("It came up in {n} games."),
     };
     say(ui, games, Type::Body, pal.parchment);
-    ui.add_space(8.0);
+    ui.add_space(gap);
     // In the order the options are offered.
     let picked: Vec<(&str, u32)> = d
         .options
