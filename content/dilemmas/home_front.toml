@@ -136,6 +136,7 @@ effects = { young = -3, press = -3 }
 
 [[dilemma.options]]
 label = "Bring in agency staff and invigilators"
+closed_to = { union_organiser = "You have stood in a picket line. You won't pay strangers to cross one." }
 lean = 2
 outcome = "Exams go ahead in sports halls, supervised by temps and retired officers. The picket lines outside are the longest Calder has seen."
 effects = { treasury = -3, workers = -8, business = 3, stability = -3, tradition = 2, fairness = -3 }
@@ -332,6 +333,39 @@ in_turns = 2
 chance = 0.6
 text = "A cold snap in January. Hospitals report a spike in elderly admissions for hypothermia and pneumonia."
 effects = { stability = -3, retirees = -3, press = -3 }
+
+[[dilemma.options]]
+label = "Tell homes to pay last winter's price"
+open_to = { union_organiser = "You know how to get a million people to refuse at once." }
+headline_left = "Can't pay, won't pay: a leader joins the bill strike"
+headline_right = "Government tells the country to stop paying its bills"
+lean = -3
+outcome = "Three million households send the energy firms last winter's money and not a crown more. The firms can't cut off three million homes. Their lawyers write to you, since it was your idea."
+effects = { workers = 5, retirees = 3, business = -9, stability = -3, press = -2, fairness = 2, prosperity = -3 }
+[dilemma.options.why]
+workers = "Nobody had to face the bill alone."
+retirees = "They pay what they paid before, and light the second room."
+business = "A government has told customers not to pay."
+stability = "The law says a bill is a bill. You said it wasn't."
+press = "Editors wonder which other laws are a matter of taste."
+fairness = "Rich and poor homes paid the same old price."
+prosperity = "No firm knows if its next bill will be paid."
+[dilemma.options.if_right]
+foreign = { text = "The firms had bought their gas at the old price, and that is what they were paid.", effects = { press = 4, workers = 2, stability = 2 } }
+finance = { text = "Two firms run out of money in the coldest week, and their pipes run out of gas.", effects = { economy = -4, stability = -4 } }
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "for"
+text = "One family that won't pay gets a visit. Three million get a meeting."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "against"
+text = "You'd be asking the country to break a contract. I can't prosecute the next person who does it for a worse reason."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.6
+text = "A court rules that every unpaid crown is still owed, all of it at once. The letters go out in the same week as the school fees."
+effects = { workers = -4, retirees = -2, press = -2 }
 
 # ----------------------------------------------------------------------
 
@@ -589,3 +623,36 @@ in_turns = 3
 chance = 0.55
 text = "A batch of an even stronger opioid hits Port Arn after the raids. Nineteen people die in a single weekend."
 effects = { stability = -3, press = -4, young = -2, security = -2 }
+
+[[dilemma.options]]
+label = "Let family doctors prescribe the drug"
+open_to = { doctor = "You have done these clinics. You know what a dose is." }
+headline_left = "A prescription, not a doorway"
+headline_right = "Heroin on the health service, says doctor in chief"
+lean = -3
+outcome = "There is no room on Kade Street. Instead, any surgery in Port Arn may write a daily dose for a patient who would otherwise buy one. You explain the sums on air. Half the country hears only the first sentence."
+effects = { treasury = -2, young = 4, farmers = -3, retirees = -4, press = -2, fairness = 2, tradition = -4 }
+[dilemma.options.why]
+treasury = "Doses, nurses and locked cupboards."
+young = "Addiction is treated like any other illness."
+farmers = "Villages ask why their own surgery is short of cough mixture."
+retirees = "They share a waiting room with it now."
+press = "'On the house,' says one front page."
+fairness = "Nobody has to steal for a dose or die of a bad one."
+tradition = "The state is handing out what it used to lock people up for."
+[dilemma.options.if_right]
+health = { text = "They were the neighbours' own children, and each had a family doctor within four streets.", effects = { stability = 4, press = 3, workers = 2 } }
+chief_of_staff = { text = "Most had come by train and were on nobody's list, so the surgeries turned them away.", effects = { stability = -3, press = -3 } }
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "for"
+text = "A dose we've weighed doesn't kill anyone. It's the ones we haven't weighed that fill my morgues."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "against"
+text = "You'd make the state the biggest dealer in Port Arn. The others will only cut their prices."
+[[dilemma.options.delayed]]
+in_turns = 4
+chance = 0.5
+text = "Some of Port Arn's prescriptions are being resold behind the bus station. The dealers say the state's quality is excellent."
+effects = { press = -4, stability = -2 }

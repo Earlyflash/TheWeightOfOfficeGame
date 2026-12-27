@@ -149,6 +149,39 @@ in_turns = 6
 text = "Velorum's Durmark plant opens across the border. Dorn's young people take the bus to work there."
 effects = { economy = -3, farmers = -3 }
 
+[[dilemma.options]]
+label = "Yes, if a union comes with the factory"
+open_to = { union_organiser = "You know how to write a union into a contract so it stays." }
+headline_left = "Dorn gets its factory, and a union with it"
+headline_right = "Velorum made to hire a union before its first worker"
+lean = -2
+outcome = "Velorum gets its ten years without tax, and the water rules stay. In return, every worker at Dorn joins a union on the first day. Velorum's lawyers ask for that clause to be read out twice."
+effects = { economy = 5, workers = 5, business = -3, treasury = -2, fairness = 2, prosperity = 1 }
+set_flags = ["velorum_built"]
+[dilemma.options.why]
+economy = "A mid-sized plant, and a town that can plan again."
+workers = "The first new union branch in the north for thirty years."
+business = "Every firm in Calder wonders if its own contract is next."
+treasury = "Ten years of tax given up to win one clause."
+fairness = "The people on the line have somebody to speak for them."
+prosperity = "The factory came, though not all of it."
+[dilemma.options.if_right]
+finance = { text = "Velorum's suppliers read the union clause and signed with Durmark.", effects = { economy = -4, business = -2 } }
+labour = { text = "Velorum had nowhere else to go. You could have kept the tax as well.", effects = { treasury = -2, press = -2 } }
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "for"
+text = "Jobs come and go with the owner. A branch stays, and it remembers what was promised."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "You'd give up ten years of tax for a clause that helps your old friends. The Treasury gets nothing at all."
+[[dilemma.options.delayed]]
+in_turns = 4
+chance = 0.45
+text = "Dorn's new branch calls its first strike, over the canteen. Velorum sends the bill for the lost week to you."
+effects = { economy = -2, business = -1 }
+
 # ----------------------------------------------------------------------
 
 [[dilemma]]

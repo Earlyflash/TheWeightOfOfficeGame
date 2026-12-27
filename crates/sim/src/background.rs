@@ -22,6 +22,9 @@ use std::collections::{BTreeMap, BTreeSet};
 /// What the flag of a background starts with.
 pub const PREFIX: &str = "was_";
 
+/// What the ids of the history books' fragments on private aims start with.
+pub const AIM_PREFIX: &str = "aim_";
+
 /// The flag a game with background `id` starts with.
 pub fn flag(id: &str) -> String {
     format!("{PREFIX}{id}")
@@ -37,10 +40,21 @@ pub struct Background {
     /// What it means, in a sentence or two to the player. Shown in the
     /// picker, and opens the chronicle.
     pub story: String,
+    /// What they privately hope to manage, as an instruction to the player.
+    /// Shown after the story; the history books judge it (`aim_*` fragments
+    /// in `history.toml`).
+    pub aim: String,
     /// meter id -> how far from its usual start it begins. Adds up to 0.
     pub start: Effects,
     /// advisor id -> the same for their confidence in you. Adds up to 0.
     pub confidence: Effects,
+}
+
+impl Background {
+    /// The aim, as the picker and the chronicle put it.
+    pub fn private_aim(&self) -> String {
+        format!("Your private aim: {}", self.aim.trim())
+    }
 }
 
 /// The names of what starts warmer and cooler with a background.
@@ -118,7 +132,7 @@ pub(crate) fn begin(
     flags.insert(flag(&b.id));
     LogEntry {
         turn: 0,
-        text: b.story.trim().to_string(),
+        text: format!("{} {}", b.story.trim(), b.private_aim()),
         changes,
         origin: None,
         proven_right: Vec::new(),
@@ -127,7 +141,7 @@ pub(crate) fn begin(
 
 impl Choice {
     /// Whether a leader with `background` could ever take this option.
-    fn allows(&self, background: Option<&str>) -> bool {
+    pub(crate) fn allows(&self, background: Option<&str>) -> bool {
         let named =
             |map: &BTreeMap<String, String>| background.is_some_and(|b| map.contains_key(b));
         (self.open_to.is_empty() || named(&self.open_to)) && !named(&self.closed_to)
@@ -167,6 +181,7 @@ const MAX_START: i32 = 8;
 const MAX_CONFIDENCE: i32 = 12;
 const MAX_NAME_CHARS: usize = 20;
 const MAX_STORY_CHARS: usize = 150;
+const MAX_AIM_CHARS: usize = 110;
 /// A reason has one line on the option's slip.
 const MAX_REASON_CHARS: usize = 90;
 
@@ -193,6 +208,7 @@ pub(crate) fn check(
         for (what, text, max) in [
             ("name", &b.name, MAX_NAME_CHARS),
             ("story", &b.story, MAX_STORY_CHARS),
+            ("aim", &b.aim, MAX_AIM_CHARS),
         ] {
             let n = text.trim().chars().count();
             if n == 0 || n > max {

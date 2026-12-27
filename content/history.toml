@@ -746,6 +746,110 @@ biographer = "The {leader} let a judge go through the state's own arithmetic. It
 opposition = "It took a judge to establish that the government could not count. The bill for finding out went, naturally, to the people who had been miscounted."
 textbook = "The figures inquiry examined how ministries had reported their results. Its report led, some years later, to a law on official statistics."
 
+# ── Private aims: did they stay true to who they were? ────────────────────
+#
+# One of three for each background in leader.toml: met, broken (a decision
+# went against it) or short (nothing did, but the country wasn't won over).
+# The three fit every ending between them and never overlap, and they weigh
+# more than any decision, so a leader with a past is always told
+# (crates/sim/tests/background.rs checks all of this).
+
+[[fragment]]
+id = "aim_union_met"
+weight = 20
+requires = { flags = ["was_union_organiser"], not_flags = ["army_selm"], min = { workers = 66 } }
+biographer = "The shipyards sent {them} into politics, and the shipyards never had cause to regret it. No soldier crossed a picket line in {their} time, and {their} old branch kept {their} chair for {them}."
+opposition = "{They} came from the unions and governed as if {they} had never left the hall. The unions were delighted. Other people live here too."
+textbook = "A former union organiser, the {leader} kept the trust of working people to the end and never used troops in a labour dispute."
+
+[[fragment]]
+id = "aim_union_broken"
+weight = 20
+requires = { flags = ["was_union_organiser", "army_selm"] }
+biographer = "{They} had once led strikes, and {they} sent soldiers to break one. {They} said the insulin had to come through. {They} never said it had been easy, and {they} never went back to the hall."
+opposition = "It takes a former organiser to know exactly where to put the soldiers. The dockers of Selm had thought of {them} as one of their own."
+textbook = "Historians often note that the {leader}, a former union organiser, was the one to send the army through a picket line at Selm."
+
+[[fragment]]
+id = "aim_union_short"
+weight = 20
+requires = { flags = ["was_union_organiser"], not_flags = ["army_selm"], max = { workers = 65 } }
+biographer = "{They} never sent a soldier to a picket line, as {they} had promised {themselves}. But the shipyards had hoped for more than that, and {they} knew it better than anybody."
+opposition = "The workers' friend left the workers unimpressed. {They} had spent years telling leaders what they were doing wrong, and then {they} did it."
+textbook = "The {leader} came from the union movement, but its members had cooled towards {them} by the end."
+
+[[fragment]]
+id = "aim_officer_met"
+weight = 20
+requires = { flags = ["was_army_officer"], not_flags = ["mobilised", "durmark_standoff"], min = { military = 50 } }
+biographer = "Twenty years in uniform had taught the {leader} what a war costs. {They} left the reserves at home and the army proud, and few leaders have managed both."
+opposition = "The barracks loved {them}, and why not? {They} never asked them to do anything dangerous, and {they} never stopped being one of them."
+textbook = "A former officer, the {leader} left office with the country off a war footing and the army loyal."
+
+[[fragment]]
+id = "aim_officer_broken"
+weight = 20
+requires = { flags = ["was_army_officer"], any_flags = ["mobilised", "durmark_standoff"] }
+biographer = "{They} knew what {they} {were} asking of the young men on those trains, because {they} had once been on one. {They} had hoped to leave the border quiet. It was not quiet when {they} left."
+opposition = "Give a soldier the country and you get a front line. It was still there when {they} went home."
+textbook = "The {leader}, a former army officer, left office with the country's forces still facing Durmark's across the border."
+
+[[fragment]]
+id = "aim_officer_short"
+weight = 20
+requires = { flags = ["was_army_officer"], not_flags = ["mobilised", "durmark_standoff"], max = { military = 49 } }
+biographer = "{They} kept the reserves at home, and paid for it in the mess halls where {they} had once been welcome. {They} thought it a fair price. It still hurt."
+opposition = "Even the army thought less of {them} by the end, and the army had known {them} for twenty years."
+textbook = "The {leader} left office with no war under way, but the army {they} had once served in no longer counted {them} as its own."
+
+[[fragment]]
+id = "aim_doctor_met"
+weight = 20
+requires = { flags = ["was_doctor"], not_flags = ["raske_unit", "figures_buried"], min = { retirees = 62 } }
+biographer = "Doctors swear to do no harm, and leaders can't. The {leader} came as near as the job allows: no place on a list was sold, no patient was hidden, and the old still trusted {their} word."
+opposition = "{They} never lost the bedside manner. Old people adored it. The rest of us noticed that we were still in the waiting room."
+textbook = "The {leader} had been a doctor, and kept the confidence of older voters. No scandal over patients was ever traced to {their} office."
+
+[[fragment]]
+id = "aim_doctor_broken"
+weight = 20
+requires = { flags = ["was_doctor"], any_flags = ["raske_unit", "figures_buried"] }
+biographer = "There were patients the {leader} let down, and {they} could have told you how many. On a ward {they} would have fought for each of them. From the palace {they} saw a number, and signed."
+opposition = "This was a doctor. {They} knew that there was a person on every line of that list, and {they} let it be fiddled with all the same."
+textbook = "The {leader}'s medical past made the scandal over hospital waiting lists harder to forgive than it might have been in another leader."
+
+[[fragment]]
+id = "aim_doctor_short"
+weight = 20
+requires = { flags = ["was_doctor"], not_flags = ["raske_unit", "figures_buried"], max = { retirees = 61 } }
+biographer = "{They} kept faith with the patients, every one of them. But a country is a harder patient, and the old people who had trusted {their} word came to want a second opinion."
+opposition = "Old people voted for a doctor and got a politician. They know the difference, having met a great many of both."
+textbook = "The {leader} had been a doctor, but the trust that older voters placed in {them} at the start had faded by the end."
+
+[[fragment]]
+id = "aim_boss_met"
+weight = 20
+requires = { flags = ["was_company_boss"], not_flags = ["imf_program"], min = { economy = 55 } }
+biographer = "The {leader} had built a company without a loan and meant to run a country the same way. The lenders were never sent for, and the economy {they} left behind could stand on its own feet."
+opposition = "{They} ran {country} like a company, and the figures were very good. Most of us turned out to be staff."
+textbook = "A former company head, the {leader} left a strong economy and never turned to international lenders."
+
+[[fragment]]
+id = "aim_boss_broken"
+weight = 20
+requires = { flags = ["was_company_boss", "imf_program"] }
+biographer = "In business {they} had never missed a payroll. {They} took the Fund's money so that {country} wouldn't miss one either, and signed without reading {their} own name."
+opposition = "We were promised somebody who could balance a set of books. The International Monetary Fund had to come and show {them} how."
+textbook = "The {leader} had promised to run the country as soundly as {their} old company, but needed a loan from the International Monetary Fund."
+
+[[fragment]]
+id = "aim_boss_short"
+weight = 20
+requires = { flags = ["was_company_boss"], not_flags = ["imf_program"], max = { economy = 54 } }
+biographer = "The {leader} never went to the lenders, and was proud of it. But {they} had hoped to leave the country richer, and {they} could read a balance sheet too well to pretend."
+opposition = "As a boss, {they} would have sacked a manager with these results."
+textbook = "The {leader} came from business and avoided foreign loans, but the economy did not flourish as {their} supporters had expected."
+
 # ── Verdicts: the state they left the country in (true values) ────────────
 
 [[fragment]]

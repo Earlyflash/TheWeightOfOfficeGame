@@ -265,11 +265,21 @@ fn wordy(game: &Game) -> bool {
     slips(game) > 3 && (game.briefing().first()).is_some_and(|t| t.chars().count() > LONG_BRIEFING)
 }
 
-/// Whether a short desk has to pack this paper tighter: it recalls a lot, or
-/// in large text it has the row for whose account you believe (#210) or a
-/// long briefing over a long list of options.
+/// Whether a slip has a line about who you were before politics: an option
+/// your past opens, or one it closes (#576).
+fn past_shown(game: &Game) -> bool {
+    let options = game.available_options();
+    !game.closed_options().is_empty() || options.iter().any(|(_, c)| game.open_because(c).is_some())
+}
+
+/// Whether a short desk has to pack this paper tighter: it recalls a lot, a
+/// full list of options has a line about your past, or in large text it has
+/// the row for whose account you believe (#210) or a long briefing over a
+/// long list of options.
 pub(crate) fn full_paper(game: &Game) -> bool {
-    long_memory(game) || (large_text() && (!game.accounts().is_empty() || wordy(game)))
+    long_memory(game)
+        || (past_shown(game) && slips(game) > if large_text() { 3 } else { 4 })
+        || (large_text() && (!game.accounts().is_empty() || wordy(game)))
 }
 
 /// The briefing and the lines that recall your past, two or more of those
@@ -298,6 +308,17 @@ pub(crate) fn select_option(ctx: &egui::Context, game: &Game, index: usize) {
 /// leaves no height for a long list (#488).
 fn two_abreast(game: &Game, view: View) -> bool {
     view.compact && large_text() && long_memory(game) && slips(game) > 3
+}
+
+/// The space above and below the words on a slip. In large text a packed
+/// list with a line about your past gives up a little on every slip, which
+/// pays for that line (#576).
+fn slip_pad(game: &Game, view: View) -> i8 {
+    match view.compact {
+        false => 6,
+        true if large_text() && past_shown(game) => 2,
+        true => 3,
+    }
 }
 
 /// Whether the Capital button goes up beside Decide on the folder's tab. On
@@ -336,7 +357,9 @@ fn option_list(
     ui.scope(|ui| {
         // The packed layout sets the slips closer together (#343).
         if view.compact {
-            ui.spacing_mut().item_spacing.y = 4.0;
+            // A line about your past is paid for between the slips too.
+            let tight = slip_pad(game, view) < 3;
+            ui.spacing_mut().item_spacing.y = if tight { 0.0 } else { 4.0 };
         }
         let abreast = if two_abreast(game, view) { 2 } else { 1 };
         let closed = game.closed_options();
@@ -345,7 +368,7 @@ fn option_list(
             // What your past closes comes last, without a number.
             let Some(&(i, c)) = options.get(n) else {
                 let (c, reason) = closed[n - options.len()];
-                closed_row(ui, c, reason, view);
+                closed_row(ui, game, (c, reason), view);
                 return;
             };
             let on = *selected == Some(i);
@@ -743,14 +766,17 @@ fn option_row(
         None => "CHOSEN",
     };
     let mut squeezed = false;
+    let pad = slip_pad(game, view);
     let frame = Pixel::new(Kind::Paper)
         .fill(paper)
         .outline(stroke)
         .margin(egui::Margin {
             left: STUB as i8 + 8,
             right: 10,
-            top: if view.compact { 3 } else { 6 },
-            bottom: if view.compact { 3 } else { 6 },
+            top: pad,
+            // Tight slips lose a pixel more below the words, where the
+            // letters leave some air anyway.
+            bottom: if pad < 3 { pad - 1 } else { pad },
         })
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -865,7 +891,11 @@ fn option_row(
                         line(ui, inline);
                     });
                     super::danger::sink_line(ui, game, c, spend, palette().ink_bad);
-                    if let Some(reason) = game.open_because(c) {
+                    // Picking a slip can push its estimates off the label's
+                    // line. In a tight list they take over the line about
+                    // your past, so the paper keeps its height (#576).
+                    let crowded = selected && pad < 3 && view.estimates && !inline;
+                    if let Some(reason) = game.open_because(c).filter(|_| !crowded) {
                         past_line(ui, reason);
                     }
                     if view.estimates && !inline {
@@ -912,8 +942,8 @@ fn past_line(ui: &mut egui::Ui, reason: &str) {
 
 /// The slip of an option your past closes to you (#575): what it was, why
 /// it isn't yours to take, and a padlock where its number would be.
-fn closed_row(ui: &mut egui::Ui, c: &Choice, reason: &str, view: View) {
-    let pad = if view.compact { 3 } else { 6 };
+fn closed_row(ui: &mut egui::Ui, game: &Game, (c, reason): (&Choice, &str), view: View) {
+    let pad = slip_pad(game, view);
     let slip = Pixel::new(Kind::Paper)
         .fill(palette().manila)
         .outline(palette().outline)

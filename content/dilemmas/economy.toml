@@ -74,6 +74,7 @@ text = "The truly rich will move their money, and the merely comfortable will pa
 
 [[dilemma.options]]
 label = "Cut public services"
+closed_to = { doctor = "You ran a ward through one of these budgets. You can't sign another." }
 breaks = ["promise_services"]
 headline_left = "Axe falls on schools and clinics to balance the books"
 headline_right = "Belt-tightening budget puts the nation's house in order"
@@ -242,6 +243,35 @@ text = "Say out loud what everyone thinks: an unelected banker shouldn't decide 
 advisor = "finance"
 stance = "against"
 text = "If you do this, I'll be resigning with a statement that makes it worse."
+
+[[dilemma.options]]
+label = "Ask the big firms to freeze prices"
+open_to = { company_boss = "They were your rivals. They would rather hear it from you." }
+headline_left = "Trust us, say the firms that put prices up"
+headline_right = "One dinner, forty bosses, and a price freeze"
+lean = 1
+outcome = "You give a dinner for forty of them and take away their coats until they've signed. Prices are frozen for a year. The governor, who wasn't invited, raises rates by half as much as she had planned."
+effects = { economy = -2, business = -4, workers = 4, standing = 1, fairness = -1, prosperity = -1 }
+[dilemma.options.why]
+economy = "Rates still go up, by half as much."
+business = "Their costs go on rising and their prices can't."
+workers = "The weekly shop costs what it did last week."
+standing = "Markets like a freeze that nobody was forced into."
+fairness = "Small shops weren't at the dinner, and nobody asked them."
+prosperity = "A price that can't move tells nobody what to make."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "for"
+text = "No law and no vote, and the price of bread on the front page. I'll do the seating plan."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "I know those forty. They'll keep the price and find something else to put up, or something to take out."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.55
+text = "The price of a loaf hasn't moved at all. The loaf has. Shoppers are bringing scales and tape measures to the bakery."
+effects = { workers = -4, press = -3, economy = -1 }
 
 # ----------------------------------------------------------------------
 
@@ -483,6 +513,41 @@ requires = { flags = ["imf_program"] }
 text = "Because the IMF made pension reform a condition, the Fund withholds the next loan tranche."
 effects = { treasury = -8, standing = -3 }
 
+[[dilemma.options]]
+label = "Trade a later pension for a shorter week"
+breaks = ["promise_pensions"]
+open_to = { union_organiser = "You can sell this at a union conference. Nobody else could." }
+headline_left = "Work until 66, but home by Thursday"
+headline_right = "Four-day week: who is going to pay for Friday?"
+lean = -1
+outcome = "You take it to nine union conferences in a fortnight. The pension age goes to 66, and everyone over 55 gets Fridays off. Employers start counting how many people that is."
+effects = { treasury = 6, workers = 1, business = -5, retirees = -2, economy = -2, fairness = 2, prosperity = -1 }
+set_flags = ["pension_age_raised"]
+[dilemma.options.why]
+treasury = "Pensions start three years later."
+workers = "Three more years at the end, but a long weekend from now on."
+business = "They pay five days' wages for four days' work."
+retirees = "People close to stopping are told to wait."
+economy = "Every workshop is short of its oldest hands on a Friday."
+fairness = "Those asked to work longest are asked to work less."
+prosperity = "The same wages now buy fewer hours."
+[dilemma.options.if_right]
+health = { text = "For the bricklayers, a free Friday was no swap for three of their last six years.", effects = { workers = -4, press = -3 } }
+finance = { text = "Healthy people got a long weekend and the fund got its money.", effects = { workers = 3, stability = 2 } }
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "for"
+text = "My members know they'll have to give something. Bring them something to carry home."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "You would mend the pension fund by breaking the payroll. I would like to mend one thing at a time."
+[[dilemma.options.delayed]]
+in_turns = 4
+chance = 0.45
+text = "Firms have stopped hiring anyone over 50. They say it is a coincidence, and they all say it in the same words."
+effects = { workers = -2, retirees = -2 }
+
 # ----------------------------------------------------------------------
 
 [[dilemma]]
@@ -631,6 +696,40 @@ text = "There are thirty thousand empty flats in the capital. Make them expensiv
 advisor = "foreign"
 stance = "against"
 text = "Taxing foreigners will be read abroad as hostility, whatever the reason."
+
+[[dilemma.options]]
+label = "Order the homes at a fixed price"
+open_to = { company_boss = "You have squeezed a builder before. You know where they pad." }
+headline_left = "Fifteen thousand homes, built down to a price"
+headline_right = "A leader who can read an invoice"
+lean = 1
+outcome = "You sit the six biggest builders down and sign for fifteen thousand homes at one price, take it or leave it. They take it. You know what a builder does with a fixed price, and you hope they've forgotten that you know."
+effects = { treasury = -4, business = 3, economy = 4, workers = -2, young = 2, prosperity = 2, tradition = -1 }
+set_flags = ["public_homes"]
+[dilemma.options.why]
+treasury = "Fifteen thousand homes, for the price of ten."
+business = "Six big builders have work. The sixty small ones don't."
+economy = "The cranes go up again."
+workers = "The builders found their savings in the wages."
+young = "There will be homes, and they will be small."
+prosperity = "You got a lot of building for the money."
+tradition = "All fifteen thousand look the same."
+[dilemma.options.if_right]
+agriculture = { text = "They had held land for forty thousand homes all along, and sold you the worst of it.", effects = { press = -4, treasury = -2 } }
+finance = { text = "Builders with a signed order needed no urging, and the first homes are early.", effects = { economy = 3, young = 3, workers = 2 } }
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "for"
+text = "A fixed price is the loveliest phrase in the language. For once the overrun would be somebody else's."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "against"
+text = "They'll make their money back somewhere. It'll be the wages, or the walls."
+[[dilemma.options.delayed]]
+in_turns = 5
+chance = 0.45
+text = "The first families have moved into the fixed-price homes. They can hear each other's kettles, and in one block, each other's prayers."
+effects = { young = -3, workers = -2, press = -1 }
 
 # ----------------------------------------------------------------------
 # A failing private water company: bail it out, take it back, let the

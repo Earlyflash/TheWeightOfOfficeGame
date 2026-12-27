@@ -95,6 +95,11 @@ pub struct BalanceReport {
     /// the game ended.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub crises: BTreeMap<String, BTreeMap<String, u64>>,
+    /// How the history books judged the leader's private aim (see
+    /// [`crate::background`]), by the id of the fragment they told. Only for
+    /// leaders with a background.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub aims: BTreeMap<String, u64>,
     /// Who the elections that ended a game were lost with, by voter type and
     /// by region. Empty when none was.
     pub lost_by_type: BTreeMap<String, LossCause>,
@@ -179,6 +184,7 @@ fn run_after(
     let mut delegated: BTreeMap<String, u64> = BTreeMap::new();
     let mut decisions = 0u64;
     let mut crises: BTreeMap<String, BTreeMap<String, u64>> = BTreeMap::new();
+    let mut aims: BTreeMap<String, u64> = BTreeMap::new();
 
     let mut seeder = Rng::new(seed);
     let content = match left.first() {
@@ -194,6 +200,11 @@ fn run_after(
         play(&mut game, policy, &mut bot, &mut tally);
         turns += game.state.turn as u64;
         decisions += game.state.history.len() as u64;
+        for f in crate::legacy::fragments(&game) {
+            if f.id.starts_with(crate::background::AIM_PREFIX) {
+                *aims.entry(f.id.clone()).or_default() += 1;
+            }
+        }
         for run in &game.state.crises {
             let how = run.outcome.map_or("running", CrisisOutcome::name);
             let went = crises.entry(run.id.clone()).or_default();
@@ -306,6 +317,7 @@ fn run_after(
         mean_defers: tally.defers.values().sum::<u64>() as f64 / n,
         endings,
         crises,
+        aims,
         lost_by_type,
         lost_by_region,
         mean_final: final_sum.into_iter().map(|(k, v)| (k, v / n)).collect(),
