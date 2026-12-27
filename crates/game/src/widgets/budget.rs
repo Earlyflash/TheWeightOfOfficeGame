@@ -2,7 +2,8 @@
 //! sheet with a slider for every policy, what each level does and why, and
 //! what the whole budget adds to the meters over the year ahead. Shown only
 //! while the policies are in play (`policies_enabled` in world.toml); the
-//! rules are in `sim::policies`. Presentation only: the caller sets what the
+//! rules are in `sim::policies`. A great project under way has its strip here
+//! too (`super::projects`). Presentation only: the caller sets what the
 //! player signs.
 
 use super::frame::{EDGE, Kind, Pixel};
@@ -11,8 +12,8 @@ use super::{View, delta_text, trend};
 use crate::keys::{self, Keys};
 use crate::style::{LineSpacing, Type, TypeExt, large_text, line_spacing, palette};
 use eframe::egui::{self, Key, Modifiers, Rect, RichText, Sense, Stroke, pos2, vec2};
-use sim::content::Effects;
-use sim::{Game, MeterDef, PolicyDef, PolicyLevel};
+use sim::content::{Effects, Reasons};
+use sim::{Game, MeterDef, PolicyDef, PolicyLevel, ProjectMove};
 
 /// Widest the sheet gets, normally and packed, and its two columns' gap.
 const WIDTH: f32 = 860.0;
@@ -37,7 +38,10 @@ struct Draft {
     year: u32,
     /// The level (from 0) each policy is set to, in content order.
     levels: Vec<usize>,
-    /// The policy the keys move, once a key has been used.
+    /// What to do about the great project under way; `None` = go on as it is.
+    project: Option<ProjectMove>,
+    /// The policy the keys move, once a key has been used. One past the last
+    /// policy is the great project.
     row: Option<usize>,
     /// Signed or left as it stands: off the desk until next year.
     done: bool,
@@ -64,6 +68,7 @@ fn draft(ctx: &egui::Context, game: &Game) -> Draft {
                 .iter()
                 .map(|p| game.policy_level(&p.id).unwrap_or(0))
                 .collect(),
+            project: None,
             row: None,
             done: false,
         })
@@ -104,17 +109,38 @@ pub(crate) fn draft_budget(
     Ok(())
 }
 
+/// Start with a choice made about the great project (for screenshots).
+pub(crate) fn draft_project(ctx: &egui::Context, game: &Game, mv: ProjectMove) {
+    let mut d = draft(ctx, game);
+    d.project = Some(mv);
+    crate::memory::game(ctx).set(draft_id(), d);
+}
+
 impl Draft {
     /// Move with the keys: up and down pick a policy, left and right (`side`)
     /// its level.
-    fn steer(&mut self, policies: &[PolicyDef], keys: Keys, side: i32) {
-        if policies.is_empty() {
+    fn steer(
+        &mut self,
+        policies: &[PolicyDef],
+        project: &[Option<ProjectMove>],
+        keys: Keys,
+        side: i32,
+    ) {
+        let rows = policies.len() + usize::from(!project.is_empty());
+        if rows == 0 {
             return;
         }
-        let all: Vec<usize> = (0..policies.len()).collect();
+        let all: Vec<usize> = (0..rows).collect();
         self.row = keys::select(&all, self.row, keys);
         if side != 0 {
             let i = *self.row.get_or_insert(0);
+            if i == policies.len() {
+                let at = project.iter().position(|m| *m == self.project);
+                let top = project.len() as i32 - 1;
+                let to = (at.unwrap_or(0) as i32 + side).clamp(0, top);
+                self.project = project[to as usize].clone();
+                return;
+            }
             let top = policies[i].levels.len() as i32 - 1;
             self.levels[i] = (self.levels[i] as i32 + side).clamp(0, top) as usize;
         }
@@ -145,14 +171,22 @@ impl Draft {
     }
 }
 
-/// The budget on the desk. Returns the policies to move once it is signed
-/// (none, when everything was left as it stands).
+/// What the player signs.
+#[derive(Debug, PartialEq)]
+pub(crate) struct Signed {
+    /// The policies to move (none, when they were left as they stand).
+    pub levels: Vec<(String, usize)>,
+    /// What to do about the great project, if anything.
+    pub project: Option<ProjectMove>,
+}
+
+/// The budget on the desk. Returns what was decided once it is signed.
 pub(crate) fn budget_card(
     ui: &mut egui::Ui,
     game: &Game,
     view: View,
     keys: Keys,
-) -> Option<Vec<(String, usize)>> {
+) -> Option<Signed> {
     let ctx = ui.ctx().clone();
     let policies = game.content.policies();
     let mut d = draft(&ctx, game);
@@ -161,7 +195,7 @@ pub(crate) fn budget_card(
             i32::from(i.consume_key(Modifiers::NONE, Key::ArrowRight))
                 - i32::from(i.consume_key(Modifiers::NONE, Key::ArrowLeft))
         });
-        d.steer(policies, keys, side);
+        d.steer(policies, &super::projects::choices(game), keys, side);
     }
     let tight = ctx.content_rect().height() < SHORT_BELOW || line_spacing() != LineSpacing::Normal;
     // Large text on a short window: a wider sheet, with the asides left to
@@ -216,11 +250,17 @@ pub(crate) fn budget_card(
                     });
                     ui.add_space(if tight { 4.0 } else { 10.0 });
                 }
+                let lit = d.row == Some(policies.len());
+                let hidden = view.hidden_stats;
+                if let Some(mv) = super::projects::strip(ui, game, &d.project, lit, width, hidden) {
+                    d.project = mv;
+                    d.row = Some(policies.len());
+                }
                 year_ahead(ui, game, &d, view.hidden_stats, width, packed);
                 ui.add_space(if tight { 4.0 } else { 12.0 });
                 ui.visuals_mut().override_text_color = plain;
                 let enter = crate::pad::prompt(ui.ctx(), crate::pad::Prompt::Confirm);
-                let label = if d.changes(game).is_empty() {
+                let label = if d.changes(game).is_empty() && d.project.is_none() {
                     format!("Leave it as it stands ({enter})")
                 } else {
                     format!("Sign the budget ({enter})")
@@ -230,7 +270,10 @@ pub(crate) fn budget_card(
         });
     });
     d.done = signed;
-    let changes = signed.then(|| d.changes(game));
+    let changes = signed.then(|| Signed {
+        levels: d.changes(game),
+        project: d.project.clone(),
+    });
     crate::memory::game(&ctx).set(draft_id(), d);
     changes
 }
@@ -285,20 +328,24 @@ fn policy_box(
                 });
                 ui.allocate_ui(vec2(inner, size.y), |ui| {
                     ui.set_min_size(vec2(inner, size.y));
-                    reasons(ui, game, &p.levels[d.levels[i]]);
+                    let level = &p.levels[d.levels[i]];
+                    reasons(ui, &effect_lines(game, &level.drift, &level.why));
                 });
             });
         });
 }
 
-/// What a level does to each meter, and why, in content words.
-fn lines<'a>(game: &'a Game, level: &'a PolicyLevel) -> Vec<(&'a MeterDef, i32, String)> {
-    level
-        .drift
+/// What some effects do to each meter, and why, in content words.
+pub(super) fn effect_lines<'a>(
+    game: &'a Game,
+    effects: &Effects,
+    why: &Reasons,
+) -> Vec<(&'a MeterDef, i32, String)> {
+    effects
         .iter()
         .filter_map(|(id, change)| {
             let m = game.content.meter(id)?;
-            let why = level.why.get(id).map_or("", String::as_str);
+            let why = why.get(id).map_or("", String::as_str);
             Some((m, *change, format!("{}: {why}", m.name)))
         })
         .collect()
@@ -306,8 +353,8 @@ fn lines<'a>(game: &'a Game, level: &'a PolicyLevel) -> Vec<(&'a MeterDef, i32, 
 
 const NEUTRAL: &str = "It moves nothing by itself.";
 
-fn reasons(ui: &mut egui::Ui, game: &Game, level: &PolicyLevel) {
-    let lines = lines(game, level);
+/// Those lines, each with its arrow.
+pub(super) fn reasons(ui: &mut egui::Ui, lines: &[(&MeterDef, i32, String)]) {
     if lines.is_empty() {
         ui.label(
             RichText::new(NEUTRAL)
@@ -316,7 +363,7 @@ fn reasons(ui: &mut egui::Ui, game: &Game, level: &PolicyLevel) {
         );
     }
     for (m, change, text) in lines {
-        let mark = (arrow(change), ink(m, change));
+        let mark = (arrow(*change), ink(m, *change));
         icons::icon_label(ui, mark, RichText::new(text), Type::Small);
     }
 }
@@ -335,7 +382,7 @@ fn reasons_height(ui: &egui::Ui, game: &Game, level: &PolicyLevel, width: f32) -
     let mark = icons::ICON as f32 * icons::icon_px(Type::Small.size() * 0.8, ppp)
         + (Type::Small.size() * 0.3).round();
     let tall = |text: &str, width: f32| text_height(ui, text, Type::Small, width);
-    let lines = lines(game, level);
+    let lines = effect_lines(game, &level.drift, &level.why);
     if lines.is_empty() {
         return tall(NEUTRAL, width);
     }
@@ -462,7 +509,7 @@ fn year_ahead(ui: &mut egui::Ui, game: &Game, d: &Draft, hidden: bool, width: f3
                         ui.set_width(cell);
                         ui.label(RichText::new(&m.name).ty(Type::Body));
                         ui.add_space(6.0);
-                        projection(ui, m, change, hidden);
+                        projection(ui, m, change, hidden, Type::Body);
                     },
                 );
             }
@@ -471,9 +518,9 @@ fn year_ahead(ui: &mut egui::Ui, game: &Game, d: &Draft, hidden: bool, width: f3
 }
 
 /// A meter's projected change: arrows for its rough size, or the number.
-fn projection(ui: &mut egui::Ui, m: &MeterDef, change: i32, hidden: bool) {
+pub(super) fn projection(ui: &mut egui::Ui, m: &MeterDef, change: i32, hidden: bool, ty: Type) {
     if change == 0 {
-        ui.label(RichText::new("–").ty(Type::Body).color(palette().ink_faded));
+        ui.label(RichText::new("–").ty(ty).color(palette().ink_faded));
     } else if hidden {
         let (icon, n) = trend::arrows(change, true);
         for _ in 0..n {
@@ -481,11 +528,11 @@ fn projection(ui: &mut egui::Ui, m: &MeterDef, change: i32, hidden: bool) {
                 ui,
                 icon.unwrap_or(Icon::Up),
                 ink(m, change),
-                Type::Body.size() * 0.8,
+                ty.size() * 0.8,
             );
         }
     } else {
-        let text = RichText::new(delta_text(change)).ty(Type::Body);
+        let text = RichText::new(delta_text(change)).ty(ty);
         ui.label(text.color(ink(m, change)));
     }
 }
@@ -534,17 +581,24 @@ mod tests {
         let mut d = draft(&ctx, &g);
         assert!(d.changes(&g).is_empty());
         let none = Keys::default();
-        d.steer(policies, none, 0);
+        d.steer(policies, &[], none, 0);
         assert_eq!(d.row, None);
-        d.steer(policies, none, 1);
+        d.steer(policies, &[], none, 1);
         assert_eq!((d.row, d.levels[0]), (Some(0), 3));
         for _ in 0..9 {
-            d.steer(policies, none, 1);
+            d.steer(policies, &[], none, 1);
         }
         assert_eq!(d.levels[0], policies[0].levels.len() - 1);
         let down = Keys { step: 1, ..none };
-        d.steer(policies, down, -1);
+        d.steer(policies, &[], down, -1);
         assert_eq!((d.row, d.levels[1]), (Some(1), 1));
+        // Below the policies, the great project's choices.
+        let moves = [None, Some(ProjectMove::Pause), Some(ProjectMove::Cancel)];
+        let mut p = d.clone();
+        p.row = Some(policies.len());
+        p.steer(policies, &moves, none, 1);
+        assert_eq!(p.project, Some(ProjectMove::Pause));
+        assert_eq!(p.levels, d.levels);
         let want = vec![("tax".to_string(), 4), ("welfare".to_string(), 1)];
         assert_eq!(d.changes(&g), want);
         let year = |id: &str, level: usize| {
