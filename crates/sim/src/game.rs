@@ -150,7 +150,7 @@ pub struct Origin {
 
 impl Origin {
     /// The decision as the log records it.
-    pub(crate) fn log_text(&self) -> String {
+    pub fn log_text(&self) -> String {
         match &self.by {
             Some(name) => format!("{}: {} (decided by {name})", self.title, self.choice),
             None => format!("{}: {}", self.title, self.choice),
@@ -2045,7 +2045,10 @@ impl Game {
         }
         let on_crisis = self.crisis_turn();
         let choice = &dilemma.options[option];
-        let effects = self.option_effects_with(choice, spend);
+        let effects = match minister {
+            Some(_) => self.delegated_effects(choice),
+            None => self.option_effects_with(choice, spend),
+        };
         let shielded = self.worst_hit(choice).map(|f| f.name.clone());
         let escalated = self.state.deferred.remove(&id);
         // A minister's decision is part of your turn, so seats your own
@@ -2068,7 +2071,7 @@ impl Game {
             title: dilemma.title.clone(),
             choice: choice.label.clone(),
             deputy: !by_you,
-            by: minister,
+            by: minister.clone(),
         };
         let mut outcome = if choice.outcome.trim().is_empty() {
             choice.label.clone()
@@ -2083,7 +2086,10 @@ impl Game {
             .iter()
             .filter(|c| self.meets(&c.requires))
             .collect();
-        let cabinet = self.cabinet_deltas_with(dilemma, option, spend);
+        let cabinet = match minister {
+            Some(_) => self.delegated_cabinet(dilemma, option),
+            None => self.cabinet_deltas_with(dilemma, option, spend),
+        };
         let warned = self.spoke(choice, Stance::Against);
         let backed = self.spoke(choice, Stance::For);
         if by_you && vote.is_none() {

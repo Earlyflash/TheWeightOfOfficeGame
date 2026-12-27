@@ -798,15 +798,23 @@ On some turns more than one paper reaches the desk and there is time for only
 one (`crates/sim/src/evenings.rs`, #567). You take one; each of the others is
 decided there and then by the minister who brought it (the dilemma's own
 `advisor`; your deputy if that seat has emptied), by their `temperament` as
-above. **Switched off** by `enabled = false` until the desk can show it
-(#568).
+above. The desk shows the papers side by side first, each with its title, the
+first sentence of its `text` and a hint at how its minister decides, so make
+that first sentence say what the paper is about (20 to 180 characters; a test
+checks). Opening one is final in the desktop game.
 
 ```toml
 [evenings]
-enabled = false
+enabled = true
 chance = 0.5           # that a paper a minister could decide brings another
 third_chance = 0.15    # that such an evening brings a third
+department_pays = 0.75 # share of a minister's treasury cost their budget meets
+forgiven = 0.5         # share of the cabinet's anger at it that you are spared
+intro = "There is time for only one tonight."  # over the papers to choose from
+paid = "Their own department met most of the cost."  # ends a note when it did
 title = "While you read the other paper"   # heading of the ministers' notes
+[evenings.hints]       # how such a minister decides; one per temperament
+cautious = "Settles things quietly."
 [evenings.memos]       # one per temperament in the cabinet
 cautious = "I settled {title} the quiet way: {choice}."
 ```
@@ -816,7 +824,13 @@ alone: followups (and dilemmas you put off), campaign and speech cards,
 breaking news, dilemmas with an `away` option, those with no `advisor` or an
 empty seat, and the first dilemma of a game.
 
-Ministers' decisions land in full in the same quarter, after yours: effects,
+A second decision a turn would make the game much harder to win (the careful
+bot fell from 65% to 39%), so their department pays most of what a minister's
+decision costs the treasury (`department_pays`) and colleagues who mind it
+hold only part of it against you (`forgiven`). Change either, or `chance`,
+only with `polsim balance` beside you.
+
+The rest lands in full in the same quarter, after yours: effects,
 callbacks, flags, followups, delayed consequences and the cabinet's reaction.
 `Origin::by` names who took each one, and the log and later consequences say
 so. The report's `delegated` holds their notes. Sleeping on the open paper
@@ -829,8 +843,10 @@ decision says which paper you took. The careful bots take the paper where the
 minister's pick looks worst to them, and `mean_delegated` in the balance
 report counts the rest. Tests switch it on with `Content::with_evenings`.
 
-The validator wants `chance` above 0 and up to 1, `third_chance` from 0 to 1,
-a `title`, and a memo for every temperament any minister or successor has.
+The validator wants `chance` above 0 and up to 1, `third_chance`,
+`department_pays` and `forgiven` from 0 to 1, an `intro`, a `title`, `paid`
+when departments pay anything, and a hint and a memo for every temperament any
+minister or successor has.
 
 ## Long crises (`[[crisis]]`)
 

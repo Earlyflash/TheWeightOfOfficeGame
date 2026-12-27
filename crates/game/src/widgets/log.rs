@@ -75,13 +75,17 @@ pub(crate) fn log_panel(ui: &mut egui::Ui, game: &Game, hidden: bool, notebook: 
     }
     // The entries, newest first, a page at a time: as many as fit above
     // the page turner, never a scrollbar (#173).
-    let entry = |ui: &mut egui::Ui, e: &sim::game::LogEntry| {
+    let entry = |ui: &mut egui::Ui, e: &sim::game::LogEntry, small: bool| {
         ui.label(
             RichText::new(when(game, e.turn))
                 .ty(Type::Caption)
                 .color(when_color),
         );
-        ui.label(&e.text);
+        if small {
+            ui.label(RichText::new(&e.text).ty(Type::Caption));
+        } else {
+            ui.label(&e.text);
+        }
         if let Some(o) = &e.origin {
             super::icons::icon_label(
                 ui,
@@ -99,27 +103,36 @@ pub(crate) fn log_panel(ui: &mut egui::Ui, game: &Game, hidden: bool, notebook: 
         changes_row_in(ui, &game.content, &e.changes, hidden, inks);
         ui.add_space(6.0);
     };
+    let room = ui.available_height() - TURNER;
     let entries: Vec<_> = game.state.log.iter().rev().collect();
     let width = ui.available_width();
-    let heights: Vec<f32> = entries
-        .iter()
-        .enumerate()
-        .map(|(n, e)| {
-            let rect = egui::Rect::from_min_size(ui.cursor().min, egui::vec2(width, 10_000.0));
-            let mut probe = ui.new_child(
-                egui::UiBuilder::new()
-                    .id_salt(("chronicle-measure", n))
-                    .max_rect(rect)
-                    .layout(egui::Layout::top_down(egui::Align::Min))
-                    .sizing_pass()
-                    .invisible(),
-            );
-            probe.set_width(width);
-            entry(&mut probe, e);
-            probe.min_rect().height() + probe.spacing().item_spacing.y
-        })
-        .collect();
-    let room = ui.available_height() - TURNER;
+    let mut measure = |small: bool| -> Vec<f32> {
+        entries
+            .iter()
+            .enumerate()
+            .map(|(n, e)| {
+                let rect = egui::Rect::from_min_size(ui.cursor().min, egui::vec2(width, 10_000.0));
+                let mut probe = ui.new_child(
+                    egui::UiBuilder::new()
+                        .id_salt(("chronicle-measure", n, small))
+                        .max_rect(rect)
+                        .layout(egui::Layout::top_down(egui::Align::Min))
+                        .sizing_pass()
+                        .invisible(),
+                );
+                probe.set_width(width);
+                entry(&mut probe, e, small);
+                probe.min_rect().height() + probe.spacing().item_spacing.y
+            })
+            .collect()
+    };
+    let mut heights = measure(false);
+    // An entry too long for a page of its own, in large text on a short
+    // window, sets the whole list a size down.
+    let small = heights.iter().any(|h| *h > room);
+    if small {
+        heights = measure(true);
+    }
     let pages = crate::screens::paginate(&heights, room);
     let last = pages.len().saturating_sub(1);
     let key = egui::Id::unique("chronicle-page");
@@ -133,7 +146,7 @@ pub(crate) fn log_panel(ui: &mut egui::Ui, game: &Game, hidden: bool, notebook: 
         .show_fit(ui, "chronicle", |ui| {
             ui.set_width(width);
             for e in &entries[shown] {
-                entry(ui, e);
+                entry(ui, e, small);
             }
         });
     // Every page must fit, not just the one showing.

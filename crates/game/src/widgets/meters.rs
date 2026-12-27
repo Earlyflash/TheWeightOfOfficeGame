@@ -167,12 +167,10 @@ pub(crate) fn meters_panel(
     };
     let danger = game.meters_in_danger();
     let large = crate::style::large_text();
-    let uneasy = content
-        .world
-        .factions
-        .iter()
-        .filter(|f| game.in_danger(&f.id))
-        .count();
+    // These get a row of their own under the closed list.
+    let uneasy =
+        |f: &sim::MeterDef| in_danger(game.value(&f.id), f.fail_below) || game.in_danger(&f.id);
+    let rows = content.world.factions.iter().filter(|f| uneasy(f)).count();
     // The classic layout's bars are shorter than the dials.
     let spare = if classic && !large {
         CLASSIC_SPARE
@@ -180,7 +178,7 @@ pub(crate) fn meters_panel(
         0.0
     };
     let height = ui.available_height() + spare;
-    let folded = fold_dials(height, danger.len() + uneasy, large);
+    let folded = fold_dials(height, danger.len() + rows, large);
     egui::ScrollArea::vertical().show_fit(ui, "nation panel", |ui| {
         // The blotter's frame already keeps the heading off its edging.
         if classic {
@@ -275,7 +273,7 @@ pub(crate) fn meters_panel(
             // On a folded panel, several at once keep to their first
             // sentence, and so does a faction's in large text: its own row
             // joins the panel too.
-            let brief = folded && (danger.len() > 1 || (large && uneasy > 0));
+            let brief = folded && (danger.len() > 1 || (large && rows > 0));
             for m in &danger {
                 danger_note(ui, game, m, brief);
             }
@@ -367,7 +365,7 @@ pub(crate) fn meters_panel(
         });
         if open != Some(MeterList::Factions) {
             for f in &content.world.factions {
-                if !in_danger(game.value(&f.id), f.fail_below) && !game.in_danger(&f.id) {
+                if !uneasy(f) {
                     continue;
                 }
                 if open.is_some() || folded {

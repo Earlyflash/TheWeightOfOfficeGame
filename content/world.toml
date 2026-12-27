@@ -1230,14 +1230,24 @@ ambitious = "{title} had to be settled, so I settled it: {choice}. My department
 
 # Two papers, one evening (#567): some turns bring more than one paper, you
 # take one, and each of the others is decided by the minister who brought it.
-# Built but switched off until the desk can show it (#568). `chance` is per
-# paper that could be left to a minister; followups and election cards always
-# come alone, so about one turn in three has two.
+# `chance` is per paper that could be left to a minister; followups and
+# election cards always come alone, so about one turn in three has two.
+# `department_pays` and `forgiven` keep a second decision a turn from making
+# the game harder to win (#568): change them only with the balance report.
 [evenings]
-enabled = false
+enabled = true
 chance = 0.5
 third_chance = 0.15
+department_pays = 0.75
+forgiven = 0.5
+intro = "There is time for only one tonight. Whatever you leave is settled by the minister who brought it: their way, and mostly on their own department's budget. The rest of the cabinet will half blame you for it."
+paid = "Their own department met most of the cost."
 title = "While you read the other paper"
+[evenings.hints]
+cautious = "Settles things quietly and takes the path that upsets the fewest people."
+bold = "Would rather act tonight than hold another meeting."
+loyal = "Will do what they think you would do, judging by your record."
+ambitious = "Will see that their own department comes out of it well."
 [evenings.memos]
 cautious = "You had your hands full, so I settled {title} the quiet way: {choice}. It may not be what you would have chosen, but it should not come back to bite you."
 bold = "{title} wanted a decision, not another meeting, so it got one: {choice}. If there is noise in the morning, send it to my door."

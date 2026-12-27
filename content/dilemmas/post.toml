@@ -20,7 +20,7 @@ text = "Amara Vos has already taken one hit for leaning on prosecutors. She woul
 label = "Quash every conviction by law"
 lean = -1
 outcome = "Parliament clears all four hundred names in one afternoon. Old women cry on the steps of the courthouse. The Bar Council calls it the end of judicial independence."
-effects = { press = 4, workers = 3, stability = -4, treasury = -4 }
+effects = { press = 4, workers = 3, stability = -4, treasury = -4, fairness = 4, tradition = -2 }
 set_flags = ["blanket_pardon"]
 followup = "ledger_inquiry"
 followup_in = 4
@@ -29,6 +29,8 @@ press = "The fastest justice Calder has ever seen, and every channel films it."
 workers = "Branch managers were shopkeepers and clerks; their neighbours feel vindicated."
 stability = "Parliament has overruled the courts, and lawyers say so loudly."
 treasury = "Cleared convictions open the door to damages claims."
+fairness = "Four hundred names were cleared in one afternoon."
+tradition = "Parliament did what had always been left to the courts."
 [[dilemma.options.advice]]
 advisor = "chief_of_staff"
 stance = "for"
@@ -47,7 +49,7 @@ effects = { press = -5, stability = -1 }
 label = "Speed up the appeals, case by case"
 lean = 1
 outcome = "You fund extra appeal judges and a fast-track list. Each case is still heard on its merits. Each still takes months."
-effects = { stability = 3, treasury = -2, press = -3, workers = -1 }
+effects = { stability = 3, treasury = -2, press = -3, workers = -1, tradition = 2 }
 followup = "ledger_inquiry"
 followup_in = 4
 [dilemma.options.why]
@@ -55,6 +57,7 @@ stability = "The courts keep the last word, and the legal world notices."
 treasury = "Extra judges and court time."
 press = "'Still waiting': the campaigners get a new slogan."
 workers = "Families watching the queue see the same delay with a new name."
+tradition = "You left the judging to the judges."
 [[dilemma.options.advice]]
 advisor = "justice"
 stance = "for"
@@ -67,19 +70,20 @@ text = "Every month, another one of them dies on the waiting list, on camera. Th
 in_turns = 2
 chance = 0.5
 text = "Edda Marsh, who ran the Holtby branch for thirty years, dies three weeks before her appeal hearing. Her daughter reads the court's letter on the evening news."
-effects = { press = -5, progressives = -3 }
+effects = { press = -5, progressives = -3, fairness = -3 }
 
 [[dilemma.options]]
 label = "Pay compensation now, appeals later"
 lean = -2
 outcome = "Every claimant gets an interim payment within the quarter, whatever their case status. The appeals carry on behind it."
-effects = { treasury = -6, workers = 4, progressives = 3 }
+effects = { treasury = -6, workers = 4, progressives = 3, fairness = 3 }
 followup = "ledger_inquiry"
 followup_in = 4
 [dilemma.options.why]
 treasury = "Hundreds of interim payments, with no court yet saying who is owed."
 workers = "Money in the hands of people who lost their homes."
 progressives = "Putting the victims before the paperwork."
+fairness = "You paid them before you had to."
 [[dilemma.options.advice]]
 advisor = "labour"
 stance = "for"
@@ -117,13 +121,14 @@ text = "A committee member asks, pointedly, whether burying inconvenient reports
 label = "Refer the board and Halvard to prosecutors"
 lean = -1
 outcome = "Police interview the former board and Ruth Halvard under caution. Half your backbenchers stop returning your calls."
-effects = { press = 4, progressives = 3, stability = -3, business = -2 }
+effects = { press = 4, progressives = 3, stability = -3, business = -2, fairness = 3 }
 set_flags = ["post_execs_charged"]
 [dilemma.options.why]
 press = "Nobody expected a government to hand over one of its own."
 progressives = "Accountability that reaches the top."
 stability = "The party is at war with itself over Halvard."
 business = "Boards across Calder read it as open season on directors."
+fairness = "Your own party's fundraiser was questioned like anybody else."
 [[dilemma.options.advice]]
 advisor = "justice"
 stance = "for"
@@ -137,10 +142,11 @@ text = "Halvard raised half the money for the last campaign. You'll need the peo
 label = "Let the inquiry finish first"
 lean = 0
 outcome = "You say the inquiry must be allowed to finish. It expects to report in two years."
-effects = { stability = 2, press = -3 }
+effects = { stability = 2, press = -3, fairness = -2 }
 [dilemma.options.why]
 stability = "No party civil war this year."
 press = "'Government hides behind its own inquiry.'"
+fairness = "You knew enough to act, and asked for two more years."
 [[dilemma.options.advice]]
 advisor = "chief_of_staff"
 stance = "for"
@@ -159,12 +165,13 @@ effects = { press = -6, progressives = -2 }
 label = "Claw back bonuses, no charges"
 lean = 0
 outcome = "You order the former board's bonuses repaid and strip Halvard of her party role. Nobody goes to court."
-effects = { treasury = 2, workers = 2, business = -2, press = -2 }
+effects = { treasury = 2, workers = 2, business = -2, press = -2, fairness = 1 }
 [dilemma.options.why]
 treasury = "Eleven years of bonuses come back to the Post."
 workers = "The people who got rich on false convictions pay something back."
 business = "A government reaching back into old pay packets."
 press = "A refund for ruined lives, say the campaigners."
+fairness = "They lost the money, if nothing else."
 [[dilemma.options.advice]]
 advisor = "finance"
 stance = "for"
@@ -199,4 +206,4 @@ text = "You want me to pay the people responsible to go away? That cheque will b
 in_turns = 4
 chance = 0.4
 text = "A former board member's secretary leaks the settlement terms, including the silence clauses."
-effects = { press = -9, progressives = -4 }
+effects = { press = -9, progressives = -4, fairness = -4 }
