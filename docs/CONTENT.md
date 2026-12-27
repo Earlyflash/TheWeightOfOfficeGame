@@ -764,6 +764,70 @@ as it stands unless they pass `--budget`. A level with drift must both help and 
 something, and every drift needs a `why`. The balance bots set a budget only
 while the switch is on. Tests switch it on with `Content::with_policies`.
 
+## `world.toml`: great projects (`[[projects]]`)
+
+One national project the player puts their name to in the first year, or none
+(#577, `crates/sim/src/projects.rs`). It needs feeding every year and only a
+second term finishes it. The shipped content has none yet (#578), and without
+any, games play as if this didn't exist.
+
+```toml
+[[projects]]
+id = "canal"               # unique across meters, ministers, policies, dilemmas
+name = "The Long Canal"
+description = "Water from one coast to the other."
+cost = { treasury = -5 }   # each year of work; only takes
+why = { treasury = "Diggers want paying." }
+protect_cost = 3           # political capital; 0 (the default) = it can't be protected
+paused = { text = "...", effects = { workers = -2 }, why = { workers = "..." } }
+starved = { text = "...", effects = { workers = -4 }, why = { workers = "..." } }
+cancelled = { text = "...", effects = { workers = -6 }, why = { workers = "..." } }
+
+[[projects.stage]]         # one a year, in order
+name = "Survey"
+text = "The route is pegged out."     # tells it in the chronicle
+effects = { workers = 1 }  # optional, except on the last stage
+why = { workers = "There is work." }
+
+[projects.unfinished]      # in the history books, if you left before it was done
+biographer = "{finisher} cut the ribbon on what the {leader} began."
+opposition = "..."
+textbook = "..."
+```
+
+- **When it is settled.** The turn a new calendar year begins settles the one
+  that ended. A funded year pays `cost` and builds the next stage. A paused
+  year pays nothing, builds nothing and lands `paused`. A funded year whose
+  money was raided, or whose bill would push a meter over its fail line, is
+  not billed: it builds nothing and lands `starved`. So the bill itself never
+  ends a game.
+- **How long.** One stage a year, so there must be more stages than a term has
+  years, and one fewer than the whole game has at most: with two three-year
+  terms, four or five. A scenario too short to finish it never offers it.
+- **What the player can do** (`Game::move_project`, between decisions, no
+  turn): start one in the first calendar year, once a game; pause or resume,
+  one change a year; cancel, for good, which lands `cancelled` at once; and
+  protect the year's work for `protect_cost` political capital. A protected
+  year is built even if its money was raided or there is none; the bill is
+  still paid when it can be.
+- **Raiding it.** An option with `raids_project = true` takes the year's money.
+  It is offered only while there is some to take, its `effects` must gain
+  something, and what it costs is the starved year. A minister or deputy who
+  decides for the player may take it too.
+- **Reading it.** `project_stage` works like a meter in any `min` and `max`: the
+  stages built, 0 without a project or once it is cancelled. The sim sets the
+  flags `project_<id>` while it is under way, `project_<id>_finished` and
+  `project_<id>_cancelled`. Use them for history fragments about those endings.
+- **History books.** If you leave office with it under way and a stage or more
+  built, each account gains its `unfinished` paragraph before the verdict.
+  `{finisher}` is the party that takes over: the strongest opposition party
+  if you lost or fell, your own if you served to the end.
+
+`Game::project` gives the one under way and how it stands,
+`Game::can_move_project` says why something can't be done. The balance bots
+run a project when there are any, and `polsim balance` reports how often each
+was chosen, finished, cancelled or left unfinished.
+
 ## Breaking news (`urgent`)
 
 A dilemma with `urgent = { seconds, default_option, text }` arrives as a

@@ -590,6 +590,9 @@ pub struct World {
     /// Yearly policy levels and their drift (see [`crate::policies`]).
     #[serde(default)]
     pub policies: Vec<crate::policies::PolicyDef>,
+    /// Great projects to choose one of (see [`crate::projects`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub projects: Vec<crate::projects::ProjectDef>,
     /// Situations that last several turns, from here and from the dilemma
     /// files (see [`crate::crisis`]).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -1096,6 +1099,10 @@ pub struct Choice {
     /// Political capital this option earns you (see [`crate::capital`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub capital: Option<crate::capital::CapitalGain>,
+    /// Takes this year's money from the great project under way (see
+    /// [`crate::projects`]). Only offered while there is some to take.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub raids_project: bool,
     /// On a dilemma with `briefings`: what this leads to, by the minister
     /// whose account turns out to be true.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]

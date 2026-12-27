@@ -76,6 +76,11 @@ pub enum Action {
     Swap { a: String, b: String },
     /// Moved `policy` to `level`, counted from 0 (see [`crate::policies`]).
     Policy { policy: String, level: usize },
+    /// Started, paused, resumed, cancelled or protected a great project (see
+    /// [`crate::projects`]).
+    Project {
+        change: crate::projects::ProjectMove,
+    },
     /// After losing an election, chose to lead the opposition.
     LeadOpposition,
 }
@@ -149,6 +154,8 @@ pub enum Step {
     Voted(Box<crate::vote::CabinetVote>),
     /// A policy moved to another level.
     PolicySet(Box<crate::game::LogEntry>),
+    /// Something was done about the great project.
+    ProjectMoved(Box<crate::game::LogEntry>),
     /// Took up the offer to lead the opposition.
     Opposition,
 }
@@ -265,6 +272,10 @@ impl Replay {
                 .set_policy(policy, *level)
                 .map(|e| Step::PolicySet(Box::new(e)))
                 .map_err(|e| diverged(format!("policy `{policy}`: {e}"))),
+            Action::Project { change } => game
+                .move_project(change.clone())
+                .map(|e| Step::ProjectMoved(Box::new(e)))
+                .map_err(|e| diverged(format!("project: {e}"))),
             Action::LeadOpposition => game
                 .lead_opposition()
                 .map(|()| Step::Opposition)
