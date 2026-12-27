@@ -833,6 +833,40 @@ pub struct PollConfig {
     pub stale_after: u32,
     /// Cheapest first. Empty = no polls in this world.
     pub tiers: Vec<PollTier>,
+    /// Ways to have a poll broken down further, each for a price on top of
+    /// the tier's own.
+    pub breakdowns: Vec<PollBreakdown>,
+}
+
+/// How a poll's sample is broken down. Every poll asks each voter type and
+/// about the vote; a breakdown adds a reading for each region or wealth band.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PollBy {
+    /// The national sample, by voter type only.
+    #[default]
+    Nation,
+    Region,
+    Wealth,
+}
+
+impl PollBy {
+    /// For leaving the ordinary case out of saves and replays.
+    pub fn is_nation(&self) -> bool {
+        *self == PollBy::Nation
+    }
+}
+
+/// `[[polls.breakdowns]]`: a finer sample you can ask any tier for.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct PollBreakdown {
+    pub by: PollBy,
+    pub name: String,
+    #[serde(default)]
+    pub description: String,
+    /// Applied on top of the tier's cost. Must cost something.
+    pub cost: Effects,
 }
 
 /// One kind of poll you can commission.

@@ -561,6 +561,20 @@ description = "Large samples and focus groups in every region. Close to the trut
 margin = 1.0
 cost = { treasury = -3 }
 
+# Any of them can be broken down further, for a price on top. Every poll
+# already asks each voter type, so the national poll stays the cheapest.
+[[polls.breakdowns]]
+by = "region"
+name = "Region"
+description = "The same poll with enough people asked in every region to tell them apart."
+cost = { treasury = -1 }
+
+[[polls.breakdowns]]
+by = "wealth"
+name = "Wealth"
+description = "The same poll, sorted by what people earn."
+cost = { treasury = -1 }
+
 # "Sleep on it": put a decision off for a while. You pay now for being seen
 # to dither, the quarter passes, and the paper comes back later with every
 # loss bigger. A dilemma can only be put off once, never so late that it

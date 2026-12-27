@@ -146,7 +146,7 @@ election-loss share (the tightest limit today).
 
 ## Build steps
 
-Each is one Idea issue and one PR. Steps 1 to 5 are built
+Each is one Idea issue and one PR. All six are built
 (`crates/sim/src/electorate.rs`, `crates/sim/src/election.rs`).
 
 1. **Groups and trait records in sim** (#229). Schema (`stances`, wealth bands,
@@ -169,7 +169,10 @@ Each is one Idea issue and one PR. Steps 1 to 5 are built
    `rural` dilemma tag stays: it names a theme, not a voter type.
 6. **See the electorate** (#234). Polls by type, region and band; mood grid on
    State of the Nation; voices name their group. Depends on 2; pairs with
-   #71.
+   #71. As built, every poll already reads the types, and `[[polls.breakdowns]]`
+   adds regions or wealth bands for a price. The grid opens from "Your voters"
+   and uses the ministers' mood badges. A speaker comes from the region where
+   their type moved most, when a line from there is due.
 
 ## Decisions
 

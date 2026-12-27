@@ -24,6 +24,7 @@ mod meters;
 mod ministries;
 mod ministry;
 mod mood;
+mod mood_grid;
 pub(crate) mod motion;
 mod polls;
 mod press_office;
@@ -58,6 +59,7 @@ pub(crate) use history_books::history_books;
 pub(crate) use log::{log_panel, notebook_frame};
 pub(crate) use meters::{MeterList, MetersAsk, meters_panel};
 pub(crate) use ministries::{ministries_section, request_ministries, take_ministries_request};
+pub(crate) use mood_grid::mood_grid;
 pub(crate) use polls::polls_section;
 pub(crate) use press_office::press_section;
 pub(crate) use red_box::{fix_red_box_time, red_box};
@@ -120,6 +122,8 @@ pub(crate) struct View {
     /// The statistics bureau's bulletin is open (#241), from the slip beside
     /// "The nation".
     pub bulletin: bool,
+    /// The voters' mood by region is open (#234), from "Your voters".
+    pub moods: bool,
     /// The classic layout: plain panels and cards instead of the pixel-art
     /// office, folder, notebook and gauges. Easier to read for some players.
     pub classic: bool,
@@ -153,6 +157,7 @@ impl View {
         self.tray = false;
         self.ministries = false;
         self.bulletin = false;
+        self.moods = false;
         self.handover = false;
     }
 }

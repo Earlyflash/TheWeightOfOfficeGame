@@ -2,7 +2,8 @@
 //! change: errors block merging, warnings are surfaced in the PR.
 
 use crate::content::{
-    Content, Delayed, Difficulty, GoalTarget, MeterDef, Requirements, Scenario, Stance, UnlockAt,
+    Content, Delayed, Difficulty, GoalTarget, MeterDef, PollBy, Requirements, Scenario, Stance,
+    UnlockAt,
 };
 use crate::electorate::TRAITS;
 use serde::Serialize;
@@ -645,6 +646,38 @@ pub fn validate(c: &Content) -> Vec<Issue> {
             );
         }
         prev = Some((t.margin, price));
+    }
+    // A breakdown costs extra, so the national poll stays the cheapest.
+    for (i, b) in polls.breakdowns.iter().enumerate() {
+        let loc = format!("poll breakdown '{}'", b.name);
+        if b.name.trim().is_empty() {
+            err(loc.clone(), "name is empty".into());
+        }
+        if polls.breakdowns[..i].iter().any(|x| x.by == b.by) {
+            err(loc.clone(), "each `by` may be listed once".into());
+        }
+        let nothing_to_split = match b.by {
+            PollBy::Nation => Some("every poll is national already"),
+            PollBy::Region if c.world.election.regions.is_empty() => Some("there are no regions"),
+            PollBy::Wealth if c.world.electorate.wealth.is_empty() => {
+                Some("there are no wealth bands")
+            }
+            _ => None,
+        };
+        if let Some(why) = nothing_to_split {
+            err(loc.clone(), why.into());
+        }
+        for (k, v) in &b.cost {
+            if c.meter(k).is_none() {
+                err(loc.clone(), format!("cost on unknown meter '{k}'"));
+            }
+            if *v > 0 {
+                err(loc.clone(), format!("cost on '{k}' must not be positive"));
+            }
+        }
+        if b.cost.values().all(|v| *v >= 0) {
+            err(loc, "must cost more than the national poll".into());
+        }
     }
     // "Sleep on it": waiting must cost something and never pay.
     let df = &c.world.defer;
@@ -1983,6 +2016,11 @@ fn check_voices(c: &Content, err: &mut impl FnMut(String, String)) {
         let loc = format!("voices line {} ({})", i + 1, l.name);
         if c.world.factions.iter().all(|f| f.id != l.faction) {
             err(loc.clone(), format!("unknown faction '{}'", l.faction));
+        }
+        if let Some(r) = &l.region
+            && c.world.election.regions.iter().all(|x| x.id != *r)
+        {
+            err(loc.clone(), format!("unknown region '{r}'"));
         }
         for (field, v) in [
             ("name", &l.name),

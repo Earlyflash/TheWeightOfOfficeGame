@@ -56,7 +56,8 @@ struct Args {
     /// `--hidden-stats` / `--show-stats`: words or exact numbers for this
     /// run, whatever the settings say.
     hidden_stats: Option<bool>,
-    /// Commission this poll tier after autoplay (for screenshots).
+    /// Commission this poll tier after autoplay, `:region` or `:wealth`
+    /// after it for a breakdown (for screenshots).
     poll: Option<String>,
     /// Sack this minister (advisor id) in a reshuffle after autoplay.
     reshuffle: Option<String>,
@@ -121,6 +122,8 @@ struct Args {
     ministries: bool,
     /// Start with the statistics bureau's bulletin open (#241).
     bulletin: bool,
+    /// Start with the voters' mood by region open (#234).
+    moods: bool,
     /// `--budget [ID:LEVEL,..]`: play with the policy levels switched on
     /// (#203; they are off in world.toml until #204), so each year opens on
     /// the budget. The levels, counted from 1, are where its sliders start,
@@ -297,6 +300,7 @@ impl Args {
                 "--tray" => a.tray = true,
                 "--ministries" => a.ministries = true,
                 "--bulletin" => a.bulletin = true,
+                "--moods" => a.moods = true,
                 "--budget" => {
                     let picks = it.peek().filter(|t| !t.starts_with("--")).cloned();
                     if picks.is_some() {
@@ -410,7 +414,7 @@ impl Args {
                 },
                 "--help" | "-h" => {
                     println!(
-                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N [--spend cabinet|voters]] [--back ID] [--chronicle] [--classic] [--no-timers] [--meters factions|cabinet] [--phone] [--tray] [--ministries] [--bulletin] [--budget [ID:LEVEL,..]] [--papers [N]] [--handover] [--sleep N] [--vote] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--unlock-all] [--choose-start] [--your-leader] [--leader] [--guide [N]] [--how-to-play] [--credits] [--record [endings|dilemmas|career]] [--seeds] [--careers [new|delete]] [--slot N] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--to-election] [--form-default] [--partners N] [--expect-over] [--report-page NAME] [--expect dilemma:ID|papers:N|warning|record|government|budget|over|win] [--find-seed] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
+                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER[:region|wealth]] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N [--spend cabinet|voters]] [--back ID] [--chronicle] [--classic] [--no-timers] [--meters factions|cabinet] [--phone] [--tray] [--ministries] [--bulletin] [--moods] [--budget [ID:LEVEL,..]] [--papers [N]] [--handover] [--sleep N] [--vote] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--unlock-all] [--choose-start] [--your-leader] [--leader] [--guide [N]] [--how-to-play] [--credits] [--record [endings|dilemmas|career]] [--seeds] [--careers [new|delete]] [--slot N] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--to-election] [--form-default] [--partners N] [--expect-over] [--report-page NAME] [--expect dilemma:ID|papers:N|warning|record|government|budget|over|win] [--find-seed] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
                     );
                     println!(
                         "Hidden stats are on by default; --show-stats starts with exact numbers."
@@ -613,6 +617,7 @@ impl LeaderApp {
             tray: app.args.tray,
             ministries: app.args.ministries,
             bulletin: app.args.bulletin,
+            moods: app.args.moods,
             handover: app.args.handover && app.args.autoplay > 0,
             classic: app.args.classic || s.classic,
             briefed: app.args.briefed || s.briefed,
@@ -974,10 +979,15 @@ impl LeaderApp {
             let why = format!("--to-election: no election within {n} decisions");
             unmet.push(expect::at(game, &why));
         }
-        if let Some(tier) = &self.args.poll
-            && let Err(e) = game.commission_poll(tier)
-        {
-            eprintln!("--poll {tier}: {e}");
+        if let Some(poll) = &self.args.poll {
+            let (tier, by) = match poll.split_once(':') {
+                Some((t, "region")) => (t, sim::PollBy::Region),
+                Some((t, "wealth")) => (t, sim::PollBy::Wealth),
+                _ => (poll.as_str(), sim::PollBy::Nation),
+            };
+            if let Err(e) = game.commission_poll_by(tier, by) {
+                eprintln!("--poll {poll}: {e}");
+            }
         }
         if let Some(id) = &self.args.reshuffle
             && let Err(e) = game.reshuffle(id)

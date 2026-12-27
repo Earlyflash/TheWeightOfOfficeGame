@@ -589,7 +589,17 @@ description = "..."
 margin = 6.0          # readings are off by at most this, either way
 cost = {}             # meter changes when commissioned; never positive
 cooldown = 4          # turns before this tier can be used again (default 1)
+
+[[polls.breakdowns]]  # optional: a finer sample, offered for every tier
+by = "region"         # region | wealth, each at most once
+name = "Region"       # its tab on the phone
+description = "..."
+cost = { treasury = -1 }   # on top of the tier's; must cost something
 ```
+
+Every poll reads each voter type and the vote. A breakdown adds a reading
+for each region or wealth band, within the same margin, and never changes
+what the same poll says about the types.
 
 ## `world.toml` — the newsroom (the press as a player)
 
@@ -1317,7 +1327,9 @@ three people from the factions the decision moved most, angriest first
 fell by less than 4 is **worried**, and one that fell by 4 or more is
 **angry**. Lines take turns in an order drawn from the seed
 (`sim::rotation`), so nobody repeats themselves until that faction and mood's
-pool runs out, and picking never changes the game.
+pool runs out, and picking never changes the game. Of the lines whose turn it
+is, one whose `region` is where that faction moved most goes first, so spread
+each pool over the regions its voters live in.
 
 ```toml
 [[line]]                      # a pool line
@@ -1325,7 +1337,8 @@ faction = "workers"
 mood = "angry"                # pleased | worried | angry
 name = "Gerda"
 job = "shop steward"
-place = "Selm"
+place = "Selm"                # printed "Gerda, a shop steward in Selm"
+region = "selm_coast"         # optional: the [[election.regions]] it is in
 text = "We built this country with our backs."   # no quotation marks, <= 200 chars
 
 [[line]]                      # a dilemma line: replaces the pool

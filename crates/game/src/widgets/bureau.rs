@@ -49,9 +49,22 @@ pub(super) fn slip(ui: &mut egui::Ui, game: &Game, heading: Rect, briefed: bool)
     } else {
         palette().ink
     };
+    paper_slip(ui, "bureau-slip", heading, &words, ink, hover)
+}
+
+/// A slip of paper at the right of the heading drawn in `heading`, showing
+/// the longest of `words` (longest first) that clears it. Returns whether it
+/// was clicked.
+pub(super) fn paper_slip(
+    ui: &mut egui::Ui,
+    id: &str,
+    heading: Rect,
+    words: &[String],
+    ink: egui::Color32,
+    hover: &str,
+) -> bool {
     let right = ui.max_rect().right();
-    // The longest wording that clears the heading: a large reading font
-    // (#289) has room only for the date.
+    // A large reading font (#289) has room only for the shortest.
     let room = right - heading.right() - GAP - 2.0 * PAD.x;
     let mut laid = words.iter().map(|w| {
         let font = Type::Caption.font();
@@ -71,7 +84,7 @@ pub(super) fn slip(ui: &mut egui::Ui, game: &Game, heading: Rect, briefed: bool)
     let min = egui::pos2(right - size.x, heading.center().y - size.y / 2.0);
     let rect = Rect::from_min_size(crate::assets::snap(min, ppp), size);
     let r = ui
-        .interact(rect, egui::Id::unique("bureau-slip"), Sense::click())
+        .interact(rect, egui::Id::unique(id), Sense::click())
         .on_hover_cursor(egui::CursorIcon::PointingHand)
         .on_hover_text(hover);
     r.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &words[0]));

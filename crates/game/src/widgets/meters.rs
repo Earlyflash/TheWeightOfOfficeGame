@@ -6,9 +6,7 @@ use super::icons::{self, Icon};
 use super::ministry::card_name;
 use super::trend::trend_row;
 use super::voters::{Slice, voter_donut};
-use super::{
-    Band, in_danger, meter_bar, meter_fill, meter_reading, meter_tip, section, short_role,
-};
+use super::{Band, in_danger, meter_bar, meter_fill, meter_reading, meter_tip, short_role};
 use crate::fit::ShowFit;
 use crate::style::palette;
 use crate::style::{Type, TypeExt};
@@ -110,6 +108,8 @@ pub(crate) enum MetersAsk {
     Phone,
     /// Read the statistics bureau's bulletin (#241).
     Bulletin,
+    /// See the voters' mood region by region (#234).
+    Moods,
 }
 
 /// Returns what the player asked for, if anything.
@@ -152,6 +152,7 @@ pub(crate) fn meters_panel(
     };
     let mut phone = false;
     let mut bulletin = false;
+    let mut moods = false;
     // On short panels (150% zoom) the dial rows pack closer so the whole
     // panel fits without scrolling (#173).
     let packed = !classic && ui.available_height() < PACK_BELOW;
@@ -312,7 +313,9 @@ pub(crate) fn meters_panel(
         // Outside the classic layout, who your voters are and how each
         // faction feels, at a glance: a donut sliced by share of the vote.
         if !classic && open.is_none() {
-            section(ui, "YOUR VOTERS");
+            let heading = ui.label(crate::style::section_text("YOUR VOTERS"));
+            moods = super::mood_grid::slip(ui, game, heading.rect);
+            ui.add_space(4.0);
             let slices: Vec<Slice> = content
                 .world
                 .factions
@@ -332,7 +335,7 @@ pub(crate) fn meters_panel(
             voter_donut(ui, &slices);
             ui.add_space(if packed { 0.0 } else { 6.0 });
         }
-        collapsible(ui, MeterList::Factions, open, |ui| {
+        let heading = collapsible(ui, MeterList::Factions, open, |ui| {
             for f in &content.world.factions {
                 let share = match f.votes() {
                     true => format!("{:.0}%", f.weight / total * 100.0),
@@ -363,6 +366,10 @@ pub(crate) fn meters_panel(
                 ui.add_space(row_gap);
             }
         });
+        // Without the ring, its heading's slip has no home: a badge here.
+        if classic || open.is_some() {
+            moods = super::mood_grid::badge_button(ui, game, heading);
+        }
         if open != Some(MeterList::Factions) {
             for f in &content.world.factions {
                 if !uneasy(f) {
@@ -521,7 +528,9 @@ pub(crate) fn meters_panel(
                 );
         }
     });
-    if bulletin {
+    if moods {
+        Some(MetersAsk::Moods)
+    } else if bulletin {
         Some(MetersAsk::Bulletin)
     } else {
         phone.then_some(MetersAsk::Phone)
@@ -603,13 +612,13 @@ fn resign_warning(names: &[&str]) -> String {
 }
 
 /// A list's heading, which opens and closes it (closed at first). Opening
-/// one shuts the other.
+/// one shuts the other. Returns where the heading is.
 fn collapsible(
     ui: &mut egui::Ui,
     list: MeterList,
     open: Option<MeterList>,
     add: impl FnOnce(&mut egui::Ui),
-) {
+) -> Rect {
     // The heading can be a little wider than the panel's room; the list
     // under it keeps to the room.
     let width = ui.available_width();
@@ -627,6 +636,7 @@ fn collapsible(
         MeterList::set_open(ui.ctx(), list.toggled(open));
         ui.ctx().request_repaint();
     }
+    header.rect
 }
 
 /// One meter on one line while a list is open: a swatch in its reading's
