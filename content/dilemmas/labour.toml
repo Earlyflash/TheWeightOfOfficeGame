@@ -45,6 +45,10 @@ by = "Piet, coal merchant, Selm"
 noticed = "the full coal cellars on Dock Street"
 
 [[dilemma.callbacks]]
+requires = { flags = ["selm_stays"], not_flags = ["project_deep_port"] }
+text = "Half of these dockers voted to run their own port. This is the other way to ask."
+
+[[dilemma.callbacks]]
 requires = { flags = ["project_deep_port"] }
 text = "The dockers ask what your new port at Kessel will leave for Selm."
 
@@ -487,6 +491,14 @@ text = "These are the same nurses who were applauded from balconies during the l
 
 [dilemma.deferred]
 text = "While you waited, the nurses walked out for a week. Operations were cancelled by the thousand, and the union says the next stoppage will be open-ended."
+
+[[dilemma.callbacks]]
+requires = { flags = ["selm_assembly"] }
+text = "Selm's new assembly has already offered its own nurses more."
+
+[[dilemma.callbacks]]
+requires = { flags = ["selm_lot_council"] }
+text = "The sixty at Selm settled their quarrel round a kettle. The union asks for a kettle."
 
 [[dilemma.callbacks]]
 requires = { flags = ["project_care"] }

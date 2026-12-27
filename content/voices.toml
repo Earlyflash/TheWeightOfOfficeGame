@@ -794,3 +794,105 @@ place = "the Kessel border"
 region = "kessel"
 requires = { flags = ["inherited_country"] }
 text = "I've trained recruits under {last_leader} and I've trained them under you. The boots are the same. They still leak."
+
+# ── The Selm vote ─────────────────────────────────────────────────────────
+
+[[line]]
+faction = "workers"
+dilemma = "selm_sums"
+choice = "Let the coast keep more of its money"
+name = "Bea"
+job = "school cook"
+place = "the northern mill towns"
+region = "north"
+text = "A second ferry for Selm. We had a bus once. I'm not bitter, I'm just telling you it was the number nine."
+
+[[line]]
+faction = "workers"
+dilemma = "selm_sums"
+choice = "Tell them one country has one purse"
+name = "Joost"
+job = "crane driver"
+place = "Selm"
+region = "selm_coast"
+text = "I don't mind paying for a hospital in the north. I'd mind less if somebody up there had ever said so."
+
+[[line]]
+faction = "young"
+dilemma = "selm_date"
+choice = "Give them a binding vote"
+name = "Fenna"
+job = "apprentice boatbuilder"
+place = "Selm"
+region = "selm_coast"
+text = "I'm voting yes and my gran's voting no. We've agreed to walk there together and not talk about it. It's a long walk."
+
+[[line]]
+faction = "retirees"
+dilemma = "selm_date"
+choice = "Say no, and say it's the last word"
+name = "Clemens"
+job = "retired weaver"
+place = "the northern mill towns"
+region = "north"
+text = "Mine was the forty-first name read out. Eleven minutes, and not one of us had to raise our voice."
+
+[[line]]
+faction = "young"
+dilemma = "selm_date"
+choice = "Say no, and say it's the last word"
+name = "Fenna"
+job = "apprentice boatbuilder"
+place = "Selm"
+region = "selm_coast"
+text = "They needn't have said yes. They could have come here and said no."
+
+[[line]]
+faction = "retirees"
+dilemma = "selm_last_week"
+choice = "Promise the coast half its dues"
+name = "Clemens"
+job = "retired weaver"
+place = "the northern mill towns"
+region = "north"
+text = "I walk to that clinic. It's the reason I still walk."
+
+[[line]]
+faction = "workers"
+dilemma = "selm_morning_after"
+choice = "Open the assembly, purse and all"
+name = "Joost"
+job = "crane driver"
+place = "Selm"
+region = "selm_coast"
+text = "I voted for it. My brother didn't. He's lent me his ladder to put the flag up, so I suppose we're all right."
+
+[[line]]
+faction = "retirees"
+dilemma = "selm_morning_after"
+choice = "Open the assembly, purse and all"
+name = "Agda"
+job = "retired ferry clerk"
+place = "Selm"
+region = "selm_coast"
+text = "I voted no, and I've lived here seventy years. This morning the baker asked me how I was, very kindly, as if I'd been ill."
+
+[[line]]
+faction = "young"
+dilemma = "selm_morning_after"
+choice = "Hold Selm to its answer"
+name = "Fenna"
+job = "apprentice boatbuilder"
+place = "Selm"
+region = "selm_coast"
+text = "Nine thousand votes. I could tell you most of their names. I've got to go and buy bread off some of them."
+
+[[line]]
+faction = "workers"
+dilemma = "selm_morning_after"
+choice = "Open it, but keep the purse here"
+name = "Joost"
+job = "crane driver"
+place = "Selm"
+region = "selm_coast"
+text = "We've got a flag, a chamber and a gavel. I've been to auctions with more power."
