@@ -37,8 +37,8 @@ Screenshots from v0.0.7.
 - **Consequences echo.** Decisions set flags that shape later crises, and
   unintended side effects can arrive quarters later, with the game telling
   you which choice caused them.
-- **Coalition arithmetic.** Keep workers, business, rural Calder, progressives and the
-  other factions on side for two terms without bankrupting the state or
+- **Coalition arithmetic.** Keep workers, business, farmers, the young, retirees
+  and the army on side for two terms without bankrupting the state or
   losing the streets.
 - **Pixel-art cabinet room.** Ministers sit around the table and speak in
   speech bubbles.

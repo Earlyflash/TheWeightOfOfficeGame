@@ -23,8 +23,8 @@ fn pauls_playtest_is_a_plurality_explained() {
     let a = approvals(&[
         ("workers", 44.0),
         ("business", 49.0),
-        ("rural", 42.0),
-        ("progressives", 50.0),
+        ("farmers", 42.0),
+        ("young", 50.0),
     ]);
     let r = count(&c, &a, -1.7);
     let you = r.yours();
@@ -38,16 +38,13 @@ fn pauls_playtest_is_a_plurality_explained() {
     let why = r.explain(&c).join(" ");
     assert!(why.contains("the largest party"), "{why}");
     assert!(why.contains("No party would join you"), "{why}");
-    assert!(
-        why.contains("Workers") && why.contains("Rural Calder"),
-        "{why}"
-    );
+    assert!(why.contains("Workers") && why.contains("Farmers"), "{why}");
     // A few points better with the farmers and the unions and it governs.
     let better = approvals(&[
         ("workers", 52.0),
         ("business", 49.0),
-        ("rural", 53.0),
-        ("progressives", 50.0),
+        ("farmers", 53.0),
+        ("young", 50.0),
     ]);
     let r = count(&c, &better, 0.0);
     assert!(r.won, "{:?}", r.explain(&c));
@@ -61,8 +58,8 @@ fn votes_and_seats_add_up() {
         let a = approvals(&[
             ("workers", level),
             ("business", level),
-            ("rural", level),
-            ("progressives", level),
+            ("farmers", level),
+            ("young", level),
         ]);
         let r = count(&c, &a, 0.0);
         let votes: f32 = r.parties.iter().map(|p| p.votes).sum();
@@ -83,8 +80,8 @@ fn more_approval_never_hurts() {
         let a = approvals(&[
             ("workers", l),
             ("business", l),
-            ("rural", l),
-            ("progressives", l),
+            ("farmers", l),
+            ("young", l),
         ]);
         let r = count(&c, &a, 0.0);
         let now = (r.yours().votes, r.yours().seats, r.won);
@@ -180,8 +177,8 @@ fn regions_add_up_to_the_national_vote() {
             approvals(&[
                 ("workers", 44.0),
                 ("business", 49.0),
-                ("rural", 42.0),
-                ("progressives", 50.0),
+                ("farmers", 42.0),
+                ("young", 50.0),
             ]),
             -1.7,
         ),
@@ -189,8 +186,8 @@ fn regions_add_up_to_the_national_vote() {
             approvals(&[
                 ("workers", 80.0),
                 ("business", 10.0),
-                ("rural", 65.0),
-                ("progressives", 30.0),
+                ("farmers", 65.0),
+                ("young", 30.0),
             ]),
             3.0,
         ),
@@ -225,8 +222,8 @@ fn regions_differ() {
     let a = approvals(&[
         ("workers", 50.0),
         ("business", 50.0),
-        ("rural", 30.0),
-        ("progressives", 70.0),
+        ("farmers", 30.0),
+        ("young", 70.0),
     ]);
     let r = sim::election::regions(&c, &a, 0.0);
     let get = |id: &str| r.iter().find(|x| x.id == id).unwrap();
@@ -259,8 +256,8 @@ fn the_validator_checks_regions_and_the_map() {
     assert!(region_errors(&world).is_empty(), "{:#?}", errors(&world));
 
     let lopsided = world.replace(
-        "voters = { workers = 0.7, business = 1.1,",
-        "voters = { workers = 0.9, business = 1.1,",
+        "voters = { workers = 0.55, business = 0.95,",
+        "voters = { workers = 0.75, business = 0.95,",
     );
     assert_ne!(lopsided, world);
     assert!(

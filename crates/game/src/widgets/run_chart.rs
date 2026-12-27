@@ -20,7 +20,8 @@ struct Series {
 
 const VOTE: &str = "__vote";
 
-fn line_colours() -> [Color32; 10] {
+/// One per meter, so no two lines share a colour.
+fn line_colours() -> [Color32; 11] {
     let p = palette();
     [
         p.echo,
@@ -33,6 +34,7 @@ fn line_colours() -> [Color32; 10] {
         p.stamp,
         p.muted,
         p.wood,
+        p.parties[4],
     ]
 }
 

@@ -161,10 +161,10 @@ job = "investor"
 place = "Harl"
 text = "Capital doesn't argue, it just leaves. They'll find that out by the summer."
 
-# ── Rural Calder ──────────────────────────────────────────────────────────
+# ── Farmers ──────────────────────────────────────────────────────────
 
 [[line]]
-faction = "rural"
+faction = "farmers"
 mood = "pleased"
 name = "Agnes"
 job = "dairy farmer"
@@ -172,7 +172,7 @@ place = "the Varn valley"
 text = "Usually the capital forgets we exist until there's an election. This time somebody was listening."
 
 [[line]]
-faction = "rural"
+faction = "farmers"
 mood = "pleased"
 name = "Emil"
 job = "vet"
@@ -180,7 +180,7 @@ place = "the Kessel border"
 text = "Good news travels slowly out here, but it got to the market by lunchtime."
 
 [[line]]
-faction = "rural"
+faction = "farmers"
 mood = "pleased"
 name = "Marta"
 job = "village postmistress"
@@ -188,7 +188,7 @@ place = "the Varn valley"
 text = "Folk came in smiling today. That's rarer than you'd think in a post office."
 
 [[line]]
-faction = "rural"
+faction = "farmers"
 mood = "worried"
 name = "Karel"
 job = "wheat farmer"
@@ -196,7 +196,7 @@ place = "the Varn valley"
 text = "Every decision from the capital lands on us a year late and twice as heavy. I'll wait and see."
 
 [[line]]
-faction = "rural"
+faction = "farmers"
 mood = "worried"
 name = "Dana"
 job = "school bus driver"
@@ -204,7 +204,7 @@ place = "the Kessel border"
 text = "Our school's down to forty children. Things like this decide whether it's thirty next year."
 
 [[line]]
-faction = "rural"
+faction = "farmers"
 mood = "worried"
 name = "Stefan"
 job = "orchard owner"
@@ -212,7 +212,7 @@ place = "Marrow"
 text = "My son wants to take on the orchard. Days like this I'm not sure I should let him."
 
 [[line]]
-faction = "rural"
+faction = "farmers"
 mood = "angry"
 name = "Bertil"
 job = "pig farmer"
@@ -220,7 +220,7 @@ place = "the Varn valley"
 text = "They've never mucked out a barn at five in the morning, and it shows in every word."
 
 [[line]]
-faction = "rural"
+faction = "farmers"
 mood = "angry"
 name = "Ruth"
 job = "farm co-op chair"
@@ -228,17 +228,17 @@ place = "the Kessel border"
 text = "We feed this country. Today it told us to be grateful for the scraps."
 
 [[line]]
-faction = "rural"
+faction = "farmers"
 mood = "angry"
 name = "Lukas"
 job = "forester"
 place = "Marrow"
 text = "Put the tractors on the motorway, that's the only language the capital understands."
 
-# ── Progressives ──────────────────────────────────────────────────────────
+# ── Young people ──────────────────────────────────────────────────────────
 
 [[line]]
-faction = "progressives"
+faction = "young"
 mood = "pleased"
 name = "Noor"
 job = "student"
@@ -246,7 +246,7 @@ place = "Harl"
 text = "I didn't think they had it in them. I'm still sceptical, but I'm less sceptical."
 
 [[line]]
-faction = "progressives"
+faction = "young"
 mood = "pleased"
 name = "Felix"
 job = "junior doctor"
@@ -254,7 +254,7 @@ place = "Harl"
 text = "It's a small step. It's also the first one in the right direction since I qualified."
 
 [[line]]
-faction = "progressives"
+faction = "young"
 mood = "pleased"
 name = "Yara"
 job = "climate campaigner"
@@ -262,7 +262,7 @@ place = "Ostra"
 text = "We marched for this. It's strange when they actually listen. Good strange."
 
 [[line]]
-faction = "progressives"
+faction = "young"
 mood = "worried"
 name = "Ada"
 job = "teacher"
@@ -270,7 +270,7 @@ place = "Ostra"
 text = "My pupils ask me what the future looks like. Today I gave them a vaguer answer than yesterday."
 
 [[line]]
-faction = "progressives"
+faction = "young"
 mood = "worried"
 name = "Samir"
 job = "renter"
@@ -278,7 +278,7 @@ place = "Harl"
 text = "Everyone my age is doing the same sum: stay, or leave for somewhere that wants us."
 
 [[line]]
-faction = "progressives"
+faction = "young"
 mood = "worried"
 name = "Elin"
 job = "nurse"
@@ -286,7 +286,7 @@ place = "Selm"
 text = "I'm not angry yet. I'm watching. A lot of us are watching."
 
 [[line]]
-faction = "progressives"
+faction = "young"
 mood = "angry"
 name = "Kai"
 job = "graduate barista"
@@ -294,7 +294,7 @@ place = "Harl"
 text = "They told us to be patient. We've been patient our whole lives. Saturday, we march."
 
 [[line]]
-faction = "progressives"
+faction = "young"
 mood = "angry"
 name = "Lotte"
 job = "legal aid lawyer"
@@ -302,12 +302,86 @@ place = "Harl"
 text = "The people this hurts most are the ones who were never in the room. That's not an accident."
 
 [[line]]
-faction = "progressives"
+faction = "young"
 mood = "angry"
 name = "Ines"
 job = "art student"
 place = "Ostra"
 text = "I'll remember this when I vote. So will everyone in my year."
+
+# ── Retirees ──────────────────────────────────────────────────────────────
+
+[[line]]
+faction = "retirees"
+mood = "pleased"
+name = "Edith"
+job = "retired seamstress"
+place = "the northern mill towns"
+text = "I've voted in fourteen elections. This is one of the few times I've felt somebody read the ballot."
+
+[[line]]
+faction = "retirees"
+mood = "pleased"
+name = "Anselm"
+job = "retired postman"
+place = "Marrow"
+text = "We talked about it at cards tonight. Nobody argued, and that lot argue about the biscuits."
+
+[[line]]
+faction = "retirees"
+mood = "pleased"
+name = "Wilma"
+job = "great-grandmother"
+place = "Selm"
+text = "My daughter rang to say she was pleased for us. For once I'd already heard, and I was pleased too."
+
+[[line]]
+faction = "retirees"
+mood = "worried"
+name = "Hedwig"
+job = "retired librarian"
+place = "Harl"
+text = "I read all the small print. At my age you learn that's where they keep the news."
+
+[[line]]
+faction = "retirees"
+mood = "worried"
+name = "Casimir"
+job = "retired train driver"
+place = "Ostra"
+text = "I'll be all right, I expect. I said that the last time, and I sold the car."
+
+[[line]]
+faction = "retirees"
+mood = "worried"
+name = "Berta"
+job = "bowls club treasurer"
+place = "the Varn valley"
+text = "I keep the club's books and my own. Neither of them likes a surprise."
+
+[[line]]
+faction = "retirees"
+mood = "angry"
+name = "Ludo"
+job = "retired foundry worker"
+place = "the northern mill towns"
+text = "Forty-four years I paid in. They must think we don't watch the news. We do nothing but watch the news."
+
+[[line]]
+faction = "retirees"
+mood = "angry"
+name = "Agathe"
+job = "retired midwife"
+place = "Selm"
+text = "I delivered half this street, and some of that cabinet. I'd like a word with their mothers."
+
+[[line]]
+faction = "retirees"
+mood = "angry"
+name = "Rudi"
+job = "allotment keeper"
+place = "Harl"
+text = "They forget one thing about pensioners. We're always at the polling station before it opens."
 
 # ── Military ──────────────────────────────────────────────────────────────
 
@@ -413,9 +487,18 @@ place = "Selm"
 text = "Our ships are moving again, at the price of every port in the region now being cheaper than ours."
 
 [[line]]
-faction = "rural"
+faction = "farmers"
 dilemma = "dorn_water"
 name = "Karel"
 job = "wheat farmer"
 place = "the Varn valley"
 text = "We drink from the same river as Dorn, two bends further down. Nobody in the capital ever thinks about that."
+
+[[line]]
+faction = "retirees"
+dilemma = "winter_bill"
+choice = "Let prices rise and urge people to save energy"
+name = "Hedwig"
+job = "retired librarian"
+place = "Harl"
+text = "I've worked out which room I can live in. It's the kitchen. The books will have to manage without me."

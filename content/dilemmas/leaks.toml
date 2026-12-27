@@ -209,12 +209,12 @@ text = "The cabinet has heard that you caught the last leaker and kept them on."
 label = "Sack the Interior Minister"
 lean = -1
 outcome = "You take the Interior Minister's resignation before breakfast. The police chiefs send flowers, addressed to the minister."
-effects = { military = -4, progressives = 2 }
+effects = { military = -4, young = 2 }
 confidence = { interior = -100 }
 clear_flags = ["leak_tolerated", "leak_wrong_sacking", "leak_hunt_won", "leaker_kept"]
 [dilemma.options.why]
 military = "The security services lose their voice in cabinet over a rumour."
-progressives = "The author of the list is gone, whoever leaked it."
+young = "The author of the list is gone, whoever leaked it."
 [[dilemma.options.advice]]
 advisor = "justice"
 stance = "for"
@@ -240,11 +240,11 @@ set_flags = ["leak_wrong_sacking"]
 label = "Sack the Justice Minister"
 lean = 1
 outcome = "The Justice Minister asks what the evidence is. You don't have a good answer, and accept the resignation anyway."
-effects = { progressives = -4, military = 2 }
+effects = { young = -4, military = 2 }
 confidence = { justice = -100 }
 clear_flags = ["leak_tolerated", "leak_wrong_sacking", "leak_hunt_won", "leaker_kept"]
 [dilemma.options.why]
-progressives = "The one minister who argued for the courts, dismissed without a hearing."
+young = "The one minister who argued for the courts, dismissed without a hearing."
 military = "Officers think the lawyers finally got what was coming."
 [[dilemma.options.advice]]
 advisor = "interior"
@@ -275,12 +275,12 @@ headline_left = "Anger grows over the detention list"
 headline_right = "Ministers go quiet on detention plan"
 lean = 0
 outcome = "Interior's copy says five days. Justice's says six. The two drafts go out in identical envelopes, and you start reading the Courier before your coffee."
-effects = { stability = -2, progressives = -2 }
+effects = { stability = -2, young = -2 }
 confidence = { interior = -4, justice = -4 }
 clear_flags = ["leak_tolerated", "leak_wrong_sacking", "leak_hunt_won", "leaker_kept"]
 [dilemma.options.why]
 stability = "The police wait weeks for rules that don't exist."
-progressives = "People on the list hear only that a new draft is coming."
+young = "People on the list hear only that a new draft is coming."
 [[dilemma.options.advice]]
 advisor = "health"
 stance = "for"
@@ -311,11 +311,11 @@ effects = { press = -3, stability = -2 }
 label = "Defend the plan and ignore the leak"
 lean = 1
 outcome = "You go on the evening news and argue for the plan as if you had meant to publish it. Nobody asks who leaked it. The cabinet notices that you didn't either."
-effects = { progressives = -3, stability = 2 }
+effects = { young = -3, stability = 2 }
 clear_flags = ["leak_wrong_sacking", "leak_hunt_won", "leaker_kept"]
 set_flags = ["leak_tolerated"]
 [dilemma.options.why]
-progressives = "You stood by the list, on television."
+young = "You stood by the list, on television."
 stability = "At least somebody is defending something."
 [[dilemma.options.advice]]
 advisor = "interior"
@@ -329,7 +329,7 @@ text = "Whoever did this is still reading your papers tomorrow morning. And now 
 in_turns = 3
 chance = 0.4
 text = "A family from the leaked list has its windows broken. The Courier, still well supplied, prints what the cabinet said about it."
-effects = { press = -2, progressives = -2 }
+effects = { press = -2, young = -2 }
 
 # ----------------------------------------------------------------------
 
@@ -368,11 +368,11 @@ text = "The cabinet has heard that you caught the last leaker and kept them on."
 label = "Sack the Health Minister"
 lean = 1
 outcome = "The Health Minister leaves by the front door, and stops to take a pensioner's pulse for the cameras."
-effects = { progressives = -3, workers = -2, press = 2 }
+effects = { young = -3, workers = -2, press = 2 }
 confidence = { health = -100 }
 clear_flags = ["leak_tolerated", "leak_wrong_sacking", "leak_hunt_won", "leaker_kept"]
 [dilemma.options.why]
-progressives = "The doctors' voice in cabinet, gone on a guess."
+young = "The doctors' voice in cabinet, gone on a guess."
 workers = "Clinic staff lose the one minister who knew their names."
 press = "A leader who acts on a leak the same day."
 [[dilemma.options.advice]]
@@ -400,11 +400,11 @@ set_flags = ["leak_wrong_sacking"]
 label = "Sack the Agriculture Minister"
 lean = -1
 outcome = "The Agriculture Minister drives home with a tractor escort for the last ten miles."
-effects = { rural = -4, press = 2 }
+effects = { farmers = -4, press = 2 }
 confidence = { agriculture = -100 }
 clear_flags = ["leak_tolerated", "leak_wrong_sacking", "leak_hunt_won", "leaker_kept"]
 [dilemma.options.why]
-rural = "First the clinics, now the only minister who had heard of them."
+farmers = "First the clinics, now the only minister who had heard of them."
 press = "A leader who acts on a leak the same day."
 [[dilemma.options.advice]]
 advisor = "health"
@@ -435,11 +435,11 @@ headline_left = "Villages wait to hear about their clinics"
 headline_right = "No word yet on the twelve clinics"
 lean = 0
 outcome = "On the Health Minister's new map the clinic at Marrow closes. On the Agriculture Minister's it is the one at Harl. Neither village knows it is bait."
-effects = { rural = -2, stability = -1 }
+effects = { farmers = -2, stability = -1 }
 confidence = { health = -4, agriculture = -4 }
 clear_flags = ["leak_tolerated", "leak_wrong_sacking", "leak_hunt_won", "leaker_kept"]
 [dilemma.options.why]
-rural = "Another fortnight of not knowing whose clinic goes."
+farmers = "Another fortnight of not knowing whose clinic goes."
 stability = "Officials work from two maps that don't agree."
 [[dilemma.options.advice]]
 advisor = "interior"
@@ -471,12 +471,12 @@ effects = { press = -3, stability = -2 }
 label = "Drop the closures and say no more about it"
 lean = -1
 outcome = "You announce that all twelve clinics stay open. The leak worked, and everybody at the table can see that it worked."
-effects = { treasury = -3, rural = 3, stability = -1 }
+effects = { treasury = -3, farmers = 3, stability = -1 }
 clear_flags = ["leak_wrong_sacking", "leak_hunt_won", "leaker_kept"]
 set_flags = ["leak_tolerated"]
 [dilemma.options.why]
 treasury = "Twelve clinics, half empty, for another year."
-rural = "The clinics stay, however it came about."
+farmers = "The clinics stay, however it came about."
 stability = "Every ministry now knows how to stop a plan."
 [[dilemma.options.advice]]
 advisor = "agriculture"
@@ -742,7 +742,7 @@ text = "What you are describing has a name, and people go to prison for it. Don'
 in_turns = 4
 chance = 0.4
 text = "It gets out that you caught the leaker and used it to keep them in line. The word the papers choose is blackmail."
-effects = { press = -6, progressives = -3 }
+effects = { press = -6, young = -3 }
 
 [[dilemma.options]]
 label = "Listen to what they wanted to tell you"

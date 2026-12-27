@@ -90,7 +90,7 @@ ending_text = "The first weeks on the opposition benches are behind you. What co
 id = "common_cause"
 name = "Common Cause"
 description = "The unions' party: wages, pensions and public services."
-appeal = { workers = 3.0, progressives = 1.0, rural = 0.5 }
+appeal = { workers = 3.0, young = 1.0, farmers = 0.5, retirees = 1.5 }
 partner_min = 53.0
 [election.parties.deal]
 ask = "A public-sector pay rise in the first budget, and a say on every wage bill."
@@ -102,7 +102,7 @@ why = { treasury = "The pay rise has to be paid for.", workers = "Public-sector 
 id = "enterprise"
 name = "Enterprise Party"
 description = "Low taxes, light rules and a strong currency."
-appeal = { business = 3.0, rural = 0.5 }
+appeal = { business = 3.0, farmers = 0.5, retirees = 0.5 }
 partner_min = 53.0
 [election.parties.deal]
 ask = "A cut in business rates, and the finance ministry's deputy post."
@@ -114,28 +114,28 @@ why = { business = "Every shopfront pays less in rates.", workers = "The unions 
 id = "country_league"
 name = "Country League"
 description = "Farmers, small towns, church and flag."
-appeal = { rural = 3.0, workers = 0.5 }
+appeal = { farmers = 3.0, workers = 0.5, retirees = 1.5 }
 appeal_traits = { tradition = 0.5 }
 partner_min = 51.0
 [election.parties.deal]
 ask = "Farm support written into law, and the rural bus fund doubled."
 text = "The Country League signs in a village hall in the Varn valley. The hill towns get their buses; the cities ask why their fares went up."
-effects = { treasury = -1, rural = 3, progressives = -2 }
-why = { treasury = "Farm support and buses cost money every year.", rural = "Farmers and small towns get what they voted for.", progressives = "Green groups see subsidies for the farms that pollute most." }
+effects = { treasury = -1, farmers = 3, young = -2 }
+why = { treasury = "Farm support and buses cost money every year.", farmers = "Farmers and small towns get what they voted for.", young = "Green groups see subsidies for the farms that pollute most." }
 
 [[election.parties]]
 id = "new_dawn"
 name = "New Dawn"
 description = "Young, green and in a hurry."
-appeal = { progressives = 3.0, workers = 0.5 }
+appeal = { young = 3.0, workers = 0.5 }
 appeal_traits = { environment = 0.5 }
 partner_min = 51.0
 [election.parties.deal]
 ask = "A date for closing the last coal plant, and a seat for their leader at the cabinet table."
 seat = "agriculture"   # Linnea Sarre takes the seat (see its successors)
 text = "New Dawn signs at a solar farm, live on every phone in Calder. The coal towns watch the closure date scroll across the bottom of the screen."
-effects = { stability = -2, progressives = 3, rural = -2 }
-why = { stability = "A fourth voice at the cabinet table makes every decision slower.", progressives = "The young and the green finally get a date.", rural = "Coal towns hear their jobs given an end date." }
+effects = { stability = -2, young = 3, farmers = -2 }
+why = { stability = "A fourth voice at the cabinet table makes every decision slower.", young = "The young and the green finally get a date.", farmers = "Coal towns hear their jobs given an end date." }
 
 # Where the voters live, for election night's results map. `voters` is how
 # many of each faction's voters live in the region, in the same units as the
@@ -148,7 +148,7 @@ why = { stability = "A fourth voice at the cabinet table makes every decision sl
 id = "capital"
 name = "The capital"
 key = "C"
-voters = { workers = 0.7, business = 1.1, progressives = 1.1 }
+voters = { workers = 0.55, business = 0.95, young = 0.95, retirees = 0.45 }
 stances = { environment = 0.2, tradition = -0.2 }
 wealth.workers = { low = 0.35, middle = 0.5, high = 0.15 }   # better paid here
 
@@ -156,28 +156,28 @@ wealth.workers = { low = 0.35, middle = 0.5, high = 0.15 }   # better paid here
 id = "selm_coast"
 name = "Selm and the coast"
 key = "S"
-voters = { workers = 1.1, business = 0.6, progressives = 0.5, rural = 0.3 }
+voters = { workers = 0.85, business = 0.5, young = 0.4, farmers = 0.25, retirees = 0.5 }
 stances = { prosperity = 0.2, environment = 0.1 }
 
 [[election.regions]]
 id = "varn_valley"
 name = "The Varn valley"
 key = "V"
-voters = { workers = 0.4, business = 0.1, progressives = 0.1, rural = 1.1 }
+voters = { workers = 0.3, business = 0.1, young = 0.05, farmers = 0.85, retirees = 0.4 }
 stances = { tradition = 0.3, environment = -0.2 }
 
 [[election.regions]]
 id = "north"
 name = "The northern mill towns"
 key = "N"
-voters = { workers = 0.9, business = 0.2, progressives = 0.3, rural = 0.3 }
+voters = { workers = 0.75, business = 0.15, young = 0.2, farmers = 0.25, retirees = 0.35 }
 stances = { fairness = 0.3, environment = -0.2 }
 
 [[election.regions]]
 id = "kessel"
 name = "The Kessel border"
 key = "K"
-voters = { workers = 0.2, business = 0.2, progressives = 0.2, rural = 0.6 }
+voters = { workers = 0.15, business = 0.2, young = 0.1, farmers = 0.45, retirees = 0.3 }
 stances = { security = 0.4 }
 
 # How ministers react to being heeded or overruled. Every dilemma comes with
@@ -360,8 +360,8 @@ why = { treasury = "New equipment is paid for by the quarter.", military = "The 
 [[policies.levels]]
 name = "Rearmament"
 drift_every = 2
-drift = { treasury = -1, military = 1, progressives = -1 }
-why = { treasury = "An army this size costs money every month.", military = "The generals have not been asked for a wish list in years.", progressives = "The young ask why tanks come before homes." }
+drift = { treasury = -1, military = 1, young = -1 }
+why = { treasury = "An army this size costs money every month.", military = "The generals have not been asked for a wish list in years.", young = "The young ask why tanks come before homes." }
 
 [[policies]]
 id = "infrastructure"
@@ -383,8 +383,8 @@ why = { treasury = "Every crew and crane is on the public bill.", economy = "Goo
 [[policies.levels]]
 name = "Grand works"
 drift_every = 2
-drift = { treasury = -1, economy = 1, rural = -1 }
-why = { treasury = "Several big projects run at once.", economy = "New lines open up towns that work had left.", rural = "The new routes cut through farmland." }
+drift = { treasury = -1, economy = 1, farmers = -1 }
+why = { treasury = "Several big projects run at once.", economy = "New lines open up towns that work had left.", farmers = "The new routes cut through farmland." }
 
 # ------------------------------------------------------------ briefings ---
 # "You only see the world through your ministers" (docs/DESIGN_PILLAR.md).
@@ -618,8 +618,8 @@ juice = 20
 side = "left"
 headline = "Police shielded a killer to keep their informant"
 text = "A detective on the Varga case has talked. The widow is on the front page."
-effects = { progressives = -2, press = -2 }
-why = { progressives = "A murderer protected by the state, in print.", press = "The story runs for days." }
+effects = { young = -2, press = -2 }
+why = { young = "A murderer protected by the state, in print.", press = "The story runs for days." }
 set_flags = ["story_broke"]
 dilemma = "press_story_breaks"
 
@@ -629,8 +629,8 @@ requires = { flags = ["dorn_coverup"], not_flags = ["dorn_exposed"] }
 juice = 25
 headline = "The report they buried: Dorn's water and the minister who knew"
 text = "Someone has sent the paper the 'preliminary' report, with your office's covering note."
-effects = { rural = -2, press = -3 }
-why = { rural = "Dorn's farmers read that their wells were known to be poisoned.", press = "A cover-up is the only story in town." }
+effects = { farmers = -2, press = -3 }
+why = { farmers = "Dorn's farmers read that their wells were known to be poisoned.", press = "A cover-up is the only story in town." }
 set_flags = ["story_broke"]
 dilemma = "press_story_breaks"
 
@@ -641,8 +641,8 @@ juice = 15
 side = "left"
 headline = "Interior analysts searched the files of their own critics"
 text = "The paper has the search logs. Two of the names are its own journalists."
-effects = { progressives = -2, press = -2 }
-why = { progressives = "The powers they warned about, used as they warned.", press = "Journalists were on the list; the press takes it personally." }
+effects = { young = -2, press = -2 }
+why = { young = "The powers they warned about, used as they warned.", press = "Journalists were on the list; the press takes it personally." }
 set_flags = ["story_broke"]
 dilemma = "press_story_breaks"
 
@@ -673,9 +673,9 @@ description = "Call it out in public. Your base rallies; the paper digs harder."
 text = "You name {paper} at a rally as 'the opposition's newsletter'. The crowd cheers."
 relation = -2
 effects = { press = -2 }
-if_left = { business = 2, rural = 1 }
-if_right = { workers = 2, progressives = 1 }
-why = { press = "Even rival papers close ranks when one is attacked.", business = "Business owners who think the left paper has it in for them cheer.", rural = "The countryside has never trusted a city paper.", workers = "Union members who think the right paper sneers at them cheer.", progressives = "A government standing up to a hostile owner." }
+if_left = { business = 2, farmers = 1 }
+if_right = { workers = 2, young = 1 }
+why = { press = "Even rival papers close ranks when one is attacked.", business = "Business owners who think the left paper has it in for them cheer.", farmers = "The countryside has never trusted a city paper.", workers = "Union members who think the right paper sneers at them cheer.", young = "A government standing up to a hostile owner." }
 set_flags = ["fought_press"]
 
 # ---------------------------------------------------------------- stats ---
@@ -757,7 +757,7 @@ id = "workers"
 name = "Workers"
 description = "Unions, factory towns and the service economy."
 start = 54
-weight = 3.3
+weight = 2.6
 stances = { fairness = 0.6, prosperity = 0.3, security = 0.1 }
 wealth = { low = 0.5, middle = 0.45, high = 0.05 }
 per_turn = -1   # incumbency fatigue: -1 every 5 quarters
@@ -768,31 +768,43 @@ id = "business"
 name = "Business"
 description = "Employers, investors and the chambers of commerce."
 start = 52
-weight = 2.2
+weight = 1.9
 stances = { prosperity = 0.8, fairness = -0.3, environment = -0.2 }
 wealth = { low = 0.05, middle = 0.45, high = 0.5 }
 per_turn = -1
 drift_every = 5
 
 [[factions]]
-id = "rural"
-name = "Rural Calder"
-description = "Farmers, small towns and the provinces."
+id = "farmers"
+name = "Farmers"
+description = "Farms, fishing boats and the villages that live off them."
 start = 52
-weight = 2.3
+weight = 1.8
 stances = { tradition = 0.6, security = 0.2, prosperity = 0.2 }
 wealth = { low = 0.45, middle = 0.45, high = 0.1 }
 per_turn = -1
 drift_every = 5
 
 [[factions]]
-id = "progressives"
-name = "Progressives"
-description = "Young, urban and impatient for change."
+id = "young"
+name = "Young people"
+description = "Students, renters and first-time voters, impatient for change."
 start = 54
-weight = 2.2
+weight = 1.7
 stances = { fairness = 0.6, environment = 0.7, tradition = -0.5 }
 wealth = { low = 0.35, middle = 0.5, high = 0.15 }
+per_turn = -1
+drift_every = 5
+
+# Mostly moved through your record: few decisions are about them alone.
+[[factions]]
+id = "retirees"
+name = "Retirees"
+description = "Pensioners in every town, who read the paper and always vote."
+start = 56
+weight = 2.0
+stances = { security = 0.5, tradition = 0.4, fairness = 0.3 }
+wealth = { low = 0.45, middle = 0.45, high = 0.1 }
 per_turn = -1
 drift_every = 5
 
@@ -1025,8 +1037,10 @@ name = "Dr. Oskar Lind"
 role = "Minister of Health"
 temperament = "cautious"   # as deputy (see [deputy])
 remit = "Hospitals, clinics and public health, and the largest payroll in government."
-cares = ["workers", "treasury", "progressives"]
+cares = ["workers", "treasury", "retirees"]
 honesty = 85
+briefs = ["retirees"]
+slant = "gloomy"   # sees pensioners on the wards, not at the bowls club
 resign_text = "Dr. Oskar Lind resigns and returns to the wards. 'I will not lend a doctor's name to decisions doctors would not make,' he tells the cameras."
 # Said when a warning of theirs comes true (cabinet.proven_right_confidence).
 proven_right = [
@@ -1071,11 +1085,11 @@ name = "Jonas Wilk"
 role = "Minister of Agriculture and the Regions"
 temperament = "ambitious"   # as deputy (see [deputy])
 remit = "Farming, fisheries, land and the regions outside the capital, from grants to flood defences."
-cares = ["rural", "economy"]
+cares = ["farmers", "economy"]
 honesty = 60
-briefs = ["rural"]
+briefs = ["farmers"]
 slant = "gloomy"   # pleads the farmers' case
-faction = "rural"
+faction = "farmers"
 resign_text = "Jonas Wilk leaves the cabinet and drives home to the provinces. By the weekend he is addressing farmers' rallies — against you."
 # Said when a warning of theirs comes true (cabinet.proven_right_confidence).
 proven_right = [
@@ -1129,10 +1143,10 @@ id = "justice"
 name = "Amara Vos"
 role = "Minister of Justice"
 temperament = "bold"   # as deputy (see [deputy])
-remit = "The courts, prisons and civil rights, and the law reforms the progressives watch most closely."
-cares = ["progressives", "stability"]
+remit = "The courts, prisons and civil rights, and the law reforms the young watch most closely."
+cares = ["young", "stability"]
 honesty = 80
-briefs = ["progressives"]
+briefs = ["young"]
 slant = "gloomy"   # warns of the activists' anger
 resign_text = "Amara Vos resigns, publishing her resignation letter in full. It uses the phrase 'the rule of law' eleven times."
 # Said when a warning of theirs comes true (cabinet.proven_right_confidence).

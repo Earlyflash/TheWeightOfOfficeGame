@@ -172,12 +172,12 @@ text = "His group's papers ran the story you most wanted buried. He calls it 'no
 label = "Take the truce and drop the levy"
 lean = 2
 outcome = "The levy disappears from the budget in a footnote. Within a fortnight, Vorne's front pages find other things to be angry about."
-effects = { press = 5, treasury = -3, progressives = -3 }
+effects = { press = 5, treasury = -3, young = -3 }
 set_flags = ["press_deal"]
 [dilemma.options.why]
 press = "The loudest critic in the country goes quiet."
 treasury = "The levy's revenue was already in the budget."
-progressives = "A newspaper owner bought a tax cut with his front pages."
+young = "A newspaper owner bought a tax cut with his front pages."
 [[dilemma.options.advice]]
 advisor = "chief_of_staff"
 stance = "for"
@@ -219,12 +219,12 @@ effects = { press = -3 }
 label = "Report his offer to the media regulator"
 lean = -2
 outcome = "The regulator opens an inquiry into whether a proprietor tried to trade coverage for policy. Vorne calls it 'the state coming for the free press'."
-effects = { press = -2, standing = 2, business = -3, progressives = 2 }
+effects = { press = -2, standing = 2, business = -3, young = 2 }
 [dilemma.options.why]
 press = "Other owners wonder whether they're next."
 standing = "Observers abroad note a government that refused a bribe."
 business = "Investors dislike a regulator let loose on owners."
-progressives = "Somebody finally said no to the owners."
+young = "Somebody finally said no to the owners."
 [[dilemma.options.advice]]
 advisor = "justice"
 stance = "against"
@@ -237,7 +237,7 @@ text = "If a man can buy policy with front pages, nobody else's vote counts for 
 in_turns = 4
 chance = 0.4
 text = "The regulator's report is watered down after Vorne's lawyers get to it. It concludes that 'lessons have been learned'."
-effects = { progressives = -2 }
+effects = { young = -2 }
 
 # ----------------------------------------------------------------------
 
@@ -380,11 +380,11 @@ effects = { press = -3 }
 label = "Stand by her and publish every declaration"
 lean = -1
 outcome = "You put the declarations online and say she stays. The papers call it arrogance and run the story for another week."
-effects = { press = -2, business = -1, rural = -2 }
+effects = { press = -2, business = -1, farmers = -2 }
 [dilemma.options.why]
 press = "The papers take it as a challenge."
 business = "Firms bidding for the rail tender want the noise to stop."
-rural = "Country voters read about little else that week."
+farmers = "Country voters read about little else that week."
 [[dilemma.options.advice]]
 advisor = "chief_of_staff"
 stance = "against"
@@ -470,10 +470,10 @@ effects = { press = -3, stability = -1 }
 label = "Keep your head down and govern"
 lean = 0
 outcome = "No campaign, no interviews, just announcements. The drumbeat goes on, and the polls drift."
-effects = { workers = -2, rural = -2, business = -1, stability = 1 }
+effects = { workers = -2, farmers = -2, business = -1, stability = 1 }
 [dilemma.options.why]
 workers = "Union members hear only the papers' version of the government."
-rural = "Small-town voters take the papers at their word."
+farmers = "Small-town voters take the papers at their word."
 business = "Investors read the coverage as a government losing its grip."
 stability = "The cabinet is relieved not to be sent out to defend itself."
 [[dilemma.options.advice]]
@@ -494,12 +494,12 @@ effects = { press = 3 }
 label = "Talk only to friendly outlets"
 lean = 1
 outcome = "Ministers give long interviews to the titles that like them and decline everyone else. Your supporters hear you clearly; nobody else does."
-effects = { press = -2, rural = 2, business = 1, progressives = -2 }
+effects = { press = -2, farmers = 2, business = 1, young = -2 }
 [dilemma.options.why]
 press = "The shut-out titles treat it as a declaration of war."
-rural = "The friendly papers are the ones country readers buy."
+farmers = "The friendly papers are the ones country readers buy."
 business = "The business pages get the interviews."
-progressives = "A government choosing its questioners looks like one with something to hide."
+young = "A government choosing its questioners looks like one with something to hide."
 [[dilemma.options.advice]]
 advisor = "justice"
 stance = "against"
@@ -585,12 +585,12 @@ effects = { treasury = -4 }
 label = "License who may publish statistics"
 lean = 2
 outcome = "From next month, anyone publishing national figures needs a certificate from the bureau. The bank applies and is approved. The universities are told their method is under review."
-effects = { stability = 2, workers = 1, press = -5, progressives = -3 }
+effects = { stability = 2, workers = 1, press = -5, young = -3 }
 [dilemma.options.why]
 stability = "Courts and employers have one figure to work from again."
 workers = "Pay disputes that hung on which count to use are settled."
 press = "Editors need a certificate to print a percentage."
-progressives = "Scholars are told which sums they may do in public."
+young = "Scholars are told which sums they may do in public."
 [[dilemma.options.advice]]
 advisor = "interior"
 stance = "for"

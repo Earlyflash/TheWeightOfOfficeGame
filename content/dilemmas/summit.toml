@@ -41,7 +41,7 @@ text = "Whoever sits in your chair for four days will enjoy it. Before you go, a
 in_turns = 2
 chance = 0.5
 text = "The quota deal you signed in Vessa opens the strait's fish markets to Selm's boats. Harbour towns that expected nothing get a good season."
-effects = { economy = 3, rural = 3 }
+effects = { economy = 3, farmers = 3 }
 [[dilemma.options.delayed]]
 in_turns = 1
 chance = 0.3
@@ -68,17 +68,17 @@ text = "Your place is here. The Council will still be meeting next year."
 in_turns = 2
 chance = 0.35
 text = "The leaders settled the fishing quotas over dinner, without Calder in the room. Selm's boats get the worst of the grounds."
-effects = { rural = -3, economy = -2 }
+effects = { farmers = -3, economy = -2 }
 
 [[dilemma.options]]
 label = "Decline: Calder's own problems come first"
 lean = 2
 outcome = "You tell the Council that your place is at home. The line goes down well in the towns and badly in every embassy in Vessa."
-effects = { standing = -6, rural = 3, stability = 2 }
+effects = { standing = -6, farmers = 3, stability = 2 }
 set_flags = ["summit_snubbed"]
 [dilemma.options.why]
 standing = "A snub, and the neighbours take it as one."
-rural = "A leader who puts Calder first."
+farmers = "A leader who puts Calder first."
 stability = "No week of a deputy in charge."
 [[dilemma.options.advice]]
 advisor = "agriculture"
@@ -92,4 +92,4 @@ text = "The quota deal is worth more to the fishing towns than any speech about 
 in_turns = 2
 chance = 0.5
 text = "The Strait Council settles the fishing quotas without Calder. Selm's boats are pushed off the best grounds."
-effects = { rural = -4, economy = -3 }
+effects = { farmers = -4, economy = -3 }

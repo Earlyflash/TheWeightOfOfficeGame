@@ -19,12 +19,12 @@ Police have foiled a plot to bomb the Midsummer festival in the capital. They go
 label = "Pass the law as written"
 lean = 2
 outcome = "The bill passes in a single night session. The security services get their keys."
-effects = { stability = 5, military = 4, progressives = -10, press = -3, security = 4, fairness = -3 }
+effects = { stability = 5, military = 4, young = -10, press = -3, security = 4, fairness = -3 }
 set_flags = ["surveillance"]
 [dilemma.options.why]
 stability = "People feel safer."
 military = "The security establishment gets what it asked for."
-progressives = "Warrantless access to everyone's messages."
+young = "Warrantless access to everyone's messages."
 press = "Journalists know whose phones get read first."
 security = "You gave the services everything they said they needed."
 fairness = "Nobody has to be a suspect to have their messages read."
@@ -47,11 +47,11 @@ set_flags = ["surveillance_abuse"]
 label = "Pass it with judicial warrants"
 lean = 0
 outcome = "A judge must sign off each request. Brand calls it 'surveillance by appointment'."
-effects = { stability = 2, progressives = -1, treasury = -1, security = 2, fairness = 2 }
+effects = { stability = 2, young = -1, treasury = -1, security = 2, fairness = 2 }
 confidence = { interior = -3 }
 [dilemma.options.why]
 stability = "Some new powers, some reassurance."
-progressives = "Uneasy, but accepting."
+young = "Uneasy, but accepting."
 treasury = "A new court division to process warrants."
 security = "The services can read what a plotter writes, once a judge agrees."
 fairness = "Nobody's messages are opened without a judge's name on the order."
@@ -73,9 +73,9 @@ effects = { stability = -10, press = -6, military = 3, security = -2 }
 label = "Reject the law"
 lean = -2
 outcome = "You tell Parliament that Calder will not trade its freedoms for a feeling of safety. Brand doesn't applaud."
-effects = { progressives = 5, military = -5, stability = -2, security = -3, fairness = 2 }
+effects = { young = 5, military = -5, stability = -2, security = -3, fairness = 2 }
 [dilemma.options.why]
-progressives = "Civil liberties defended."
+young = "Civil liberties defended."
 military = "The security services feel you've tied their hands."
 stability = "Some people are frightened, and now you've told them you won't act."
 security = "You turned down a power the services say would stop the next bomb."
@@ -92,7 +92,7 @@ text = "If there's another attack, I want it minuted that I asked."
 in_turns = 6
 chance = 0.3
 text = "A second plot is not foiled. A bomb in the Kessel tram station kills nine. Brand's request is read out in Parliament."
-effects = { stability = -12, press = -8, progressives = -3, military = 4, security = -3 }
+effects = { stability = -12, press = -8, young = -3, military = 4, security = -3 }
 
 # ----------------------------------------------------------------------
 
@@ -114,10 +114,11 @@ text = "Kanal Nord, under its new 'reviewed' management, is not running the stor
 label = "Apologise and repeal the powers"
 lean = -2
 outcome = "You stand at the dispatch box and say the words: 'This should never have happened.' The law is repealed within the month."
-effects = { progressives = 8, press = 6, military = -7, stability = -3, fairness = 3, security = -2 }
+effects = { young = 8, retirees = -2, press = 6, military = -7, stability = -3, fairness = 3, security = -2 }
 clear_flags = ["surveillance"]
 [dilemma.options.why]
-progressives = "An abuse acknowledged and undone."
+young = "An abuse acknowledged and undone."
+retirees = "They slept better when they thought somebody was listening."
 press = "Journalists' phones are theirs again."
 military = "The services feel publicly humiliated."
 stability = "A sense that the state has lost control of its own spies."
@@ -136,9 +137,9 @@ text = "One analyst misbehaved, so we blind the whole service?"
 label = "Fire the officials, keep the law"
 lean = 1
 outcome = "Three officials are dismissed. The powers stay. Ostrova stays in the embassy."
-effects = { progressives = -2, press = -3, military = -2, fairness = -2 }
+effects = { young = -2, press = -3, military = -2, fairness = -2 }
 [dilemma.options.why]
-progressives = "Scapegoats, not reform."
+young = "Scapegoats, not reform."
 press = "'Rogue officials' convinces nobody."
 military = "Officers punished for doing what the law allowed."
 fairness = "Three officials paid for what the law allowed."
@@ -155,10 +156,10 @@ text = "Sacking the people who used the power while keeping the power solves not
 label = "Charge Ostrova with treason"
 lean = 3
 outcome = "An arrest warrant is issued. The embassy refuses to hand her over. Ostrova becomes the most famous woman in Calder."
-effects = { progressives = -10, press = -8, standing = -6, military = 5, security = 2, fairness = -4 }
+effects = { young = -10, press = -8, standing = -6, military = 5, security = 2, fairness = -4 }
 set_flags = ["prosecuted_leaker"]
 [dilemma.options.why]
-progressives = "Prosecuting the person who exposed the abuse."
+young = "Prosecuting the person who exposed the abuse."
 press = "Every journalist in Calder now has a personal stake in this."
 standing = "Allies quietly express 'concern'."
 military = "The services see you backing them."
@@ -177,11 +178,11 @@ text = "You'll turn an embassy into a pilgrimage site and Ostrova into a saint."
 label = "Offer Ostrova immunity to testify"
 lean = -1
 outcome = "Ostrova walks out of the embassy and into a parliamentary committee room. What she says there is worse than the leak."
-effects = { press = 4, progressives = 4, military = -6, stability = -4, fairness = 3 }
+effects = { press = 4, young = 4, military = -6, stability = -4, fairness = 3 }
 confidence = { interior = -10 }
 [dilemma.options.why]
 press = "Transparency, painful but real."
-progressives = "A whistleblower protected."
+young = "A whistleblower protected."
 military = "The services' methods discussed in public."
 stability = "The testimony reveals more abuses than anyone knew."
 fairness = "You let the public hear what was done to them."
@@ -241,11 +242,11 @@ noticed = "the border posts that nobody had put back up"
 label = "Demand an apology and reparations"
 lean = 0
 outcome = "Durmark offers 'regret' but no apology. Calder accepts reparations through gritted teeth."
-effects = { standing = 2, military = -4, rural = 1, treasury = 2 }
+effects = { standing = 2, military = -4, farmers = 1, treasury = 2 }
 [dilemma.options.why]
 standing = "Firm, measured, by the book."
 military = "Officers wanted more than a cheque for a dead soldier."
-rural = "The border villages approve of firmness, mostly."
+farmers = "The border villages approve of firmness, mostly."
 treasury = "Durmark pays compensation."
 [dilemma.options.if_right]
 interior = { text = "A cheque was the answer to a deliberate raid.", effects = { military = -3, stability = -2 } }
@@ -273,14 +274,14 @@ set_flags = ["durmark_appeased"]
 label = "Mobilise the reserves"
 lean = 3
 outcome = "Thirty thousand reservists report for duty. Trains to the border are full of young men and their mothers."
-effects = { military = 8, rural = 3, treasury = -5, standing = -4, progressives = -3, economy = -2, security = 4 }
+effects = { military = 8, farmers = 3, treasury = -5, standing = -4, young = -3, economy = -2, security = 4 }
 set_flags = ["mobilised"]
 [dilemma.options.why]
 military = "The army is finally taken seriously."
-rural = "The border villages see soldiers on the road, and sleep."
+farmers = "The border villages see soldiers on the road, and sleep."
 treasury = "Mobilisation costs more per week than the border budget does per year."
 standing = "Allies urge restraint."
-progressives = "Marching toward a war over a map error."
+young = "Marching toward a war over a map error."
 economy = "Thirty thousand workers pulled out of their jobs."
 security = "You met a dead soldier with thirty thousand living ones."
 [dilemma.options.if_right]
@@ -299,15 +300,15 @@ text = "Their president needs an enemy before his election. Don't audition for t
 label = "Accept the explanation quietly"
 lean = -1
 outcome = "The conscript is buried with honours. The incident is closed. In Durmark, the president tells rallies that Calder 'knew its place'."
-effects = { military = -9, standing = 2, rural = -4, security = -4 }
+effects = { military = -9, standing = 2, farmers = -4, security = -4 }
 set_flags = ["durmark_appeased"]
 [dilemma.options.why]
 military = "A dead soldier, and no answer."
 standing = "Calm heads are noticed abroad."
-rural = "Border villages feel abandoned."
+farmers = "Border villages feel abandoned."
 security = "A foreign patrol killed a conscript and you let it pass."
 [dilemma.options.if_right]
-interior = { text = "You had buried the matter along with the boy.", effects = { stability = -3, rural = -3 } }
+interior = { text = "You had buried the matter along with the boy.", effects = { stability = -3, farmers = -3 } }
 foreign = { text = "Keeping quiet kept two frightened patrols from becoming two armies.", effects = { standing = 3, economy = 1 } }
 [[dilemma.options.advice]]
 advisor = "finance"
@@ -386,11 +387,11 @@ effects = { military = -4, press = -3, stability = -2 }
 label = "Hold the line"
 lean = 3
 outcome = "The standoff hardens into a frozen front. Shops near the border board their windows."
-effects = { military = 6, rural = 2, standing = -3, treasury = -2, security = 4 }
+effects = { military = 6, farmers = 2, standing = -3, treasury = -2, security = 4 }
 set_flags = ["durmark_standoff"]
 [dilemma.options.why]
 military = "The army stands its ground."
-rural = "The border villages are not abandoned."
+farmers = "The border villages are not abandoned."
 standing = "Allies call it reckless."
 treasury = "The reserves stay mobilised."
 security = "Durmark told you to stand down, and you didn't."
@@ -412,13 +413,13 @@ effects = { economy = -4, stability = -2, workers = -2 }
 label = "Ask allies for a security guarantee"
 lean = 1
 outcome = "The bloc grants the guarantee — with conditions on Calder's defence spending and foreign policy."
-effects = { standing = -2, military = 2, progressives = -2, treasury = -3, security = 2, tradition = -2 }
+effects = { standing = -2, military = 2, young = -2, treasury = -3, security = 2, tradition = -2 }
 clear_flags = ["mobilised"]
 set_flags = ["allied_guarantee"]
 [dilemma.options.why]
 standing = "Calder now does what it's told abroad."
 military = "Real deterrence at last."
-progressives = "Signing away sovereignty."
+young = "Signing away sovereignty."
 treasury = "Defence spending commitments."
 security = "An attack on Calder is now an attack on its friends."
 tradition = "Calder used to decide its own quarrels."
@@ -451,10 +452,10 @@ text = "Half the soldiers in the trenches above Ternby are eighteen-year-old con
 label = "Evacuate the border villages"
 lean = 0
 outcome = "Buses take four thousand people to the capital's sports halls. Many will never go back."
-effects = { treasury = -6, rural = -4, stability = 2, military = -3, tradition = -2 }
+effects = { treasury = -6, farmers = -4, stability = 2, military = -3, tradition = -2 }
 [dilemma.options.why]
 treasury = "Housing and feeding four thousand evacuees."
-rural = "Farmers leave their land, maybe for good."
+farmers = "Farmers leave their land, maybe for good."
 stability = "Nobody dies in Ternby."
 military = "Officers see it as ceding ground."
 tradition = "Land farmed for three hundred years stands empty."
@@ -471,10 +472,10 @@ text = "Those families have farmed that land for three hundred years. Move them 
 label = "Station troops in the villages"
 lean = 2
 outcome = "Soldiers dig in among the orchards. The villages become fortresses, and targets."
-effects = { military = 5, rural = 3, treasury = -4, standing = -3, security = 4 }
+effects = { military = 5, farmers = 3, treasury = -4, standing = -3, security = 4 }
 [dilemma.options.why]
 military = "The army defends Calder soil."
-rural = "Villagers feel protected."
+farmers = "Villagers feel protected."
 treasury = "Garrisoning the border."
 standing = "Allies see escalation."
 security = "You put soldiers between the shells and the orchards."
@@ -490,18 +491,18 @@ text = "Soldiers in villages turn villages into military targets under the laws 
 in_turns = 3
 chance = 0.35
 text = "A Durmark shell hits a barn in Ternby used as a barracks. Three soldiers and a farmer's daughter are killed."
-effects = { stability = -6, rural = -5, press = -5, military = 2 }
+effects = { stability = -6, farmers = -5, press = -5, military = 2 }
 
 [[dilemma.options]]
 label = "Offer Durmark a ceasefire line"
 lean = -2
 outcome = "Castell proposes a demilitarised strip five kilometres wide — all of it on Calder's side."
-effects = { standing = 4, military = -8, rural = -6, stability = 3, security = -3 }
+effects = { standing = 4, military = -8, farmers = -6, stability = 3, security = -3 }
 clear_flags = ["durmark_standoff"]
 [dilemma.options.why]
 standing = "Peace-making is respected abroad."
 military = "Giving up ground without a fight."
-rural = "Six villages become a buffer zone."
+farmers = "Six villages become a buffer zone."
 stability = "The shelling stops."
 security = "You paid for the quiet with Calder's own ground."
 [[dilemma.options.advice]]
@@ -534,10 +535,10 @@ Overnight, Durmark border guards moved four boundary posts two hundred metres in
 label = "Remove the posts by force"
 lean = 3
 outcome = "Calder troops uproot the posts at dawn. Durmark troops watch. Nobody fires. This time."
-effects = { military = 6, rural = 2, standing = -4, stability = -3, security = 2 }
+effects = { military = 6, farmers = 2, standing = -4, stability = -3, security = 2 }
 [dilemma.options.why]
 military = "The army finally gets to answer."
-rural = "Calder's land, defended, though the valley's farmers now work beside soldiers."
+farmers = "Calder's land, defended, though the valley's farmers now work beside soldiers."
 standing = "Allies urge both sides to calm down."
 stability = "A week of war fever."
 security = "Someone moved Calder's border, and you moved it back."
@@ -559,10 +560,10 @@ effects = { stability = -4, standing = -3, economy = -2 }
 label = "Take it to the international court"
 lean = -1
 outcome = "Calder files suit. The case will take four years. The posts stay where they are."
-effects = { standing = 4, rural = -5, military = -4, security = -2 }
+effects = { standing = 4, farmers = -5, military = -4, security = -2 }
 [dilemma.options.why]
 standing = "The law-abiding small nation."
-rural = "Farmers lose access to their fields for years."
+farmers = "Farmers lose access to their fields for years."
 military = "Lawyers, again, where soldiers were needed."
 security = "The posts stay where Durmark put them until a court says otherwise."
 [[dilemma.options.advice]]
@@ -577,16 +578,16 @@ text = "Four years. These farmers will have lost their harvests, and probably th
 in_turns = 4
 chance = 0.5
 text = "The court grants Calder an interim order. Embarrassed, Durmark quietly moves two of the four posts back."
-effects = { rural = 3, standing = 2 }
+effects = { farmers = 3, standing = 2 }
 
 [[dilemma.options]]
 label = "Compensate the farmers, fence the new line"
 lean = 1
 outcome = "The state buys the lost strips at full price and fences them. The farmers are paid; the map in Durmark's schoolbooks is redrawn."
-effects = { treasury = -4, rural = 2, military = -6, standing = 1, security = -3, fairness = 3 }
+effects = { treasury = -4, farmers = 2, military = -6, standing = 1, security = -3, fairness = 3 }
 [dilemma.options.why]
 treasury = "Buying out two hundred metres of the Kessel valley."
-rural = "The farmers are paid, if not consoled."
+farmers = "The farmers are paid, if not consoled."
 military = "The army watches the border move and does nothing."
 standing = "Allies are relieved nobody fought."
 security = "You put up the fence on Durmark's line."
@@ -636,14 +637,14 @@ text = "The army is already stretched along Kessel Pass. The chief of staff warn
 label = "Grant full emergency powers"
 lean = 3
 outcome = "Soldiers seal off Harbour Rise at dawn. Eleven hundred arrests in a fortnight, trials of forty at a time. The shootings stop, and your approval soars."
-effects = { stability = 6, military = 4, workers = 2, progressives = -6, standing = -2, security = 5, fairness = -4 }
+effects = { stability = 6, military = 4, workers = 2, young = -6, standing = -2, security = 5, fairness = -4 }
 confidence = { justice = -8 }
 set_flags = ["state_of_exception"]
 [dilemma.options.why]
 stability = "For the first time in years, families in Selm let their children walk to school."
 military = "The army and police get the powers they have asked for since the first shooting."
 workers = "The estates where the gangs ruled are working-class, and they are relieved."
-progressives = "Arrests without warrants and trials without names."
+young = "Arrests without warrants and trials without names."
 standing = "Rights groups abroad call it a state of siege."
 security = "You did whatever it took to stop the shooting."
 fairness = "Boys were tried forty at a time for living on the wrong estate."
@@ -659,18 +660,18 @@ text = "Forty defendants in one dock is not a trial. The courts will be clearing
 in_turns = 3
 chance = 0.45
 text = "Niko Sarr, sixteen, arrested in the Harbour Rise sweep with no gang record at all, dies in a police cell in Selm. His mother holds his school photo up outside the station."
-effects = { press = -4, progressives = -3, stability = -2, fairness = -2 }
+effects = { press = -4, young = -3, stability = -2, fairness = -2 }
 set_flags = ["custody_death"]
 
 [[dilemma.options]]
 label = "Targeted powers for 90 days, with judges"
 lean = 1
 outcome = "A named list of two hundred suspects, a judge on every warrant, and a sunset clause. Brand calls it 'fighting with one hand in a sling'."
-effects = { stability = 3, progressives = 1, treasury = -1, security = 2, fairness = 2 }
+effects = { stability = 3, young = 1, treasury = -1, security = 2, fairness = 2 }
 confidence = { interior = -3 }
 [dilemma.options.why]
 stability = "Arrests begin, and Selm sees something happening."
-progressives = "Relieved that the judges, not the soldiers, stay in charge."
+young = "Relieved that the judges, not the soldiers, stay in charge."
 treasury = "Extra judges and police overtime for the warrant courts."
 security = "You went after the gangs by name."
 fairness = "Every arrest has a judge behind it."
@@ -692,11 +693,11 @@ effects = { stability = -3 }
 label = "Fund youth work and local police instead"
 lean = -1
 outcome = "Youth centres reopen, three hundred community officers are hired, and the estate gets a football pitch with lights. Nobody expects it to stop the next shooting."
-effects = { treasury = -3, workers = 3, progressives = 3, military = -2, fairness = 3, security = -2 }
+effects = { treasury = -3, workers = 3, young = 3, military = -2, fairness = 3, security = -2 }
 [dilemma.options.why]
 treasury = "Youth workers, officers and buildings, paid for over years."
 workers = "Money reaching the estates instead of soldiers."
-progressives = "Treating the cause rather than filling the cells."
+young = "Treating the cause rather than filling the cells."
 military = "The police wanted powers and got social workers."
 fairness = "The estate got what better streets have always had."
 security = "Seven people died and you answered with a football pitch."
@@ -749,7 +750,7 @@ text = "The price of every truce is paid in prisons and prosecutions. You'll be 
 in_turns = 4
 chance = 0.6
 text = "A recording leaks of a gang leader boasting that 'the government pays us to stay quiet'. The mother of one of the Harbour Rise children asks you on air who you made a deal with."
-effects = { press = -4, stability = -2, progressives = -1, security = -2, fairness = -2 }
+effects = { press = -4, stability = -2, young = -1, security = -2, fairness = -2 }
 
 # ----------------------------------------------------------------------
 
@@ -772,11 +773,11 @@ text = "Niko Sarr's mother is in the public gallery for the vote, with his schoo
 label = "Renew the powers"
 lean = 3
 outcome = "Parliament renews the state of exception by a wide margin. In Selm, soldiers on street corners are becoming part of the furniture."
-effects = { stability = 3, military = 2, progressives = -5, standing = -2, security = 3, fairness = -4 }
+effects = { stability = 3, military = 2, young = -5, standing = -2, security = 3, fairness = -4 }
 [dilemma.options.why]
 stability = "The quiet in Selm continues."
 military = "The army and police keep the powers they say are working."
-progressives = "An emergency that never ends is just the new law."
+young = "An emergency that never ends is just the new law."
 standing = "Allies who were patient are now asking questions in public."
 security = "The soldiers stay until you say it's safe."
 fairness = "Men who never saw a lawyer will wait another ninety days for one."
@@ -798,10 +799,10 @@ effects = { standing = -3, stability = -2 }
 label = "Let them lapse and review every case"
 lean = -1
 outcome = "The soldiers leave Selm. A team of judges begins reviewing eleven hundred files. The first four hundred men go home within a month."
-effects = { progressives = 5, standing = 2, stability = -3, treasury = -1, fairness = 4, security = -3 }
+effects = { young = 5, standing = 2, stability = -3, treasury = -1, fairness = 4, security = -3 }
 clear_flags = ["state_of_exception"]
 [dilemma.options.why]
-progressives = "Ordinary law is restored."
+young = "Ordinary law is restored."
 standing = "Allies quietly welcome Calder back."
 stability = "Selm worries the gangs will return with the men released."
 treasury = "Reviewing eleven hundred cases is slow, expensive work."
@@ -825,11 +826,11 @@ effects = { stability = -2, press = -2 }
 label = "Write the powers into ordinary law, with oversight"
 lean = 1
 outcome = "The emergency ends; a permanent organised-crime law takes its place, with a judge-led oversight board. Both sides call it a betrayal, for opposite reasons."
-effects = { stability = 1, progressives = -2, military = -1, treasury = -2, security = 2, fairness = -2 }
+effects = { stability = 1, young = -2, military = -1, treasury = -2, security = 2, fairness = -2 }
 clear_flags = ["state_of_exception"]
 [dilemma.options.why]
 stability = "Some of the powers stay; Selm stays mostly calm."
-progressives = "Emergency powers made permanent, however carefully."
+young = "Emergency powers made permanent, however carefully."
 military = "The police lose the army's help and the mass trials."
 treasury = "A new oversight board and a specialist court."
 security = "The police keep most of what worked."

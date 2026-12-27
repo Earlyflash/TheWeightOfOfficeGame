@@ -77,12 +77,12 @@ effects = { standing = -1, business = -2 }
 label = "Invoke cabinet secrecy and go to court"
 lean = 1
 outcome = "Government lawyers seek an injunction under the cabinet confidentiality rules. The publisher's lawyers are delighted. So is the publisher's marketing department."
-effects = { press = -3, stability = 2, progressives = -3 }
+effects = { press = -3, stability = 2, young = -3 }
 set_flags = ["memoir_injunction"]
 [dilemma.options.why]
 press = "A government suing to stop a book is a better story than the book."
 stability = "Serving officials see that cabinet secrets stay secret."
-progressives = "Gagging a critic is what the other lot do."
+young = "Gagging a critic is what the other lot do."
 [[dilemma.options.advice]]
 advisor = "interior"
 stance = "for"
