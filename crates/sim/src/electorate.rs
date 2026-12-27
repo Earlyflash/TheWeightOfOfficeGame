@@ -14,7 +14,7 @@
 //! Groups come in content order (types, then regions, then bands) and
 //! traits in [`TRAITS`] order, so every sum is deterministic.
 
-use crate::content::{Content, Effects, MeterDef, MeterRef, World};
+use crate::content::{Content, Effects, MeterDef, MeterRef, PollBy, RegionDef, World};
 use crate::game::Game;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -89,11 +89,7 @@ impl Group {
         let region =
             (content.world.election.regions.iter()).find(|r| Some(&r.id) == self.region.as_ref());
         if let Some(r) = region {
-            let name = match r.name.strip_prefix("The ") {
-                Some(rest) => format!("the {rest}"),
-                None => r.name.clone(),
-            };
-            out += &format!(" in {name}");
+            out += &format!(" in {}", r.within());
         }
         let band =
             (content.world.electorate.wealth.iter()).find(|b| Some(&b.id) == self.wealth.as_ref());
@@ -112,6 +108,16 @@ impl Group {
             .map(|(s, r)| s * (r - RECORD_START) as f32)
             .sum();
         (meter as f32 + pull * k).clamp(def.min as f32, def.max as f32)
+    }
+}
+
+impl RegionDef {
+    /// The region's name as it reads inside a sentence: "the capital".
+    pub fn within(&self) -> String {
+        match self.name.strip_prefix("The ") {
+            Some(rest) => format!("the {rest}"),
+            None => self.name.clone(),
+        }
     }
 }
 
@@ -252,6 +258,41 @@ impl Content {
         out
     }
 
+    /// The regions where `faction` moved most, most first, since your
+    /// record stood at `before`: `way` is the way the whole type moved. Within a
+    /// type only the record sets one region apart from another, so this is
+    /// empty when the record hasn't moved.
+    pub(crate) fn most_moved_regions(
+        &self,
+        faction: &str,
+        before: &PerTrait<i32>,
+        now: &PerTrait<i32>,
+        way: i32,
+    ) -> Vec<&str> {
+        if now == before {
+            return Vec::new();
+        }
+        let mut moved: Vec<(&str, f32)> = Vec::new();
+        for r in &self.world.election.regions {
+            let (mut sum, mut share) = (0.0f32, 0.0f32);
+            for g in self.groups() {
+                if g.faction == faction && g.region.as_ref() == Some(&r.id) {
+                    let pull: f32 = (g.stances.iter().zip(now.iter().zip(before)))
+                        .map(|(s, (n, b))| s * (n - b) as f32)
+                        .sum();
+                    sum += g.share * pull;
+                    share += g.share;
+                }
+            }
+            if share > 0.0 {
+                moved.push((&r.id, way.signum() as f32 * sum / share));
+            }
+        }
+        // Stable, so ties keep content order.
+        moved.sort_by(|a, b| b.1.total_cmp(&a.1));
+        moved.into_iter().map(|(id, _)| id).collect()
+    }
+
     /// Why `meter` moved by `change` under `effects`: its own `why`, or, when
     /// only your record moved it, the `why` of the trait that did the most.
     pub(crate) fn reason(
@@ -295,6 +336,41 @@ impl Game {
     pub fn group_approvals(&self) -> Vec<f32> {
         let meter = |id: &str| self.state.values.get(id).copied().unwrap_or(0);
         self.content.group_approvals(meter, &self.records())
+    }
+
+    /// What the voters `who` picks out make of you on average, by their
+    /// numbers. `None` when there are none.
+    pub fn approval_among(&self, who: impl Fn(&Group) -> bool) -> Option<f32> {
+        let approvals = self.group_approvals();
+        let (mut sum, mut share) = (0.0f32, 0.0f32);
+        for (g, a) in self.content.groups().iter().zip(approvals) {
+            if who(g) {
+                sum += g.share * a;
+                share += g.share;
+            }
+        }
+        (share > 0.0).then_some(sum / share)
+    }
+
+    /// Approval in each region or wealth band with voters in it, in content
+    /// order. Empty for the nation, which isn't broken down.
+    pub fn approval_by(&self, by: PollBy) -> Vec<(String, f32)> {
+        let world = &self.content.world;
+        let ids: Vec<&String> = match by {
+            PollBy::Nation => Vec::new(),
+            PollBy::Region => world.election.regions.iter().map(|r| &r.id).collect(),
+            PollBy::Wealth => world.electorate.wealth.iter().map(|b| &b.id).collect(),
+        };
+        ids.into_iter()
+            .filter_map(|id| {
+                let here = |g: &Group| match by {
+                    PollBy::Nation => false,
+                    PollBy::Region => g.region.as_ref() == Some(id),
+                    PollBy::Wealth => g.wealth.as_ref() == Some(id),
+                };
+                Some((id.clone(), self.approval_among(here)?))
+            })
+            .collect()
     }
 
     /// Every stat and voter type as the player's world sees it: the types'

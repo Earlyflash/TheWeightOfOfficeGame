@@ -40,7 +40,8 @@ pub use bureau::{Bulletin, Figure};
 pub use capital::{CapitalChange, Spend};
 pub use clues::{Clue, ClueSource};
 pub use content::{
-    Choice, Content, ContentError, Difficulty, Dilemma, MeterDef, Scenario, Temperament, UnlockAt,
+    Choice, Content, ContentError, Difficulty, Dilemma, MeterDef, PollBy, Scenario, Temperament,
+    UnlockAt,
 };
 pub use crisis::{CrisisDef, CrisisOutcome, CrisisRun, Heading, Sitting};
 pub use dossier::DossierNote;

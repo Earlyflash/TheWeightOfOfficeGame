@@ -28,10 +28,24 @@ impl Aired {
         pool: &[usize],
         avoid: &[usize],
     ) -> Option<usize> {
+        self.next_by(seed, kind, pool, avoid, |_| 0)
+    }
+
+    /// [`Aired::next`], choosing among the least used lines the one with the
+    /// lowest `order` before the seed has its say.
+    pub fn next_by(
+        &mut self,
+        seed: u64,
+        kind: &str,
+        pool: &[usize],
+        avoid: &[usize],
+        order: impl Fn(usize) -> usize,
+    ) -> Option<usize> {
         let line = pool.iter().copied().min_by_key(|&i| {
             (
                 avoid.contains(&i),
                 self.times(kind, i),
+                order(i),
                 rank(seed, kind, i),
                 i,
             )
@@ -87,6 +101,17 @@ mod tests {
             orders.insert(first);
         }
         assert!(orders.len() > 10, "the order depends on the seed");
+    }
+
+    #[test]
+    fn order_counts_only_among_the_least_used() {
+        let mut aired = Aired::default();
+        let mut next =
+            |first: usize| aired.next_by(1, "x", &[0, 1, 2], &[], |i| usize::from(i != first));
+        assert_eq!(next(2), Some(2));
+        assert_eq!(next(0), Some(0));
+        assert_eq!(next(2), Some(1), "2 has had its turn");
+        assert_eq!(next(2), Some(2));
     }
 
     #[test]

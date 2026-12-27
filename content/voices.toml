@@ -9,6 +9,10 @@
 # that moved that faction that way: people react to how it lands on them,
 # not to the policy's name.
 #
+# `region` says which of world.toml's regions the place is in. When your
+# record moved a faction further in one region than another, a line from there
+# goes first, so spread each pool over the regions its voters live in.
+#
 # Dilemma lines (`dilemma = "id"`, optionally `choice = "option label"`)
 # replace the pool for that faction after that decision. Leave out `mood`
 # to use the line whichever way the faction moved.
@@ -21,6 +25,7 @@ mood = "pleased"
 name = "Mara"
 job = "docker"
 place = "Selm"
+region = "selm_coast"
 text = "First time in years I've watched the news and not shouted at it. Somebody up there remembered us."
 
 [[line]]
@@ -29,6 +34,7 @@ mood = "pleased"
 name = "Jonas"
 job = "bus driver"
 place = "Harl"
+region = "varn_valley"
 text = "The lads in the depot are buying the first round tonight. Won't last, but we'll take it."
 
 [[line]]
@@ -37,7 +43,17 @@ mood = "pleased"
 name = "Ilse"
 job = "care assistant"
 place = "the northern mill towns"
+region = "north"
 text = "My mum said the government never does anything for people like us. I'm ringing her tonight."
+
+[[line]]
+faction = "workers"
+mood = "pleased"
+name = "Dorota"
+job = "hotel porter"
+place = "the capital"
+region = "capital"
+text = "I carry bags for the people who decide things. Tonight I went home feeling one of them had carried one for me."
 
 [[line]]
 faction = "workers"
@@ -45,6 +61,7 @@ mood = "worried"
 name = "Pavel"
 job = "machinist"
 place = "the northern mill towns"
+region = "north"
 text = "They say it won't touch our jobs. They said that about the last three things too."
 
 [[line]]
@@ -53,6 +70,7 @@ mood = "worried"
 name = "Rosa"
 job = "cleaner"
 place = "Harl"
+region = "varn_valley"
 text = "I do two shifts already. If prices go up again I don't know where the third one comes from."
 
 [[line]]
@@ -61,7 +79,17 @@ mood = "worried"
 name = "Teo"
 job = "apprentice welder"
 place = "Selm"
+region = "selm_coast"
 text = "My dad says keep your head down and wait. I'm twenty. I don't want to wait."
+
+[[line]]
+faction = "workers"
+mood = "worried"
+name = "Nils"
+job = "night tram cleaner"
+place = "the capital"
+region = "capital"
+text = "I hear them talking on the last tram. Nobody ever says what happens to the likes of us."
 
 [[line]]
 faction = "workers"
@@ -69,6 +97,7 @@ mood = "angry"
 name = "Gerda"
 job = "shop steward"
 place = "Selm"
+region = "selm_coast"
 text = "We built this country with our backs. Today they told us exactly what they think that's worth."
 
 [[line]]
@@ -77,6 +106,7 @@ mood = "angry"
 name = "Milan"
 job = "warehouse picker"
 place = "Harl"
+region = "varn_valley"
 text = "Nobody who decided this has ever had to choose between the heating and the shopping. You can tell."
 
 [[line]]
@@ -85,7 +115,17 @@ mood = "angry"
 name = "Hanna"
 job = "school cook"
 place = "the northern mill towns"
+region = "north"
 text = "I voted for them. I knocked on doors for them. Never again."
+
+[[line]]
+faction = "workers"
+mood = "angry"
+name = "Bogdan"
+job = "border depot loader"
+place = "the Kessel border"
+region = "kessel"
+text = "We load the lorries, we mend the road, and we read about it in the paper like everybody else."
 
 # ── Business ──────────────────────────────────────────────────────────────
 
@@ -95,6 +135,7 @@ mood = "pleased"
 name = "Viktor"
 job = "haulage firm owner"
 place = "Selm"
+region = "selm_coast"
 text = "For once I can plan past next quarter. I might even hire the two drivers I've been putting off."
 
 [[line]]
@@ -103,6 +144,7 @@ mood = "pleased"
 name = "Lena"
 job = "software founder"
 place = "Harl"
+region = "varn_valley"
 text = "Investors called me this morning, which they haven't done since spring. That's the whole review."
 
 [[line]]
@@ -111,7 +153,17 @@ mood = "pleased"
 name = "Otto"
 job = "bakery owner"
 place = "Ostra"
+region = "capital"
 text = "Twelve staff, thin margins. Anything that doesn't make my life harder this year, I'll call a win."
+
+[[line]]
+faction = "business"
+mood = "pleased"
+name = "Matthias"
+job = "loom repairer"
+place = "the northern mill towns"
+region = "north"
+text = "I have put off hiring for two years. Tomorrow I am putting a card in the window."
 
 [[line]]
 faction = "business"
@@ -119,6 +171,7 @@ mood = "worried"
 name = "Klara"
 job = "accountant"
 place = "Harl"
+region = "varn_valley"
 text = "My clients all asked the same question today: what does this cost us? Honestly, nobody knows yet."
 
 [[line]]
@@ -127,6 +180,7 @@ mood = "worried"
 name = "Bruno"
 job = "restaurant owner"
 place = "Ostra"
+region = "capital"
 text = "I've put the new kitchen on hold. Not cancelled. On hold. Let's see what they do next."
 
 [[line]]
@@ -135,7 +189,17 @@ mood = "worried"
 name = "Sofie"
 job = "export manager"
 place = "Selm"
+region = "selm_coast"
 text = "Our buyers abroad read the same papers we do. I spent all morning reassuring them."
+
+[[line]]
+faction = "business"
+mood = "worried"
+name = "Ilona"
+job = "freight agent"
+place = "the Kessel border"
+region = "kessel"
+text = "My whole business is guessing what the capital does next. I am guessing a lot lately."
 
 [[line]]
 faction = "business"
@@ -143,6 +207,7 @@ mood = "angry"
 name = "Anton"
 job = "factory owner"
 place = "the northern mill towns"
+region = "north"
 text = "Three generations my family has paid wages in this town. They've just made the fourth one think twice."
 
 [[line]]
@@ -151,6 +216,7 @@ mood = "angry"
 name = "Mirela"
 job = "shopkeeper"
 place = "Harl"
+region = "varn_valley"
 text = "They talk about small business in every speech, then do this. I'd like one of them to try running my till."
 
 [[line]]
@@ -159,7 +225,17 @@ mood = "angry"
 name = "Henrik"
 job = "investor"
 place = "Harl"
+region = "varn_valley"
 text = "Capital doesn't argue, it just leaves. They'll find that out by the summer."
+
+[[line]]
+faction = "business"
+mood = "angry"
+name = "Corinne"
+job = "hotel owner"
+place = "the capital"
+region = "capital"
+text = "I pay forty people's wages before I pay my own. Somebody up there has never had a month like that."
 
 # ── Farmers ──────────────────────────────────────────────────────────
 
@@ -169,6 +245,7 @@ mood = "pleased"
 name = "Agnes"
 job = "dairy farmer"
 place = "the Varn valley"
+region = "varn_valley"
 text = "Usually the capital forgets we exist until there's an election. This time somebody was listening."
 
 [[line]]
@@ -177,6 +254,7 @@ mood = "pleased"
 name = "Emil"
 job = "vet"
 place = "the Kessel border"
+region = "kessel"
 text = "Good news travels slowly out here, but it got to the market by lunchtime."
 
 [[line]]
@@ -185,7 +263,17 @@ mood = "pleased"
 name = "Marta"
 job = "village postmistress"
 place = "the Varn valley"
+region = "varn_valley"
 text = "Folk came in smiling today. That's rarer than you'd think in a post office."
+
+[[line]]
+faction = "farmers"
+mood = "pleased"
+name = "Sigrid"
+job = "hill farmer"
+place = "the northern mill towns"
+region = "north"
+text = "Nobody comes up this road by accident. Today it felt as if somebody remembered it was here."
 
 [[line]]
 faction = "farmers"
@@ -193,6 +281,7 @@ mood = "worried"
 name = "Karel"
 job = "wheat farmer"
 place = "the Varn valley"
+region = "varn_valley"
 text = "Every decision from the capital lands on us a year late and twice as heavy. I'll wait and see."
 
 [[line]]
@@ -201,6 +290,7 @@ mood = "worried"
 name = "Dana"
 job = "school bus driver"
 place = "the Kessel border"
+region = "kessel"
 text = "Our school's down to forty children. Things like this decide whether it's thirty next year."
 
 [[line]]
@@ -209,7 +299,17 @@ mood = "worried"
 name = "Stefan"
 job = "orchard owner"
 place = "Marrow"
+region = "varn_valley"
 text = "My son wants to take on the orchard. Days like this I'm not sure I should let him."
+
+[[line]]
+faction = "farmers"
+mood = "worried"
+name = "Tomas"
+job = "potato grower"
+place = "Selm"
+region = "selm_coast"
+text = "The sea takes a bit of the field every year. I would like to know the government isn't after the rest."
 
 [[line]]
 faction = "farmers"
@@ -217,6 +317,7 @@ mood = "angry"
 name = "Bertil"
 job = "pig farmer"
 place = "the Varn valley"
+region = "varn_valley"
 text = "They've never mucked out a barn at five in the morning, and it shows in every word."
 
 [[line]]
@@ -225,6 +326,7 @@ mood = "angry"
 name = "Ruth"
 job = "farm co-op chair"
 place = "the Kessel border"
+region = "kessel"
 text = "We feed this country. Today it told us to be grateful for the scraps."
 
 [[line]]
@@ -233,7 +335,17 @@ mood = "angry"
 name = "Lukas"
 job = "forester"
 place = "Marrow"
+region = "varn_valley"
 text = "Put the tractors on the motorway, that's the only language the capital understands."
+
+[[line]]
+faction = "farmers"
+mood = "angry"
+name = "Hild"
+job = "sheep farmer"
+place = "the northern mill towns"
+region = "north"
+text = "I was up at four with the ewes. Then I heard the news, and I wished I'd stayed in the shed."
 
 # ── Young people ──────────────────────────────────────────────────────────
 
@@ -243,6 +355,7 @@ mood = "pleased"
 name = "Noor"
 job = "student"
 place = "Harl"
+region = "varn_valley"
 text = "I didn't think they had it in them. I'm still sceptical, but I'm less sceptical."
 
 [[line]]
@@ -251,6 +364,7 @@ mood = "pleased"
 name = "Felix"
 job = "junior doctor"
 place = "Harl"
+region = "varn_valley"
 text = "It's a small step. It's also the first one in the right direction since I qualified."
 
 [[line]]
@@ -259,7 +373,17 @@ mood = "pleased"
 name = "Yara"
 job = "climate campaigner"
 place = "Ostra"
+region = "capital"
 text = "We marched for this. It's strange when they actually listen. Good strange."
+
+[[line]]
+faction = "young"
+mood = "pleased"
+name = "Mika"
+job = "apprentice boatbuilder"
+place = "Selm"
+region = "selm_coast"
+text = "Half my class has left for the capital. Today I told my mother I might stay."
 
 [[line]]
 faction = "young"
@@ -267,6 +391,7 @@ mood = "worried"
 name = "Ada"
 job = "teacher"
 place = "Ostra"
+region = "capital"
 text = "My pupils ask me what the future looks like. Today I gave them a vaguer answer than yesterday."
 
 [[line]]
@@ -275,6 +400,7 @@ mood = "worried"
 name = "Samir"
 job = "renter"
 place = "Harl"
+region = "varn_valley"
 text = "Everyone my age is doing the same sum: stay, or leave for somewhere that wants us."
 
 [[line]]
@@ -283,7 +409,17 @@ mood = "worried"
 name = "Elin"
 job = "nurse"
 place = "Selm"
+region = "selm_coast"
 text = "I'm not angry yet. I'm watching. A lot of us are watching."
+
+[[line]]
+faction = "young"
+mood = "worried"
+name = "Tilda"
+job = "sixth-former"
+place = "the northern mill towns"
+region = "north"
+text = "There are three buses a day out of here. I keep looking at the timetable."
 
 [[line]]
 faction = "young"
@@ -291,6 +427,7 @@ mood = "angry"
 name = "Kai"
 job = "graduate barista"
 place = "Harl"
+region = "varn_valley"
 text = "They told us to be patient. We've been patient our whole lives. Saturday, we march."
 
 [[line]]
@@ -299,6 +436,7 @@ mood = "angry"
 name = "Lotte"
 job = "legal aid lawyer"
 place = "Harl"
+region = "varn_valley"
 text = "The people this hurts most are the ones who were never in the room. That's not an accident."
 
 [[line]]
@@ -307,7 +445,17 @@ mood = "angry"
 name = "Ines"
 job = "art student"
 place = "Ostra"
+region = "capital"
 text = "I'll remember this when I vote. So will everyone in my year."
+
+[[line]]
+faction = "young"
+mood = "angry"
+name = "Jory"
+job = "trainee chef"
+place = "Selm"
+region = "selm_coast"
+text = "They always say it's for our future. Nobody has ever asked me what I want in it."
 
 # ── Retirees ──────────────────────────────────────────────────────────────
 
@@ -317,6 +465,7 @@ mood = "pleased"
 name = "Edith"
 job = "retired seamstress"
 place = "the northern mill towns"
+region = "north"
 text = "I've voted in fourteen elections. This is one of the few times I've felt somebody read the ballot."
 
 [[line]]
@@ -325,6 +474,7 @@ mood = "pleased"
 name = "Anselm"
 job = "retired postman"
 place = "Marrow"
+region = "varn_valley"
 text = "We talked about it at cards tonight. Nobody argued, and that lot argue about the biscuits."
 
 [[line]]
@@ -333,7 +483,17 @@ mood = "pleased"
 name = "Wilma"
 job = "great-grandmother"
 place = "Selm"
+region = "selm_coast"
 text = "My daughter rang to say she was pleased for us. For once I'd already heard, and I was pleased too."
+
+[[line]]
+faction = "retirees"
+mood = "pleased"
+name = "Leopold"
+job = "retired tram driver"
+place = "the capital"
+region = "capital"
+text = "I've seen eleven premiers from my window. This one I might wave to."
 
 [[line]]
 faction = "retirees"
@@ -341,6 +501,7 @@ mood = "worried"
 name = "Hedwig"
 job = "retired librarian"
 place = "Harl"
+region = "varn_valley"
 text = "I read all the small print. At my age you learn that's where they keep the news."
 
 [[line]]
@@ -349,6 +510,7 @@ mood = "worried"
 name = "Casimir"
 job = "retired train driver"
 place = "Ostra"
+region = "capital"
 text = "I'll be all right, I expect. I said that the last time, and I sold the car."
 
 [[line]]
@@ -357,7 +519,17 @@ mood = "worried"
 name = "Berta"
 job = "bowls club treasurer"
 place = "the Varn valley"
+region = "varn_valley"
 text = "I keep the club's books and my own. Neither of them likes a surprise."
+
+[[line]]
+faction = "retirees"
+mood = "worried"
+name = "Nela"
+job = "retired mill hand"
+place = "the northern mill towns"
+region = "north"
+text = "I keep the figures in a notebook, the same as I did at the mill. They used to come out even."
 
 [[line]]
 faction = "retirees"
@@ -365,6 +537,7 @@ mood = "angry"
 name = "Ludo"
 job = "retired foundry worker"
 place = "the northern mill towns"
+region = "north"
 text = "Forty-four years I paid in. They must think we don't watch the news. We do nothing but watch the news."
 
 [[line]]
@@ -373,6 +546,7 @@ mood = "angry"
 name = "Agathe"
 job = "retired midwife"
 place = "Selm"
+region = "selm_coast"
 text = "I delivered half this street, and some of that cabinet. I'd like a word with their mothers."
 
 [[line]]
@@ -381,7 +555,17 @@ mood = "angry"
 name = "Rudi"
 job = "allotment keeper"
 place = "Harl"
+region = "varn_valley"
 text = "They forget one thing about pensioners. We're always at the polling station before it opens."
+
+[[line]]
+faction = "retirees"
+mood = "angry"
+name = "Benedikt"
+job = "retired headteacher"
+place = "the capital"
+region = "capital"
+text = "I would have sent this back with a red line through it, and asked who had helped."
 
 # ── Military ──────────────────────────────────────────────────────────────
 
@@ -391,6 +575,7 @@ mood = "pleased"
 name = "Major Brandt"
 job = "retired officer"
 place = "the Kessel border"
+region = "kessel"
 text = "For once the government has acted like it means to govern. The mess approved, quietly."
 
 [[line]]
@@ -399,6 +584,7 @@ mood = "pleased"
 name = "Corporal Vida"
 job = "signals corporal"
 place = "Selm"
+region = "selm_coast"
 text = "Morale in the barracks is up. Don't quote me on that. Actually, do."
 
 [[line]]
@@ -407,6 +593,7 @@ mood = "pleased"
 name = "Josef"
 job = "veteran"
 place = "the northern mill towns"
+region = "north"
 text = "Thirty years in uniform. It's nice to feel the country remembers what it asked of us."
 
 [[line]]
@@ -415,6 +602,7 @@ mood = "worried"
 name = "Sergeant Holm"
 job = "drill sergeant"
 place = "the Kessel border"
+region = "kessel"
 text = "The recruits ask me where this is all heading. I tell them to polish their boots and stop asking."
 
 [[line]]
@@ -423,6 +611,7 @@ mood = "worried"
 name = "Anja"
 job = "army wife"
 place = "the Kessel border"
+region = "kessel"
 text = "When the people in charge look unsure, it's our husbands and wives who get sent to fix it."
 
 [[line]]
@@ -431,6 +620,7 @@ mood = "worried"
 name = "Captain Roos"
 job = "naval officer"
 place = "Selm"
+region = "selm_coast"
 text = "Officers don't do politics. But we read the papers, and we don't like what we read."
 
 [[line]]
@@ -439,6 +629,7 @@ mood = "angry"
 name = "Colonel Dahl"
 job = "retired colonel"
 place = "Harl"
+region = "varn_valley"
 text = "Men I served with are asking what they swore an oath to. I no longer know what to tell them."
 
 [[line]]
@@ -447,6 +638,7 @@ mood = "angry"
 name = "Private Lenz"
 job = "infantryman"
 place = "the Kessel border"
+region = "kessel"
 text = "We're the first ones they call and the last ones they think about. Today proved it."
 
 [[line]]
@@ -455,6 +647,7 @@ mood = "angry"
 name = "Greta"
 job = "veterans' charity worker"
 place = "the northern mill towns"
+region = "north"
 text = "I've had the phone ringing all day. Old soldiers, furious. Some of them are frightening me."
 
 # ── Dilemma lines ─────────────────────────────────────────────────────────
@@ -466,6 +659,7 @@ choice = "Meet the union's demands"
 name = "Mara"
 job = "docker"
 place = "Selm"
+region = "selm_coast"
 text = "Forty-one days on the picket line, and the cranes are going back in their crates. My kids saw their mum win."
 
 [[line]]
@@ -475,6 +669,7 @@ choice = "Send the army to run the port"
 name = "Mara"
 job = "docker"
 place = "Selm"
+region = "selm_coast"
 text = "Soldiers driving our cranes, and my cousin's boy in the uniform. I'll never forgive them for making us look at each other like that."
 
 [[line]]
@@ -484,6 +679,7 @@ choice = "Meet the union's demands"
 name = "Sofie"
 job = "export manager"
 place = "Selm"
+region = "selm_coast"
 text = "Our ships are moving again, at the price of every port in the region now being cheaper than ours."
 
 [[line]]
@@ -492,6 +688,7 @@ dilemma = "dorn_water"
 name = "Karel"
 job = "wheat farmer"
 place = "the Varn valley"
+region = "varn_valley"
 text = "We drink from the same river as Dorn, two bends further down. Nobody in the capital ever thinks about that."
 
 [[line]]
@@ -501,4 +698,5 @@ choice = "Let prices rise and urge people to save energy"
 name = "Hedwig"
 job = "retired librarian"
 place = "Harl"
+region = "varn_valley"
 text = "I've worked out which room I can live in. It's the kitchen. The books will have to manage without me."

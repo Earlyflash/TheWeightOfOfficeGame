@@ -316,6 +316,7 @@ impl LeaderApp {
         match ask {
             Some(MetersAsk::Phone) => self.view.phone = !self.view.phone,
             Some(MetersAsk::Bulletin) => self.view.bulletin = !self.view.bulletin,
+            Some(MetersAsk::Moods) => self.view.moods = !self.view.moods,
             None => {}
         }
 
@@ -599,7 +600,7 @@ impl LeaderApp {
         let mut asked = None;
         let mut pressed = None;
         let mut sacked = None;
-        egui::Window::new("The phone")
+        let window = egui::Window::new("The phone")
             .open(&mut open)
             .collapsible(false)
             .resizable(false)
@@ -608,15 +609,26 @@ impl LeaderApp {
             .default_pos(anchor)
             .constrain_to(below_bar)
             .show(ui.ctx(), |ui| {
-                asked = polls_section(ui, game);
-                // Between dilemmas only: a move is made before the decision.
-                if matches!(self.screen, Screen::Playing) {
-                    ui.separator();
-                    pressed = press_section(ui, game);
-                    ui.separator();
-                    sacked = reshuffle_section(ui, game);
-                }
+                // Two columns, so a poll's results never push the rest of
+                // the window off a short screen.
+                ui.horizontal_top(|ui| {
+                    ui.vertical(|ui| {
+                        ui.set_width(POLLS_COLUMN);
+                        asked = polls_section(ui, game);
+                    });
+                    // Between dilemmas only: a move is made before the decision.
+                    if matches!(self.screen, Screen::Playing) {
+                        ui.separator();
+                        ui.vertical(|ui| {
+                            ui.set_width(PHONE_COLUMN);
+                            pressed = press_section(ui, game);
+                            ui.separator();
+                            sacked = reshuffle_section(ui, game);
+                        });
+                    }
+                });
             });
+        note_window("phone window", window, below_bar);
         self.view.phone = open;
 
         // The in-tray: what you put off, and when it lands on the desk again.
@@ -648,6 +660,20 @@ impl LeaderApp {
                 crate::widgets::bulletin_section(ui, game, self.view.briefed);
             });
         self.view.bulletin = open;
+        // The voters' mood by region (#234), beside the ring it opens from.
+        let mut open = self.view.moods;
+        let window = egui::Window::new("The mood of the country")
+            .open(&mut open)
+            .collapsible(false)
+            .resizable(false)
+            .default_pos(column.response.rect.right_center() + egui::vec2(8.0, 0.0))
+            .constrain_to(below_bar)
+            .show(ui.ctx(), |ui| {
+                let (hidden, briefed) = (self.view.hidden_stats, self.view.briefed);
+                crate::widgets::mood_grid(ui, game, hidden, briefed);
+            });
+        note_window("mood window", window, below_bar);
+        self.view.moods = open;
         // The running crisis (#570), opened from its folder on the desk.
         let mut open = self.view.crisis;
         egui::Window::new("The crisis folder")
@@ -699,7 +725,7 @@ impl LeaderApp {
         self.view.handover = open;
         // Polls and cabinet votes take no turn; save straight away so a
         // reload can't reroll or undo them.
-        let polled = asked.is_some_and(|tier| game.commission_poll(&tier).is_ok());
+        let polled = asked.is_some_and(|(tier, by)| game.commission_poll_by(&tier, by).is_ok());
         let moved = pressed.is_some_and(|(m, p)| game.press_move(&m, &p).is_ok());
         let reshuffled = sacked.is_some_and(|ask| match ask {
             ReshuffleAsk::Sack(id, pick) => game.reshuffle_to(&id, Some(pick)).is_ok(),
@@ -723,6 +749,14 @@ impl LeaderApp {
                 self.refresh_careers();
             }
         }
+    }
+}
+
+/// Tells the UI walk when a window is too tall for the `room` it opens in: a
+/// window is cut off rather than scrolled, so no scroll area reports it.
+fn note_window<R>(name: &'static str, window: Option<egui::InnerResponse<R>>, room: egui::Rect) {
+    if let Some(w) = window {
+        crate::fit::note(name, w.response.rect.height() - room.height());
     }
 }
 
@@ -783,6 +817,10 @@ fn plural_turns(label: &str, n: u32) -> String {
     if n == 1 { word } else { format!("{word}s") }
 }
 
+/// Widths of the phone window's two columns: the pollsters, with room for
+/// the ways to break a poll down side by side, then the press and reshuffle.
+const POLLS_COLUMN: f32 = 384.0;
+const PHONE_COLUMN: f32 = 312.0;
 /// Below this width (in points) the top bar takes two rows.
 const TOP_BAR_ONE_ROW: f32 = 1200.0;
 /// Below this desk height, in points, the dilemma paper uses its packed

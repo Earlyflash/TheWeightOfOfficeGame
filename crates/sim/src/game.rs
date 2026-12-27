@@ -4,8 +4,8 @@
 use crate::capital::Spend;
 use crate::content::{
     Advice, AdvisorDef, Agenda, Callback, Choice, Content, Delayed, Dilemma, Effects, MeterDef,
-    MeterRef, PartyDef, PollTier, PromiseDef, Requirements, Stance, SuccessorDef, Temperament,
-    UrgentDef,
+    MeterRef, PartyDef, PollBy, PollTier, PromiseDef, Requirements, Stance, SuccessorDef,
+    Temperament, UrgentDef,
 };
 use crate::election::{self, Count, RegionResult, Shift};
 use crate::electorate::{RECORD_START, TRAITS};
@@ -358,6 +358,12 @@ pub struct Poll {
     pub margin: f32,
     /// faction id -> measured approval
     pub factions: BTreeMap<String, PollReading>,
+    /// How the sample was broken down.
+    #[serde(default, skip_serializing_if = "PollBy::is_nation")]
+    pub by: PollBy,
+    /// region or wealth band id -> measured approval there, when broken down.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub cells: BTreeMap<String, PollReading>,
     /// Measured vote share if an election were held that day.
     pub vote: PollReading,
     /// Whether you would form a government at the poll's low, central and
@@ -372,6 +378,8 @@ pub struct Poll {
 pub enum PollError {
     GameOver,
     UnknownTier,
+    /// This world's pollsters don't break a sample down that way.
+    UnknownBreakdown,
     /// Only one poll per turn.
     AlreadyPolled,
     /// This tier can be used again in this many turns.
@@ -385,6 +393,7 @@ impl std::fmt::Display for PollError {
         match self {
             PollError::GameOver => write!(f, "the game is over"),
             PollError::UnknownTier => write!(f, "no such poll"),
+            PollError::UnknownBreakdown => write!(f, "the pollsters don't offer that"),
             PollError::AlreadyPolled => write!(f, "already polled this turn"),
             PollError::Cooldown(1) => write!(f, "available next turn"),
             PollError::Cooldown(n) => write!(f, "available in {n} turns"),
@@ -663,6 +672,14 @@ pub struct GameState {
     /// comes back before its pool runs out (see [`crate::rotation`]).
     #[serde(default, skip_serializing_if = "crate::rotation::Aired::is_empty")]
     pub aired: crate::rotation::Aired,
+    /// Your record when the street last spoke, so the next voices come from
+    /// where it has moved people since. Empty: every trait at its start.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub street_records: BTreeMap<String, i32>,
+    /// The voice lines heard so far, oldest first, so nobody is quoted again
+    /// too soon.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub street_heard: Vec<usize>,
     /// Political capital in hand (see [`crate::capital`]).
     #[serde(default)]
     pub capital: u32,
@@ -793,6 +810,8 @@ impl Game {
                 appointing: BTreeSet::new(),
                 opposition: false,
                 aired: Default::default(),
+                street_records: BTreeMap::new(),
+                street_heard: Vec::new(),
                 capital: content.world.capital.start.min(content.world.capital.max),
                 capital_log: Vec::new(),
                 policies: BTreeMap::new(),
@@ -1509,6 +1528,24 @@ impl Game {
 
     /// Whether `tier` can be commissioned right now, and if not, why.
     pub fn can_poll(&self, tier: &str) -> Result<(), PollError> {
+        self.can_poll_by(tier, PollBy::Nation)
+    }
+
+    /// What `tier` costs when broken down `by`. `None` if either isn't on
+    /// offer.
+    pub fn poll_price(&self, tier: &str, by: PollBy) -> Option<Effects> {
+        let mut cost = self.poll_tier(tier)?.cost.clone();
+        if by != PollBy::Nation {
+            let extra = (self.content.world.polls.breakdowns.iter()).find(|b| b.by == by)?;
+            for (k, v) in &extra.cost {
+                *cost.entry(k.clone()).or_default() += v;
+            }
+        }
+        Some(cost)
+    }
+
+    /// [`Game::can_poll`] for a poll broken down `by`.
+    pub fn can_poll_by(&self, tier: &str, by: PollBy) -> Result<(), PollError> {
         if self.is_over() {
             return Err(PollError::GameOver);
         }
@@ -1523,7 +1560,10 @@ impl Game {
                 return Err(PollError::Cooldown(ready - turn));
             }
         }
-        if !self.can_afford(&t.cost) {
+        let cost = self
+            .poll_price(tier, by)
+            .ok_or(PollError::UnknownBreakdown)?;
+        if !self.can_afford(&cost) {
             return Err(PollError::CannotAfford);
         }
         Ok(())
@@ -1536,7 +1576,17 @@ impl Game {
     /// tier), so a poll is reproducible and never shifts the game's main
     /// random stream: polling or not, the same dilemmas follow.
     pub fn commission_poll(&mut self, tier: &str) -> Result<Poll, PollError> {
-        self.can_poll(tier)?;
+        self.commission_poll_by(tier, PollBy::Nation)
+    }
+
+    /// [`Game::commission_poll`], with a reading for each region or wealth
+    /// band too. The breakdown never changes what the same poll says about
+    /// the voter types and the vote.
+    pub fn commission_poll_by(&mut self, tier: &str, by: PollBy) -> Result<Poll, PollError> {
+        self.can_poll_by(tier, by)?;
+        let price = self
+            .poll_price(tier, by)
+            .ok_or(PollError::UnknownBreakdown)?;
         let content = Arc::clone(&self.content);
         let polls = &content.world.polls;
         let (index, t) = polls
@@ -1552,19 +1602,25 @@ impl Game {
                 ^ (index as u64 + 1).wrapping_mul(0x9FB2_1C65_1E98_DF25),
         );
         let margin = t.margin.max(0.0);
-        let mut factions = BTreeMap::new();
-        for f in content.world.factions.iter().filter(|f| f.votes()) {
+        let mut measure = |truth: f32, min: f32, max: f32| {
             // Triangular noise: bounded by the margin, usually well inside it.
             let noise = (rng.symmetric(margin) + rng.symmetric(margin)) / 2.0;
-            let estimate = self.value(&f.id) as f32 + noise;
-            factions.insert(
-                f.id.clone(),
-                PollReading {
-                    estimate: estimate.clamp(f.min as f32, f.max as f32),
-                    low: (estimate - margin).max(f.min as f32),
-                    high: (estimate + margin).min(f.max as f32),
-                },
-            );
+            let estimate = truth + noise;
+            PollReading {
+                estimate: estimate.clamp(min, max),
+                low: (estimate - margin).max(min),
+                high: (estimate + margin).min(max),
+            }
+        };
+        let mut factions = BTreeMap::new();
+        for f in content.world.factions.iter().filter(|f| f.votes()) {
+            let truth = self.value(&f.id) as f32;
+            factions.insert(f.id.clone(), measure(truth, f.min as f32, f.max as f32));
+        }
+        // After the types, so a breakdown leaves their readings alone.
+        let mut cells = BTreeMap::new();
+        for (id, truth) in self.approval_by(by) {
+            cells.insert(id, measure(truth, 0.0, 100.0));
         }
         // The pollster asks about types. Within one, its groups stay as far
         // apart as they are.
@@ -1588,17 +1644,27 @@ impl Game {
             },
             governs: [low.won, est.won, high.won],
             factions,
-            cost: self.apply(&t.cost),
+            by,
+            cells,
+            cost: self.apply(&price),
+        };
+        let split = match by {
+            PollBy::Nation => "",
+            PollBy::Region => ", region by region",
+            PollBy::Wealth => ", split by wealth",
         };
         self.state.log.push(LogEntry {
             turn,
-            text: format!("You commission a {}.", t.name.to_lowercase()),
+            text: format!("You commission a {}{split}.", t.name.to_lowercase()),
             changes: poll.cost.clone(),
             origin: None,
             proven_right: Vec::new(),
         });
         self.state.polls.push(poll.clone());
-        self.state.actions.push(Action::Poll { tier: t.id.clone() });
+        self.state.actions.push(Action::Poll {
+            tier: t.id.clone(),
+            by,
+        });
         Ok(poll)
     }
 

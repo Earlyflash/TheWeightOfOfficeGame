@@ -14,6 +14,7 @@
 //! [`Game::to_replay`] returns `None` for it.
 
 use crate::content::Content;
+use crate::content::PollBy;
 use crate::game::{Game, GameError, PollError};
 use crate::unlocks::Unlocks;
 use serde::{Deserialize, Serialize};
@@ -41,7 +42,12 @@ pub enum Action {
         back: Option<String>,
     },
     /// Commissioned a poll of this tier.
-    Poll { tier: String },
+    Poll {
+        tier: String,
+        /// Broken down by region or wealth, for a price.
+        #[serde(default, skip_serializing_if = "PollBy::is_nation")]
+        by: PollBy,
+    },
     /// Put `dilemma` off ("Sleep on it").
     Defer { dilemma: String },
     /// Put `dilemma` to a cabinet vote (see [`crate::vote`]). Carrying the
@@ -219,8 +225,8 @@ impl Replay {
                     .map(|v| Step::Voted(Box::new(v)))
                     .map_err(|e: GameError| diverged(e.to_string()))
             }
-            Action::Poll { tier } => game
-                .commission_poll(tier)
+            Action::Poll { tier, by } => game
+                .commission_poll_by(tier, *by)
                 .map(|p| Step::Polled(Box::new(p)))
                 .map_err(|e: PollError| diverged(format!("poll `{tier}`: {e}"))),
             Action::Press { press_move, paper } => game

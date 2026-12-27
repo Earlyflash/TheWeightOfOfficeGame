@@ -135,7 +135,7 @@ fn quote_card(ui: &mut egui::Ui, game: &Game, v: &StreetVoice, lead: bool) {
                     ui.add_space(2.0);
                     ui.horizontal_wrapped(|ui| {
                         ui.label(
-                            RichText::new(format!("{}, {}, {}", l.name, l.job, l.place))
+                            RichText::new(l.who())
                                 .ty(Type::Caption)
                                 .italics()
                                 .color(palette().ink_faded),
