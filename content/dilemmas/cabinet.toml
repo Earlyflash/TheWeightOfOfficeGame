@@ -525,13 +525,14 @@ effects = { press = -5, stability = -2 }
 label = "Bring him back with a seat in cabinet"
 lean = 0
 outcome = "Fenn becomes Minister without Portfolio and keeps the office next to yours. Ashby's signature count stops at fifty-eight."
-effects = { press = -2, progressives = -2, stability = 2 }
+effects = { press = -2, progressives = -2, stability = 2, fairness = -2 }
 confidence = { chief_of_staff = 30 }
 clear_flags = ["disloyal_chief_of_staff"]
 [dilemma.options.why]
 press = "'Rewarded for disloyalty.'"
 progressives = "Another unelected fixer with a ministerial car."
 stability = "The challenge loses its man on the inside."
+fairness = "Plotting against his boss earned him a ministry."
 [[dilemma.options.advice]]
 advisor = "chief_of_staff"
 stance = "for"
@@ -545,13 +546,14 @@ text = "You'd be paying the man who holds your secrets to keep holding them. Tha
 label = "Call the leadership contest yourself"
 lean = 0
 outcome = "You call a contest before Ashby has his names. He has to run unprepared, and loses two to one. Fenn rings to congratulate you before the result is announced."
-effects = { stability = -2, press = 3 }
+effects = { stability = -2, press = 3, fairness = 2 }
 confidence = { chief_of_staff = 10 }
 clear_flags = ["disloyal_chief_of_staff"]
 set_flags = ["leadership_won"]
 [dilemma.options.why]
 stability = "Three weeks of a governing party campaigning against itself."
 press = "Leaders who call their critics' bluff make good copy."
+fairness = "You let the party judge you in the open."
 [[dilemma.options.advice]]
 advisor = "labour"
 stance = "for"
