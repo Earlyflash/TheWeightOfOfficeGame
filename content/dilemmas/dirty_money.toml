@@ -31,13 +31,14 @@ text = "The waterfront sits beside the docks you settled. The dockers' union has
 label = "Take it, declared and on the register"
 lean = 1
 outcome = "The donation goes on the public register with Venn's name beside it. Abel books the campaign's billboards the same afternoon. Venn sends a bottle of something old and a note: 'Looking forward to working together.'"
-effects = { business = 3, progressives = -3 }
+effects = { business = 3, progressives = -3, fairness = -2 }
 set_flags = ["donor_money"]
 followup = "waterfront_vote"
 followup_in = 3
 [dilemma.options.why]
 business = "Investors read it as a government that is open for business."
 progressives = "A developer's millions behind the governing party, in plain sight."
+fairness = "A developer paid for your campaign, and signed his name to it."
 [[dilemma.options.advice]]
 advisor = "chief_of_staff"
 stance = "for"
@@ -87,7 +88,7 @@ in_turns = 5
 chance = 0.6
 requires = { not_flags = ["donor_exposed"] }
 text = "A waiter at the Calder Forum keeps a list. Two hundred new members joined in one week, and every one of them works for Osric Venn. The papers have it by Sunday."
-effects = { press = -6, workers = -2, stability = -2 }
+effects = { press = -6, workers = -2, stability = -2, fairness = -4 }
 set_flags = ["donor_exposed"]
 
 [[dilemma.options]]
@@ -95,12 +96,13 @@ label = "Refuse, and publish the offer"
 capital = { gain = 1, why = "Every party now has to answer the question you answered first." }
 lean = -1
 outcome = "You release Abel's notes of the meeting. Venn calls it a misunderstanding; the papers call it a rare thing. Abel tells the party's donors that the campaign will now be fought on goodwill and bake sales."
-effects = { business = -4, press = 3, progressives = 2 }
+effects = { business = -4, press = 3, progressives = 2, fairness = 3 }
 set_flags = ["refused_donor"]
 [dilemma.options.why]
 business = "Developers see a government that would rather embarrass investors than talk to them."
 press = "A leader who turns down money and says so is a story the papers enjoy."
 progressives = "Proof that the party is not for sale."
+fairness = "You showed the country what you'd been offered."
 [[dilemma.options.advice]]
 advisor = "justice"
 stance = "for"
@@ -165,13 +167,15 @@ text = "The dockers' union says the fish market land was promised for their trai
 label = "Approve it as it stands"
 lean = 2
 outcome = "Cabinet approves the scheme in eleven minutes. Bulldozers are at the fish market by summer. Venn thanks you in a speech at the topping-out, by name, twice."
-effects = { economy = 4, business = 3, workers = -3, progressives = -3 }
+effects = { economy = 4, business = 3, workers = -3, progressives = -3, prosperity = 2, fairness = -3 }
 set_flags = ["waterfront_rezoned"]
 [dilemma.options.why]
 economy = "Construction jobs, a marina and a hotel where there were empty sheds."
 business = "A big project approved quickly is what investors want to see."
 workers = "Market traders and tenants pushed out for flats they can't afford."
 progressives = "Public land handed to a party donor."
+prosperity = "You wanted the waterfront built, and quickly."
+fairness = "Two hundred tenants went so that a marina could come."
 [[dilemma.options.advice]]
 advisor = "finance"
 stance = "for"
@@ -192,13 +196,14 @@ set_flags = ["donor_exposed"]
 label = "Approve it, with homes for the tenants"
 lean = 0
 outcome = "You send it back with conditions: a third of the flats at social rent, and a covered market on the ground floor. Venn agrees through his teeth. The marina shrinks."
-effects = { economy = 2, treasury = -2, business = -1, workers = 1 }
+effects = { economy = 2, treasury = -2, business = -1, workers = 1, fairness = 2 }
 set_flags = ["waterfront_rezoned"]
 [dilemma.options.why]
 economy = "Still a big building project, still jobs."
 treasury = "The state tops up the social rents Venn says he can't afford."
 business = "Investors note that a donation buys you a hearing, not a free hand."
 workers = "The tenants get somewhere to go, and the traders get a market back."
+fairness = "The tenants got a place in what replaced them."
 [[dilemma.options.advice]]
 advisor = "labour"
 stance = "for"
@@ -212,12 +217,14 @@ text = "So we pay for his tenants out of the public purse? He should be paying u
 label = "Turn it down"
 lean = -1
 outcome = "Cabinet rejects the scheme. The fish market stays. Venn leaves the building without a word and does not return Abel's calls."
-effects = { economy = -2, business = -4, workers = 2, progressives = 2 }
+effects = { economy = -2, business = -4, workers = 2, progressives = 2, tradition = 3, prosperity = -2 }
 [dilemma.options.why]
 economy = "The waterfront stays empty sheds and a dying market."
 business = "Investors see a government that takes the money and then says no."
 workers = "The tenants and traders keep their homes and stalls."
 progressives = "Proof that a donation can't buy a planning decision."
+tradition = "The old fish market is still there in the morning."
+prosperity = "Eight hundred flats and a hotel went unbuilt."
 [[dilemma.options.advice]]
 advisor = "agriculture"
 stance = "for"
@@ -380,12 +387,13 @@ text = "The opposition reminds the chamber that this government has buried a rep
 label = "Open the books and give the money back"
 lean = -1
 outcome = "Every account goes to the committee, and two million goes back to Venn with a letter. The campaign fund is empty. The committee's report is short and almost kind."
-effects = { press = 3, progressives = 3, business = -2, stability = -1 }
+effects = { press = 3, progressives = 3, business = -2, stability = -1, fairness = 3 }
 [dilemma.options.why]
 press = "Owning it outright takes the sting out of the story."
 progressives = "Proof that you'd rather lose the money than the argument."
 business = "Venn tells everyone who will listen how he was treated."
 stability = "The party heads into its next fight broke."
+fairness = "You handed over everything, including the parts that hurt."
 [[dilemma.options.advice]]
 advisor = "justice"
 stance = "for"
@@ -416,17 +424,18 @@ text = "If Abel ever decides to talk, a committee will ask what you knew. You'd 
 in_turns = 4
 chance = 0.4
 text = "Corin Abel's memoir of his years as treasurer is serialised in the Sunday papers. Chapter nine is called 'What the Leader Knew'."
-effects = { press = -5, stability = -2 }
+effects = { press = -5, stability = -2, fairness = -4 }
 
 [[dilemma.options]]
 label = "Stonewall: no comment, no books"
 lean = 2
 outcome = "Your lawyers tell the committee that party accounts are a private matter. They are right about the law. The committee meets anyway, with an empty chair where Abel should be."
-effects = { press = -4, business = 1, stability = -1 }
+effects = { press = -4, business = 1, stability = -1, fairness = -3 }
 [dilemma.options.why]
 press = "An empty chair makes a better photograph than any answer."
 business = "Donors are relieved their names stay out of it."
 stability = "A government that won't open its books looks like it has something to hide."
+fairness = "You left an empty chair where the answers should have been."
 [[dilemma.options.advice]]
 advisor = "interior"
 stance = "against"
