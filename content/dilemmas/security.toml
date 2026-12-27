@@ -15,6 +15,36 @@ text = """
 Police have foiled a plot to bomb the Midsummer festival in the capital. They got lucky: an informant. Tomas Brand wants a law letting the security services read encrypted messages without a warrant. He says the next plot won't come with an informant.
 """
 
+# Two accounts of who else was in the plot: see docs/CONTENT.md, "Conflicting briefings".
+[dilemma.briefings]
+in_turns = 3
+[[dilemma.briefings.accounts]]
+advisor = "interior"
+text = "The men we have were only half of it. There is a second cell, and it talks in messages we cannot read."
+truth = "Police find the second cell's workshop, with a calendar on the wall and a date ringed."
+[[dilemma.briefings.accounts.clues]]
+source = "paper"
+text = "A quarry near Ternby has miscounted its blasting charges, twice. The manager blames a new clerk."
+noticed = "the quarry at Ternby that kept miscounting its charges"
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "The lads who rented my barn paid to midsummer and left the week of the arrests. Left their coats, too."
+by = "Joost, smallholder, Ternby"
+noticed = "the tenants who left a barn, and their coats, in a hurry"
+[[dilemma.briefings.accounts]]
+advisor = "justice"
+text = "There is no second cell. I have read the file: four cousins, one shed, and a brother-in-law who talked."
+truth = "The trial hears the whole plot: four cousins and one shed. There was never anybody else."
+[[dilemma.briefings.accounts.clues]]
+source = "paper"
+text = "The Midsummer committee has moved the festival's extra guards to the car park. The police raised no objection."
+noticed = "the festival guards who were sent to mind the car park"
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "Four of them, always the same four, always arguing over who'd pay. Couldn't have kept a secret from a dog."
+by = "Dorrit, barmaid, the capital"
+noticed = "the four cousins who argued over the bill"
+
 [[dilemma.options]]
 label = "Pass the law as written"
 lean = 2
@@ -28,6 +58,9 @@ young = "Warrantless access to everyone's messages."
 press = "Journalists know whose phones get read first."
 security = "You gave the services everything they said they needed."
 fairness = "Nobody has to be a suspect to have their messages read."
+[dilemma.options.if_right]
+interior = { text = "The new powers found them in a week. The powers are easier to defend now.", effects = { stability = 7, press = 6, young = 3, military = 2 } }
+justice = { text = "You had everybody's letters opened to look for people who did not exist.", effects = { press = -6, young = -5, stability = -3 } }
 [[dilemma.options.advice]]
 advisor = "interior"
 stance = "for"
@@ -55,6 +88,9 @@ young = "Uneasy, but accepting."
 treasury = "A new court division to process warrants."
 security = "The services can read what a plotter writes, once a judge agrees."
 fairness = "Nobody's messages are opened without a judge's name on the order."
+[dilemma.options.if_right]
+interior = { text = "Two of them were over the border before the judge had signed.", effects = { stability = -4, press = -2, military = -2 } }
+justice = { text = "The judges are asked for warrants against nobody in particular, and refuse them.", effects = { press = 1, stability = 1 } }
 [[dilemma.options.advice]]
 advisor = "justice"
 stance = "for"
@@ -80,6 +116,9 @@ military = "The security services feel you've tied their hands."
 stability = "Some people are frightened, and now you've told them you won't act."
 security = "You turned down a power the services say would stop the next bomb."
 fairness = "You wouldn't treat everyone as a suspect to catch a few."
+[dilemma.options.if_right]
+interior = { text = "The police found it by luck, again, and say so to anyone who asks.", effects = { stability = -7, press = -6, military = -3 } }
+justice = { text = "You kept your head when frightened people wanted you to lose it.", effects = { stability = 5, press = 4, standing = 2 } }
 [[dilemma.options.advice]]
 advisor = "justice"
 stance = "for"
