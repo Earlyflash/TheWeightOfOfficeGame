@@ -47,6 +47,10 @@ fn play(content: &Arc<Content>, seed: u64) -> Run {
         g.choose(pick).unwrap();
         i += 1;
     }
+    // A deputy may have dealt with the book while you were abroad.
+    run.deal_turn = run
+        .deal_turn
+        .or(g.state.seen.get("memoir_book_deal").copied());
     run
 }
 

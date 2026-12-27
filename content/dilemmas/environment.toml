@@ -175,6 +175,36 @@ text = "Half the refused policies are on estates built since you loosened the pl
 requires = { flags = ["flooded_town"] }
 text = "Harl's mayor sends photographs of the high street. Every shop has a 'closed' sign and a skip outside."
 
+# Two accounts of why the Varn floods: see docs/CONTENT.md, "Conflicting briefings".
+[dilemma.briefings]
+in_turns = 3
+[[dilemma.briefings.accounts]]
+advisor = "agriculture"
+text = "The river has silted up. Dredge it once and it won't do this again for a hundred years."
+truth = "Engineers measure the Varn and find two metres of silt. Once it is dredged, the valley should stay dry for decades."
+[[dilemma.briefings.accounts.clues]]
+source = "paper"
+text = "Barges that used the Varn for years have begun to run aground. Their owners blame heavier cargoes."
+noticed = "the barges running aground on the Varn"
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "I can stand up in the middle of the river. My grandad used to dive off there. He was shorter, though."
+by = "Griet, ferrywoman, the Varn"
+noticed = "the ferrywoman who could stand up in midstream"
+[[dilemma.briefings.accounts]]
+advisor = "interior"
+text = "The silt is nothing. The hills above have been drained, and this will happen every few years."
+truth = "Engineers measure the Varn and find its bed clear. Water now comes off the drained hills twice as fast."
+[[dilemma.briefings.accounts.clues]]
+source = "paper"
+text = "A hill farm above the Varn has won a medal for its new ditches. The judges had never seen a field so dry."
+noticed = "the medal for new ditches above the Varn"
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "It used to be two days from rain on the hills to water at my landing. Now it's teatime. Maybe I'm just slower."
+by = "Griet, ferrywoman, the Varn"
+noticed = "the river that rose by teatime"
+
 [[dilemma.options]]
 label = "A state flood reinsurance scheme"
 lean = -2
@@ -187,6 +217,9 @@ business = "A levy on every policy in the country."
 farmers = "Valley homes and farms can be insured again."
 workers = "Families keep their homes and their mortgages."
 fairness = "The whole country shares the valley's risk."
+[dilemma.options.if_right]
+agriculture = { text = "With the river dredged, the state has hardly had a claim to pay.", effects = { treasury = 6, farmers = 2, economy = 2 } }
+interior = { text = "The claims will keep coming, and the state has promised to pay every one.", effects = { treasury = -6, press = -2 } }
 [[dilemma.options.advice]]
 advisor = "finance"
 stance = "against"
@@ -217,6 +250,9 @@ treasury = "No new liabilities for the state."
 farmers = "Valley farms become uninsurable in practice."
 workers = "Harl's homeowners are trapped in houses nobody will buy."
 fairness = "The people who can least afford cover pay the most for it."
+[dilemma.options.if_right]
+agriculture = { text = "Families paid a ruinous price for a danger that a dredger could take away.", effects = { farmers = -4, press = -4 } }
+interior = { text = "The price told the truth, and people have stopped building by the river.", effects = { economy = 3, stability = 3, press = 2 } }
 [[dilemma.options.advice]]
 advisor = "agriculture"
 stance = "against"
@@ -244,6 +280,9 @@ young = "Finally, adaptation instead of denial."
 stability = "Communities split between those who take the money and those who stay."
 environment = "The river gets its floodplain back."
 tradition = "Villages older than the republic are bought out."
+[dilemma.options.if_right]
+agriculture = { text = "You emptied a valley that only needed a dredger.", effects = { farmers = -4, press = -4, retirees = -2 } }
+interior = { text = "Every family that moved is one fewer to lift off a roof.", effects = { stability = 4, press = 4, economy = 1 } }
 [[dilemma.options.advice]]
 advisor = "interior"
 stance = "against"
@@ -364,16 +403,46 @@ requires = { min_turn = 5, not_flags = ["inherited_farm_buyouts"] }
 weight = 10
 tags = ["environment", "rural", "arc:nature"]
 text = """
-The High Court rules that fertiliser runoff from the lower Varn farms is choking the Ostra marshes, a protected breeding ground. Until the runoff falls, no new building permits within twenty kilometres: nine thousand planned homes are frozen. Amara Vos says the state must answer the court, and the farmers are watching how.
+The High Court rules that fertiliser from the lower Varn farms is choking the Ostra marshes, a protected breeding ground. Until the runoff falls, nothing may be built nearby, and nine thousand planned homes are frozen.
 """
 
 [[dilemma.callbacks]]
 requires = { flags = ["flooded_farms"] }
-text = "Jonas Wilk reminds the cabinet that these are the same valley farms you flooded to save Harl. 'Now you want their land as well?'"
+text = "Wilk: 'You flooded these farms to save Harl. Now you want their land too?'"
 
 [[dilemma.callbacks]]
 requires = { flags = ["wetlands_restored"] }
-text = "The ecologists point out that the wetlands you restored upstream are already cleaning part of the river. It is not enough on its own."
+text = "The wetlands you restored are cleaning the river, but not fast enough."
+
+# Two accounts of what is choking the marsh: see docs/CONTENT.md, "Conflicting briefings".
+[dilemma.briefings]
+in_turns = 5
+[[dilemma.briefings.accounts]]
+advisor = "agriculture"
+text = "Half of that muck isn't ours. The town of Ostra has a sewer running into the marsh that no map shows."
+truth = "Divers find an unmapped sewer under the Ostra marsh. Half of the pollution was the town's, not the farms'."
+[[dilemma.briefings.accounts.clues]]
+source = "paper"
+text = "Ostra's town map of its sewers has a blank corner. The council says that a clerk once spilled some ink."
+noticed = "the blank corner on Ostra's sewer map"
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "I won't let the dog swim off the town steps. Up by the farms he's fine. He's a fussy dog, mind."
+by = "Femke, eel catcher, the Ostra marsh"
+noticed = "the dog that wouldn't swim by the town steps"
+[[dilemma.briefings.accounts]]
+advisor = "health"
+text = "My laboratory has tested that water forty times. It is fertiliser, and all of it comes off the farms."
+truth = "Tests on every ditch in the lower Varn agree: the Ostra marsh is choked by fertiliser, and by nothing else."
+[[dilemma.briefings.accounts.clues]]
+source = "paper"
+text = "The farm shops of the lower Varn have sold out of fertiliser twice since spring. They say the price was very good."
+noticed = "the fertiliser that sold out twice on the lower Varn"
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "The weed's thickest where the ditches come in. My father rowed through there. It gets more sun these days, maybe."
+by = "Femke, eel catcher, the Ostra marsh"
+noticed = "the weed that was thickest by the ditches"
 
 [[dilemma.options]]
 label = "Compulsory buyouts of the worst farms"
@@ -390,6 +459,9 @@ young = "Calder obeys its own nature law."
 economy = "The frozen housebuilding can restart."
 environment = "You put a protected marsh before three hundred farms."
 tradition = "Land held for generations is taken by order."
+[dilemma.options.if_right]
+agriculture = { text = "You took three hundred farms for a mess that was half the town's.", effects = { farmers = -4, press = -5, stability = -3 } }
+health = { text = "The ditches run clear, and the birds are back on the marsh.", effects = { economy = 2, press = 3, standing = 2 } }
 [[dilemma.options.advice]]
 advisor = "agriculture"
 stance = "against"
@@ -415,6 +487,9 @@ economy = "Nine thousand homes stay frozen for now."
 farmers = "Nobody is forced off their land."
 young = "Something is being done for the marsh, slowly."
 environment = "A start on cleaning up the marsh."
+[dilemma.options.if_right]
+agriculture = { text = "The farms had done their share. The town mends its sewer, and the homes can be built.", effects = { economy = 5, press = 3, farmers = 2 } }
+health = { text = "A few dozen willing farms were never going to be enough.", effects = { economy = -2, press = -2, young = -2 } }
 [[dilemma.options.advice]]
 advisor = "finance"
 stance = "against"
@@ -444,6 +519,9 @@ business = "Developers get their permits back."
 economy = "Housebuilding restarts."
 environment = "Two thirds of a nature reserve is gone."
 prosperity = "You cleared the way for building."
+[dilemma.options.if_right]
+agriculture = { text = "You tore up a nature law when you could have sent for a plumber.", effects = { press = -4, standing = -3, young = -2 } }
+health = { text = "The homes are going up and the farms are still farming, though the marsh is not a marsh.", effects = { economy = 3, workers = 2 } }
 [[dilemma.options.advice]]
 advisor = "justice"
 stance = "against"
@@ -469,6 +547,9 @@ business = "Developers sit on land they can't use."
 farmers = "The farms come first."
 tradition = "You left the old farms alone."
 prosperity = "Building stops and the state lets it."
+[dilemma.options.if_right]
+agriculture = { text = "The town mends its sewer, the court lifts the freeze, and no farm was touched.", effects = { economy = 4, workers = 4, press = 3 } }
+health = { text = "Nothing was done, and the marsh is worse than when the court ruled.", effects = { press = -3, young = -3, economy = -2 } }
 [[dilemma.options.advice]]
 advisor = "labour"
 stance = "against"

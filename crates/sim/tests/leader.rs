@@ -72,7 +72,12 @@ fn the_party_is_renamed_everywhere() {
     let text = serde_json::to_string(&named.dilemmas).unwrap();
     assert!(!text.contains(&old));
     assert!(text.contains("the Harbour Alliance's treasurer"));
-    let g = play(&Arc::new(named), 3);
+    // The first game that lasts until an election.
+    let named = Arc::new(named);
+    let g = (0..50)
+        .map(|seed| play(&named, seed))
+        .find(|g| !g.state.elections.is_empty())
+        .expect("some game reaches an election");
     let count = g.state.elections[0].count.as_ref().unwrap();
     assert_eq!(count.parties[0].name, "Harbour Alliance");
 }

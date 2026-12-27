@@ -658,20 +658,50 @@ requires = { min_turn = 6, not_flags = ["inherited_state_of_exception"] }
 weight = 10
 tags = ["security", "rights", "arc:gangs"]
 text = """
-Gunmen from two Selm gangs opened fire across a courtyard on the Harbour Rise estate; seven people are dead, three of them children walking home from school. It is the fourth shooting there this year. Tomas Brand wants emergency powers: arrest without warrant, mass trials, soldiers on the estates. Amara Vos says half the young men in Selm would end up in a cell.
+Two Selm gangs opened fire across a courtyard on the Harbour Rise estate. Seven people are dead, three of them children. Tomas Brand wants emergency powers: arrest without warrant, mass trials, soldiers on the estates.
 """
 
 [[dilemma.callbacks]]
 requires = { flags = ["surveillance"] }
-text = "Brand points out that the surveillance law already tells him who the gang members message. 'I know who they are. I just can't hold them.'"
+text = "Brand's surveillance law already tells him who the gang members message."
 
 [[dilemma.callbacks]]
 requires = { flags = ["raske_unit"] }
-text = "The Raske ward is still open in Selm's hospital, and the doctors there say half their beds this year were gunshot wounds."
+text = "Doctors on Selm's Raske ward say half their patients have gunshot wounds."
 
 [[dilemma.callbacks]]
 requires = { flags = ["mobilised"] }
-text = "The army is already stretched along Kessel Pass. The chief of staff warns he can spare soldiers for Selm or for the border, not both."
+text = "With the army at Kessel Pass, it can hold Selm or the border, not both."
+
+# Two accounts of how many gunmen there are: see docs/CONTENT.md, "Conflicting briefings".
+[dilemma.briefings]
+in_turns = 3
+[[dilemma.briefings.accounts]]
+advisor = "interior"
+text = "There are a thousand of them, with a rifle on every staircase. It takes an army to beat an army."
+truth = "The police finish their count: Selm's two gangs had a thousand armed men between them."
+[[dilemma.briefings.accounts.clues]]
+source = "paper"
+text = "A gunsmith near Selm will take no more orders until spring. He says it has been a wonderful year for ducks."
+noticed = "the gunsmith near Selm who was too busy for orders"
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "There's a lad on every landing at Harbour Rise now. They hold the door for me, I'll say that for them."
+by = "Piet, coal merchant, Selm"
+noticed = "the lads on every landing at Harbour Rise"
+[[dilemma.briefings.accounts]]
+advisor = "labour"
+text = "It is forty men. Everyone on the estate knows their names, and is too frightened to say them."
+truth = "The police finish their count: forty men did all the shooting in Selm, and the whole estate had known their names."
+[[dilemma.briefings.accounts.clues]]
+source = "paper"
+text = "A Selm tailor has sold a batch of matching black coats to one customer. He took it to be a choir."
+noticed = "the matching black coats sold in Selm"
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "It's always the same car. I could tell you whose. I won't, though. I've a coal round to finish."
+by = "Piet, coal merchant, Selm"
+noticed = "the same car outside every time"
 
 [[dilemma.options]]
 label = "Grant full emergency powers"
@@ -688,6 +718,9 @@ young = "Arrests without warrants and trials without names."
 standing = "Rights groups abroad call it a state of siege."
 security = "You did whatever it took to stop the shooting."
 fairness = "Boys were tried forty at a time for living on the wrong estate."
+[dilemma.options.if_right]
+interior = { text = "Warrants were never going to stop a thousand armed men, and most people know it.", effects = { stability = 4, press = 3, business = 2 } }
+labour = { text = "You jailed eleven hundred people to catch forty.", effects = { press = -5, workers = -4, young = -4, stability = -2 } }
 [[dilemma.options.advice]]
 advisor = "interior"
 stance = "for"
@@ -715,6 +748,9 @@ young = "Relieved that the judges, not the soldiers, stay in charge."
 treasury = "Extra judges and police overtime for the warrant courts."
 security = "You went after the gangs by name."
 fairness = "Every arrest has a judge behind it."
+[dilemma.options.if_right]
+interior = { text = "Two hundred warrants hardly troubled a thousand men.", effects = { stability = -4, press = -3 } }
+labour = { text = "The forty were all on the list, and all of them are in cells.", effects = { stability = 6, press = 4, workers = 2 } }
 [[dilemma.options.advice]]
 advisor = "justice"
 stance = "for"
@@ -741,6 +777,9 @@ young = "Treating the cause rather than filling the cells."
 military = "The police wanted powers and got social workers."
 fairness = "The estate got what better streets have always had."
 security = "Seven people died and you answered with a football pitch."
+[dilemma.options.if_right]
+interior = { text = "The gangs had a thousand men on wages, and a youth club doesn't pay wages.", effects = { stability = -4, press = -2 } }
+labour = { text = "There are officers on the estate that people trust, and they have begun to give them names.", effects = { stability = 4, workers = 3, press = 2 } }
 [[dilemma.options.advice]]
 advisor = "labour"
 stance = "for"
@@ -778,6 +817,9 @@ set_flags = ["gang_truce"]
 stability = "The murders fall almost at once."
 military = "The police are told to look the other way in places."
 press = "Rumours of a deal start straight away."
+[dilemma.options.if_right]
+interior = { text = "You talked a thousand armed men into putting their guns down.", effects = { stability = 5, press = 2 } }
+labour = { text = "You did a deal with forty men whom you could have arrested.", effects = { press = -4, stability = -3 } }
 [[dilemma.options.advice]]
 advisor = "chief_of_staff"
 stance = "for"
