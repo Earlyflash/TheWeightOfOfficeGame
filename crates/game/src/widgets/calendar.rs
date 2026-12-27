@@ -6,7 +6,8 @@
 //!
 //! The clock counts months (#98): each turn moves it on a seeded random
 //! gap, so the pages flip through however many months passed. Months
-//! with an announced event (`in_months`) carry a pin on the term strip.
+//! with an announced event (`in_months`) carry a pin on the term strip, and
+//! months with a long crisis's paper a flag (#570).
 //!
 //! It plays for a few seconds and moves on by itself; a click, Enter or
 //! Space moves on at once. Reduced motion skips the flipping and shows the
@@ -209,7 +210,13 @@ pub(crate) fn calendar(
     };
     c.text(W / 2.0, 136.0, &line, 9.0, colour);
     if new_term {
-        c.text(W / 2.0, 146.0, "A new term begins", 6.0, palette().muted);
+        c.text(W / 2.0, 145.0, "A new term begins", 6.0, palette().muted);
+    }
+    // What the flags on the strip below are.
+    if let Some((def, _)) = game.crisis() {
+        let y = if new_term { 152.0 } else { 147.0 };
+        let half = c.text(W / 2.0 + 4.0, y, &def.title, 6.0, palette().parchment) / 2.0;
+        flag(&c, W / 2.0 - half - 4.0, y - 3.0, palette().bad);
     }
 
     term_strip(&c, game, to, shown);
@@ -248,14 +255,16 @@ impl Art<'_> {
             c,
         );
     }
-    pub(super) fn text(&self, x: f32, y: f32, s: &str, size: f32, c: Color32) {
-        self.p.text(
+    /// Text centred on (`x`, `y`). Returns its width in art pixels.
+    pub(super) fn text(&self, x: f32, y: f32, s: &str, size: f32, c: Color32) -> f32 {
+        let drawn = self.p.text(
             self.at(x, y),
             Align2::CENTER_CENTER,
             s,
             pixel_font(size * self.s),
             c,
         );
+        drawn.width() / self.s
     }
 }
 
@@ -345,6 +354,14 @@ fn page_face(c: &Art, x: f32, y: f32, month: u32) {
     }
 }
 
+/// A crisis flag, five art pixels square, its top left at (`x`, `y`).
+fn flag(c: &Art, x: f32, y: f32, colour: Color32) {
+    c.rect(x, y, 1.0, 6.0, palette().parchment);
+    c.rect(x + 1.0, y, 4.0, 1.0, colour);
+    c.rect(x + 1.0, y + 1.0, 5.0, 1.0, colour);
+    c.rect(x + 1.0, y + 2.0, 4.0, 1.0, colour);
+}
+
 /// The term laid out a year to a row: months gone are crossed off, this
 /// month is lit, and the election month carries the ballot.
 fn term_strip(c: &Art, game: &Game, to: u32, shown: u32) {
@@ -366,6 +383,7 @@ fn term_strip(c: &Art, game: &Game, to: u32, shown: u32) {
         );
     }
     let pinned: Vec<u32> = game.upcoming().iter().map(|u| u.month).collect();
+    let crisis = super::crisis::months(game);
     let first_year = start / 12;
     for m in start..end {
         let row = (m / 12 - first_year) as f32;
@@ -399,6 +417,11 @@ fn term_strip(c: &Art, game: &Game, to: u32, shown: u32) {
                 c.rect(x + k as f32, y + k as f32, 1.0, 1.0, pal.ink);
                 c.rect(x + 11.0 - k as f32, y + k as f32, 1.0, 1.0, pal.ink);
             }
+        }
+        if crisis.contains(&m) {
+            // A long crisis's paper: a flag in the other corner.
+            c.rect(x + 1.0, y + 1.0, 8.0, 7.0, pal.outline);
+            flag(c, x + 2.0, y + 1.0, pal.bad);
         }
         if m > shown && pinned.contains(&m) {
             // Something announced lands this month: a pin in the corner.

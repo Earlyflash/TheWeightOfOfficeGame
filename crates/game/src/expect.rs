@@ -18,6 +18,9 @@ pub(crate) enum Expect {
     Dilemma(String),
     /// `papers:N`: the desk has this many papers to choose from (#568).
     Papers(usize),
+    /// `crisis:N`: a crisis is running, with this many of its papers decided
+    /// (#570).
+    Crisis(usize),
     /// `warning`: a dilemma is on the desk, and a minister warns that a
     /// meter is one bad decision from its fail line.
     Warning,
@@ -47,9 +50,11 @@ impl Expect {
             "win" => Expect::Win,
             _ => {
                 let papers = s.strip_prefix("papers:").and_then(|n| n.parse().ok());
-                match (s.strip_prefix("dilemma:"), papers) {
-                    (Some(id), _) => Expect::Dilemma(id.into()),
-                    (_, Some(n)) => Expect::Papers(n),
+                let crisis = s.strip_prefix("crisis:").and_then(|n| n.parse().ok());
+                match (s.strip_prefix("dilemma:"), papers, crisis) {
+                    (Some(id), ..) => Expect::Dilemma(id.into()),
+                    (_, Some(n), _) => Expect::Papers(n),
+                    (.., Some(n)) => Expect::Crisis(n),
                     _ => Expect::Unknown(s.into()),
                 }
             }
@@ -81,6 +86,13 @@ impl Expect {
                 current.is_some() && game.papers().len() == *n,
                 format!("--expect papers:{n}"),
             ),
+            Expect::Crisis(n) => (
+                current.is_some()
+                    && game
+                        .crisis()
+                        .is_some_and(|(_, run)| run.sittings.len() == *n),
+                format!("--expect crisis:{n}"),
+            ),
             Expect::Warning => (
                 current.is_some() && !game.meters_in_danger().is_empty(),
                 "--expect warning".into(),
@@ -103,6 +115,7 @@ impl Expect {
         };
         let found = match self {
             Expect::Warning if current.is_some() => "no minister has a warning".into(),
+            Expect::Crisis(_) if current.is_some() => "no crisis has got that far".into(),
             Expect::Record => "no conflicting briefing has been settled".into(),
             Expect::Win if game.is_over() => "the game was lost".into(),
             _ => desk(),
@@ -209,6 +222,7 @@ mod tests {
         let g = game();
         for what in [
             "papers:2",
+            "crisis:0",
             "warning",
             "record",
             "government",

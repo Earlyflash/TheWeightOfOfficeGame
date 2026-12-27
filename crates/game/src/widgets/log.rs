@@ -76,11 +76,12 @@ pub(crate) fn log_panel(ui: &mut egui::Ui, game: &Game, hidden: bool, notebook: 
     // The entries, newest first, a page at a time: as many as fit above
     // the page turner, never a scrollbar (#173).
     let entry = |ui: &mut egui::Ui, e: &sim::game::LogEntry, small: bool| {
-        ui.label(
-            RichText::new(when(game, e.turn))
-                .ty(Type::Caption)
-                .color(when_color),
-        );
+        let date = when(game, e.turn);
+        let date = match super::crisis::entry_of(game, e) {
+            Some(crisis) => format!("{date} · Crisis: {crisis}"),
+            None => date,
+        };
+        ui.label(RichText::new(date).ty(Type::Caption).color(when_color));
         if small {
             ui.label(RichText::new(&e.text).ty(Type::Caption));
         } else {

@@ -14,6 +14,7 @@
 //! | Y (north) | the put-it-to-cabinet key | put it to cabinet |
 //! | Right bumper | the spend-capital key | spend political capital |
 //! | Left bumper | the believe-a-minister key | pick whose account to believe |
+//! | Select (View) | the crisis-folder key | open the crisis folder |
 //!
 //! While the pad is the last thing used, the on-screen prompts name pad
 //! buttons instead of keys ([`prompt`]).
@@ -42,6 +43,7 @@ pub(crate) fn key_for(button: Button, bindings: &Bindings) -> Option<Key> {
         // gilrs calls the bumper above the trigger "RightTrigger".
         Button::RightTrigger => bindings.capital,
         Button::LeftTrigger => bindings.believe,
+        Button::Select => bindings.crisis,
         _ => return None,
     })
 }
@@ -181,6 +183,8 @@ pub(crate) enum Prompt {
     Capital,
     /// Pick whose account to believe.
     Believe,
+    /// Open the crisis folder.
+    Crisis,
     /// Move between options.
     Move,
 }
@@ -199,6 +203,7 @@ pub(crate) fn prompt_for(pad: bool, bindings: &Bindings, p: Prompt) -> String {
         (true, Prompt::Vote) => "Y".into(),
         (true, Prompt::Capital) => "RB".into(),
         (true, Prompt::Believe) => "LB".into(),
+        (true, Prompt::Crisis) => "Select".into(),
         (true, Prompt::Move) => "D-pad".into(),
         (false, Prompt::Confirm) => "Enter".into(),
         (false, Prompt::Back) => "Esc".into(),
@@ -206,6 +211,7 @@ pub(crate) fn prompt_for(pad: bool, bindings: &Bindings, p: Prompt) -> String {
         (false, Prompt::Vote) => bindings.vote.name().into(),
         (false, Prompt::Capital) => bindings.capital.name().into(),
         (false, Prompt::Believe) => bindings.believe.name().into(),
+        (false, Prompt::Crisis) => bindings.crisis.name().into(),
         (false, Prompt::Move) => "Up/down".into(),
     }
 }
@@ -229,6 +235,7 @@ mod tests {
         assert_eq!(key_for(Button::West, &b), Some(Key::Z));
         assert_eq!(key_for(Button::North, &b), Some(Key::C));
         assert_eq!(key_for(Button::RightTrigger, &b), Some(Key::X));
+        assert_eq!(key_for(Button::Select, &b), Some(Key::F));
         assert_eq!(key_for(Button::Mode, &b), None);
     }
 

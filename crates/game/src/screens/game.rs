@@ -20,7 +20,7 @@ use eframe::egui::{self, RichText};
 use std::sync::Arc;
 
 impl LeaderApp {
-    pub(crate) fn game_screen(&mut self, ui: &mut egui::Ui, keys: Keys) {
+    pub(crate) fn game_screen(&mut self, ui: &mut egui::Ui, mut keys: Keys) {
         let Some(game) = self.game.as_mut() else {
             return;
         };
@@ -58,6 +58,17 @@ impl LeaderApp {
                 self.autosave();
             }
             return;
+        }
+        // The crisis folder (#570) opens and shuts from the keyboard, and
+        // while it is open the keys don't reach the paper under it.
+        let on_file = matches!(self.screen, Screen::Playing) && game.crisis().is_some();
+        if !on_file {
+            self.view.crisis = false;
+        } else if self.view.crisis {
+            self.view.crisis = !keys.crisis && !keys.confirm;
+            keys = Keys::default();
+        } else if keys.crisis {
+            self.view.crisis = true;
         }
         let content = Arc::clone(&game.content);
         let cfg = &content.world.game;
@@ -276,12 +287,7 @@ impl LeaderApp {
         let view = View {
             // Countdowns stop while the game is paused, the phone is up or
             // you are leafing through the in-tray.
-            paused: self.pause.open
-                || self.view.phone
-                || self.view.tray
-                || self.view.ministries
-                || self.view.bulletin
-                || self.view.handover,
+            paused: self.pause.open || self.view.window_open(),
             ..self.view
         };
         let mut meters = egui::Panel::left("meters");
@@ -389,6 +395,8 @@ impl LeaderApp {
                 tray = desk.tray;
                 desk_top = desk.top;
             }
+            // The crisis folder stays away while the red box is still open.
+            let mut on_desk = on_file && game.forming_government().is_none();
             let main = egui::ScrollArea::vertical().show_fit(ui, "main panel", |ui| {
                 ui.add_space(if view.compact { 2.0 } else { 10.0 });
                 match &mut self.screen {
@@ -410,7 +418,10 @@ impl LeaderApp {
                                 keys != Keys::default() || any_key(ui.ctx()),
                                 view.still,
                                 view.reduced_motion,
-                            ) => {}
+                            ) =>
+                    {
+                        on_desk = false;
+                    }
                     // The first box holds the notes on your ministers (#446).
                     Screen::Playing if handover.due(game) => {
                         crate::widgets::handover_card(ui, game, portraits, keys.confirm, handover);
@@ -514,7 +525,13 @@ impl LeaderApp {
             });
             // The cabinet's portraits grow into whatever height is left (#193).
             let spare = main.inner_rect.height() - main.content_size.y;
-            crate::widgets::note_spare(ui.ctx(), spare);
+            // They leave room for the crisis folder below the paper (#570).
+            let room = if on_desk {
+                crate::widgets::folder_room(ui, game)
+            } else {
+                0.0
+            };
+            crate::widgets::note_spare(ui.ctx(), spare - room);
             // Registered after the card so it wins where the card's edge
             // overlaps the handset; only the part you can see matters.
             if phone.is_positive() {
@@ -545,6 +562,24 @@ impl LeaderApp {
                 }
                 if tray_line.clicked() {
                     self.view.tray = !self.view.tray;
+                }
+            }
+            if on_desk {
+                let paper = main.inner_rect.top() + main.content_size.y;
+                let mut across = main.inner_rect.x_range();
+                if phone.is_positive() {
+                    across.min = phone.right();
+                    across.max = tray.left();
+                }
+                let place = crate::widgets::FolderPlace {
+                    paper: paper.min(main.inner_rect.bottom()),
+                    desk: if view.classic { 0.0 } else { desk_top },
+                    bottom: ui.clip_rect().bottom(),
+                    across,
+                    centre: main.inner_rect.center().x,
+                };
+                if crate::widgets::crisis_folder(ui, game, place) {
+                    self.view.crisis = !self.view.crisis;
                 }
             }
         });
@@ -613,6 +648,17 @@ impl LeaderApp {
                 crate::widgets::bulletin_section(ui, game, self.view.briefed);
             });
         self.view.bulletin = open;
+        // The running crisis (#570), opened from its folder on the desk.
+        let mut open = self.view.crisis;
+        egui::Window::new("The crisis folder")
+            .open(&mut open)
+            .collapsible(false)
+            .resizable(false)
+            .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
+            .show(ui.ctx(), |ui| {
+                crate::widgets::crisis_section(ui, game, &mut self.portraits, view.hidden_stats);
+            });
+        self.view.crisis = open;
         // The Ministries overview (#97), opened from a name card.
         if crate::widgets::take_ministries_request(ui.ctx()) {
             self.view.ministries = true;
