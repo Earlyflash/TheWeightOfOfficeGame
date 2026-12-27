@@ -700,6 +700,10 @@ pub struct GameState {
     /// (see [`crate::bureau`]).
     #[serde(default)]
     pub bureau: Vec<crate::bureau::Quarter>,
+    /// Every crisis so far, oldest first; only the last can be running
+    /// (see [`crate::crisis`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub crises: Vec<crate::crisis::CrisisRun>,
     scheduled: Vec<Scheduled>,
     /// (due turn, dilemma id)
     queued: Vec<(u32, String)>,
@@ -799,6 +803,7 @@ impl Game {
                 last_leak: None,
                 records: BTreeMap::new(),
                 bureau: Vec::new(),
+                crises: Vec::new(),
                 scheduled: Vec::new(),
                 queued,
                 rng: Rng::new(seed),
@@ -831,8 +836,9 @@ impl Game {
             .filter_map(|s| s.values.get(meter).copied())
             .collect();
         // While a turn is in play its snapshot is the current state; once
-        // the game is over the last snapshot is the final state too.
-        if v.is_empty() {
+        // the game is over the last snapshot is the final state too. On a
+        // crisis turn you have already decided the ordinary paper since.
+        if v.is_empty() || self.crisis_turn() {
             v.push(self.value(meter));
         }
         let skip = v.len().saturating_sub(n);
@@ -843,12 +849,15 @@ impl Game {
     /// start of this one, and which logged events moved it. `None` on the
     /// first turn.
     pub fn last_quarter(&self, meter: &str) -> Option<QuarterChange> {
-        let trend = &self.state.trend;
+        let mut trend: Vec<&Snapshot> = self.state.trend.iter().collect();
+        // On a crisis turn, count from the start of the turn it is part of.
+        let extra = self.crisis_turn().then(|| self.snapshot());
+        trend.extend(&extra);
         let n = trend.len();
         if n < 2 {
             return None;
         }
-        let now = &trend[n - 1];
+        let now = trend[n - 1];
         // Quiet turns with no dilemma are filled with copies of the state
         // that followed them; look past those to the last real turn start.
         let before = trend[..n - 1]
@@ -903,7 +912,8 @@ impl Game {
                 self.approval_of(def, &self.records()).round() as i32
             }
             Some(MeterRef::Record(i)) => self.records()[i],
-            _ => self.state.values.get(id).copied().unwrap_or(0),
+            Some(_) => self.state.values.get(id).copied().unwrap_or(0),
+            None => self.crisis_value(id),
         }
     }
 
@@ -1714,6 +1724,7 @@ impl Game {
             || !d.deferrable
             || self.is_returning()
             || self.vote().is_some()
+            || self.crisis_turn()
         {
             return false;
         }
@@ -1782,7 +1793,9 @@ impl Game {
             ..Default::default()
         };
         self.delegate_rest(&mut report);
-        self.advance(&mut report);
+        if !self.crisis_sits(&mut report) {
+            self.advance(&mut report);
+        }
         self.hear_street(&mut report);
         self.snapshot_turns();
         Ok(report)
@@ -1951,8 +1964,8 @@ impl Game {
 
     /// You are away: the deputy decides the pending dilemma, and what
     /// happened is folded into `report` with their memo. Skipped when
-    /// there is nothing to decide, or it is an election card you must
-    /// play yourself.
+    /// there is nothing to decide, or it is an election card or a crisis's
+    /// paper, which you must play yourself.
     fn deputy_turn(&mut self, travelling: Option<&str>, report: &mut TurnReport) {
         if self.is_over() || self.state.forming || self.state.opposition {
             return;
@@ -1960,7 +1973,7 @@ impl Game {
         let Some(d) = self.current_dilemma() else {
             return;
         };
-        if d.campaign || d.speech {
+        if d.campaign || d.speech || self.crisis_turn() {
             return;
         }
         let Some(advisor) = self.deputy(travelling).map(str::to_string) else {
@@ -1980,6 +1993,13 @@ impl Game {
         by: Decider,
         spend: Option<Spend>,
     ) -> Result<TurnReport, GameError> {
+        let on_crisis = self.crisis_turn();
+        // While you are abroad a crisis waits for you.
+        let away = by == Decider::You
+            && self
+                .current_dilemma()
+                .and_then(|d| d.options.get(option))
+                .is_some_and(|c| c.away);
         let mut report = self.settle(option, by, spend)?;
         if self.state.opposition {
             // Opposition play is a stub for now (#205): the story stops
@@ -1988,7 +2008,9 @@ impl Game {
             self.end(Ending::Opposition { term, seats }, &mut report);
         } else {
             self.delegate_rest(&mut report);
-            self.advance(&mut report);
+            if on_crisis || away || !self.crisis_sits(&mut report) {
+                self.advance(&mut report);
+            }
         }
         self.snapshot_turns();
         Ok(report)
@@ -2021,6 +2043,7 @@ impl Game {
         if vote.as_ref().is_some_and(|v| v.option != option) {
             return Err(GameError::InvalidOption(option));
         }
+        let on_crisis = self.crisis_turn();
         let choice = &dilemma.options[option];
         let effects = self.option_effects_with(choice, spend);
         let shielded = self.worst_hit(choice).map(|f| f.name.clone());
@@ -2164,7 +2187,7 @@ impl Game {
             proven_right: Vec::new(),
         });
         self.state.log.extend(callbacks.iter().cloned());
-        self.state.history.push(origin);
+        self.state.history.push(origin.clone());
         self.state.lean_total += choice.lean;
         self.state.current = None;
 
@@ -2188,6 +2211,10 @@ impl Game {
         };
         if !self.state.opposition {
             self.apply_cabinet(cabinet, &mut report);
+        }
+        if on_crisis {
+            let changes = report.changes.clone();
+            self.sit(choice.crisis.as_ref(), origin, &changes, &mut report);
         }
         Ok(report)
     }
@@ -2909,6 +2936,7 @@ impl Game {
 
             self.newsroom(turn, report);
             self.leaks(turn, report);
+            self.crisis_moves(report);
 
             if self.check_collapse(report) {
                 return;
@@ -2977,7 +3005,8 @@ impl Game {
                 return;
             }
 
-            if self.draw_next(&mut report.events) {
+            // A turn with no ordinary paper still has room for a crisis's.
+            if self.draw_next(&mut report.events) || self.crisis_sits(report) {
                 return;
             }
         }
@@ -3469,7 +3498,7 @@ impl Game {
         report.ending = Some(ending);
     }
 
-    fn check_collapse(&mut self, report: &mut TurnReport) -> bool {
+    pub(crate) fn check_collapse(&mut self, report: &mut TurnReport) -> bool {
         let max = self.content.world.cabinet.max_resignations;
         if max > 0 && self.state.resigned.len() as u32 >= max {
             let ending = Ending::CabinetCollapse {

@@ -10,6 +10,7 @@ pub mod calendar;
 pub mod capital;
 pub mod clues;
 pub mod content;
+pub mod crisis;
 pub mod dossier;
 pub mod election;
 pub mod electorate;
@@ -41,6 +42,7 @@ pub use clues::{Clue, ClueSource};
 pub use content::{
     Choice, Content, ContentError, Difficulty, Dilemma, MeterDef, Scenario, Temperament, UnlockAt,
 };
+pub use crisis::{CrisisDef, CrisisOutcome, CrisisRun, Sitting};
 pub use dossier::DossierNote;
 pub use forming::{Government, Offer};
 pub use game::{

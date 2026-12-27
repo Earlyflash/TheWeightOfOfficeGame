@@ -586,6 +586,10 @@ pub struct World {
     /// Yearly policy levels and their drift (see [`crate::policies`]).
     #[serde(default)]
     pub policies: Vec<crate::policies::PolicyDef>,
+    /// Situations that last several turns, from here and from the dilemma
+    /// files (see [`crate::crisis`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub crisis: Vec<crate::crisis::CrisisDef>,
 }
 
 impl DeputyConfig {
@@ -1043,6 +1047,9 @@ pub struct Choice {
     /// whose account turns out to be true.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub if_right: BTreeMap<String, crate::accounts::Reckoning>,
+    /// On a crisis's paper: what this does to it (see [`crate::crisis`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub crisis: Option<crate::crisis::CrisisMove>,
 }
 
 /// A campaign promise (`[dilemma.options.promise]`). Making it sets `flag`;
@@ -1282,6 +1289,8 @@ struct DilemmaFile {
     unlock: Option<crate::unlocks::Key>,
     #[serde(default)]
     dilemma: Vec<Dilemma>,
+    #[serde(default)]
+    crisis: Vec<crate::crisis::CrisisDef>,
 }
 
 impl DilemmaFile {
@@ -1361,7 +1370,7 @@ impl Content {
     pub fn load_dir(dir: impl AsRef<Path>) -> Result<Self, ContentError> {
         let dir = dir.as_ref();
         let world_path = dir.join("world.toml");
-        let world: World = parse_file(&world_path)?;
+        let mut world: World = parse_file(&world_path)?;
 
         let mut files = Vec::new();
         collect_toml(&dir.join("dilemmas"), &mut files).map_err(|e| ContentError {
@@ -1372,7 +1381,8 @@ impl Content {
 
         let mut dilemmas = Vec::new();
         for f in files {
-            let parsed: DilemmaFile = parse_file(&f)?;
+            let mut parsed: DilemmaFile = parse_file(&f)?;
+            world.crisis.append(&mut parsed.crisis);
             for mut d in parsed.into_dilemmas() {
                 d.source = f.clone();
                 dilemmas.push(d);
@@ -1501,16 +1511,17 @@ impl Content {
 
     /// Build content from in-memory TOML strings (used by tests).
     pub fn from_strs(world: &str, dilemma_files: &[&str]) -> Result<Self, ContentError> {
-        let world: World = toml::from_str(world).map_err(|e| ContentError {
+        let mut world: World = toml::from_str(world).map_err(|e| ContentError {
             file: "world.toml".into(),
             message: e.to_string(),
         })?;
         let mut dilemmas = Vec::new();
         for (i, src) in dilemma_files.iter().enumerate() {
-            let parsed: DilemmaFile = toml::from_str(src).map_err(|e| ContentError {
+            let mut parsed: DilemmaFile = toml::from_str(src).map_err(|e| ContentError {
                 file: format!("inline-{i}.toml").into(),
                 message: e.to_string(),
             })?;
+            world.crisis.append(&mut parsed.crisis);
             dilemmas.extend(parsed.into_dilemmas());
         }
         Ok(Self::from_parts(world, dilemmas))

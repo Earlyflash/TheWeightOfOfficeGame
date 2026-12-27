@@ -1216,6 +1216,12 @@ fn cmd_graph(content: &Content) -> ExitCode {
             }
         }
     }
+    for x in content.crises() {
+        for w in x.stage.windows(2) {
+            let (a, b) = (&w[0].dilemma, &w[1].dilemma);
+            edges.insert(format!("  {a} ==>|{}| {b}", x.title.replace('"', "'")));
+        }
+    }
     for e in edges {
         println!("{e}");
     }
