@@ -1,0 +1,779 @@
+# ARC: The Selm vote. The coast asks to run its own affairs. Calder never
+# splits: the most Selm wins is an assembly and a share of the port's money.
+# Four parts, each queued by the one before:
+#   selm_sums -> selm_date -> selm_last_week (only if a vote is called)
+#   -> selm_morning_after.
+# Flags:
+# selm_sums_open, selm_share, selm_watched, selm_refused_once (exactly one,
+#   from selm_sums; read by selm_date)
+# selm_vote_binding or selm_vote_advisory (a vote was called), or
+#   selm_home_powers (powers and no vote), or selm_vote_refused (from
+#   selm_date; read by the rest of the arc and budget_review in economy.toml)
+# selm_dues_promised, selm_letter_read, selm_threatened (from selm_last_week;
+#   read by selm_morning_after)
+# selm_vote_yes: how the vote went. Set by a delayed effect of whatever you did
+#   in the last week, likelier if soldiers were ever sent to the docks. Not
+#   set = the coast voted no.
+# selm_assembly, selm_purse, selm_stays, selm_lot_council (how it ended; read
+#   by budget_review, port_strike and nurses_pay).
+# history.toml tells the vote won, the vote lost, the refusal and the deal.
+# Also reads: selm_martyr, army_selm, selm_deal (labour.toml), durmark_channel
+# (security.toml), project_deep_port_finished (the great port at Kessel).
+
+[[dilemma]]
+id = "selm_sums"
+title = "What the Port Pays For"
+advisor = "agriculture"
+requires = { min_turn = 9 }
+weight = 13
+image = "events/rights.png"
+tags = ["politics", "economy", "arc:selm_vote"]
+text = """
+Selm and eight harbour towns have published a sum. For every three crowns they pay in, two come back. The third runs other people's hospitals. They want their own assembly, and forty thousand have signed.
+"""
+
+[dilemma.deferred]
+text = "The mayors have had the sum painted on the harbour wall, in figures as tall as a man. You can read it from the ferry."
+
+# Who is paying for the campaign? See docs/CONTENT.md, "Conflicting briefings".
+[dilemma.briefings]
+in_turns = 2
+[[dilemma.briefings.accounts]]
+advisor = "finance"
+text = "It's their own money. The whole campaign cost less than your last state dinner, and it came in by the bucket."
+truth = "The mayors open the campaign's books: eleven thousand gifts, most of them in coins."
+[[dilemma.briefings.accounts.clues]]
+source = "paper"
+text = "The Selm lifeboat fund says giving is down by half this season. Its treasurer blames 'the other collection'."
+noticed = "the lifeboat fund, short because of 'the other collection'"
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "There's a bucket on my bar. I took it for the football club's. It's been full twice this week."
+by = "Nel, publican, Selm"
+noticed = "the bucket on the bar that kept filling up"
+[[dilemma.briefings.accounts]]
+advisor = "interior"
+text = "Nine offices, a film and a poster in every window. Fish didn't pay for that. Somebody in Durmark did."
+truth = "A bank in Durmark confirms it: two thirds of the campaign's money came from one account there."
+[[dilemma.briefings.accounts.clues]]
+source = "paper"
+text = "A small printer in Selm has started a night shift. He says his new customer pays early and never asks for a receipt."
+noticed = "the printer whose customer never wanted a receipt"
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "The petition people have our whole top floor. It's paid up for a year, and none of us has met whoever's paying."
+by = "Ineke, hotel cleaner, Selm"
+noticed = "the hotel floor paid for by somebody nobody had met"
+
+[[dilemma.callbacks]]
+requires = { flags = ["selm_martyr"] }
+text = "The first name on the petition is Ana Varga's."
+[[dilemma.callbacks]]
+requires = { flags = ["selm_deal"], not_flags = ["selm_martyr", "project_deep_port_finished"] }
+text = "The dockers signed too. The deal you made with them is why they were polite."
+[[dilemma.callbacks]]
+requires = { flags = ["project_deep_port_finished"], not_flags = ["selm_martyr"] }
+text = "Your new port at Kessel has taken a third of Selm's ships. Both sides quote it."
+
+[[dilemma.options]]
+label = "Publish every region's accounts"
+headline_left = "Who pays for whom? At last, the whole bill"
+headline_right = "Every region handed a grievance, free of charge"
+lean = 0
+outcome = "Every region now knows what it costs the others. The Varn valley finds out that it has been living on Selm and the capital, and takes it badly."
+effects = { press = 4, young = 3, farmers = -3, stability = -2, retirees = -1 }
+set_flags = ["selm_sums_open"]
+followup = "selm_date"
+followup_in = 3
+[dilemma.options.why]
+press = "Five regions, five front pages."
+young = "The state showed its working without being taken to court."
+farmers = "The valley has always believed that it fed the country."
+stability = "Each region has found one it would like to stop paying for."
+retirees = "Pensioners in the poorer towns read that they are somebody's burden."
+[dilemma.options.if_right]
+finance = { text = "Their figures and yours match to the crown. The mayors say so, a little stiffly.", effects = { workers = 2, stability = 1 } }
+interior = { text = "You opened your books to people who hadn't opened theirs.", effects = { stability = -2, military = -1 } }
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "for"
+text = "They have half the sum and they're shouting it. Give them all of it. It is harder to shout."
+[[dilemma.options.advice]]
+advisor = "agriculture"
+stance = "against"
+text = "I have villages that live on that third crown and are too proud to know it. Must they read it in the paper?"
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.5
+text = "A town council in the Varn valley, reading what it costs the rest of Calder, sends back its road grant. The road washes out in the spring."
+effects = { farmers = -3, economy = -1 }
+
+[[dilemma.options]]
+label = "Let the coast keep more of its money"
+headline_left = "Selm gets some of its own back"
+headline_right = "Shout loudest, get paid: the new way to fund a town"
+lean = -1
+outcome = "Selm gets a new school roof, two buses and a second ferry. The mayors thank you by letter, and enclose the petition again."
+effects = { treasury = -3, workers = 5, business = 2, farmers = -2, fairness = -2 }
+set_flags = ["selm_share"]
+followup = "selm_date"
+followup_in = 3
+[dilemma.options.why]
+treasury = "What the coast keeps, the reserve loses."
+workers = "There's work on the coast, and a ferry that turns up for it."
+business = "Selm's firms have asked for that second ferry for ten years."
+farmers = "The villages asked for buses first, and more quietly."
+fairness = "The money left the poorest towns in Calder to reach a richer one."
+[dilemma.options.if_right]
+finance = { text = "It was money they were cross about, and you sent money.", effects = { workers = 2, stability = 2 } }
+interior = { text = "The people paying for the posters didn't want buses. They have ordered more posters.", effects = { press = -2, stability = -1 } }
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "for"
+text = "They unload the country's bread and then wait an hour for a bus. I'd have signed it myself."
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "against"
+text = "That third crown runs three clinics in the north. I can tell you which three, and who opens up in the morning."
+[[dilemma.options.delayed]]
+in_turns = 4
+chance = 0.5
+text = "The northern mill towns publish a sum of their own. It shows what they paid in for a hundred years, before the mills shut."
+effects = { workers = -3, retirees = -2 }
+
+[[dilemma.options]]
+label = "Have the campaign's money traced"
+secret = true
+headline = "Selm's mayors wait for a reply"
+headline_left = "Selm did its sums. The capital says nothing"
+headline_right = "How seriously should we take nine mayors?"
+lean = 2
+outcome = "Two polite young men open an account at every bank in Selm. By Friday the whole coast knows what they look like, and the bakery has named a bun after them."
+effects = { stability = 2, military = 2, young = -3, workers = -1, security = 2 }
+set_flags = ["selm_watched"]
+followup = "selm_date"
+followup_in = 3
+[dilemma.options.why]
+stability = "If there is a hand behind this, somebody is looking for it."
+military = "The officers asked the same question a month ago."
+young = "Students on the coast compare notes on who has been asking about them."
+workers = "Dockers who gave a crown don't care to have it traced."
+security = "You looked for a foreign hand before anyone made you."
+[dilemma.options.if_right]
+finance = { text = "Your investigators spent a season tracing a bucket.", effects = { press = -4, workers = -2 } }
+interior = { text = "Your people had the account number first, and the account is closed.", effects = { stability = 4, standing = 2, press = 2 } }
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "for"
+text = "If I'm wrong, it cost us two train fares. If I'm right, another country is buying a piece of this one."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "against"
+text = "They have signed a petition. That is the thing we tell people to do instead of throwing bricks."
+[[dilemma.options.callbacks]]
+requires = { flags = ["durmark_channel"] }
+text = "Your private line to Durmark rings that night. They ask, very civilly, whether you had a question for them."
+effects = { standing = -2 }
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.4
+text = "The Courier prints a photograph of two polite young men holding a list of Selm's donors, and a bun."
+effects = { press = -4, young = -2 }
+
+[[dilemma.options]]
+label = "Tell them one country has one purse"
+headline_left = "Selm asks a fair question and gets a lecture"
+headline_right = "One country, one purse: a line is drawn at Selm"
+lean = 1
+outcome = "You say that a country is a promise to people you will never meet. It is a good speech. On the harbour wall, somebody underlines the sum."
+effects = { retirees = 4, farmers = 3, workers = -3, business = -2, fairness = 2 }
+set_flags = ["selm_refused_once"]
+followup = "selm_date"
+followup_in = 3
+[dilemma.options.why]
+retirees = "They remember when the north paid for Selm, and nobody published a sum."
+farmers = "Villages that live on the shared purse hear that it is safe."
+workers = "The coast asked about its wages and got a speech about duty."
+business = "Selm's shippers pay the most, and were hoping for a discussion."
+fairness = "You said that the better-off should go on paying for the rest."
+[dilemma.options.if_right]
+finance = { text = "Eleven thousand people emptied their pockets, and were told to be more generous.", effects = { workers = -2, press = -2 } }
+interior = { text = "You gave nothing away to an account in Durmark.", effects = { stability = 3, retirees = 1 } }
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "for"
+text = "I can't run a health service where the sick have to come from somewhere rich."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "against"
+text = "You've told a fifth of the country that its sums are rude. They'll be back, and they'll bring more people."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.5
+text = "Selm's harbour towns start paying their taxes in small coins. It takes the revenue office eleven weeks to count them."
+effects = { treasury = -3, stability = -1 }
+
+# ----------------------------------------------------------------------
+
+[[dilemma]]
+id = "selm_date"
+title = "A Date for the Vote"
+advisor = "justice"
+followup_only = true
+requires = { any_flags = ["selm_sums_open", "selm_share", "selm_watched", "selm_refused_once"] }
+image = "events/rights.png"
+tags = ["politics", "rights", "arc:selm_vote"]
+text = """
+Half the coast has signed for a vote on its own assembly. The northern mill towns have a petition too: who will pay for their clinics then? A third, from the ferry passengers, asks for a timetable.
+"""
+
+[dilemma.deferred]
+text = "The mayors have picked a date themselves, and printed it on tea towels. It is up to you whether it means anything."
+
+[[dilemma.callbacks]]
+requires = { flags = ["selm_refused_once"] }
+text = "You turned them down once. They have had your letter framed."
+[[dilemma.callbacks]]
+requires = { flags = ["selm_sums_open"] }
+text = "They quote your own accounts back at you, correct to the crown."
+[[dilemma.callbacks]]
+requires = { flags = ["selm_share"] }
+text = "They have spent the money you sent, thanked you, and stayed."
+[[dilemma.callbacks]]
+requires = { flags = ["selm_watched"] }
+text = "They know that you had them followed. They have brought buns."
+
+[[dilemma.options]]
+label = "Give them a binding vote"
+headline_left = "Selm will decide for Selm"
+headline_right = "A leader gambles with a fifth of the country"
+lean = -1
+outcome = "You sign it on the quay. Whatever they choose will be law. Behind the cheering, a woman folds up a northern flag and walks to the station."
+effects = { young = 6, workers = 3, stability = -4, retirees = -3, business = -2, tradition = -3 }
+set_flags = ["selm_vote_binding"]
+followup = "selm_last_week"
+followup_in = 2
+capital = { gain = 1, why = "You trusted people with an answer that you couldn't control." }
+[dilemma.options.why]
+young = "They asked for a say, and were given all of it."
+workers = "Dock Street gets to vote on where its money goes."
+stability = "Every town in Calder starts to wonder what it would vote on."
+retirees = "They were taught that the map was finished."
+business = "Shippers put off next year's contracts until they know who will sign them."
+tradition = "You let one part of Calder vote on how much a part of it to be."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "for"
+text = "If the answer only counts when we like it, we shouldn't ask. So ask, and let it count."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "against"
+text = "I'll have two halves of one town on one quay on one night. I'd like you to come and stand between them."
+[[dilemma.options.delayed]]
+in_turns = 5
+chance = 0.45
+text = "The Kessel border towns ask for a vote as well. Their question is four pages long, and mostly about sheep."
+effects = { stability = -3, farmers = 1 }
+
+[[dilemma.options]]
+label = "Hold a vote that only advises"
+headline_left = "Selm may speak. Nobody promises to listen"
+headline_right = "An opinion poll with a brass band"
+lean = 0
+outcome = "The ballot paper will carry a line in small type to say that it decides nothing. The mayors print it larger, and add a question mark."
+effects = { young = 2, workers = 1, press = -4, stability = -2, retirees = -1 }
+set_flags = ["selm_vote_advisory"]
+followup = "selm_last_week"
+followup_in = 2
+[dilemma.options.why]
+young = "It is a vote, more or less."
+workers = "Selm will be heard, and can guess the rest."
+press = "Nobody can get you to say what you'll do with the answer."
+stability = "A question has been asked, and the reply left open."
+retirees = "They don't see why it had to be asked."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "for"
+text = "They get their day, and we keep the pen. If it goes well, you always meant to listen."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "against"
+text = "You'd ask three hundred thousand people a question with your fingers crossed. They will find out on the worst possible morning."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.5
+text = "A Selm judge is asked what 'advisory' means. She takes nine days, and uses the word 'courtesy' four times."
+effects = { press = -2, young = -2 }
+
+[[dilemma.options]]
+label = "Offer powers, not a vote"
+headline_left = "Selm gets the keys, but not the question"
+headline_right = "Harbour handed over to buy a quiet life"
+lean = 0
+outcome = "The coast will run its own port, ferries and fish, and keep what they earn. Six mayors sign. Three walk out and start a party."
+effects = { treasury = -5, workers = 2, business = 4, young = -4, stability = 2, fairness = -2 }
+set_flags = ["selm_home_powers"]
+[dilemma.options.why]
+treasury = "Half the harbour dues now stop at the harbour."
+workers = "Whoever sets the shifts can now be shouted at in person."
+business = "Permits that took a year in the capital take a week in Selm."
+young = "They wanted to be asked, and got a settlement between nine mayors and you."
+stability = "The posters come down in six towns out of nine."
+fairness = "The towns with no harbour have nothing to keep."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "for"
+text = "I can put a price on a harbour. I can't put one on a referendum."
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "against"
+text = "The dues you're giving away pay for the northern clinics. I'd have liked to be told before the mayors were."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.6
+text = "With the harbour dues gone, two clinics in the northern mill towns go down to three days a week. People there try to be ill on a Tuesday."
+effects = { workers = -3, retirees = -3 }
+[[dilemma.options.delayed]]
+in_turns = 5
+chance = 0.6
+text = "The coast's own harbour board finds money for a night crane that the capital had refused for years. Ships that used to pass Selm now stop."
+effects = { economy = 4, business = 2 }
+
+[[dilemma.options]]
+label = "Say no, and say it's the last word"
+headline_left = "Selm asked for a vote and got a door"
+headline_right = "The country is not a menu, Selm is told"
+lean = 2
+outcome = "You read out the northern petition instead, name by name, for eleven minutes. In the north they play it in the pubs. In Selm they turn the set off."
+effects = { retirees = 4, farmers = 3, young = -4, workers = -2, business = 2, tradition = 3 }
+set_flags = ["selm_vote_refused"]
+[dilemma.options.why]
+retirees = "Somebody said that a country isn't something you vote your way out of paying for."
+farmers = "Small places know who would be asked to pay next."
+young = "Three hundred thousand people asked to be asked."
+workers = "In Dock Street they heard their own names left out."
+business = "Contracts can be signed for next year after all."
+tradition = "You kept the country as you found it."
+[[dilemma.options.advice]]
+advisor = "agriculture"
+stance = "for"
+text = "I have poor regions that can't afford to be alone. If Selm goes first, somebody has to go last."
+[[dilemma.options.advice]]
+advisor = "foreign"
+stance = "against"
+text = "I spend my days telling other governments to let people vote. I'd need a new speech."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.85
+requires = { flags = ["selm_refused_once"] }
+text = "Refused twice, nine harbour towns hold the vote on their own, in church halls, with pencils on strings. Police carry out the ballot boxes. Someone's grandmother won't let go of one."
+effects = { stability = -5, press = -4, workers = -3, standing = -2 }
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.45
+requires = { not_flags = ["selm_refused_once"] }
+text = "Selm's pilots work strictly to the rule book. It turns out the rule book needs four days to bring in a ship."
+effects = { economy = -4, business = -2 }
+
+# ----------------------------------------------------------------------
+
+[[dilemma]]
+id = "selm_last_week"
+title = "The Last Week"
+advisor = "health"
+followup_only = true
+deferrable = false
+requires = { any_flags = ["selm_vote_binding", "selm_vote_advisory"] }
+image = "events/health.png"
+tags = ["politics", "health", "arc:selm_vote"]
+text = """
+Selm votes on Sunday, and the polls are level. Tove Marrack writes from the northern mill towns: the clinic that keeps her son breathing is paid for by the port. One promise would settle the coast, the mayors say. Let it keep half its harbour dues, whoever wins. That is the clinic's money.
+"""
+[[dilemma.callbacks]]
+requires = { flags = ["selm_vote_binding"] }
+text = "Whatever they choose on Sunday will be the law by spring."
+[[dilemma.callbacks]]
+requires = { flags = ["selm_vote_advisory"] }
+text = "The vote only advises. On the coast, nobody is putting it like that."
+[[dilemma.callbacks]]
+requires = { flags = ["army_selm"], not_flags = ["selm_martyr"] }
+text = "The soldiers you sent to the docks are on every other poster."
+[[dilemma.callbacks]]
+requires = { flags = ["selm_martyr"] }
+text = "Emil Varga is on every other poster. He would have been old enough to vote."
+
+[[dilemma.options]]
+label = "Promise the coast half its dues"
+headline_left = "A late offer to Selm. Who pays for it?"
+headline_right = "Panic on the quay: the purse comes out"
+lean = 0
+outcome = "You make the promise on a wet stage in Selm. Tove Marrack's letter is in your coat, and you don't mention it."
+effects = { business = 4, workers = 2, treasury = -2, retirees = -3, fairness = -3 }
+set_flags = ["selm_dues_promised"]
+followup = "selm_morning_after"
+[dilemma.options.why]
+business = "Whoever wins on Sunday, the harbour will have money to spend."
+workers = "Dock Street cheers. The mill towns watch it cheer."
+treasury = "The first half-year has to be paid up front."
+retirees = "The clinics that go are the ones old people can reach on foot."
+fairness = "You bought a rich town's patience with a poor town's clinic."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "for"
+text = "Half the dues is a price, and I know what it is. Losing the other half as well is also a price."
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "against"
+text = "The boy's name is Per. He is nine. I thought that one of us should say it in this room."
+[[dilemma.options.delayed]]
+in_turns = 1
+chance = 0.25
+requires = { not_flags = ["army_selm", "selm_martyr"] }
+text = "In Selm they add up what the promise is worth, and then what they could get without you. The queues at the polls are longest at the docks."
+effects = { stability = -1 }
+set_flags = ["selm_vote_yes"]
+[[dilemma.options.delayed]]
+in_turns = 1
+chance = 0.55
+requires = { any_flags = ["army_selm", "selm_martyr"] }
+text = "Dock Street takes your promise and goes to vote with the soldiers in mind. Somebody has left flowers at the gates, and a pencil."
+effects = { workers = -1 }
+set_flags = ["selm_vote_yes"]
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.7
+text = "The clinic in Tove Marrack's town closes. She moves to Selm with her son, where there is a new one. It has a very good view of the harbour."
+effects = { workers = -3, press = -2 }
+
+[[dilemma.options]]
+label = "Read them Tove Marrack's letter"
+headline_left = "A mother's letter stops the shouting in Selm"
+headline_right = "Tears on the quay: is this how we settle things?"
+lean = -1
+outcome = "You read all of it, including the spelling. Nobody boos. A docker calls out that he has a boy too, and nobody ever wrote him a letter."
+effects = { retirees = 3, press = 3, workers = 1, business = -4, young = -3, fairness = 3 }
+set_flags = ["selm_letter_read"]
+followup = "selm_morning_after"
+[dilemma.options.why]
+retirees = "A leader stood up for a clinic two hundred miles away."
+press = "The letter fits exactly on one front page."
+workers = "The mill towns heard themselves spoken for, out loud, in Selm."
+business = "The shippers wanted figures, and were given a child."
+young = "Students on the coast feel that they have been told off."
+fairness = "You asked the better-off to look at what their money does."
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "for"
+text = "They have seen the sum. They haven't seen what it buys. Show them, once, and then let them vote."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "against"
+text = "You'd be putting a sick child on one side of a ballot paper. If it goes wrong, he will have lost it for you."
+[[dilemma.options.delayed]]
+in_turns = 1
+chance = 0.45
+requires = { not_flags = ["army_selm", "selm_martyr"] }
+text = "The mayors answer your letter with four hundred of their own, from the coast's waiting rooms. They read them out until the polls close."
+effects = { young = 1 }
+set_flags = ["selm_vote_yes"]
+[[dilemma.options.delayed]]
+in_turns = 1
+chance = 0.7
+requires = { any_flags = ["army_selm", "selm_martyr"] }
+text = "By Saturday someone in Selm has read out another letter. It is from a soldier who was at the docks, and it says sorry."
+effects = { stability = -1 }
+set_flags = ["selm_vote_yes"]
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.5
+text = "Reporters find Tove Marrack's house. Her son has learned to do his breathing exercises with the curtains shut."
+effects = { press = -4, workers = -2 }
+
+[[dilemma.options]]
+label = "Keep out of it until the count"
+headline_left = "Hands off: Selm left to make up its own mind"
+headline_right = "Missing: one leader, last seen near a decision"
+lean = 0
+outcome = "You spend the week in the capital, being fair. Both sides describe this as an insult. You write back to Tove Marrack yourself, and it takes four drafts to say nothing."
+effects = { young = 3, standing = 2, press = -4, retirees = -3 }
+followup = "selm_morning_after"
+[dilemma.options.why]
+young = "Nobody leaned on them."
+standing = "Observers from abroad had brought long forms, and went home early."
+press = "Nine television crews, and a closed door."
+retirees = "They were waiting for somebody to stand up for the country."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "for"
+text = "You called the vote. You can't also be a player in it."
+[[dilemma.options.advice]]
+advisor = "agriculture"
+stance = "against"
+text = "The north has nobody on that quay. If you aren't there to speak for them, they'll notice the empty chair."
+[[dilemma.options.delayed]]
+in_turns = 1
+chance = 0.6
+requires = { not_flags = ["army_selm", "selm_martyr"] }
+text = "With nobody to argue against them, Selm's mayors win the last week by talking to themselves."
+effects = { press = -1 }
+set_flags = ["selm_vote_yes"]
+[[dilemma.options.delayed]]
+in_turns = 1
+chance = 0.85
+requires = { any_flags = ["army_selm", "selm_martyr"] }
+text = "Last time the capital came to Selm, it came in trucks. This time it hasn't come at all, and the mayors make sure that everyone has noticed both."
+effects = { press = -1 }
+set_flags = ["selm_vote_yes"]
+[[dilemma.options.delayed]]
+in_turns = 4
+chance = 0.6
+text = "Whatever they think of the result, both halves of Selm agree that the vote was clean. Other countries send people to ask how it was done."
+effects = { standing = 3, stability = 3 }
+
+[[dilemma.options]]
+label = "Spell out what a yes would cost them"
+headline_left = "Vote no or else: the capital finds its voice"
+headline_right = "Somebody finally shows Selm the bill"
+lean = 2
+outcome = "The naval yard could move. The pension office might. You only say 'could' and 'might', and by nightfall the coast has taken out the words."
+effects = { retirees = 3, farmers = 3, military = 1, young = -4, workers = -3, business = -1 }
+set_flags = ["selm_threatened"]
+followup = "selm_morning_after"
+[dilemma.options.why]
+retirees = "Pensioners in Selm ring their children to talk about the pension office."
+farmers = "Inland, they feel that it wanted saying."
+military = "The navy likes to be mentioned."
+young = "They were hoping for an argument, and got a warning."
+workers = "Six hundred people at the naval yard hear about their jobs from the radio."
+business = "Nobody buys a house in Selm that week."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "for"
+text = "It's all true. If they find it out on Monday instead, they'll ask why you kept it to yourself."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "against"
+text = "I've sat across from people who bargain like this. You win the week, and then you have to work with them."
+[[dilemma.options.delayed]]
+in_turns = 1
+chance = 0.35
+requires = { not_flags = ["army_selm", "selm_martyr"] }
+text = "The naval yard's own workers march to the polls behind a banner that says 'MIGHT'."
+effects = { workers = -1 }
+set_flags = ["selm_vote_yes"]
+[[dilemma.options.delayed]]
+in_turns = 1
+chance = 0.65
+requires = { any_flags = ["army_selm", "selm_martyr"] }
+text = "In Selm they have been threatened by better. A docker holds up a photograph of the trucks, and the quay goes quiet, and then it goes to vote."
+effects = { stability = -1 }
+set_flags = ["selm_vote_yes"]
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.45
+text = "A firm that was going to build ferries at Selm has read about the naval yard, and builds them in Durmark."
+effects = { economy = -3, business = -2 }
+
+# ----------------------------------------------------------------------
+
+[[dilemma]]
+id = "selm_morning_after"
+title = "The Morning After"
+advisor = "chief_of_staff"
+followup_only = true
+deferrable = false
+requires = { any_flags = ["selm_vote_binding", "selm_vote_advisory"] }
+image = "events/press.png"
+tags = ["politics", "rights", "arc:selm_vote"]
+text = """
+The count in Selm ended at ten past four, with nine thousand votes in it. Half the town is dancing on the quay. The other half has drawn its curtains, and everyone knows which houses. The mayors are waiting for you to say something, and so is the north. The first ferry left on time.
+"""
+[[dilemma.callbacks]]
+requires = { flags = ["selm_vote_yes", "selm_vote_binding"] }
+text = "It is a yes. By the law you signed, Selm gets its assembly."
+[[dilemma.callbacks]]
+requires = { flags = ["selm_vote_yes", "selm_vote_advisory"] }
+text = "It is a yes. It was only advice, and they have already ordered the sign."
+[[dilemma.callbacks]]
+requires = { not_flags = ["selm_vote_yes"] }
+text = "It is a no. Selm stays as it is, and three of its mayors have resigned."
+[[dilemma.callbacks]]
+requires = { flags = ["selm_dues_promised"] }
+text = "Both sides agree on one thing: you owe them half the harbour dues."
+[[dilemma.callbacks]]
+requires = { flags = ["selm_threatened"] }
+text = "At the naval yard, someone has painted 'MIGHT' over the gates."
+[[dilemma.callbacks]]
+requires = { flags = ["selm_letter_read"] }
+text = "Tove Marrack has sent a card. It is addressed to Selm, not to you."
+
+# Open whichever way the vote went, so it comes first.
+[[dilemma.options]]
+label = "Seat both halves in one room"
+headline_left = "Sixty names from a hat: Selm's strangest parliament"
+headline_right = "Nobody wins: Selm's result sent to a committee"
+lean = 0
+outcome = "Sixty people are drawn by lot, thirty from each side, to agree what the result should mean. They are given a school hall, a kettle and until spring."
+effects = { stability = 4, retirees = 2, young = -3, press = -3, treasury = -1 }
+set_flags = ["selm_lot_council"]
+[dilemma.options.why]
+stability = "Neighbours who weren't speaking have to share a kettle."
+retirees = "Those who drew their curtains are asked to come out, and do."
+young = "They'd had a vote, and now there is a meeting about it."
+press = "There is no winner to photograph until spring."
+treasury = "Sixty wages, one hall, and a great deal of tea."
+[[dilemma.options.advice]]
+advisor = "agriculture"
+stance = "for"
+text = "I have seen villages split over a fence. What mends it is having to run the harvest supper together."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "against"
+text = "You had a result at ten past four. By lunch you'd have a committee. Nobody has ever cheered for a committee."
+[[dilemma.options.callbacks]]
+requires = { flags = ["selm_vote_binding", "selm_vote_yes"] }
+text = "The law you signed gave Selm an assembly, not a kettle. The mayors take you to court, and bring biscuits for the sixty."
+effects = { press = -3, young = -3 }
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.6
+text = "The sixty report. They want the clinics in the north kept open, a say over the harbour, and the ferry to run after ten. Fifty-four of them signed it."
+effects = { stability = 3, workers = 3, treasury = -2 }
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.35
+text = "Eleven of the sixty walk out, and hold a rival meeting next door. They have taken the kettle."
+effects = { press = -3, stability = -2 }
+
+[[dilemma.options]]
+label = "Open the assembly, purse and all"
+requires = { flags = ["selm_vote_yes"] }
+headline_left = "Selm sits: a new assembly, and its own money"
+headline_right = "The coast helps itself, and the north gets the bill"
+lean = -1
+outcome = "The assembly meets in the old fish market. Its first debate is about the smell. Its first vote is to keep the harbour dues."
+effects = { young = 5, workers = 4, business = 1, treasury = -4, retirees = -3, fairness = -2 }
+set_flags = ["selm_assembly", "selm_purse"]
+[dilemma.options.why]
+young = "They voted for a thing, and the thing happened."
+workers = "The port's money stays where the port's people are."
+business = "Firms can walk to the people who decide."
+treasury = "A share of the richest port in Calder no longer reaches you."
+retirees = "Half of Selm woke up in a place it had voted against, and that half is older."
+fairness = "The clinics in the north will have to be paid for by somebody else."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "for"
+text = "They were asked and they answered. Anything less, and nobody will ever turn out for you again."
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "against"
+text = "On Monday I have to ring the north and tell them which clinics. I would like to know what to say about why."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.55
+text = "Selm's assembly finds that the money is smaller than the posters said. It closes a library, and is shouted at in the street by people it went to school with."
+effects = { workers = -3, young = -2, stability = 2 }
+
+[[dilemma.options]]
+label = "Open it, but keep the purse here"
+requires = { flags = ["selm_vote_yes"] }
+headline_left = "Selm wins its vote, and is sent an empty box"
+headline_right = "An assembly for Selm, and the money stays put"
+lean = 1
+outcome = "Selm gets a chamber, a flag and a gavel. The money goes on arriving from the capital, on the fifth of the month, with a covering note."
+effects = { retirees = 2, farmers = 3, business = 1, young = -4, workers = -3, press = -1, fairness = 1 }
+set_flags = ["selm_assembly"]
+[dilemma.options.why]
+retirees = "Those who voted no can live with a flag."
+farmers = "The shared purse is still shared."
+business = "One tax office is plenty."
+young = "They won, and somebody read them the small print."
+workers = "A talking shop, says Dock Street, and it has seen a few."
+press = "Everyone wants to photograph the empty safe."
+fairness = "The north keeps its clinics."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "for"
+text = "They voted for an assembly. I've read the ballot paper twice, and it doesn't mention my money."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "against"
+text = "A parliament that can't spend is a debating club. They know the difference, and they voted for the first one."
+[[dilemma.options.callbacks]]
+requires = { flags = ["selm_vote_binding"] }
+text = "You signed a law on that quay to say that their answer would count. The mayors read it out at the opening."
+effects = { press = -3, young = -1 }
+[[dilemma.options.callbacks]]
+requires = { flags = ["selm_dues_promised"] }
+text = "You had promised them half the harbour dues, whoever won. That was nine days ago."
+effects = { press = -3, workers = -3, business = -2 }
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.5
+text = "Selm's assembly, with nothing to spend, spends its time on you. It has passed eleven motions, and set the best of them to music."
+effects = { press = -3, stability = -2 }
+
+[[dilemma.options]]
+label = "Hold Selm to its answer"
+requires = { not_flags = ["selm_vote_yes"] }
+headline_left = "They lost by nine thousand, and are told to go home"
+headline_right = "Selm chooses Calder, and that settles it"
+lean = 2
+outcome = "You thank the coast for its wisdom and say that the question is closed. On the quay they stop dancing to listen, and don't all start again."
+effects = { retirees = 4, business = 3, farmers = 1, young = -5, workers = -3, tradition = 2 }
+set_flags = ["selm_stays"]
+[dilemma.options.why]
+retirees = "It has been asked, and answered, and they can stop worrying."
+business = "The port's customers knew by breakfast who they were dealing with."
+farmers = "Nothing changes, which is what they had asked for."
+young = "Nearly half of them are told that nearly half is nothing."
+workers = "Dock Street lost, and was thanked for it."
+tradition = "The country is in one piece, and you said so."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "for"
+text = "A vote you can hold again whenever you lose isn't a vote. Close it kindly, but close it."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "against"
+text = "You have beaten people who still have to unload your ships in the morning. Leave them something to carry home."
+[[dilemma.options.callbacks]]
+requires = { flags = ["selm_dues_promised"] }
+text = "You had promised them half the harbour dues, whoever won. In your speech you call it 'an aspiration'."
+effects = { press = -4, workers = -4, business = -3 }
+[[dilemma.options.delayed]]
+in_turns = 4
+chance = 0.45
+text = "On the anniversary, somebody paints the losing number on every door in Dock Street that voted for it. Nobody will say how they knew which."
+effects = { stability = -4, young = -2 }
+
+[[dilemma.options]]
+label = "Pay the losers a consolation"
+requires = { not_flags = ["selm_vote_yes"] }
+headline_left = "Selm said no, and gets a little of its yes"
+headline_right = "Lose a vote, win a prize"
+lean = -1
+outcome = "Selm keeps the country and some of the harbour dues. The winners ask what they were voting for. The losers ask the same thing, more politely."
+effects = { workers = 4, young = 3, business = 2, treasury = -3, retirees = -2, farmers = -2 }
+set_flags = ["selm_stays", "selm_purse"]
+[dilemma.options.why]
+workers = "Dock Street lost the vote, and got the night buses."
+young = "They were listened to, though not agreed with."
+business = "The harbour can mend its crane."
+treasury = "The dues you kept by winning, you have just given away."
+retirees = "They voted for things to stay the same, and they haven't."
+farmers = "The villages see what a lost vote is worth, and what silence is."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "for"
+text = "Four in ten of that town went home last night with nothing. You can afford to be a good winner."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "We won. I had assumed that winning would be the cheaper one."
+[[dilemma.options.delayed]]
+in_turns = 4
+chance = 0.5
+text = "The northern mill towns have worked out the lesson of Selm. Their petition arrives on Monday, with a choice of dates."
+effects = { stability = -3, treasury = -2 }
