@@ -10,6 +10,7 @@ use crate::election::shortfall;
 use crate::game::{Ending, Game};
 use crate::inheritance::Inheritance;
 use crate::projects::{ProjectDef, ProjectMove, ProjectOutcome};
+use crate::questions::Tone;
 use crate::rng::Rng;
 use crate::scenario::ScenarioResult;
 use crate::unlocks::{self, Unlocks};
@@ -450,6 +451,7 @@ fn play(game: &mut Game, policy: Policy, bot: &mut Rng, tally: &mut Tally) {
             continue;
         }
         take_paper(game, policy, bot);
+        answer_questions(game, policy, bot);
         let Some(d) = game.current_dilemma() else {
             break;
         };
@@ -541,6 +543,26 @@ fn maybe_reshuffle(game: &mut Game, policy: Policy, rng: &mut Rng) {
     };
     // Can't fail: `pick` passed can_reshuffle above.
     let _ = game.reshuffle(&pick);
+}
+
+/// Question time. A careful bot sees the true figures: it hits back at an
+/// unfair question and owns up to a fair one, unless that would leave the
+/// minister close to resigning. The random floor picks any tone.
+fn answer_questions(game: &mut Game, policy: Policy, rng: &mut Rng) {
+    let shaky = game.content.world.cabinet.resign_below + 15;
+    while let Some(q) = game.question() {
+        let tone = if policy == Policy::Random {
+            Tone::ALL[rng.below(3) as usize]
+        } else if !game.meets(&q.def.fair) {
+            Tone::Attack
+        } else if game.confidence(&q.def.minister) > shaky {
+            Tone::Concede
+        } else {
+            Tone::Deflect
+        };
+        // Can't fail: there is a question.
+        let _ = game.answer(tone);
+    }
 }
 
 /// The yearly budget, while the policies are switched on. A careful bot

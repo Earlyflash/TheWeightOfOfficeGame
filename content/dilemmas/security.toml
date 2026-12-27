@@ -46,6 +46,10 @@ text = "Four of them, always the same four, always arguing over who'd pay. Could
 by = "Dorrit, barmaid, the capital"
 noticed = "the four cousins who argued over the bill"
 
+[[dilemma.callbacks]]
+requires = { flags = ["conceded_order"] }
+text = "You told the chamber that people were right not to feel safe. Everyone who wants these powers has it by heart."
+
 [[dilemma.options]]
 label = "Pass the law as written"
 lean = 2

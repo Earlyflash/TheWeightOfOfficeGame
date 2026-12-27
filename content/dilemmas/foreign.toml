@@ -314,6 +314,10 @@ text = """
 Among the refugees you resettled are 140 doctors and 300 nurses. Rural hospitals are desperate for them. The Medical Association says their qualifications must be re-examined first — a process that takes four years. One refugee surgeon is driving a delivery van in Ternby.
 """
 
+[[dilemma.callbacks]]
+requires = { flags = ["conceded_wards"] }
+text = "You said in the chamber that patients should have had beds. The hospitals have sent you a list of the nights since."
+
 [[dilemma.options]]
 label = "Fast-track their licences"
 lean = -2

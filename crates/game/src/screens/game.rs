@@ -361,6 +361,7 @@ impl LeaderApp {
         let mut wrote = false;
         let mut budgeted = false;
         let mut opened = false;
+        let mut answered = false;
         let mut phone = egui::Rect::NOTHING;
         let mut tray = egui::Rect::NOTHING;
         let mut desk_top = f32::INFINITY;
@@ -459,6 +460,15 @@ impl LeaderApp {
                         let answer = crate::widgets::project_card(ui, game, portraits, view, keys);
                         if let Some(mv) = answer {
                             budgeted |= game.move_project(mv).is_ok();
+                        }
+                    }
+                    // The opposition's questions, before the paper (#208).
+                    Screen::Playing if crate::widgets::questions_open(ui.ctx(), game) => {
+                        *shown_turn = game.state.turn;
+                        let tone = crate::widgets::question_card(ui, game, portraits, view, keys);
+                        if let Some(Ok(a)) = tone.map(|t| game.answer(t)) {
+                            crate::widgets::question_answered(ui.ctx(), a);
+                            answered = true;
                         }
                     }
                     // More papers than time: open one of them first (#568).
@@ -772,7 +782,8 @@ impl LeaderApp {
             || backed
             || wrote
             || budgeted
-            || opened)
+            || opened
+            || answered)
             && next.is_none()
         {
             self.autosave();

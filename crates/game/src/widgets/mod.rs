@@ -30,6 +30,7 @@ pub(crate) mod motion;
 mod polls;
 mod press_office;
 mod projects;
+mod question_time;
 mod red_box;
 mod report;
 mod reshuffle;
@@ -66,6 +67,9 @@ pub(crate) use mood_grid::mood_grid;
 pub(crate) use polls::polls_section;
 pub(crate) use press_office::press_section;
 pub(crate) use projects::{close_projects, pick_project, project_card, projects_open};
+pub(crate) use question_time::{
+    close_questions, pick_tone, question_answered, question_card, questions_open,
+};
 pub(crate) use red_box::{fix_red_box_time, red_box};
 pub(crate) use report::{ReportPage, ReportView, clock, report_card, take_appoint_request};
 pub(crate) use reshuffle::{ReshuffleAsk, preselect_sacking, reshuffle_section};

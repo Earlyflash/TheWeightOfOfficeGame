@@ -84,6 +84,12 @@ pub enum Action {
     Project {
         change: crate::projects::ProjectMove,
     },
+    /// Answered `question` in the chamber (see [`crate::questions`]). The id
+    /// is a check, as for `Choose`.
+    Answer {
+        question: String,
+        tone: crate::questions::Tone,
+    },
     /// After losing an election, chose to lead the opposition.
     LeadOpposition,
 }
@@ -161,6 +167,8 @@ pub enum Step {
     PolicySet(Box<crate::game::LogEntry>),
     /// Something was done about the great project.
     ProjectMoved(Box<crate::game::LogEntry>),
+    /// Answered a question in the chamber.
+    Answered(Box<crate::questions::Answered>),
     /// Took up the offer to lead the opposition.
     Opposition,
 }
@@ -287,6 +295,18 @@ impl Replay {
                 .move_project(change.clone())
                 .map(|e| Step::ProjectMoved(Box::new(e)))
                 .map_err(|e| diverged(format!("project: {e}"))),
+            Action::Answer { question, tone } => {
+                let asked = game.question().map(|q| q.def.id.clone());
+                if asked.as_ref() != Some(question) {
+                    let now = asked.unwrap_or_default();
+                    return Err(diverged(format!(
+                        "expected question `{question}`, the chamber is on `{now}`"
+                    )));
+                }
+                game.answer(*tone)
+                    .map(|a| Step::Answered(Box::new(a)))
+                    .map_err(|e| diverged(format!("question `{question}`: {e}")))
+            }
             Action::LeadOpposition => game
                 .lead_opposition()
                 .map(|()| Step::Opposition)
