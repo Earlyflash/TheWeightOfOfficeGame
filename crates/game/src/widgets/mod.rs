@@ -444,11 +444,11 @@ pub(crate) fn card_sized(
 }
 
 /// Height of [`page_turner`], with the gap above it.
-const TURNER: f32 = 36.0;
+pub(crate) const TURNER: f32 = 36.0;
 
 /// The buttons under a page of the game-over card, named `[back, on]`, with
 /// the page number between them. Returns the page to show next.
-fn page_turner(ui: &mut egui::Ui, names: [&str; 2], page: usize, pages: usize) -> usize {
+pub(crate) fn page_turner(ui: &mut egui::Ui, names: [&str; 2], page: usize, pages: usize) -> usize {
     let mut to = page;
     ui.horizontal(|ui| {
         let w = crate::style::button_group_width(ui, &names);
