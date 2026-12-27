@@ -4,6 +4,9 @@
 # The yearly budget ([[policies]] below, #77). `false` takes the budget room
 # out of the game.
 policies_enabled = true
+# The great projects ([[projects]] below, #578). `false` takes them out of
+# the game: off until their screens are built.
+projects_enabled = false
 
 [game]
 title = "The Weight of Office"
@@ -390,6 +393,257 @@ name = "Grand works"
 drift_every = 4
 drift = { treasury = -3, economy = 4, business = 2 }
 why = { treasury = "Several big projects run at once.", economy = "New lines open up towns that work had left.", business = "Contracts for every builder in Calder." }
+
+# ------------------------------------------------------- great projects ---
+# One national project you put your name to in the first year, or none (#577,
+# #578; rules in crates/sim/src/projects.rs, schema in docs/CONTENT.md). Each
+# year of work pays `cost` and builds a stage. A project has to lose some
+# voters in all, as well as win some. Their own papers are in
+# content/dilemmas/great_projects.toml.
+
+[[projects]]
+id = "fast_line"
+name = "The Northern Line"
+description = "A high-speed railway from Harl to the northern mill towns, straight across the farms of the Varn valley."
+cost = { treasury = -2, farmers = -2 }
+why = { treasury = "A year of tunnels, bridges and steel.", farmers = "Another strip of the Varn valley goes under track." }
+protect_cost = 3
+paused = { text = "The diggers stand in a row all year, under covers.", effects = { workers = -1, business = -2 }, why = { workers = "The crews are sent home.", business = "Builders who hired for the line have nothing to build." } }
+starved = { text = "Its money went elsewhere. A half-built bridge ends in the air.", effects = { workers = -2, business = -3, press = -1 }, why = { workers = "Wages stop in the middle of a job.", business = "The contractors' bills go unpaid.", press = "The bridge to nowhere is on every front page." } }
+cancelled = { text = "The Northern Line is cancelled. The embankment is left to the rabbits.", effects = { business = -5, workers = -3, press = -3 }, why = { business = "Firms that bought land along the route are ruined.", workers = "The north was promised a railway, and its jobs.", press = "All that money, and not one train." } }
+advice = [
+  { advisor = "labour", stance = "for", text = "The mill towns lost their mills. Put them an hour from Harl and they get a second chance." },
+  { advisor = "agriculture", stance = "against", text = "It goes through four hundred farms and stops at none of them. The valley gets the noise and somebody else gets the train." },
+]
+[[projects.stage]]
+name = "The route"
+text = "The route is fixed, down to the last hedge, and the first farms are bought."
+effects = { business = 3 }
+why = { business = "Builders fill their order books for years ahead." }
+[[projects.stage]]
+name = "Earthworks"
+text = "An embankment as long as the valley. You can see it from the air."
+effects = { workers = 3 }
+why = { workers = "Six thousand people have work on the line." }
+[[projects.stage]]
+name = "The Tarn tunnel"
+text = "Two crews who started nine kilometres apart shake hands under the hills."
+effects = { workers = 1, economy = 3 }
+why = { workers = "The mill towns can see it coming.", economy = "Orders for steel and stone reach every region." }
+[[projects.stage]]
+name = "Track and wire"
+text = "The rails reach the north, and a test train frightens the cows at two hundred and ninety."
+effects = { business = 3, economy = 3 }
+why = { business = "Offices open beside stations that aren't finished.", economy = "Firms move north ahead of the trains." }
+[[projects.stage]]
+name = "The first train"
+text = "The first train leaves Harl at 7:04 and is in the north before eight. People cry on the platform."
+effects = { economy = 5, workers = 5, business = 4, treasury = 7, standing = 2 }
+why = { economy = "The north is an hour from the capital.", workers = "Mill towns can reach work again.", business = "Two halves of the country can trade in a morning.", treasury = "The trains are full, and tickets pay.", standing = "Ministers from abroad ask for a ride." }
+[projects.unfinished]
+biographer = "The Northern Line was opened by {finisher}. The old men who dug it still called it the {leader}'s railway."
+opposition = "It fell to {finisher} to get a train to run on it. The {leader} had managed an embankment."
+textbook = "The high-speed line to the north, begun under the {leader}, was completed by {finisher}."
+
+[[projects]]
+id = "care"
+name = "The National Care Service"
+description = "Free care at home for everyone too old or ill to manage alone, paid for by a levy on every employer."
+cost = { treasury = -2, business = -2 }
+why = { treasury = "A year of wages for the carers.", business = "The care levy comes out of every payroll." }
+protect_cost = 3
+paused = { text = "No new centres open this year. The waiting list does not pause.", effects = { retirees = -3 }, why = { retirees = "Those who were next on the list still are." } }
+starved = { text = "Its money went elsewhere. Carers cut visits to fifteen minutes.", effects = { retirees = -4, workers = -2 }, why = { retirees = "A quarter of an hour is not enough to wash and eat.", workers = "Carers work unpaid to finish their rounds." } }
+cancelled = { text = "The National Care Service is wound up. Families get a letter and a phone number.", effects = { retirees = -7, workers = -3, press = -2 }, why = { retirees = "They had been promised they would not be a burden.", workers = "Daughters give up jobs to do the caring.", press = "Every paper finds a grandmother to photograph." } }
+advice = [
+  { advisor = "health", stance = "for", text = "A third of my beds hold people who are not ill. They are only old, and alone. Let me send them home." },
+  { advisor = "finance", stance = "against", text = "A railway is finished one day. This never is. You are signing a bill that grows with every birthday in Calder." },
+]
+[[projects.stage]]
+name = "The Care Act"
+text = "The Care Act passes at two in the morning, with pensioners watching from the gallery."
+effects = { retirees = 3 }
+why = { retirees = "It is the law now that nobody is left alone." }
+[[projects.stage]]
+name = "The first hundred centres"
+text = "A hundred care centres open, most of them in old shops."
+effects = { retirees = 2, workers = 4 }
+why = { retirees = "Somebody knocks at the door each morning.", workers = "Families get their evenings back." }
+[[projects.stage]]
+name = "Forty thousand carers"
+text = "Forty thousand carers finish their training. The uniform is green, after a long argument."
+effects = { workers = 4 }
+why = { workers = "A steady job, with a pension, in every town." }
+[[projects.stage]]
+name = "Everyone covered"
+text = "The last village joins the service. A woman of ninety-four gets the first visit, and complains about the tea."
+effects = { retirees = 6, workers = 4, stability = 4, economy = 3, treasury = 4 }
+why = { treasury = "Fewer hospital beds hold people who aren't ill.", retirees = "Growing old in Calder is less frightening.", workers = "Nobody has to choose between a job and a parent.", stability = "People trust a state that turns up.", economy = "Thousands who stayed home to care go back to work." }
+[projects.unfinished]
+biographer = "{finisher} finished the National Care Service. It was the {leader} who had said that nobody should grow old alone, and meant it."
+opposition = "The {leader} left half a care service and a whole bill. {finisher} had to pay for both."
+textbook = "The National Care Service, founded by the {leader}, reached the whole country under {finisher}."
+
+[[projects]]
+id = "clean_grid"
+name = "The Clean Grid"
+description = "Wind off the coast, pylons across the hills, and the last coal station in Calder closed for good."
+cost = { treasury = -2, farmers = -1 }
+why = { treasury = "A year of turbines, cable and pylons.", farmers = "Pylons go up on land nobody wanted to sell." }
+protect_cost = 3
+paused = { text = "Half the pylons have no wires. Birds like them.", effects = { young = -3 }, why = { young = "The coal is still burning, and they can count." } }
+starved = { text = "Its money went elsewhere. The turbines turn, joined to nothing.", effects = { young = -3, business = -2, press = -1 }, why = { young = "It was the one promise they believed.", business = "The turbine makers are not paid.", press = "A wind farm joined to nothing is an easy joke." } }
+cancelled = { text = "The Clean Grid is cancelled. The coal stations order for the winter.", effects = { young = -7, standing = -3, press = -2 }, why = { young = "They will be here when the bill for this arrives.", standing = "The neighbours had cut their own coal on your word.", press = "The papers print the speech you made at the start." } }
+advice = [
+  { advisor = "foreign", stance = "for", text = "Half our coal comes through Velorum. A country that makes its own power says no more easily." },
+  { advisor = "agriculture", stance = "against", text = "Calder's hills are to carry the wires so that Harl can feel clean. Nobody has offered to put a pylon in Harl." },
+]
+[[projects.stage]]
+name = "The sea licences"
+text = "Forty squares of sea are marked out for turbines. The fishing fleet marks them too, in red."
+effects = { young = 3 }
+why = { young = "Somebody has finally started." }
+[[projects.stage]]
+name = "The first turbines"
+text = "The first turbines go up off Selm, each taller than the cathedral."
+effects = { young = 2, standing = 3 }
+why = { young = "You can see them from the beach.", standing = "Other countries send people to look." }
+[[projects.stage]]
+name = "The long wires"
+text = "The wires cross the hills. Two villages get a sports hall for it, and one gets a court case."
+effects = { economy = 3, young = 2 }
+why = { economy = "Cable, steel and crews for every region.", young = "The wind gets as far as the cities." }
+[[projects.stage]]
+name = "The winter test"
+text = "In the coldest week of the year the lights stay on, and nobody notices."
+effects = { stability = 3, business = 3 }
+why = { stability = "The lights stayed on.", business = "Factories get a steady price for power." }
+[[projects.stage]]
+name = "The last coal station"
+text = "The last coal station goes cold at noon. The shift that ran it keeps the whistle."
+effects = { young = 6, economy = 4, treasury = 7, standing = 3 }
+why = { young = "It was done in their time, and not left to them.", economy = "Bills fall and stay down.", treasury = "Calder stops paying for imported coal.", standing = "The first country in the region to do it." }
+[projects.unfinished]
+biographer = "The last coal station closed under {finisher}. Everyone at the gate that day knew who had started the clock."
+opposition = "The {leader} left hills full of pylons and a sky full of coal smoke. {finisher} joined them up."
+textbook = "The move to clean power, launched by the {leader}, was completed under {finisher}."
+
+[[projects]]
+id = "homes"
+name = "A Hundred Thousand Homes"
+description = "New towns with homes to rent at prices a bus driver can pay, built on the green edges of the old ones."
+cost = { treasury = -2, retirees = -2 }
+why = { treasury = "A year of bricks, drains and wages.", retirees = "Another view they retired for is built on." }
+protect_cost = 3
+paused = { text = "The sites are fenced off for a year. Children find the gap in the fence.", effects = { workers = -2, young = -2 }, why = { workers = "The bricklayers are laid off.", young = "Another year in a childhood bedroom." } }
+starved = { text = "Its money went elsewhere. Four thousand homes wait for roofs through the winter.", effects = { workers = -3, young = -3 }, why = { workers = "The crews are sent home unpaid.", young = "Families had been given a date to move in." } }
+cancelled = { text = "The homes are cancelled. The show home is sold.", effects = { young = -5, workers = -4, press = -2 }, why = { young = "They had their names on a list.", workers = "Whole crews lose years of work.", press = "The papers count the families per brick." } }
+advice = [
+  { advisor = "labour", stance = "for", text = "My nurses sleep in their cars. You cannot staff a city that its workers can't afford to live in." },
+  { advisor = "agriculture", stance = "against", text = "Nobody asked the villages. They are to wake up one morning and find they are a suburb." },
+]
+[[projects.stage]]
+name = "Land and drains"
+text = "The state buys fields at the price of fields. The owners had hoped for more."
+effects = { young = 3 }
+why = { young = "There is a list, and you can put your name on it." }
+[[projects.stage]]
+name = "The first keys"
+text = "A bus driver from Harl gets the first key. She has you hold the baby while she opens the door."
+effects = { workers = 4, young = 3 }
+why = { workers = "Rents a wage can cover.", young = "Somebody they know has moved in." }
+[[projects.stage]]
+name = "Fifty thousand"
+text = "The fifty-thousandth home is handed over, along with a list of things wrong with the first."
+effects = { economy = 5, stability = 3 }
+why = { economy = "People can live where the jobs are.", stability = "Fewer families are one bad month from the street." }
+[[projects.stage]]
+name = "A hundred thousand"
+text = "The last home goes to a couple who met on the waiting list."
+effects = { workers = 5, young = 5, stability = 4, treasury = 5 }
+why = { workers = "Rents fall in every city.", young = "They can leave home.", stability = "People with a front door have something to lose.", treasury = "A hundred thousand rents come in each month." }
+[projects.unfinished]
+biographer = "{finisher} handed over the last of the hundred thousand homes. The street it stood in had already been named after the {leader}."
+opposition = "The {leader} left a great many drains. {finisher} built the houses on top."
+textbook = "The programme of a hundred thousand homes, begun by the {leader}, was completed by {finisher}."
+
+[[projects]]
+id = "deep_port"
+name = "The Deepwater Port"
+description = "A harbour at the mouth of the Kessel for the biggest ships afloat, dredged out of the marsh where the cranes winter."
+cost = { treasury = -2, young = -2 }
+why = { treasury = "A year of dredging, piles and concrete.", young = "Another piece of the marsh is gone, and its birds with it." }
+protect_cost = 3
+paused = { text = "The dredgers are paid off. The channel starts to fill with silt again.", effects = { business = -3 }, why = { business = "The shipping lines sign with Durmark for the year." } }
+starved = { text = "Its money went elsewhere. The harbour wall stops four hundred metres out.", effects = { business = -4, standing = -2 }, why = { business = "Contracts were signed for berths that don't exist.", standing = "Shipping lines tell each other about Calder." } }
+cancelled = { text = "The Deepwater Port is cancelled. The marsh does not come back.", effects = { business = -6, standing = -3, young = -2 }, why = { business = "Investors had built warehouses there.", standing = "The biggest shipping lines were counting on it.", young = "The birds went, and for nothing." } }
+advice = [
+  { advisor = "foreign", stance = "for", text = "Everything we sell abroad goes through somebody else's harbour. I would like to negotiate with our own behind me." },
+  { advisor = "justice", stance = "against", text = "The marsh is protected by a law this Assembly passed. I will be asked in court which laws you mean to keep." },
+]
+[[projects.stage]]
+name = "The survey ships"
+text = "Three survey ships map the river mouth. The land around it doubles in price by the weekend."
+effects = { business = 3 }
+why = { business = "Everyone wants a warehouse by the water." }
+[[projects.stage]]
+name = "The channel"
+text = "The channel is dug, eighteen metres deep. The cranes fly over it twice and go on south."
+effects = { economy = 3, workers = 4 }
+why = { economy = "The Kessel border has its first big employer.", workers = "Dredging pays better than anything near it." }
+[[projects.stage]]
+name = "The harbour wall"
+text = "The harbour wall holds through its first winter storm."
+effects = { standing = 3, business = 3 }
+why = { standing = "Shipping lines start to print Kessel on their maps.", business = "The first berths are sold before they are dry." }
+[[projects.stage]]
+name = "The first ship"
+text = "A ship as long as four football pitches ties up at Kessel. The band is on the wrong quay."
+effects = { economy = 5, business = 4, treasury = 6, standing = 2 }
+why = { economy = "Calder's goods sail straight to their buyers.", business = "Shipping costs fall by a third.", treasury = "Harbour dues come in with every tide.", standing = "The neighbours now ship through Calder." }
+[projects.unfinished]
+biographer = "The first great ship docked at Kessel under {finisher}. Its captain asked where the {leader} was."
+opposition = "The {leader} drowned a marsh and called it a port. {finisher} had to add the harbour."
+textbook = "The deepwater port at Kessel, planned and begun by the {leader}, opened under {finisher}."
+
+[[projects]]
+id = "university"
+name = "The University of the North"
+description = "A free national university in an empty mill, with a place for anyone who passes and no fees for anybody."
+cost = { treasury = -2, workers = -1 }
+why = { treasury = "A year of building, books and professors.", workers = "Taxes from people who left school at sixteen pay for it." }
+protect_cost = 2
+paused = { text = "No new students this year. The professors write letters to the papers.", effects = { young = -3 }, why = { young = "A whole school year is told to wait." } }
+starved = { text = "Its money went elsewhere. Lectures are held in coats.", effects = { young = -4, press = -1 }, why = { young = "Students share one book between nine.", press = "Professors have time to write, and do." } }
+cancelled = { text = "The University of the North is closed. Its students are offered places that charge fees.", effects = { young = -7, standing = -2, press = -2 }, why = { young = "They had moved north for it.", standing = "Its foreign professors go home and talk.", press = "Every editor in Harl has a child who had applied." } }
+advice = [
+  { advisor = "justice", stance = "for", text = "Where you are born still decides who judges you, treats you and governs you. This is how that stops." },
+  { advisor = "labour", stance = "against", text = "I have towns with no plumbers and you want to give them philosophers. Ask a welder whether her tax should pay for it." },
+]
+[[projects.stage]]
+name = "The charter"
+text = "The charter is signed in an empty mill. The motto takes longer than the money."
+effects = { young = 2, standing = 1 }
+why = { young = "A free place, if you can pass for it.", standing = "Old universities abroad send polite letters." }
+[[projects.stage]]
+name = "The first thousand"
+text = "The first thousand students arrive, most of them the first in their family."
+effects = { young = 3, economy = 2 }
+why = { young = "It is real, and somebody they know got in.", economy = "A mill town has tenants, cafés and queues again." }
+[[projects.stage]]
+name = "The laboratories"
+text = "The laboratories open where the looms were. Something is on fire by Thursday."
+effects = { business = 3, standing = 2 }
+why = { business = "Firms follow the laboratories north.", standing = "Researchers come home from abroad." }
+[[projects.stage]]
+name = "The first degrees"
+text = "The first degrees are handed out in the old weaving hall, with whole streets in the seats."
+effects = { young = 6, economy = 6, business = 4, standing = 3, treasury = 4 }
+why = { treasury = "Better wages in the north pay better taxes.", young = "Nobody asked them what their parents did.", economy = "The north makes things again, of a different kind.", business = "Engineers who don't have to be hired from Durmark.", standing = "Calder's name is on work read everywhere." }
+[projects.unfinished]
+biographer = "{finisher} handed out the first degrees in the north. In the third row was a woman with the {leader}'s letter in her bag."
+opposition = "The {leader} left the north a motto and a cold mill. It took {finisher} to put a university in it."
+textbook = "The University of the North, founded by the {leader}, awarded its first degrees under {finisher}."
 
 # ------------------------------------------------------------ briefings ---
 # "You only see the world through your ministers" (docs/DESIGN_PILLAR.md).

@@ -768,8 +768,9 @@ while the switch is on. Tests switch it on with `Content::with_policies`.
 
 One national project the player puts their name to in the first year, or none
 (#577, `crates/sim/src/projects.rs`). It needs feeding every year and only a
-second term finishes it. The shipped content has none yet (#578), and without
-any, games play as if this didn't exist.
+second term finishes it. The six in the game (#578) are switched by the
+top-level `projects_enabled`; while it is `false`, games play as if this
+didn't exist (`Content::with_projects` flips it in tests).
 
 ```toml
 [[projects]]
@@ -778,6 +779,10 @@ name = "The Long Canal"
 description = "Water from one coast to the other."
 cost = { treasury = -5 }   # each year of work; only takes
 why = { treasury = "Diggers want paying." }
+advice = [                 # ministers' views before you choose
+  { advisor = "labour", stance = "for", text = "..." },
+  { advisor = "agriculture", stance = "against", text = "..." },
+]
 protect_cost = 3           # political capital; 0 (the default) = it can't be protected
 paused = { text = "...", effects = { workers = -2 }, why = { workers = "..." } }
 starved = { text = "...", effects = { workers = -4 }, why = { workers = "..." } }
@@ -804,6 +809,11 @@ textbook = "..."
 - **How long.** One stage a year, so there must be more stages than a term has
   years, and one fewer than the whole game has at most: with two three-year
   terms, four or five. A scenario too short to finish it never offers it.
+- **Being asked.** From the third turn, still in the first year,
+  `Game::project_due` is true until the player starts one or declines them all.
+- **For and against.** At least one minister speaks for it and one against, and
+  added up over all its stages, bills included (`ProjectDef::in_all`), it must
+  win some voters and lose others.
 - **What the player can do** (`Game::move_project`, between decisions, no
   turn): start one in the first calendar year, once a game; pause or resume,
   one change a year; cancel, for good, which lands `cancelled` at once; and

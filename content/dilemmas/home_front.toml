@@ -53,6 +53,10 @@ text = "My grandson wants his ten crowns back from some lad. He won't tell me wh
 by = "Maartje, grandmother, Selm"
 noticed = "the grandson who wanted his ten crowns back"
 
+[[dilemma.callbacks]]
+requires = { flags = ["project_university"] }
+text = "The teachers point out that you have found money for a university, and ask who is meant to get children ready for it."
+
 [[dilemma.options]]
 label = "Meet their pay claim in full"
 lean = -2

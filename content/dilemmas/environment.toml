@@ -313,6 +313,30 @@ chance = 0.6
 text = "The bought-out fields have gone back to marsh. When the autumn rains come, the Varn spreads into them and stops short of Harl."
 effects = { stability = 3, farmers = 1 }
 
+[[dilemma.options]]
+label = "Pay for it from the great project"
+raids_project = true
+headline_left = "Flooded homes first, grand plans later"
+headline_right = "One promise broken to pay for another"
+lean = 0
+outcome = "A year of the great project's money goes into a fund for flooded homes. The first cheque goes to a woman who has dried the same carpet three times."
+effects = { farmers = 3, workers = 2, business = -1 }
+[dilemma.options.why]
+farmers = "The river villages can insure a barn again."
+workers = "Families in the low streets get a cheque."
+business = "Contractors on the great project lose a year of work."
+[dilemma.options.if_right]
+agriculture = { text = "Once the river is dredged, the flood fund is hardly touched, and pays for the dredging.", effects = { farmers = 2, stability = 1 } }
+interior = { text = "The fund is empty after the second flood. It was only ever a year of money.", effects = { farmers = -3, press = -1 } }
+[[dilemma.options.advice]]
+advisor = "agriculture"
+stance = "for"
+text = "The river doesn't care what you are building. Look after the people who live beside it."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "One year of money, for a river that floods every other year. Then what do we raid?"
+
 # ----------------------------------------------------------------------
 
 [[dilemma]]
@@ -607,6 +631,10 @@ text = "A fifth and sixth day. A lorry driver has rammed a tractor at the easter
 [[dilemma.callbacks]]
 requires = { flags = ["partner_country_league"] }
 text = "The Country League, your coalition partner, says its members are on those tractors, and it will not vote to clear them."
+
+[[dilemma.callbacks]]
+requires = { flags = ["project_fast_line"] }
+text = "Some of the tractors have come from the route of the Northern Line. Their drivers have brought pieces of their hedges."
 
 [[dilemma.options]]
 label = "Concede: slow the buyouts and pay more"
@@ -1112,6 +1140,10 @@ text = "No bank will lend to Calder's water firms for new reservoirs since Varn 
 [dilemma.deferred]
 text = "Another summer came and went without a plan. The reservoirs closed the season lower than ever, and Dr. Lind has stopped returning the Treasury's calls."
 escalate = 2.0
+
+[[dilemma.callbacks]]
+requires = { flags = ["project_clean_grid"] }
+text = "The Clean Grid deals with the smoke. It does nothing about the heat that is already here."
 
 [[dilemma.options]]
 label = "A carbon levy and a water-recycling law"

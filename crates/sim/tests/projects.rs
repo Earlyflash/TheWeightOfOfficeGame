@@ -1,5 +1,5 @@
 //! Great projects (#577): choosing one, a year of work at a time, and every
-//! way it can go wrong. The shipped content has none yet.
+//! way it can go wrong.
 
 use sim::balance::{self, Policy};
 use sim::content::Effects;
@@ -12,6 +12,8 @@ use std::sync::Arc;
 
 /// Three turns a year, and two terms of three years.
 const WORLD: &str = r#"
+projects_enabled = true
+
 [game]
 title = "Test"
 country = "Testland"
@@ -40,6 +42,12 @@ name = "Town"
 start = 80
 weight = 1.0
 
+[[factions]]
+id = "hills"
+name = "Hills"
+start = 80
+weight = 0.1
+
 [[advisors]]
 id = "money"
 name = "Coyne"
@@ -59,6 +67,10 @@ description = "Water from one coast to the other."
 cost = { treasury = -5 }
 why = { treasury = "Diggers want paying." }
 protect_cost = 3
+advice = [
+  { advisor = "works", stance = "for", text = "Dig." },
+  { advisor = "money", stance = "against", text = "Don't." },
+]
 paused = { text = "The diggers go home.", effects = { town = -2 }, why = { town = "Jobs stop." } }
 starved = { text = "Half a lock stands in the rain.", effects = { town = -4 }, why = { town = "Wages go unpaid." } }
 cancelled = { text = "The canal is filled in.", effects = { town = -6 }, why = { town = "All that for a ditch." } }
@@ -73,6 +85,8 @@ why = { town = "There is work." }
 [[projects.stage]]
 name = "Locks"
 text = "The locks hold water."
+effects = { hills = -1 }
+why = { hills = "It runs across their land." }
 [[projects.stage]]
 name = "Opening"
 text = "The first barge goes through."
@@ -449,7 +463,8 @@ fn saves_and_replays_keep_it() {
 
 #[test]
 fn the_bots_run_one_and_the_report_says_how_it_went() {
-    let c = Arc::new(content_of(WORLD, DAILY));
+    let paying = WORLD.replace("town = 5, treasury = 7", "town = 15, treasury = 7");
+    let c = Arc::new(content_of(&paying, DAILY));
     let careful = balance::run(Arc::clone(&c), Policy::Greedy, 40, 1);
     assert!(careful.projects["canal"]["finished"] > 0);
     let random = balance::run(c, Policy::Random, 200, 1);
@@ -460,6 +475,7 @@ fn the_bots_run_one_and_the_report_says_how_it_went() {
 #[test]
 fn without_projects_nothing_changes() {
     let bare = WORLD.split("[[projects]]").next().unwrap();
+    let bare = &bare.replace("projects_enabled = true\n", "");
     let daily = DAILY.replace("raids_project = true\n", "");
     let c = content_of(bare, &daily);
     let json = serde_json::to_string(&c.world).unwrap();
@@ -566,4 +582,92 @@ fn the_validator_checks_projects() {
             .iter()
             .any(|m| m.contains("there are no [[projects]]"))
     );
+}
+
+#[test]
+fn they_are_laid_before_you_once_and_can_be_declined() {
+    let mut g = game();
+    while !g.project_due() {
+        assert!(g.state.turn < 2, "never asked");
+        g.choose(0).unwrap();
+    }
+    assert_eq!(g.month() / 12, 0, "still the first year");
+    let mut chosen = Game::new(Arc::clone(&g.content), 1);
+    chosen.move_project(start()).unwrap();
+    chosen.choose(0).unwrap();
+    chosen.choose(0).unwrap();
+    assert!(!chosen.project_due(), "one is under way");
+
+    g.move_project(ProjectMove::Decline).unwrap();
+    assert!(!g.project_due());
+    assert_eq!(
+        g.can_move_project(&ProjectMove::Decline),
+        Err(ProjectError::NoChange)
+    );
+    // The answer survives a save and a replay.
+    let text = g.to_save().to_json();
+    let c = Arc::clone(&g.content);
+    let back = Game::from_save(c, SaveGame::from_json(&text).unwrap()).unwrap();
+    assert!(!back.project_due());
+    let again = g.to_replay().unwrap().run(Arc::clone(&g.content)).unwrap();
+    assert!(again.state.project_declined);
+}
+
+#[test]
+fn switched_off_none_is_on_offer() {
+    let c = Arc::new(content_of(WORLD, DAILY).with_projects(false));
+    assert!(c.projects().is_empty());
+    let mut g = Game::new(c, 1);
+    assert_eq!(
+        g.move_project(start()).unwrap_err(),
+        ProjectError::UnknownProject
+    );
+    g.choose(0).unwrap();
+    g.choose(0).unwrap();
+    assert!(!g.project_due());
+}
+
+#[test]
+fn each_needs_somebody_against_it() {
+    let against = "{ advisor = \"money\", stance = \"against\", text = \"Don't.\" },";
+    for (from, to, says) in [
+        (against, "", "needs a minister against it"),
+        ("{ hills = -1 }", "{ hills = 1 }", "no voters lose by it"),
+        (
+            "advisor = \"works\", stance",
+            "advisor = \"nobody\", stance",
+            "unknown minister",
+        ),
+    ] {
+        assert!(WORLD.contains(from), "{from}");
+        let found = errors(&content_of(&WORLD.replace(from, to), DAILY));
+        assert!(found.iter().any(|m| m.contains(says)), "{says}: {found:?}");
+    }
+}
+
+/// #578: the game's own projects. The careful bot has no favourite, and each
+/// of them can be finished and can fail.
+#[test]
+fn the_games_projects_are_all_worth_a_look() {
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../content");
+    let c = Arc::new(Content::load_dir(dir).unwrap().with_projects(true));
+    assert_eq!(c.projects().len(), 6);
+    let careful = balance::run(Arc::clone(&c), Policy::Greedy, 200, 1);
+    let random = balance::run(Arc::clone(&c), Policy::Random, 500, 1);
+    for p in c.projects() {
+        let went = |r: &balance::BalanceReport, how: &str| {
+            r.projects
+                .get(&p.id)
+                .and_then(|w| w.get(how))
+                .copied()
+                .unwrap_or(0)
+        };
+        let all = ["finished", "unfinished", "cancelled"];
+        let chosen: u64 = all.iter().map(|how| went(&careful, how)).sum();
+        assert!(chosen <= 100, "'{}' chosen in {chosen} of 200", p.id);
+        for how in all {
+            let n = went(&careful, how) + went(&random, how);
+            assert!(n > 0, "'{}' never ended {how}", p.id);
+        }
+    }
 }

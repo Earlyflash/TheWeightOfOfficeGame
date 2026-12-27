@@ -701,6 +701,9 @@ pub struct GameState {
     /// The great project you put your name to (see [`crate::projects`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub project: Option<crate::projects::ProjectRun>,
+    /// You looked at the great projects and wanted none of them.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub project_declined: bool,
     /// The minister whose account of the pending dilemma you back so far
     /// (see [`crate::accounts`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -854,6 +857,7 @@ impl Game {
                 capital_log: Vec::new(),
                 policies: BTreeMap::new(),
                 project: None,
+                project_declined: false,
                 backing: None,
                 conflicts: Vec::new(),
                 facts: BTreeMap::new(),
