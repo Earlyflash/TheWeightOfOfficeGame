@@ -93,7 +93,9 @@ fn turns_begun(t: f64, flips: u32) -> u32 {
     if t < LEAD {
         0
     } else {
-        (((t - LEAD) / FLIP).floor() as u32 + 1).min(flips)
+        (((t - LEAD) / FLIP).floor() as u32)
+            .saturating_add(1)
+            .min(flips)
     }
 }
 
@@ -529,6 +531,8 @@ mod tests {
         assert_eq!(turns_begun(LEAD + 0.01, 3), 1);
         assert_eq!(turns_begun(LEAD + FLIP * 1.5, 3), 2);
         assert_eq!(turns_begun(length(3), 3), 3);
+        // `--calendar` with no time holds the last page.
+        assert_eq!(turns_begun(f64::from(f32::MAX), 3), 3);
     }
 
     #[test]
