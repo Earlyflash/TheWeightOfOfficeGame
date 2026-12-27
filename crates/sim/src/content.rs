@@ -925,7 +925,7 @@ impl Default for PoliticsConfig {
     }
 }
 
-#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Requirements {
     #[serde(default)]
@@ -956,6 +956,14 @@ impl Requirements {
             && self.any_flags.is_empty()
             && self.min.is_empty()
             && self.max.is_empty()
+    }
+
+    /// Whether only a career in an inherited country can meet this (see
+    /// [`crate::inheritance`]).
+    pub fn needs_inheritance(&self) -> bool {
+        let inherited = |f: &String| f.starts_with(crate::inheritance::PREFIX);
+        self.flags.iter().any(inherited)
+            || (!self.any_flags.is_empty() && self.any_flags.iter().all(inherited))
     }
 }
 
@@ -1381,6 +1389,9 @@ pub struct Content {
     /// The player's leader, once [`Content::with_leader`] has written them
     /// in. `None` = an unnamed one.
     pub leader: Option<crate::leader::Leader>,
+    /// Whether the last leader has been written in, for a career that
+    /// inherits their country (see [`Content::with_last_leader`]).
+    pub names_last_leader: bool,
     /// The folder this content was loaded from (`None` for in-memory
     /// content). The validator checks referenced art exists under it.
     pub root: Option<PathBuf>,
@@ -1515,6 +1526,7 @@ impl Content {
         out.voices = self.voices.clone();
         out.leader_choices = self.leader_choices.clone();
         out.leader = self.leader.clone();
+        out.names_last_leader = self.names_last_leader;
         out.root = self.root.clone();
         out.scenario = Some(sc.id);
         out.refresh_version();
@@ -1615,6 +1627,7 @@ impl Content {
             voices: Default::default(),
             leader_choices: Default::default(),
             leader: None,
+            names_last_leader: false,
             root: None,
             dilemma_index,
             meter_index,

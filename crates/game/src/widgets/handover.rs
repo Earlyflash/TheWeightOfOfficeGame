@@ -95,6 +95,7 @@ pub(crate) fn handover_file(
     let Some(cfg) = &game.content.world.dossier else {
         return;
     };
+    let intro = game.handover_intro().trim();
     let tight = tight(ui);
     let margin = if tight { 12.0 } else { MARGIN };
     let width = ui.available_width().min(WIDTH) - 2.0 * margin - 12.0;
@@ -108,7 +109,7 @@ pub(crate) fn handover_file(
                 ui.label(RichText::new(title).ty(Type::Heading));
                 ui.add_space(if tight { 0.0 } else { 4.0 });
             }
-            ui.label(RichText::new(cfg.intro.trim()).ty(Type::Small));
+            ui.label(RichText::new(intro).ty(Type::Small));
             ui.label(
                 RichText::new(&cfg.signed)
                     .ty(Type::Small)

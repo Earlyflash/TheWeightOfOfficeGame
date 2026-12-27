@@ -77,6 +77,7 @@ fn rival_papers_split_on_a_partisan_choice() {
         press::Mood::meter(50),
         1,
         &mut Aired::default(),
+        &|r| r.is_empty(),
     );
     let tones: Vec<Tone> = pages.iter().map(|p| p.tone).collect();
     assert_eq!(tones, [Tone::Friendly, Tone::Harsh]);
@@ -101,6 +102,7 @@ fn a_hostile_press_shows_on_both_papers() {
         press::Mood::meter(90),
         1,
         &mut Aired::default(),
+        &|r| r.is_empty(),
     );
     let cold = press::front_pages(
         &c.press,
@@ -110,6 +112,7 @@ fn a_hostile_press_shows_on_both_papers() {
         press::Mood::meter(5),
         1,
         &mut Aired::default(),
+        &|r| r.is_empty(),
     );
     assert!(warm.iter().all(|p| p.tone == Tone::Friendly));
     assert!(cold.iter().all(|p| p.tone == Tone::Harsh));
@@ -169,7 +172,10 @@ fn no_opening_comes_back_until_its_pool_runs_out() {
                 .opening
                 .iter()
                 .filter(|t| {
-                    t.secret == c.press.opening[i].secret && t.tone == p.tone && t.side == side
+                    t.requires.is_empty()
+                        && t.secret == c.press.opening[i].secret
+                        && t.tone == p.tone
+                        && t.side == side
                 })
                 .count();
             let heard = heard
@@ -215,6 +221,7 @@ fn no_paper_names_a_secret_option() {
                     press::Mood::meter(meter),
                     seed,
                     &mut Aired::default(),
+                    &|r| r.is_empty(),
                 );
                 assert_eq!(pages.len(), 2);
                 assert_eq!(pages[0].headline, o.headline_left.clone().unwrap());
@@ -244,6 +251,7 @@ fn an_ordinary_option_never_gets_a_secret_opening() {
             press::Mood::meter(50),
             1,
             &mut aired,
+            &|r| r.is_empty(),
         ) {
             assert!(!c.press.opening[opening_of(&c, &p.opening)].secret);
         }

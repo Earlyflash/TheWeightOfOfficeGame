@@ -614,6 +614,10 @@ The Tarn river bridge collapsed in the evening rush hour. Fourteen people are de
 requires = { flags = ["cut_services"] }
 text = "There is worse. The maintenance budget you cut in your first budget included the Tarn bridge repairs. The opposition already has the spreadsheet."
 
+[[dilemma.callbacks]]
+requires = { flags = ["inherited_planning_deregulated"] }
+text = "Under the looser rules {last_leader} brought in, forty new houses had gone up beside the bridge. Nobody had to ask what the digging did to its footings."
+
 # Two accounts of the other bridges: see docs/CONTENT.md, "Conflicting briefings".
 [dilemma.briefings]
 in_turns = 2
@@ -764,6 +768,14 @@ text = "Yes, the same Varn that stood a metre from the top of the levees at Harl
 [[dilemma.callbacks]]
 requires = { flags = ["flooded_farms"] }
 text = "It is the same Varn that drowned the valley farms on your orders. The silt has baked hard, and the farmers who lost their crop to the floodwater say the state owes them the water now."
+
+[[dilemma.callbacks]]
+requires = { flags = ["inherited_water_nationalised"] }
+text = "Varn Water has belonged to the state since {last_leader}'s time. A third of its water leaks away before it reaches a tap, and that is now yours to explain."
+
+[[dilemma.callbacks]]
+requires = { flags = ["inherited_farm_buyouts"] }
+text = "Half the marsh farms were bought out under {last_leader}. The half that stayed say this summer is just another way of asking them to leave."
 
 # Two accounts of the wheat: see docs/CONTENT.md, "Conflicting briefings".
 [dilemma.briefings]

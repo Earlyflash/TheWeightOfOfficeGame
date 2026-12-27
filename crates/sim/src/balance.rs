@@ -101,7 +101,8 @@ pub struct BalanceReport {
     pub lost_by_region: BTreeMap<String, LossCause>,
     pub mean_final: BTreeMap<String, f64>,
     pub dilemmas: BTreeMap<String, DilemmaStats>,
-    /// Non-followup dilemmas that never fired across all runs.
+    /// Non-followup dilemmas that never fired across all runs. Those only an
+    /// inherited country can have count only in one.
     pub never_fired: Vec<String>,
     /// (dilemma, option index, share) where one option dominates. An index
     /// equal to the dilemma's option count means "Sleep on it": the bot
@@ -152,6 +153,11 @@ fn run_after(
     let mut crises: BTreeMap<String, BTreeMap<String, u64>> = BTreeMap::new();
 
     let mut seeder = Rng::new(seed);
+    let content = match left.first() {
+        // Once for all of them: the bots' last leaders have no names.
+        some @ Some(_) => Content::for_inheritance(content, some),
+        None => content,
+    };
     for i in 0..runs {
         let after = (!left.is_empty()).then(|| left[i as usize % left.len()].clone());
         let (seed, unlocks) = (seeder.next_u64(), unlocks.clone());
@@ -200,6 +206,7 @@ fn run_after(
     }
 
     let n = runs.max(1) as f64;
+    let inherits = !left.is_empty();
     for cause in lost_by_type.values_mut().chain(lost_by_region.values_mut()) {
         cause.points /= lost.max(1) as f64;
     }
@@ -222,7 +229,8 @@ fn run_after(
             })
             .collect();
         let open = unlocks::is_open(unlocks.as_ref(), &d.unlock);
-        if fired + left == 0 && !d.followup_only && open {
+        let possible = open && (inherits || !d.requires.needs_inheritance());
+        if fired + left == 0 && !d.followup_only && possible {
             never_fired.push(d.id.clone());
         }
         if fired >= 20

@@ -34,9 +34,18 @@ text = "You govern without a majority, so this budget has to pass with votes fro
 [[dilemma.callbacks]]
 requires = { flags = ["bank_failed"] }
 text = "The collapse of Ostrand Bank still has its own page in the accounts. Moravec turns it without a word."
+
+[[dilemma.callbacks]]
+requires = { flags = ["inherited_public_homes"] }
+text = "The homes {last_leader} began to build have a line of their own in the accounts. Every town without any wants to be next."
+
 [[dilemma.callbacks]]
 requires = { flags = ["bank_saved"] }
 text = "Ostrand Bank pays its first dividend to the state. Moravec has framed the slip."
+
+[[dilemma.callbacks]]
+requires = { flags = ["inherited_imf_program"] }
+text = "The International Monetary Fund is still being repaid for its loan to the last government. Its inspectors have an office down the hall, and a view on every line."
 
 [[dilemma.options]]
 label = "Raise taxes on the wealthy"
@@ -156,6 +165,10 @@ The independent central bank governor intends to raise interest rates sharply to
 [[dilemma.callbacks]]
 requires = { any_flags = ["bank_failed", "bank_dropped"] }
 text = "The governor remembers Ostrand Bank. The banks that are left, she says, can stand it. She doesn't say all of them."
+
+[[dilemma.callbacks]]
+requires = { flags = ["inherited_bank_public"] }
+text = "Ostrand Bank belongs to the state now, and has lent to every town hall in Calder. Higher rates would hit its borrowers first."
 
 [[dilemma.options]]
 label = "Respect the bank's independence"

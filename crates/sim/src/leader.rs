@@ -176,7 +176,7 @@ fn name_leader(text: &str, title: &str, surname: Option<&str>) -> String {
 
 /// `value` with `change` applied to every string in it (never to a key).
 /// `None` if nothing changed.
-fn reword<T: Serialize + DeserializeOwned>(
+pub(crate) fn reword<T: Serialize + DeserializeOwned>(
     value: &T,
     change: &impl Fn(&str) -> String,
 ) -> Option<T> {
@@ -220,20 +220,25 @@ impl Content {
             };
             name_leader(&s, title, leader.surname())
         };
-        for d in &mut out.dilemmas {
-            if let Some(mut new) = reword(d, &change) {
+        out.reword_stories(&change);
+        out.world.election.party.clone_from(&leader.party);
+        out.leader = Some(leader);
+        out
+    }
+
+    /// Apply `change` to every string in the dilemmas and the papers.
+    pub(crate) fn reword_stories(&mut self, change: &impl Fn(&str) -> String) {
+        for d in &mut self.dilemmas {
+            if let Some(mut new) = reword(d, change) {
                 // Neither is serialised, so both are carried over.
                 new.source.clone_from(&d.source);
                 new.image.clone_from(&d.image);
                 *d = new;
             }
         }
-        if let Some(press) = reword(&out.press, &change) {
-            out.press = press;
+        if let Some(press) = reword(&self.press, change) {
+            self.press = press;
         }
-        out.world.election.party.clone_from(&leader.party);
-        out.leader = Some(leader);
-        out
     }
 
     /// Whether `party` is already the name of an opposition party.

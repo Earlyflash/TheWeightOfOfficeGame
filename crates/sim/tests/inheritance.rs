@@ -1,7 +1,7 @@
 //! "The Calder you left" (#572): a finished career's country, carried into
 //! a new one.
 
-use sim::inheritance::{Inheritance, PREFIX, inherited};
+use sim::inheritance::{COUNTRY, Inheritance, PREFIX, inherited};
 use sim::validate::{Severity, validate};
 use sim::{Content, Ending, Game, Leader, Pronouns, Replay, SaveGame};
 use std::collections::{BTreeMap, BTreeSet};
@@ -109,7 +109,9 @@ fn only_listed_decisions_carry_over_and_under_their_own_flag() {
     let mut next = inherit(&c, 6, i);
     assert_eq!(
         next.state.flags,
-        expect.iter().map(|f| inherited(f)).collect()
+        (expect.iter().map(|f| inherited(f)))
+            .chain([COUNTRY.to_string()])
+            .collect()
     );
     let told: Vec<&str> = next
         .inherited_decisions()
@@ -203,10 +205,150 @@ fn saves_and_replays_keep_it_and_replays_leave_the_name_out() {
         assert!(!text.contains("Quennell") && !text.contains("Lantern"));
         let again = Replay::from_json(&text).unwrap().run(Arc::clone(&plain));
         let again = again.expect("replays");
-        // The name is all that's missing.
-        g.state.inheritance.as_mut().unwrap().leader = None;
+        // The name is all that's missing, there and in what was written.
+        let mut nameless = i;
+        nameless.leader = None;
+        let mut g = inherit(&plain, seed, nameless);
+        finish(&mut g);
         assert_eq!(json(&again), json(&g), "seed {seed}");
     }
+}
+
+fn leader(name: &str, party: &str) -> Leader {
+    Leader {
+        name: name.into(),
+        pronouns: Pronouns::They,
+        age: 50,
+        portrait: String::new(),
+        party: party.into(),
+    }
+}
+
+/// Every word a game's content could show, and what it has shown so far.
+fn words(g: &Game) -> String {
+    let c = &g.content;
+    let mut s = json(g) + g.handover_intro();
+    s += &serde_json::to_string(&(&c.dilemmas, &c.press, &c.voices)).unwrap();
+    s
+}
+
+#[test]
+fn the_last_leader_is_named() {
+    let c = Arc::new(content());
+    let after = |last: Option<Leader>, now: &Arc<Content>| {
+        let mut i = left(&[], &["oskel_dam"]);
+        i.leader = last;
+        inherit(now, 4, i)
+    };
+    let quennell = leader("Odile Quennell", "Lantern Party");
+    let g = after(Some(quennell.clone()), &c);
+    assert!(words(&g).contains("President Quennell"));
+    assert!(words(&g).contains("Lantern Party"));
+    // Resuming from the plain content writes them in again.
+    let save = SaveGame::from_json(&g.to_save().to_json()).unwrap();
+    let again = Game::from_save(Arc::clone(&c), save).unwrap();
+    assert_eq!(words(&again), words(&g));
+
+    let nobody = after(None, &c);
+    assert!(words(&nobody).contains("the last President"));
+    for g in [&g, &nobody] {
+        let w = words(g).to_lowercase();
+        assert!(!w.contains("{last_"), "a placeholder is left");
+        assert!(g.meets(&g.content.dilemma("oskel_crack").unwrap().requires) || g.state.turn < 3);
+    }
+    // The same surname twice would read as one person.
+    let now = Arc::new(c.with_leader(&leader("Ada Quennell", "Lantern Party")));
+    let g = after(Some(quennell), &now);
+    assert!(g.handover_intro().contains("the last President"));
+}
+
+#[test]
+fn the_handover_file_knows_how_it_ended() {
+    let c = Arc::new(content());
+    let intro = |ending| {
+        let mut i = left(&[], &[]);
+        i.ending = ending;
+        inherit(&c, 1, i).handover_intro().to_string()
+    };
+    let told: BTreeSet<String> = [
+        Ending::Retired { terms: 2 },
+        Ending::LostElection {
+            term: 1,
+            share: 30.0,
+        },
+        Ending::CabinetCollapse { resigned: vec![] },
+    ]
+    .into_iter()
+    .map(intro)
+    .collect();
+    assert_eq!(told.len(), 3);
+    let plain = Game::new(Arc::clone(&c), 1);
+    let dossier = c.world.dossier.as_ref().unwrap();
+    assert_eq!(plain.handover_intro(), dossier.intro);
+}
+
+#[test]
+fn every_carried_decision_comes_back_up() {
+    let c = content();
+    let mut read = BTreeSet::new();
+    for d in &c.dilemmas {
+        let briefed = d.callbacks.iter().map(|cb| &cb.requires);
+        for r in briefed.chain([&d.requires]) {
+            read.extend(r.flags.iter().chain(&r.any_flags).cloned());
+        }
+    }
+    for carry in &c.world.inheritance.as_ref().unwrap().carry {
+        let flag = inherited(&carry.flag);
+        assert!(read.contains(&flag), "nobody ever mentions {flag}");
+    }
+}
+
+#[test]
+fn an_inherited_decision_can_be_undone_for_good() {
+    let c = Arc::new(content());
+    let mut g = inherit(&c, 6, left(&[], &["conscription", "oskel_dam"]));
+    let end = &c.dilemma("conscript_death").unwrap().options[0].set_flags;
+    g.state.flags.extend(end.iter().cloned());
+    g.state.ending = Some(Ending::Retired { terms: 2 });
+    let next = Inheritance::of(&g).unwrap();
+    assert_eq!(next.carried, ["oskel_dam".to_string()].into());
+}
+
+#[test]
+fn old_decisions_come_back_only_to_an_heir() {
+    let c = Arc::new(content());
+    let ours: Vec<&str> = (c.dilemmas.iter())
+        .filter(|d| d.requires.needs_inheritance())
+        .map(|d| d.id.as_str())
+        .collect();
+    assert!(ours.len() >= 8);
+    let gated: BTreeSet<usize> = (c.voices.line.iter().enumerate())
+        .filter(|(_, l)| !l.requires.is_empty())
+        .map(|(i, _)| i)
+        .collect();
+    let mut met = [0, 0];
+    let mut heard = [0, 0];
+    for seed in 0..30 {
+        let heir = inherit(&c, seed, left(&[], &["velorum_built", "bank_failed"]));
+        for (k, mut g) in [Game::new(Arc::clone(&c), seed), heir]
+            .into_iter()
+            .enumerate()
+        {
+            while !g.is_over() {
+                if g.forming_government().is_some() {
+                    g.form_government(g.default_government()).unwrap();
+                    continue;
+                }
+                let r = g.choose(g.available_options()[0].0).unwrap();
+                heard[k] += r.voices.iter().filter(|h| gated.contains(&h.line)).count();
+            }
+            met[k] += (ours.iter())
+                .filter(|id| g.state.seen.contains_key(**id))
+                .count();
+        }
+    }
+    assert_eq!((met[0], heard[0]), (0, 0));
+    assert!(met[1] > 0 && heard[1] > 0, "{met:?} {heard:?}");
 }
 
 #[test]
@@ -232,6 +374,26 @@ fn the_validator_checks_the_block() {
     has(errors(&|c| cfg(c, &|i| i.most = -1)), "negative");
     has(errors(&|c| cfg(c, &|i| i.most = 40)), "in danger");
     has(errors(&|c| cfg(c, &|i| i.intro.clear())), "intro");
+    has(
+        errors(&|c| cfg(c, &|i| i.handover.fell.clear())),
+        "handover fell",
+    );
+    // Only an heir has a last leader to name.
+    has(
+        errors(&|c| c.dilemmas[0].text += "{last_leader}"),
+        "names the last leader",
+    );
+    has(
+        errors(&|c| c.voices.line[0].text += "{last_leader}"),
+        "names the last leader",
+    );
+    has(
+        errors(&|c| {
+            let d = c.dilemmas.iter_mut().find(|d| d.id == "oskel_crack");
+            d.unwrap().text += "{last_name}";
+        }),
+        "unknown placeholder",
+    );
     has(
         errors(&|c| cfg(c, &|i| i.carry[0].text.clear())),
         "needs a text",

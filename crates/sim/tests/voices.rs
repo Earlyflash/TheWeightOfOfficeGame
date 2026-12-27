@@ -36,6 +36,7 @@ fn validator_wants_every_mood_and_real_references() {
         .line
         .retain(|l| !(l.faction == "military" && l.mood == Some(Mood::Angry)));
     c.voices.line.push(Line {
+        requires: Default::default(),
         faction: "pirates".into(),
         mood: None,
         dilemma: Some("port_strike".into()),
