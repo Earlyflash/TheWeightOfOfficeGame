@@ -95,6 +95,10 @@ pub struct Replay {
     /// without its leader.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub inheritance: Option<Inheritance>,
+    /// What the player did before politics, if they picked anything (see
+    /// [`crate::background`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub background: Option<String>,
     // The player's leader is left out on purpose: see `crate::leader`.
     pub actions: Vec<Action>,
 }
@@ -191,6 +195,8 @@ impl Replay {
                 current: content.version().to_string(),
             });
         }
+        let content = crate::save::for_background(content, self.background.as_deref())
+            .ok_or_else(|| ReplayError::Corrupt("unknown background".into()))?;
         let unlocks = self.unlocks.clone();
         match &self.inheritance {
             None => Ok(Game::with_unlocks(content, self.seed, unlocks)),
@@ -316,6 +322,7 @@ impl Game {
             scenario: self.state.scenario.clone(),
             unlocks: self.state.unlocks.clone(),
             inheritance: self.state.inheritance.as_ref().map(Inheritance::anonymous),
+            background: self.state.background.clone(),
             actions: self.state.actions.clone(),
         })
     }

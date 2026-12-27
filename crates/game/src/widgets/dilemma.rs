@@ -255,10 +255,14 @@ const LONG_BRIEFING: usize = 340;
 /// A paper narrower than this has the chronicle open beside it.
 const SQUEEZED_BELOW: f32 = 800.0;
 
+/// How many slips the paper holds, the ones closed to you included.
+fn slips(game: &Game) -> usize {
+    game.available_options().len() + game.closed_options().len()
+}
+
 /// Whether the briefing is long and so is the list of options (#565).
 fn wordy(game: &Game) -> bool {
-    game.available_options().len() > 3
-        && (game.briefing().first()).is_some_and(|t| t.chars().count() > LONG_BRIEFING)
+    slips(game) > 3 && (game.briefing().first()).is_some_and(|t| t.chars().count() > LONG_BRIEFING)
 }
 
 /// Whether a short desk has to pack this paper tighter: it recalls a lot, or
@@ -293,7 +297,7 @@ pub(crate) fn select_option(ctx: &egui::Context, game: &Game, index: usize) {
 /// Whether the option slips lie two abreast: a long memory in large text
 /// leaves no height for a long list (#488).
 fn two_abreast(game: &Game, view: View) -> bool {
-    view.compact && large_text() && long_memory(game) && game.available_options().len() > 3
+    view.compact && large_text() && long_memory(game) && slips(game) > 3
 }
 
 /// Whether the Capital button goes up beside Decide on the folder's tab. On
@@ -335,8 +339,15 @@ fn option_list(
             ui.spacing_mut().item_spacing.y = 4.0;
         }
         let abreast = if two_abreast(game, view) { 2 } else { 1 };
+        let closed = game.closed_options();
+        let count = options.len() + closed.len();
         let mut slip = |ui: &mut egui::Ui, n: usize| {
-            let (i, c) = options[n];
+            // What your past closes comes last, without a number.
+            let Some(&(i, c)) = options.get(n) else {
+                let (c, reason) = closed[n - options.len()];
+                closed_row(ui, c, reason, view);
+                return;
+            };
             let on = *selected == Some(i);
             if option_row(ui, game, portraits, (i, c), n + 1, view, on) {
                 *selected = Some(i);
@@ -347,13 +358,13 @@ fn option_list(
             // Each column stacks on its own, so a slip whose label or
             // estimates wrap leaves no gap beside it (#550).
             ui.columns(abreast, |cols| {
-                for n in 0..options.len() {
+                for n in 0..count {
                     slip(&mut cols[n % abreast], n);
                 }
             });
             return;
         }
-        for n in 0..options.len() {
+        for n in 0..count {
             slip(ui, n);
             if !view.compact {
                 ui.add_space(6.0);
@@ -854,6 +865,9 @@ fn option_row(
                         line(ui, inline);
                     });
                     super::danger::sink_line(ui, game, c, spend, palette().ink_bad);
+                    if let Some(reason) = game.open_because(c) {
+                        past_line(ui, reason);
+                    }
                     if view.estimates && !inline {
                         estimates(ui);
                     }
@@ -861,7 +875,12 @@ fn option_row(
             });
         })
         .response;
-    tear_off_stub(ui.painter(), frame.rect, number, selected && squeezed);
+    let mark = if selected && squeezed {
+        Stub::Icon(Icon::Tick, palette().stamp)
+    } else {
+        Stub::Number(number)
+    };
+    tear_off_stub(ui.painter(), frame.rect, mark);
     let resp = ui.interact(frame.rect, frame.id.with("click"), egui::Sense::click());
     if resp.hovered() && !selected {
         ui.painter().rect_stroke(
@@ -879,6 +898,40 @@ fn option_row(
         super::capital::capital_menu(ui, game, (index, c), rect, view.estimates);
     }
     clicked
+}
+
+/// The line on a slip that says what your past has to do with it (#575).
+fn past_line(ui: &mut egui::Ui, reason: &str) {
+    ui.label(
+        RichText::new(reason)
+            .ty(Type::Caption)
+            .italics()
+            .color(palette().ink),
+    );
+}
+
+/// The slip of an option your past closes to you (#575): what it was, why
+/// it isn't yours to take, and a padlock where its number would be.
+fn closed_row(ui: &mut egui::Ui, c: &Choice, reason: &str, view: View) {
+    let pad = if view.compact { 3 } else { 6 };
+    let slip = Pixel::new(Kind::Paper)
+        .fill(palette().manila)
+        .outline(palette().outline)
+        .margin(egui::Margin {
+            left: STUB as i8 + 8,
+            right: 10,
+            top: pad,
+            bottom: pad,
+        })
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.spacing_mut().item_spacing.y = 2.0;
+            ui.label(RichText::new(&c.label).ty(Type::Label).color(palette().ink));
+            past_line(ui, reason);
+        })
+        .response;
+    let lock = Stub::Icon(Icon::Locked, palette().ink);
+    tear_off_stub(ui.painter(), slip.rect, lock);
 }
 
 /// Where [`folder`] keeps the free wall beside its tab, for the frame it
@@ -916,9 +969,16 @@ pub(super) fn text_width(ui: &egui::Ui, text: &str) -> f32 {
         .x
 }
 
-/// The slip's stub, cut off by a perforated line: its number, or a tick in
-/// stamp ink when it is chosen and has no room for the stamp.
-fn tear_off_stub(painter: &egui::Painter, slip: Rect, number: usize, ticked: bool) {
+/// What a slip's stub shows: its number, a tick in stamp ink when it is
+/// chosen and has no room for the stamp, or a padlock when it is closed.
+#[derive(Clone, Copy)]
+enum Stub {
+    Number(usize),
+    Icon(Icon, egui::Color32),
+}
+
+/// The slip's stub, cut off by a perforated line.
+fn tear_off_stub(painter: &egui::Painter, slip: Rect, mark: Stub) {
     let x = slip.min.x + STUB;
     let mut y = slip.min.y + 3.0;
     while y < slip.max.y - 3.0 {
@@ -930,13 +990,16 @@ fn tear_off_stub(painter: &egui::Painter, slip: Rect, number: usize, ticked: boo
         y += 6.0;
     }
     let centre = Pos2::new(slip.min.x + STUB / 2.0, slip.center().y);
-    if ticked {
-        let ppp = painter.ctx().pixels_per_point();
-        let px = icon_px(16.0, ppp);
-        let at = centre - Vec2::splat(ICON as f32 * px / 2.0);
-        paint_icon(painter, Icon::Tick, palette().stamp, at, px, ppp);
-        return;
-    }
+    let number = match mark {
+        Stub::Number(n) => n,
+        Stub::Icon(icon, ink) => {
+            let ppp = painter.ctx().pixels_per_point();
+            let px = icon_px(16.0, ppp);
+            let at = centre - Vec2::splat(ICON as f32 * px / 2.0);
+            paint_icon(painter, icon, ink, at, px, ppp);
+            return;
+        }
+    };
     painter.text(
         centre,
         Align2::CENTER_CENTER,

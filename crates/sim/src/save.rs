@@ -98,7 +98,8 @@ impl Game {
 
     /// Resume a saved game. Refuses saves made against other content.
     /// `content` may be the plain content: a save from a scenario game
-    /// re-applies its scenario, and one with a leader their names.
+    /// re-applies its scenario, and one with a leader their names and
+    /// background.
     pub fn from_save(content: Arc<Content>, save: SaveGame) -> Result<Game, SaveError> {
         let content = for_scenario(content, save.state.scenario.as_deref())
             .ok_or_else(|| SaveError::Inconsistent("unknown scenario".into()))?;
@@ -107,6 +108,8 @@ impl Game {
             _ => content,
         };
         let content = Content::for_inheritance(content, save.state.inheritance.as_ref());
+        let content = for_background(content, save.state.background.as_deref())
+            .ok_or_else(|| SaveError::Inconsistent("unknown background".into()))?;
         if save.format != SAVE_FORMAT {
             return Err(SaveError::UnknownFormat { found: save.format });
         }
@@ -155,5 +158,24 @@ pub(crate) fn for_scenario(content: Arc<Content>, scenario: Option<&str>) -> Opt
             content.with_scenario(id).map(Arc::new)
         }
         _ => Some(content),
+    }
+}
+
+/// `content` for a leader with `background`, or with none. `None` if the
+/// content has no such background.
+pub(crate) fn for_background(
+    content: Arc<Content>,
+    background: Option<&str>,
+) -> Option<Arc<Content>> {
+    if content.background.as_deref() == background {
+        return Some(content);
+    }
+    match background {
+        Some(id) => content.with_background(id).map(Arc::new),
+        None => {
+            let mut plain = Content::clone(&content);
+            plain.background = None;
+            Some(Arc::new(plain))
+        }
     }
 }

@@ -87,6 +87,8 @@ screens=(
   "inherit|--past-games 3 --leader --inherit"
   "inherit-numbers|--past-games 1 --inherit --show-stats"
   "your-leader|--your-leader"
+  "your-leader-past|--your-leader --background company_boss"
+  "your-leader-officer|--your-leader --background army_officer"
   "how-to-play|--how-to-play"
   "credits|--credits"
   "record-new|--record endings"

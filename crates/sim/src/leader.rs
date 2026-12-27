@@ -1,7 +1,8 @@
 //! The leader the player creates: a name, pronouns, an age, a portrait and
 //! a name for their party (`content/leader.toml` has the suggestions).
 //!
-//! Cosmetic only. [`Content::with_leader`] writes the leader into the
+//! Cosmetic only, apart from the backgrounds the same file offers (see
+//! [`crate::background`]), which are kept outside [`Leader`]. [`Content::with_leader`] writes the leader into the
 //! words of the content a game runs on, so no rule ever reads it and the
 //! same seed and choices play out the same whoever is in office. It is kept
 //! in the save, but left out of replays: those get attached to bug reports,
@@ -131,6 +132,10 @@ pub struct LeaderChoices {
     pub parties: Vec<String>,
     /// Art keys: `content/portraits/<id>.png`.
     pub portraits: Vec<String>,
+    /// What you can have been before politics. Unlike the rest, these
+    /// change how a game plays.
+    #[serde(default)]
+    pub background: Vec<crate::background::Background>,
 }
 
 impl LeaderChoices {

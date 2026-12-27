@@ -569,6 +569,9 @@ pub struct GameState {
     /// games started without one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub leader: Option<crate::leader::Leader>,
+    /// What the player did before politics (see [`crate::background`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub background: Option<String>,
     /// The scenario wins this game was started with, which decide what
     /// extra content is in it (see [`crate::unlocks`]). `None` = everything.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -759,11 +762,11 @@ impl Game {
     ) -> Self {
         let content = Content::for_inheritance(content, inheritance.as_ref());
         let inherits = inheritance.as_ref().zip(content.world.inheritance.as_ref());
-        let values = match inherits {
+        let mut values: BTreeMap<_, _> = match inherits {
             Some((i, cfg)) => i.start_values(cfg, &content),
             None => content.meters().map(|m| (m.id.clone(), m.start)).collect(),
         };
-        let confidence = content
+        let mut confidence = content
             .world
             .advisors
             .iter()
@@ -777,6 +780,9 @@ impl Game {
             flags.insert(inheritance::COUNTRY.to_string());
             intro = Some(cfg.intro.replace("{years}", &cfg.years.to_string()));
         }
+        let past = (content.active_background()).map(|b| {
+            crate::background::begin(b, &content, &mut values, &mut confidence, &mut flags)
+        });
         // A scenario's opening dilemma is a followup due at once.
         let queued = content
             .active_scenario()
@@ -794,6 +800,7 @@ impl Game {
                 proven_right: Vec::new(),
             })
             .into_iter()
+            .chain(past)
             .chain(goal_entry(&content))
             .collect();
         let mut game = Self {
@@ -801,6 +808,7 @@ impl Game {
                 seed,
                 scenario: content.scenario.clone(),
                 leader: content.leader.clone(),
+                background: content.active_background().map(|b| b.id.clone()),
                 unlocks,
                 inheritance,
                 turn: 0,
@@ -1260,7 +1268,7 @@ impl Game {
             .options
             .iter()
             .enumerate()
-            .filter(|(_, c)| self.meets(&c.requires))
+            .filter(|(_, c)| self.background_allows(c) && self.meets(&c.requires))
             .collect();
         if avail.is_empty() {
             d.options.iter().enumerate().collect()
