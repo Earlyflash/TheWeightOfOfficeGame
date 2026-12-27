@@ -101,10 +101,17 @@ pub(crate) fn dilemma_card(
         let short = ui.ctx().content_rect().height() < SHORT_WINDOW;
         let crowded = short && large_text() && game.briefing().len() > 4;
         let recalled = if crowded { Type::Caption } else { Type::Small };
+        // So does a long briefing at the widest line spacing, squeezed
+        // between the side panel and an open chronicle (#565).
+        let squeezed = short
+            && crate::style::line_spacing() == crate::style::LineSpacing::Wide
+            && ui.available_width() < SQUEEZED_BELOW
+            && wordy(game);
+        let told = if squeezed { Type::Small } else { Type::Body };
         let briefing = |ui: &mut egui::Ui| {
             for (i, para) in paragraphs(game.briefing()).iter().enumerate() {
                 if i == 0 {
-                    ui.label(RichText::new(para).ty(Type::Body));
+                    ui.label(RichText::new(para).ty(told));
                 } else {
                     ui.add_space(4.0);
                     ui.label(
@@ -242,10 +249,23 @@ fn long_memory(game: &Game) -> bool {
     game.briefing().len() > if large_text() { 2 } else { 3 }
 }
 
+/// A briefing this long (characters) runs to five lines in large text, which
+/// a list of four options leaves no room for on a short desk.
+const LONG_BRIEFING: usize = 340;
+/// A paper narrower than this has the chronicle open beside it.
+const SQUEEZED_BELOW: f32 = 800.0;
+
+/// Whether the briefing is long and so is the list of options (#565).
+fn wordy(game: &Game) -> bool {
+    game.available_options().len() > 3
+        && (game.briefing().first()).is_some_and(|t| t.chars().count() > LONG_BRIEFING)
+}
+
 /// Whether a short desk has to pack this paper tighter: it recalls a lot, or
-/// in large text it has the row for whose account you believe (#210).
+/// in large text it has the row for whose account you believe (#210) or a
+/// long briefing over a long list of options.
 pub(crate) fn full_paper(game: &Game) -> bool {
-    long_memory(game) || (large_text() && !game.accounts().is_empty())
+    long_memory(game) || (large_text() && (!game.accounts().is_empty() || wordy(game)))
 }
 
 /// The briefing and the lines that recall your past, two or more of those

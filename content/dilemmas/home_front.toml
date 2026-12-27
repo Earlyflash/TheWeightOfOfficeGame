@@ -260,6 +260,36 @@ After a stabbing at Calder Central, the police want live facial-recognition came
 requires = { flags = ["surveillance"] }
 text = "Your surveillance law is already on the books. The cameras would plug straight into it."
 
+# Two accounts of the film from the station: see docs/CONTENT.md, "Conflicting briefings".
+[dilemma.briefings]
+in_turns = 2
+[[dilemma.briefings.accounts]]
+advisor = "interior"
+text = "I have watched the film. He looks straight into the lens for nine seconds. A machine would have had him."
+truth = "The inquest is shown the film: the attacker looks straight into the lens for nine seconds."
+[[dilemma.briefings.accounts.clues]]
+source = "paper"
+text = "A passenger's holiday snap from Calder Central has sold for a large sum. The buyer says every face in it is as clear as day."
+noticed = "the holiday snap in which every face was clear"
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "I'd know him again anywhere. Bare-headed, he was, gawping up at the clock like it was his first train."
+by = "Hedda, flower seller, Calder Central"
+noticed = "the man gawping bare-headed at the station clock"
+[[dilemma.briefings.accounts]]
+advisor = "justice"
+text = "I have seen the film too. A hood, a scarf and the back of a head. No machine could name him from that."
+truth = "The inquest is shown the film: a hood, a scarf and the back of a head, and nothing a camera could name."
+[[dilemma.briefings.accounts.clues]]
+source = "paper"
+text = "It was the coldest week of the year at Calder Central. The lost property office took in ninety-one scarves."
+noticed = "the ninety-one scarves in the lost property office"
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "My stall's right under those cameras. A pigeon's been sat on the middle one since autumn."
+by = "Hedda, flower seller, Calder Central"
+noticed = "the pigeon sitting on the middle camera"
+
 [[dilemma.options]]
 label = "Roll the cameras out nationwide"
 lean = 2
@@ -273,6 +303,9 @@ stability = "Commuters feel safer, at least at first."
 young = "Mass biometric surveillance of innocent people."
 security = "You put a watchful eye on every platform."
 fairness = "Some passengers are stopped far more often than others."
+[dilemma.options.if_right]
+interior = { text = "The first month's cameras stop eleven wanted people, and the doubters go quiet.", effects = { stability = 5, press = 5, young = 2 } }
+justice = { text = "Forty stations have cameras that would not have stopped him.", effects = { press = -5, treasury = -2, stability = -3 } }
 [[dilemma.options.advice]]
 advisor = "interior"
 stance = "for"
@@ -298,6 +331,9 @@ military = "Half-measures on public safety."
 stability = "Commuters see something being done, carefully."
 young = "Still cameras, but with a leash."
 fairness = "A judge signed for every search."
+[dilemma.options.if_right]
+interior = { text = "It works at two stations. People at the other thirty-eight ask why it is not at theirs.", effects = { stability = -3, press = -3 } }
+justice = { text = "The two stations find nobody, at some expense.", effects = { treasury = -1, press = -1 } }
 [[dilemma.options.advice]]
 advisor = "justice"
 stance = "for"
@@ -317,6 +353,9 @@ treasury = "Officers cost more than cameras."
 young = "No biometric dragnet."
 military = "'Ignoring the technology that works.'"
 fairness = "Nobody was treated as a suspect for catching a train."
+[dilemma.options.if_right]
+interior = { text = "He had walked past three lenses that could have named him, and you had said no to a fourth.", effects = { stability = -5, press = -4 } }
+justice = { text = "A guard on the platform would have asked him to take the hood down. Now there is one.", effects = { stability = 5, press = 3, workers = 2 } }
 [[dilemma.options.advice]]
 advisor = "labour"
 stance = "for"
