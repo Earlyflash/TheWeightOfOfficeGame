@@ -848,6 +848,71 @@ The validator wants `chance` above 0 and up to 1, `third_chance`,
 when departments pay anything, and a hint and a memo for every temperament any
 minister or successor has.
 
+## Long crises (`[[crisis]]`)
+
+A situation that stays on the desk for a year or more
+(`crates/sim/src/crisis.rs`, #569). It is an ordered set of four to six
+stages, each with its own paper, and a hidden `severity` from 0 to 100. Put
+the `[[crisis]]` in the `dilemmas/*.toml` file that holds its papers, or in
+`world.toml`. With none, games play as if this didn't exist.
+
+Its papers come on **extra turns**. You decide the turn's ordinary paper, then
+the crisis paper, and only then does the clock move, so elections, drift and
+delayed effects keep their dates. A crisis turn has the turn number and month
+of the paper before it.
+
+```toml
+[[crisis]]
+id = "bank_run"
+title = "The Bank That Can't Pay"
+advisor = "finance"        # the minister in charge
+requires = { min_turn = 4 }  # when it may start
+chance = 0.1               # each turn, once it may; at most once a game
+severity = 45              # where it starts, 1 to 99
+drift = 3                  # added every turn (default 0)
+every = 1                  # turns from one paper to the next (default 1)
+counts = "treasury"        # whose losses count as spent on it (the default)
+settles_below = 50         # after the last stage: won below this, else lost
+intro = "Queues form outside the bank."   # opens it in the chronicle
+push = [                   # added every turn that `requires` holds
+  { requires = { max = { treasury = 30 } }, severity = 4, why = "Nobody believes we can pay." },
+]
+won = { text = "...", effects = { economy = 4 }, set_flags = ["bank_saved"] }
+lost = { text = "...", effects = { economy = -8 }, set_flags = ["bank_failed"] }
+backed_out = { text = "...", set_flags = ["bank_dropped"] }
+
+[[crisis.stage]]           # four to six, in order
+name = "Rumours"
+dilemma = "bank_rumours"   # followup_only = true, deferrable = false, no requires
+```
+
+An option on one of its papers says what it does to the crisis:
+
+```toml
+crisis = { severity = -15 }      # better; positive is worse
+crisis = { back_out = true }     # ends it here
+```
+
+- **How it ends.** Severity 0 wins it and 100 loses it, but not before its
+  fourth paper is decided. After the last stage `settles_below` decides. An
+  option with `back_out` ends it at any stage. Its price is the option's own
+  `effects`, so the player sees it before choosing; `backed_out` can't have any.
+- **What you have spent.** `crisis_severity` and `crisis_spent` work like
+  meters in `min` and `max`, only on a crisis's own papers and in its `push`.
+  Use them in `callbacks` so a paper or its consequences bring up what you have
+  already sunk into it: `requires = { min = { crisis_spent = 15 } }`. Both read
+  0 once it is over, which a `delayed` effect may outlive.
+- **When it waits.** One crisis runs at a time, never from the first turn, and
+  only with room for every stage before the game ends. While an `away` option
+  has you abroad it waits, and your deputy never decides its papers.
+  They can't be slept on.
+
+`Game::crisis` gives the running one and how it stands, `Game::crisis_turn`
+says whether its paper is on the desk, and `state.crises` keeps every decision,
+its cost and the outcome.
+
+The validator checks all of this, and that some option backs out at a price.
+
 ## `world.toml` — sleep on it
 
 Any dilemma can be put off ("Sleep on it") unless it sets

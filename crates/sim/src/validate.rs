@@ -903,6 +903,13 @@ pub fn validate(c: &Content) -> Vec<Issue> {
         note_reads(&st.requires);
         settable.extend(st.set_flags.iter().cloned());
     }
+    for x in c.crises() {
+        note_reads(&x.requires);
+        x.push.iter().for_each(|p| note_reads(&p.requires));
+        for end in [&x.won, &x.lost, &x.backed_out] {
+            settable.extend(end.set_flags.iter().cloned());
+        }
+    }
     for m in &c.world.newsroom.moves {
         settable.extend(m.set_flags.iter().cloned());
     }
@@ -937,16 +944,28 @@ pub fn validate(c: &Content) -> Vec<Issue> {
         .chain(cab.leaks.pairs.iter().map(|p| p.dilemma.as_str()))
         .chain((cab.leaks.overruled > 0).then_some(cab.leaks.caught.as_str()))
         .collect();
+    let crisis_papers = crate::crisis::papers(c);
     let referenced: BTreeSet<&str> = c
         .dilemmas
         .iter()
         .flat_map(|d| d.options.iter())
         .filter_map(|o| o.followup.as_deref())
         .chain(summoned.iter().copied())
+        .chain(crisis_papers.iter().copied())
         .collect();
     check_newsroom(c, &settable, &mut err);
     check_leaks(c, &settable, &read, &mut err);
     check_bureau(c, &settable, &mut err);
+    for (loc, m) in crate::crisis::check(c) {
+        err(loc, m);
+    }
+    for x in c.crises() {
+        let loc = format!("crisis '{}'", x.id);
+        check_reqs(c, &x.requires, &settable, &loc, &mut err);
+        for p in &x.push {
+            check_reqs_in(c, &p.requires, &settable, &loc, true, &mut err);
+        }
+    }
 
     let mut warnings = Vec::new();
     let mut warn = |loc: String, msg: String| {
@@ -977,6 +996,7 @@ pub fn validate(c: &Content) -> Vec<Issue> {
 
     let mut promise_flags: BTreeSet<&str> = BTreeSet::new();
     for d in &c.dilemmas {
+        let in_crisis = crisis_papers.contains(d.id.as_str());
         let loc = format!("dilemma '{}' ({})", d.id, d.source.display());
         if d.title.trim().is_empty() || d.text.trim().is_empty() {
             err(loc.clone(), "title and text are required".into());
@@ -1033,9 +1053,9 @@ pub fn validate(c: &Content) -> Vec<Issue> {
                 "followup_only but no option leads here (unreachable)".into(),
             );
         }
-        check_reqs(c, &d.requires, &settable, &loc, &mut err);
+        check_reqs_in(c, &d.requires, &settable, &loc, in_crisis, &mut err);
         for cb in &d.callbacks {
-            check_reqs(c, &cb.requires, &settable, &loc, &mut err);
+            check_reqs_in(c, &cb.requires, &settable, &loc, in_crisis, &mut err);
             if cb.text.trim().is_empty() {
                 err(loc.clone(), "briefing callback needs text".into());
             }
@@ -1149,7 +1169,7 @@ pub fn validate(c: &Content) -> Vec<Issue> {
 
             let mut all_delayed: Vec<&Delayed> = o.delayed.iter().collect();
             for cb in &o.callbacks {
-                check_reqs(c, &cb.requires, &settable, &oloc, &mut err);
+                check_reqs_in(c, &cb.requires, &settable, &oloc, in_crisis, &mut err);
                 if cb.requires.is_empty() {
                     err(
                         oloc.clone(),
@@ -1188,7 +1208,7 @@ pub fn validate(c: &Content) -> Vec<Issue> {
                         "delayed effect has no text; the player won't know why".into(),
                     );
                 }
-                check_reqs(c, &dl.requires, &settable, &oloc, &mut err);
+                check_reqs_in(c, &dl.requires, &settable, &oloc, in_crisis, &mut err);
                 for k in dl.effects.keys() {
                     if c.meter(k).is_none() {
                         err(
@@ -1219,7 +1239,7 @@ pub fn validate(c: &Content) -> Vec<Issue> {
                     err(oloc.clone(), "followup to itself".into());
                 }
             }
-            check_reqs(c, &o.requires, &settable, &oloc, &mut err);
+            check_reqs_in(c, &o.requires, &settable, &oloc, in_crisis, &mut err);
             if let Some(p) = &o.promise {
                 if !d.campaign {
                     err(
@@ -1318,6 +1338,7 @@ pub fn pareto_dominated(c: &Content, d: &crate::content::Dilemma) -> Vec<(usize,
             && o.set_flags.is_empty()
             && o.clear_flags.is_empty()
             && o.followup.is_none()
+            && o.crisis.is_none()
             && o.requires.is_empty()
             && o.callbacks.is_empty()
             && o.promise.is_none()
@@ -1350,8 +1371,22 @@ fn check_reqs(
     loc: &str,
     err: &mut impl FnMut(String, String),
 ) {
+    check_reqs_in(c, r, settable, loc, false, err);
+}
+
+/// [`check_reqs`]; `in_crisis` = they are only read while a crisis runs, so
+/// they may ask how it stands.
+fn check_reqs_in(
+    c: &Content,
+    r: &Requirements,
+    settable: &BTreeSet<&str>,
+    loc: &str,
+    in_crisis: bool,
+    err: &mut impl FnMut(String, String),
+) {
     for k in r.min.keys().chain(r.max.keys()) {
-        if c.meter(k).is_none() {
+        let known = in_crisis && crate::crisis::KEYS.contains(&k.as_str());
+        if c.meter(k).is_none() && !known {
             err(
                 loc.to_string(),
                 format!("requirement on unknown meter '{k}'"),
