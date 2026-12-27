@@ -1,0 +1,713 @@
+# CRISIS: The run on Ostrand Bank (#571), the first long crisis. Five papers a
+# quarter apart (docs/CONTENT.md, "Long crises"; crates/sim/src/crisis.rs).
+# Calder's second-largest lender runs short of money: guarantee it, take it
+# over, find a buyer or let it go. What you commit early is what makes the
+# late papers hard, and every way out looks weak in the papers.
+#
+# Whether its loans are any good is disputed on the first paper and comes out
+# two turns later, so no paper's text may take a side on it.
+#
+# Delayed news about a bank still open waits on it not having closed.
+#
+# Flags: bank_guaranteed, bank_quiet_loan, bank_nationalised, bank_sold_abroad
+# and bank_public are read by its later papers. How it ends (bank_saved,
+# bank_failed, bank_dropped) is read in economy.toml and history.toml.
+
+[[crisis]]
+id = "ostrand_bank"
+title = "The Run on Ostrand Bank"
+advisor = "finance"
+requires = { min_turn = 3 }
+chance = 0.08
+severity = 45
+drift = 5
+settles_below = 50
+intro = "Ostrand Bank, the second-largest lender in Calder, fails to repay an overnight loan. By the next evening there are queues outside its branches."
+push = [
+  { requires = { max = { treasury = 25 } }, severity = 5, why = "Savers can see the state is short of money too." },
+  { requires = { max = { economy = 35 } }, severity = 3, why = "Firms that lose orders stop paying back their loans." },
+  { requires = { flags = ["bank_guaranteed"] }, severity = -2, why = "With deposits guaranteed, fewer people are queueing." },
+]
+won = { text = "Ostrand Bank opens on a Monday morning and nobody queues. Within weeks it is lending again, and the Treasury gets most of its money back.", effects = { treasury = 10, economy = 6, business = 4, workers = 4, standing = 3 }, set_flags = ["bank_saved"] }
+lost = { text = "Ostrand Bank runs out of money at ten past two on a Wednesday. The machines go dark, wages stop across the north, and by evening the police are guarding empty branches.", effects = { economy = -8, stability = -6, treasury = -2, workers = -3, press = -4 }, set_flags = ["bank_failed"] }
+backed_out = { text = "The shutters come down on Ostrand Bank for the last time. In the Assembly they ask what all of it was for.", set_flags = ["bank_dropped"] }
+
+[[crisis.stage]]
+name = "The first queue"
+dilemma = "ostrand_first_queue"
+
+[[crisis.stage]]
+name = "The second letter"
+dilemma = "ostrand_second_letter"
+
+[[crisis.stage]]
+name = "Who goes short"
+dilemma = "ostrand_who_goes_short"
+
+[[crisis.stage]]
+name = "One crown"
+dilemma = "ostrand_one_crown"
+
+[[crisis.stage]]
+name = "Monday morning"
+dilemma = "ostrand_monday"
+
+# ----------------------------------------------------------------------
+
+[[dilemma]]
+id = "ostrand_first_queue"
+title = "The First Queue"
+advisor = "finance"
+followup_only = true
+deferrable = false
+tags = ["economy", "arc:ostrand"]
+text = """
+Ostrand Bank could not pay back an overnight loan on Thursday. By Friday there were queues outside forty branches. Two million people have their wages paid into it, and most small firms in the north borrow from it. It needs an answer before the doors open on Monday.
+"""
+[[dilemma.callbacks]]
+requires = { flags = ["leaned_on_bank"] }
+text = "The governor you leaned on sends the figures, and no advice."
+
+[dilemma.briefings]
+in_turns = 2
+[[dilemma.briefings.accounts]]
+advisor = "finance"
+text = "Ostrand is short of cash, not of money. Its loans are good. It borrowed for a week and lent for twenty years."
+truth = "The auditors finish with Ostrand Bank: its loans are good, and it had simply run out of cash."
+[[dilemma.briefings.accounts.clues]]
+source = "paper"
+text = "Builders in the north report a steady year. Mortgage arrears are at their lowest since the count began, the housing office says."
+noticed = "mortgage arrears at their lowest in years"
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "We bank with Ostrand. They turned my brother down for a van last month. Fussy lot, they want to see every receipt."
+by = "Harro, plasterer, the northern mill towns"
+noticed = "a plasterer calling Ostrand's lenders a fussy lot"
+[[dilemma.briefings.accounts]]
+advisor = "justice"
+text = "My prosecutors have had three letters about Ostrand's books this year. I think a good many of those loans are dead."
+truth = "The auditors finish with Ostrand Bank: a third of its loans will never be repaid, and the board knew."
+[[dilemma.briefings.accounts.clues]]
+source = "paper"
+text = "Work has stopped on the Lakeside Towers in Harl, half built since spring. The developer could not be reached at any of its addresses."
+noticed = "the half-built towers in Harl, and a developer nobody could reach"
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "I do the carpets at a bank's head office. The shredder's been going so late this month, I've had to come in at five."
+by = "Oda, cleaner, the capital"
+noticed = "the shredder running late at a head office"
+
+[[dilemma.options]]
+label = "Guarantee every deposit"
+headline_left = "Savers safe, but who will pay for the bankers?"
+headline_right = "Blank cheque calms the queues at Ostrand"
+lean = -1
+outcome = "You say it on the evening news, twice: nobody will lose a crown. By Monday lunchtime the queues are half as long."
+effects = { treasury = -3, stability = 3, workers = 2, fairness = -2 }
+crisis = { severity = -14 }
+set_flags = ["bank_guaranteed"]
+[dilemma.options.why]
+treasury = "Money is set aside in case the promise is called in."
+stability = "People go home from the queues."
+workers = "Wages paid into Ostrand are safe."
+fairness = "Everyone now stands behind one bank's bets."
+[dilemma.options.if_right]
+finance = { text = "The guarantee was never called in. The bank only needed time.", effects = { treasury = 3, press = 1 } }
+justice = { text = "You promised to fill a hole nobody had measured.", effects = { treasury = -3, press = -2 } }
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "for"
+text = "Say it once, loudly, and we may never have to pay a crown of it."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "against"
+text = "That is a signature on a debt no one has counted. The courts will hold us to every word."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.5
+requires = { not_flags = ["bank_dropped", "bank_failed"] }
+text = "Savers have been moving money out of careful banks and into Ostrand, which pays more and can't lose. The careful banks want to know why they bothered."
+effects = { business = -3 }
+
+[[dilemma.options]]
+label = "Lend it the money quietly"
+secret = true
+headline = "Ostrand opens as usual on Monday"
+headline_left = "Forty queues, no answers: what is wrong at Ostrand?"
+headline_right = "Panic over? Ostrand's queues shrink by themselves"
+lean = 1
+outcome = "A van goes to the back door on Sunday night. On Monday the bank opens on time, and its press office calls Friday 'a computer fault'."
+effects = { treasury = -2, business = 2 }
+crisis = { severity = -8 }
+set_flags = ["bank_quiet_loan"]
+[dilemma.options.why]
+treasury = "An unlisted loan, from an account few people know about."
+business = "Firms make their Monday payments and ask no questions."
+[dilemma.options.if_right]
+finance = { text = "A quiet loan was all it needed.", effects = { treasury = 2, business = 1 } }
+justice = { text = "You had lent public money to a board that was hiding its losses.", effects = { treasury = -2, press = -3 } }
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "for"
+text = "A panic needs an audience. If nobody hears about the loan, there is nothing to queue for."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "against"
+text = "The Assembly votes on public money. You would be lending it in the dark, to people already under suspicion."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.5
+requires = { not_flags = ["bank_dropped", "bank_failed"] }
+text = "A clerk posts the loan papers to a newspaper. The queues come back longer than before, and now everyone knows that you knew."
+effects = { press = -5, stability = -3 }
+
+[[dilemma.options]]
+label = "Say it is the bank's own business"
+headline_left = "Government shrugs as savers queue in the rain"
+headline_right = "No bailout: ministers tell Ostrand to sort itself out"
+lean = 2
+outcome = "You tell reporters that banks take risks and sometimes lose. It is a sensible sentence, and it doubles the queues."
+effects = { fairness = 2, press = 2, workers = -3, stability = -4 }
+crisis = { severity = 9 }
+[dilemma.options.why]
+fairness = "Nobody else is asked to pay for one bank's mistake."
+press = "The papers like a leader who won't write bankers a cheque."
+workers = "Families can't get at their own wages."
+stability = "Forty queues become a hundred."
+[dilemma.options.if_right]
+finance = { text = "A sound bank was left to bleed for want of a loan.", effects = { economy = -2, press = -2 } }
+justice = { text = "You were right not to trust those books.", effects = { press = 3 } }
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "for"
+text = "A board that expects to be rescued will never be careful. Let it feel the cold for a week."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "against"
+text = "I have four thousand people outside one branch in Harl tonight. Give me something to tell them, or give me more police."
+
+[[dilemma.options]]
+label = "Close it now, and pay the small savers"
+headline_left = "Shutters down: Ostrand's savers left to pick up the pieces"
+headline_right = "First sign of trouble, and the government runs"
+lean = 1
+outcome = "Inspectors change the locks on Sunday. Savers will get their first twenty thousand crowns back, by post, in alphabetical order."
+effects = { economy = -5, business = -4, workers = -3, press = -4 }
+crisis = { back_out = true }
+[dilemma.options.why]
+economy = "The bank the north borrows from is gone."
+business = "Firms with more than twenty thousand in Ostrand have lost it."
+workers = "A payday without pay, and three thousand bank staff out of work."
+press = "You gave up on a bank over one weekend."
+[dilemma.options.if_right]
+finance = { text = "A little patience would have saved it.", effects = { economy = -2, press = -3 } }
+justice = { text = "You shut it before it could cost you more. Nobody thanks you for it.", effects = { treasury = 2, business = 3 } }
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "for"
+text = "There is a law for failed banks, and it works best on the first day. Every week we wait, the best of it walks out of the door."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "against"
+text = "You would be stopping two million wage packets to save yourself a hard month."
+
+# ----------------------------------------------------------------------
+
+[[dilemma]]
+id = "ostrand_second_letter"
+title = "The Second Letter"
+advisor = "finance"
+followup_only = true
+deferrable = false
+tags = ["economy", "arc:ostrand"]
+text = """
+Edda Corvane, who chairs Ostrand Bank, has written again. Her first letter asked for time. This one asks for two billion crowns by Friday, in return for shares nobody else will buy. Last year's bonuses, she adds in a footnote, are owed by contract and will be paid.
+"""
+[[dilemma.callbacks]]
+requires = { flags = ["bank_guaranteed"] }
+text = "You have guaranteed the deposits. If the bank falls, the bill is yours."
+[[dilemma.callbacks]]
+requires = { flags = ["bank_quiet_loan"] }
+text = "She thanks you for 'the earlier help', and has copied in nine people."
+
+[[dilemma.options]]
+label = "Take the whole bank over"
+headline_left = "Ours at last: the state takes Ostrand from the gamblers"
+headline_right = "Government seizes a bank. Whose is next?"
+lean = -3
+outcome = "The Assembly sits through the night and passes the law at dawn. Corvane hands over her keys, her pass and a bill for her driver."
+effects = { treasury = -5, business = -4, workers = 3, stability = 3, fairness = 2, prosperity = -2 }
+crisis = { severity = -16 }
+set_flags = ["bank_nationalised"]
+[dilemma.options.why]
+treasury = "Two billion crowns, and every debt that comes with them."
+business = "The state has shown it will take a company in a night."
+workers = "Bank staff keep their jobs, and wages keep arriving."
+stability = "Nobody queues to take money out of the state."
+fairness = "The owners lost their shares and their bonuses."
+prosperity = "Investors have watched a bank change hands without a sale."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "for"
+text = "If the public is paying for it, the public should own it. Otherwise it is just a gift."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "Own the bank and you own every loan in it. I'd be setting mortgage rates by ministerial memo."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.5
+requires = { not_flags = ["bank_dropped", "bank_failed"] }
+text = "Now that the state owns Ostrand, every loan it refuses is a letter to a minister. One turned-down baker gets an evening of television to himself."
+effects = { press = -3, business = -1 }
+
+[[dilemma.options]]
+label = "Buy the shares, but stop the bonuses"
+headline_left = "Two billion for the bank, nothing for the bonuses"
+headline_right = "Taxpayers buy shares nobody else would touch"
+lean = -1
+outcome = "The money goes in with a page of conditions. The bonuses are cancelled, and by Thursday four of the bank's lawyers are your bank's lawyers."
+effects = { treasury = -4, business = 2, fairness = 2, press = -2 }
+crisis = { severity = -11 }
+[dilemma.options.why]
+treasury = "Two billion crowns for a drawer of shares."
+business = "The bank's borrowers can plan as far as the spring."
+fairness = "The people who made the mess don't get a bonus for it."
+press = "The papers ask what you know that no investor does."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "for"
+text = "Shares can be sold again. If it recovers, we may even make a little money."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "against"
+text = "You'd own half of a bank and all of the blame. I can't find a slogan in that."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.45
+text = "With no bonuses to stay for, a dozen of Ostrand's best managers leave for Durmark. Their clients go with them."
+effects = { business = -3, economy = -1 }
+
+[[dilemma.options]]
+label = "Refuse, and tell it to call in its loans"
+headline_left = "Bank squeezes farms to feed itself, with a minister's blessing"
+headline_right = "Not a crown more: Ostrand told to live within its means"
+lean = 2
+outcome = "Ostrand does as it is told. Eleven thousand farms and workshops get the same letter, giving them thirty days."
+effects = { press = 2, fairness = 1, farmers = -5, business = -4 }
+crisis = { severity = 6 }
+[dilemma.options.why]
+press = "You said no to a banker with a bonus."
+fairness = "The bank pays its own debts for once."
+farmers = "Spring seed is bought on credit, and the credit has gone."
+business = "Overdrafts are called in on a month's notice."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "for"
+text = "Nobody ever lost an election by saying no to a banker. Read them the footnote."
+[[dilemma.options.advice]]
+advisor = "agriculture"
+stance = "against"
+text = "What Ostrand owns is my farmers' overdrafts. You'd be telling it to eat the seed corn."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.5
+text = "The farms that lost their Ostrand credit have sold their herds. Milk costs a fifth more, and two village dairies close."
+effects = { farmers = -2, economy = -3 }
+
+[[dilemma.options]]
+label = "Say no, and let it close"
+headline_left = "Three months of dithering, then the shutters"
+headline_right = "Government blinks and Ostrand goes under"
+lean = 1
+outcome = "Your reply is one line long. Ostrand's directors resign at noon, and its doors are locked by three."
+effects = { economy = -5, business = -4, workers = -3, stability = -3, press = -5 }
+crisis = { back_out = true }
+[dilemma.options.why]
+economy = "A fifth of the country's lending stops."
+business = "Payrolls and orders are frozen inside a dead bank."
+workers = "Wages are stuck behind a locked door."
+stability = "Crowds gather at the branches and won't go home."
+press = "Three months of reassuring words are read back to you."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "for"
+text = "There will be a third letter. The law can sell off a bank's good parts while it still has some."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "against"
+text = "Three thousand clerks and two million payslips. None of them wrote that footnote."
+[[dilemma.options.callbacks]]
+requires = { flags = ["bank_guaranteed"] }
+text = "Your guarantee falls due the same afternoon. The state now owes two million savers their money."
+effects = { treasury = -4 }
+
+# ----------------------------------------------------------------------
+
+[[dilemma]]
+id = "ostrand_who_goes_short"
+title = "Who Goes Short"
+advisor = "finance"
+followup_only = true
+deferrable = false
+tags = ["economy", "arc:ostrand"]
+text = """
+Good loans or bad, Ostrand must find more money this winter than anyone will lend it, so somebody has to go short. It could be everyone who pays tax. It could be savers with more than fifty thousand crowns: some are rich, some are small firms the day before payday, and one is the Selm lifeboat fund.
+"""
+[[dilemma.callbacks]]
+requires = { min = { crisis_spent = 7 } }
+text = "The Treasury has already put a school-building programme's worth into it."
+
+[[dilemma.options]]
+label = "Let the Treasury cover it"
+headline_left = "Hospitals wait while Ostrand is paid"
+headline_right = "Another month, another cheque for Ostrand"
+lean = 0
+outcome = "The money is moved on a Tuesday, out of a budget line called 'winter resilience'. Nobody loses their savings. Two hospital wings lose their opening date."
+effects = { treasury = -5, retirees = 3, business = 2, fairness = -3 }
+crisis = { severity = -14 }
+[dilemma.options.why]
+treasury = "Everyone pays, a little each."
+retirees = "A lifetime's savings are where they were left."
+business = "Payday goes ahead."
+fairness = "People with no savings are covering people with a lot."
+[[dilemma.options.advice]]
+advisor = "agriculture"
+stance = "for"
+text = "Spread over the whole country it's a few crowns each. Put on one village's co-op, it's the co-op."
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "against"
+text = "That line was two hospital wings. I will have to tell the patients that a bank was more poorly than they were."
+[[dilemma.options.callbacks]]
+requires = { min = { crisis_spent = 7 } }
+text = "It is the money you have spent already that the Assembly asks about, not the money you are asking for."
+effects = { press = -3 }
+
+[[dilemma.options]]
+label = "Take a slice of the big savings"
+headline_left = "Those with most in Ostrand pay the most to save it"
+headline_right = "Raid on savings: thrift punished overnight"
+lean = -2
+outcome = "One crown in ten above fifty thousand is gone by morning. The lifeboat fund gets a letter of regret, and then, after a week of headlines, its money back."
+effects = { business = -5, farmers = -2, standing = -2, fairness = 3 }
+crisis = { severity = -9 }
+[dilemma.options.why]
+business = "Small firms had their payroll in there."
+farmers = "Land sold last month is a big saving this month."
+standing = "Investors abroad check where else savings can be taken."
+fairness = "The loss falls on those with the most to lose."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "for"
+text = "My members don't have fifty thousand crowns. They shouldn't be buying a bank for people who do."
+[[dilemma.options.advice]]
+advisor = "foreign"
+stance = "against"
+text = "Do it once and no foreign firm will leave a crown in Calder overnight. The phones have started already."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.5
+text = "Since the slice was taken from Ostrand's savers, firms have been moving their cash to Durmark every Friday. Some of it no longer comes back on Mondays."
+effects = { economy = -3, business = -1 }
+[[dilemma.options.callbacks]]
+requires = { flags = ["bank_guaranteed"] }
+text = "You had said on television that nobody would lose a crown. They play the clip all week."
+effects = { press = -6, standing = -2 }
+
+[[dilemma.options]]
+label = "Cap withdrawals at 300 crowns a week"
+headline_left = "Your own money, by permission: 300 crowns a week"
+headline_right = "Cash rationed as ministers play for time"
+lean = 0
+outcome = "The machines are reset overnight. It costs the state nothing. People queue anyway, every Monday, for their three hundred."
+effects = { workers = -4, stability = -4, retirees = -2, prosperity = -1 }
+crisis = { severity = -2 }
+[dilemma.options.why]
+workers = "Rent is due in full, and wages come out in slices."
+stability = "The queues are back, and this time they are permanent."
+retirees = "Funerals and boilers don't come in instalments."
+prosperity = "Money you can't reach is hard to plan with."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "for"
+text = "A run needs people to run. This holds the door while we look for a buyer, and it costs us nothing."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "against"
+text = "You'll have put an officer beside every cash machine in Calder. I don't have that many officers."
+
+[[dilemma.options]]
+label = "Stop here, and wind it up"
+headline_left = "After all that money, Ostrand is closed anyway"
+headline_right = "Ministers give up on Ostrand, bill to follow"
+lean = 1
+outcome = "Accountants move into the head office with their own kettle. They expect to be there for nine years."
+effects = { treasury = -1, economy = -4, business = -4, retirees = -3, press = -5 }
+crisis = { back_out = true }
+[dilemma.options.why]
+treasury = "Redundancy pay, and the accountants."
+economy = "The north's lender is sold off in pieces."
+business = "Overdrafts end with the bank."
+retirees = "Savings are locked up until the accountants finish."
+press = "The papers ask why you waited six months to do it."
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "for"
+text = "In my trade we have a word for treatment that only prolongs things. Let it go, and spend the money on the living."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "Stop now, and everything we've put in is gone. It would have been cheaper to do this in the first week."
+[[dilemma.options.callbacks]]
+requires = { min = { crisis_spent = 7 } }
+text = "The front pages carry a photograph of the shutters, with everything you spent keeping them up printed underneath."
+effects = { press = -3 }
+
+# ----------------------------------------------------------------------
+
+[[dilemma]]
+id = "ostrand_one_crown"
+title = "One Crown"
+advisor = "finance"
+followup_only = true
+deferrable = false
+tags = ["economy", "foreign", "arc:ostrand"]
+text = """
+Nordhal Credit, the largest bank in Durmark, offers to buy Ostrand for one crown. Calder would have to cover any loans that go bad for ten years. Nordhal would close ninety branches, most of them the last bank in town. The offer ends on Friday, and nobody else has rung back.
+"""
+[[dilemma.callbacks]]
+requires = { flags = ["bank_nationalised"] }
+text = "The bank is yours to sell. Nordhal calls the crown 'a courtesy'."
+
+[[dilemma.options]]
+label = "Sell it to Nordhal"
+headline_left = "Ours to save, theirs to keep: Ostrand sold for a crown"
+headline_right = "Durmark's bankers do what our ministers could not"
+lean = 2
+outcome = "A man from Nordhal puts the coin on the table and asks for a receipt. The new signs go up in a week. In ninety towns the old ones just come down."
+effects = { treasury = 2, business = 3, standing = 2, farmers = -4, workers = -3, tradition = -2 }
+crisis = { severity = -17 }
+set_flags = ["bank_sold_abroad"]
+[dilemma.options.why]
+treasury = "One crown of income, and an end to the weekly bill for keeping it open."
+business = "There is a big, solvent bank behind the loans again."
+standing = "A Durmark bank has put its name on a Calder one."
+farmers = "Ninety country towns lose their only bank."
+workers = "Eleven hundred branch staff are let go."
+tradition = "A bank that is older than the Republic takes a foreign name."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "for"
+text = "One crown is a fair price for something that costs us millions a week. Take it before they read further."
+[[dilemma.options.advice]]
+advisor = "agriculture"
+stance = "against"
+text = "Ninety towns. The nearest branch would be an hour by bus, and we cut the bus."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.5
+requires = { not_flags = ["bank_dropped", "bank_failed"] }
+text = "Nordhal sends its first bill for loans gone bad. It is itemised, courteous and forty pages long, and you did agree to pay it."
+effects = { treasury = -4 }
+
+[[dilemma.options]]
+label = "Hold out for a buyer from Calder"
+headline_left = "Ostrand not for sale at a crown, says government"
+headline_right = "Bird in the hand let go: Nordhal sent home"
+lean = 0
+outcome = "Nordhal's people fly home on Friday. The co-operative banks say they are interested, and ask for time to find out in what."
+effects = { treasury = -3, farmers = 2, tradition = 2, business = -2 }
+crisis = { severity = 7 }
+[dilemma.options.why]
+treasury = "Ostrand has to be kept open while you wait."
+farmers = "Ninety towns keep their bank for now."
+tradition = "The old name stays over the door."
+business = "Firms wanted to know by Friday who they would owe."
+[[dilemma.options.advice]]
+advisor = "agriculture"
+stance = "for"
+text = "The co-operatives know these towns. Give them until the harvest money comes in."
+[[dilemma.options.advice]]
+advisor = "foreign"
+stance = "against"
+text = "Durmark's ministry leaned on Nordhal to make that offer. They won't lean twice."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.45
+requires = { not_flags = ["bank_dropped", "bank_failed"] }
+text = "Because you waited, four co-operative banks put in a joint offer for Ostrand's country branches. It's small, but it keeps sixty of them open."
+effects = { farmers = 3, economy = 2 }
+
+[[dilemma.options]]
+label = "Keep it as a public bank"
+headline_left = "A bank that belongs to everyone"
+headline_right = "Ministers fancy themselves as bankers"
+lean = -3
+outcome = "Ostrand gets a charter, a public board and a duty to serve every town with more than two thousand people. It has never made money in most of them."
+effects = { treasury = -4, business = -4, workers = 3, farmers = 3, fairness = 2, prosperity = -2 }
+crisis = { severity = -10 }
+set_flags = ["bank_public"]
+[dilemma.options.why]
+treasury = "The state puts in what a buyer would have."
+business = "The other banks now compete with one that can't go bust."
+workers = "The branches stay, and so do the staff."
+farmers = "Every market town keeps its counter."
+fairness = "Poor towns get the same bank as rich ones."
+prosperity = "Loans will be made for reasons other than profit."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "for"
+text = "We've paid for it twice over. Let's have something to show the grandchildren."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "Each party that ever governs will want one little loan for one little factory. I give it five years."
+
+[[dilemma.options]]
+label = "Send them home, and close it"
+headline_left = "Offered a buyer, the government chose the shutters"
+headline_right = "Not worth a crown: ministers abandon Ostrand"
+lean = 0
+outcome = "You turn down the only offer and shut the bank the same day. Nordhal picks up its best customers for less than a crown."
+effects = { treasury = -1, economy = -4, workers = -4, farmers = -3, press = -6 }
+crisis = { back_out = true }
+[dilemma.options.why]
+treasury = "Closing a bank costs more than selling one."
+economy = "Loans are called in across the north."
+workers = "Every branch goes, not just ninety."
+farmers = "The co-ops lose their credit in the middle of the year."
+press = "Nine months of rescue end with you turning down the rescuer."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "for"
+text = "They want us to pay for ten years of bad loans, sight unseen. A sale like that isn't an ending."
+[[dilemma.options.advice]]
+advisor = "foreign"
+stance = "against"
+text = "You'd be insulting Durmark to save nobody. At least let someone keep the lights on."
+[[dilemma.options.callbacks]]
+requires = { min = { crisis_spent = 11 } }
+text = "The Assembly's accounts committee prints what you spent on Ostrand, with the date you first knew."
+effects = { press = -3, standing = -2 }
+
+# ----------------------------------------------------------------------
+
+[[dilemma]]
+id = "ostrand_monday"
+title = "Monday Morning"
+advisor = "finance"
+followup_only = true
+deferrable = false
+tags = ["economy", "arc:ostrand"]
+text = """
+A year after the first queue, the emergency law that has kept Ostrand open runs out on Friday. On Monday it opens as an ordinary bank, or it doesn't open. Its staff want a promise. Its savers want to know which branch to stand outside.
+"""
+[[dilemma.callbacks]]
+requires = { flags = ["bank_sold_abroad"] }
+text = "The sale to Nordhal is only final on Monday, and its lawyers are still reading."
+[[dilemma.callbacks]]
+requires = { flags = ["bank_public"] }
+text = "It is a public bank now, so whatever it loses on Monday, you lose."
+
+[[dilemma.options]]
+label = "Let it stand on its own"
+headline_left = "Sink or swim: Ostrand's safety net is taken away"
+headline_right = "Enough: Ostrand comes off the taxpayer's books"
+lean = 2
+outcome = "The law lapses at midnight. The Treasury takes its people out of the head office, and everyone waits for nine o'clock on Monday."
+effects = { treasury = 3, prosperity = 2, stability = -3, workers = -2 }
+crisis = { severity = 9 }
+[dilemma.options.why]
+treasury = "The weekly payments stop."
+prosperity = "A bank that lives by its own judgement again."
+stability = "Some people start queueing on Sunday, to be safe."
+workers = "No promise for the staff, and they noticed."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "for"
+text = "A bank on a drip never gets up. If it can't stand after a year, I'd like to know now."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "against"
+text = "If you're wrong, I find out at nine on Monday, with every branch in the country open and no plan."
+
+[[dilemma.options]]
+label = "Pay to renew the law for a year"
+headline_left = "One more year, one more bill for Ostrand"
+headline_right = "The rescue that never ends"
+lean = -1
+outcome = "The Assembly renews the law by nine votes, after a speech in which you say 'one last time'. The opposition has found the other times you said it."
+effects = { treasury = -4, business = 2, retirees = 2, press = -3 }
+crisis = { severity = -13 }
+[dilemma.options.why]
+treasury = "Another year of standing behind it."
+business = "Nobody has to find a new bank this winter."
+retirees = "The passbook is good for another year."
+press = "You had said that last time was the last time."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "for"
+text = "It took years to get into this hole. Nobody should be surprised that it takes two to climb out."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "against"
+text = "Three of the papers have a counter on the front page now. It goes up when you do this."
+
+[[dilemma.options]]
+label = "Make the other banks stand behind it"
+headline_left = "Banks told to clean up after their own"
+headline_right = "Careful banks sent the bill for a careless one"
+lean = -2
+outcome = "The heads of six banks are given coffee and a law. They will pay into a fund for as long as Ostrand needs it. Two of them had been hoping to buy its customers."
+effects = { treasury = 2, business = -6, fairness = 2, standing = -1 }
+crisis = { severity = -9 }
+[dilemma.options.why]
+treasury = "The levy starts to repay the state."
+business = "Every bank pays for one bank's year, and passes it on."
+fairness = "Bankers insure bankers, and nurses don't."
+standing = "Lenders abroad add 'levy' to their list of risks in Calder."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "for"
+text = "They all made money lending to Ostrand while it lasted. There is good law for asking them to help."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "You'd be weakening six banks to prop up one. Next time there won't be a sound one left to ask."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.5
+text = "The banks have passed the Ostrand levy on. Every overdraft in Calder costs a little more, and the statement says whose idea it was."
+effects = { economy = -2, workers = -2 }
+
+[[dilemma.options]]
+label = "Don't open it on Monday"
+headline_left = "A year, a fortune, and Ostrand shuts anyway"
+headline_right = "Government walks away from its own rescue"
+lean = 1
+outcome = "A notice goes up on every door on Sunday night. It thanks customers for their patience."
+effects = { treasury = -1, economy = -4, workers = -4, business = -3, press = -6 }
+crisis = { back_out = true }
+[dilemma.options.why]
+treasury = "The last wages, and boards for the windows."
+economy = "A year of rescue bought a year, and nothing more."
+workers = "The staff find out from the notice."
+business = "The firms that stayed loyal to it lose most."
+press = "Every paper runs the first promise beside the last notice."
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "for"
+text = "Ask what you would do if you hadn't spent a crown on it yet. That's the only honest way to decide."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "against"
+text = "They stayed at their counters for a year because you asked them to."
+[[dilemma.options.callbacks]]
+requires = { min = { crisis_spent = 11 } }
+text = "The final cost comes out the same week. It would have built a new hospital in Harl, and the papers draw one."
+effects = { press = -3, stability = -2 }
+[[dilemma.options.callbacks]]
+requires = { flags = ["bank_sold_abroad"] }
+text = "You have cancelled the sale to Nordhal two days before it was final. Durmark recalls its trade envoy."
+effects = { standing = -5 }

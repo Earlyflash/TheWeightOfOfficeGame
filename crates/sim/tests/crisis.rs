@@ -509,6 +509,27 @@ fn bots_finish_games_with_a_crisis() {
     for policy in [Policy::Random, Policy::Greedy, Policy::Populist] {
         let r = balance::run(Arc::clone(&c), policy, 50, 1);
         assert!(r.mean_turns > 1.0);
+        assert!(r.mean_decisions > r.mean_turns, "crisis papers are extra");
+        let seen: u64 = r.crises["bank"].values().sum();
+        assert_eq!(seen, 50, "{:?}", r.crises);
+    }
+}
+
+/// #571: every ending of every crisis in the game comes up in play.
+#[test]
+fn the_games_crises_reach_every_ending() {
+    let c =
+        Arc::new(Content::load_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/../../content")).unwrap());
+    let r = balance::run(Arc::clone(&c), Policy::Random, 400, 1);
+    for x in c.crises() {
+        for how in ["won", "lost", "backed_out"] {
+            assert!(
+                r.crises[&x.id].contains_key(how),
+                "'{}' never ended '{how}': {:?}",
+                x.id,
+                r.crises[&x.id]
+            );
+        }
     }
 }
 

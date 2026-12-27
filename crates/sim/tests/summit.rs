@@ -217,7 +217,8 @@ fn the_real_summit_is_deterministic() {
     let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../content");
     let c = Arc::new(Content::load_dir(dir).unwrap());
     let run = || {
-        let mut g = Game::new(Arc::clone(&c), 5);
+        // A seed where no long crisis starts on the turn you come home.
+        let mut g = Game::new(Arc::clone(&c), 7);
         for _ in 0..2 {
             let pick = g.available_options()[0].0;
             g.choose(pick).unwrap();

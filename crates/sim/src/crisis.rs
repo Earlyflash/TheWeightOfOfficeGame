@@ -132,6 +132,17 @@ pub enum CrisisOutcome {
     BackedOut,
 }
 
+impl CrisisOutcome {
+    /// As it is written in content, saves and balance reports.
+    pub fn name(self) -> &'static str {
+        match self {
+            CrisisOutcome::Won => "won",
+            CrisisOutcome::Lost => "lost",
+            CrisisOutcome::BackedOut => "backed_out",
+        }
+    }
+}
+
 /// A crisis in this game, running or over.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CrisisRun {
