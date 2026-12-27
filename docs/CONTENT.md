@@ -774,7 +774,7 @@ election card or a new year's budget; it waits for the next quiet one.
 
 ```toml
 enabled = true
-first_turn = 2
+first_turn = 3
 every = 3          # turns between two question times, at least
 questions = 3
 again_after = 12   # turns before the same question may come back
@@ -827,7 +827,7 @@ pass `--questions [TONE,..]`.
 One national project the player puts their name to in the first year, or none
 (#577, `crates/sim/src/projects.rs`). It needs feeding every year and only a
 second term finishes it. The six in the game (#578) are switched by the
-top-level `projects_enabled`; while it is `false`, games play as if this
+top-level `projects_enabled` (on since #578); while it is `false`, games play as if this
 didn't exist (`Content::with_projects` flips it in tests).
 
 ```toml

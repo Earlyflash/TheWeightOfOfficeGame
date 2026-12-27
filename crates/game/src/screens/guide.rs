@@ -130,10 +130,11 @@ impl LeaderApp {
         let Some(game) = &self.game else {
             return;
         };
-        // The notes point at the desk, so they wait for the handover file,
-        // the year's budget and question time.
+        // The notes point at the desk, so they wait for the handover file
+        // and the sheets that come before a paper.
         if self.handover.due(game)
             || crate::widgets::budget_open(ctx, game)
+            || crate::widgets::projects_open(ctx, game)
             || crate::widgets::questions_open(ctx, game)
         {
             return;
@@ -233,6 +234,7 @@ impl LeaderApp {
             && !self.handover.due(game)
             && !crate::widgets::budget_open(ctx, game)
             && !crate::widgets::questions_open(ctx, game)
+            && !crate::widgets::projects_open(ctx, game)
             && turn <= LAST_TURN
             && self
                 .guide

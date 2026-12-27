@@ -29,6 +29,7 @@ mod mood_grid;
 pub(crate) mod motion;
 mod polls;
 mod press_office;
+mod projects;
 mod question_time;
 mod red_box;
 mod report;
@@ -42,7 +43,7 @@ mod timeline;
 mod trend;
 mod voters;
 
-pub(crate) use budget::{budget_card, budget_open, close_budget, draft_budget};
+pub(crate) use budget::{budget_card, budget_open, close_budget, draft_budget, draft_project};
 pub(crate) use bureau::bulletin_section;
 pub(crate) use cabinet::note_spare;
 pub(crate) use calendar::{calendar, fix_calendar_time, take_page_turned};
@@ -65,6 +66,7 @@ pub(crate) use ministries::{ministries_section, request_ministries, take_ministr
 pub(crate) use mood_grid::mood_grid;
 pub(crate) use polls::polls_section;
 pub(crate) use press_office::press_section;
+pub(crate) use projects::{close_projects, pick_project, project_card, projects_open};
 pub(crate) use question_time::{
     close_questions, pick_tone, question_answered, question_card, questions_open,
 };

@@ -7,7 +7,7 @@
 # you, so a minister who shades their brief will steer you wrong here too.
 
 enabled = true
-first_turn = 2
+first_turn = 3
 every = 3          # turns between two question times, at least
 questions = 3
 again_after = 12   # turns before the same question can come round again

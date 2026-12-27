@@ -445,9 +445,20 @@ impl LeaderApp {
                     }
                     // The year's budget comes before its first paper (#203).
                     Screen::Playing if crate::widgets::budget_open(ui.ctx(), game) => {
-                        let signed = crate::widgets::budget_card(ui, game, view, keys);
-                        for (id, level) in signed.unwrap_or_default() {
-                            budgeted |= game.set_policy(&id, level).is_ok();
+                        if let Some(signed) = crate::widgets::budget_card(ui, game, view, keys) {
+                            for (id, level) in signed.levels {
+                                budgeted |= game.set_policy(&id, level).is_ok();
+                            }
+                            if let Some(mv) = signed.project {
+                                budgeted |= game.move_project(mv).is_ok();
+                            }
+                        }
+                    }
+                    // Once a career, the great projects (#578).
+                    Screen::Playing if crate::widgets::projects_open(ui.ctx(), game) => {
+                        let answer = crate::widgets::project_card(ui, game, portraits, view, keys);
+                        if let Some(mv) = answer {
+                            budgeted |= game.move_project(mv).is_ok();
                         }
                     }
                     // The opposition's questions, before the paper (#208).

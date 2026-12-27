@@ -423,7 +423,8 @@ impl Game {
 
     /// Whether question time opens this turn. Only on an evening with one
     /// ordinary paper: never with breaking news, a crisis, an election card
-    /// or a budget waiting too.
+    /// or a budget waiting too. `first_turn` keeps it off the turn the great
+    /// projects are first laid out.
     fn chamber_sits(&self) -> bool {
         let cfg = &self.content.world.question_time;
         let turn = self.state.turn;
