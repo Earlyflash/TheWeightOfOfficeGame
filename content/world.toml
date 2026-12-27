@@ -535,17 +535,17 @@ wrong = [
 years = 4
 keep = 40   # percent of the way from normal to where each meter was left
 most = 6    # but never further than this from normal
-intro = "{years} years on, you take over a country that is still living with an earlier leader's decisions."
+intro = "{years} years on, you take over a country that is still living with {last_leader}'s decisions."
 carry = [
   { flag = "assisted_dying_law", kind = "law", text = "Terminally ill adults may end their own lives with two doctors' agreement." },
-  { flag = "conscription", kind = "law", text = "Eighteen-year-olds are still being called up for national service." },
+  { flag = "conscription", kind = "law", text = "Eighteen-year-olds are still being called up for national service.", unless = ["call_up_ended"] },
   { flag = "surveillance", kind = "law", text = "The security services may read encrypted messages without a warrant." },
   { flag = "youth_ban", kind = "law", text = "Under-sixteens are banned from social media." },
   { flag = "rent_controls", kind = "law", text = "Rents are still capped by law, and few new flats are going up." },
   { flag = "public_homes", kind = "law", text = "The state is still building homes, a few thousand every year." },
   { flag = "planning_deregulated", kind = "law", text = "Builders still need almost nobody's permission to build." },
-  { flag = "pension_age_raised", kind = "law", text = "The retirement age is 66, for everyone." },
-  { flag = "pension_two_tier", kind = "law", text = "The retirement age is 66, or 63 after a life of manual work." },
+  { flag = "pension_age_raised", kind = "law", text = "The retirement age is 66, for everyone.", unless = ["pension_age_restored"] },
+  { flag = "pension_two_tier", kind = "law", text = "The retirement age is 66, or 63 after a life of manual work.", unless = ["pension_age_restored"] },
   { flag = "water_nationalised", kind = "law", text = "Varn Water belongs to the state, debts and leaks included." },
   { flag = "in_trade_bloc", kind = "law", text = "Calder is a member of the Northern Trade Bloc and lives by its rules." },
   { flag = "velorum_built", kind = "law", text = "The Velorum works outside Dorn runs on the terms it was promised." },
@@ -554,11 +554,18 @@ carry = [
   { flag = "wetlands_restored", kind = "law", text = "The upper Varn runs through restored wetland, and no dam was built." },
   { flag = "bank_public", kind = "law", text = "Ostrand Bank is a public bank, and every town hall wants a loan.", unless = ["bank_failed", "bank_dropped"] },
   { flag = "imf_program", kind = "unfinished", text = "The International Monetary Fund's loan is not yet paid back." },
-  { flag = "state_of_exception", kind = "unfinished", text = "The emergency powers given to the police in Selm were never handed back." },
+  { flag = "state_of_exception", kind = "unfinished", text = "The emergency powers given to the police in Selm were never handed back.", unless = ["selm_powers_ended"] },
   { flag = "farm_buyouts", kind = "unfinished", text = "Half the marsh farms have been bought out. The other half refuse to sell." },
   { flag = "managed_retreat", kind = "unfinished", text = "Some families took the money and left the floodplain. Their neighbours stayed." },
-  { flag = "bank_failed", kind = "unfinished", text = "Savers who lost money in Ostrand Bank are still waiting for an answer." },
+  { flag = "bank_failed", kind = "unfinished", text = "Savers who lost money in Ostrand Bank are still waiting for an answer.", unless = ["ostrand_savers_answered"] },
 ]
+
+# What the Cabinet Secretary writes over the handover file, instead of the
+# `intro` in [dossier]. Even the civil service is split about the last leader.
+[inheritance.handover]
+served = "I put off retiring to see {last_leader} out. Half this building calls those years steady, the other half calls them slow. Now, the people round your table. I have been wrong about people before."
+voted_out = "The voters retired {last_leader} before I could retire myself. Some in this building wept, and some brought cake. Now, the people round your table. I have been wrong about people before."
+fell = "I meant to retire under {last_leader}, but that government went first. Some here call it brave, others say it never listened. Now, the people round your table. I have been wrong about people before."
 
 [politics]
 press_bias_left = 0.75

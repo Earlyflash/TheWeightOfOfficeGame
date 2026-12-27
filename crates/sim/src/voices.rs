@@ -10,7 +10,7 @@
 //! most goes first (see [`crate::electorate`]). Picking never touches the game's random stream, and the same
 //! game always hears the same voices.
 
-use crate::content::Content;
+use crate::content::{Content, Requirements};
 use crate::electorate::{RECORD_START, TRAITS};
 use crate::game::{Game, TurnReport};
 use crate::rotation::Aired;
@@ -70,6 +70,10 @@ pub struct Line {
     /// whose turn it is, one from where the faction moved most speaks first.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub region: Option<String>,
+    /// Said only while this holds, e.g. about a last leader (`inherited_`
+    /// flags, see [`crate::inheritance`]).
+    #[serde(default, skip_serializing_if = "Requirements::is_empty")]
+    pub requires: Requirements,
     /// What they said, without quotation marks.
     pub text: String,
 }
@@ -148,10 +152,11 @@ impl Game {
             None
         } else {
             // Not one a minister took on the same evening.
-            self.state.history.iter().rev().find(|o| o.by.is_none())
+            let mine = self.state.history.iter().rev().find(|o| o.by.is_none());
+            mine.map(|o| (o.dilemma.clone(), o.choice.clone()))
         };
-        let mut moved: Vec<(usize, &str, i32)> = self
-            .content
+        let (content, now) = (std::sync::Arc::clone(&self.content), self.records());
+        let mut moved: Vec<(usize, &str, i32)> = content
             .world
             .factions
             .iter()
@@ -167,7 +172,6 @@ impl Game {
             let before = self.state.street_records.get(t);
             before.copied().unwrap_or(RECORD_START)
         });
-        let (content, now) = (std::sync::Arc::clone(&self.content), self.records());
         let speakers: Vec<(&str, i32, Vec<&str>)> = moved
             .into_iter()
             .map(|(_, f, delta)| (f, delta, content.most_moved_regions(f, &since, &now, delta)))
@@ -175,8 +179,9 @@ impl Game {
         r.voices = speakers
             .into_iter()
             .filter_map(|(faction, delta, regions)| {
-                let decision = decision.map(|o| (o.dilemma.as_str(), o.choice.as_str()));
-                let lines = candidates(&content, decision, faction, Mood::of(delta));
+                let decision = decision.as_ref().map(|(d, c)| (d.as_str(), c.as_str()));
+                let mut lines = candidates(&content, decision, faction, Mood::of(delta));
+                lines.retain(|&i| self.meets(&content.voices.line[i].requires));
                 let line = speaker(
                     &content,
                     &lines,
@@ -329,6 +334,7 @@ mod tests {
                         .filter(|l| {
                             l.dilemma.is_none() && l.faction == v.faction && l.mood == Some(mood)
                         })
+                        .filter(|l| g.meets(&l.requires))
                         .count();
                     let heard = heard.entry((v.faction.clone(), mood)).or_default();
                     assert!(
@@ -405,6 +411,7 @@ mod tests {
             job: "docker".into(),
             place: "Selm".into(),
             region: None,
+            requires: Requirements::default(),
             text: text.into(),
         };
         c.voices.line.push(line(None, "any option"));

@@ -178,6 +178,11 @@ Gas prices have tripled, and household bills are about to double. Pensioners say
 [[dilemma.callbacks]]
 requires = { flags = ["teachers_paid"] }
 text = "The pensioners' association says you found money for the teachers."
+
+[[dilemma.callbacks]]
+requires = { flags = ["inherited_rent_controls"] }
+text = "Landlords say that with rents capped they can't afford to keep the cold out. Their tenants say it was just as cold before."
+
 [[dilemma.callbacks]]
 requires = { flags = ["backed_castell"] }
 text = "Castell's pipeline brings Durmark gas, but its price has not fallen."

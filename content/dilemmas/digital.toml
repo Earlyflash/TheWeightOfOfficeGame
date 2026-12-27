@@ -254,6 +254,11 @@ Four days before the Halden by-election, a video of Petra Halloran laughing abou
 [[dilemma.callbacks]]
 requires = { flags = ["named_durmark"] }
 text = "Durmark state channels are sharing the video. Analysts call it payback for your accusation."
+
+[[dilemma.callbacks]]
+requires = { flags = ["inherited_youth_ban"] }
+text = "Under-sixteens have been off social media since {last_leader}'s ban. The platforms say they have done quite enough for Calder's politicians."
+
 [[dilemma.callbacks]]
 requires = { flags = ["cyber_retaliation"] }
 text = "The video first appeared on accounts the cyber unit links to Durmark. They have not forgotten their rail network."
@@ -352,6 +357,10 @@ Orrin Analytics offers a system that predicts benefit fraud and street crime fro
 [[dilemma.callbacks]]
 requires = { flags = ["disinfo_law"] }
 text = "Campaigners who fought your disinformation law see a pattern: first speech, now data."
+
+[[dilemma.callbacks]]
+requires = { flags = ["inherited_surveillance"] }
+text = "The police can already read private messages without a warrant, under a law from {last_leader}'s time. Orrin would like that data too."
 
 [[dilemma.options]]
 label = "Sign it for fraud and crime"

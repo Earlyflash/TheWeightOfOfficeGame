@@ -603,6 +603,10 @@ text = """
 A wealthy autocracy wants to buy two hundred armoured vehicles from Calder's state arms works in Halle. It would secure three thousand jobs for a decade. It would also put Calder-made vehicles on the streets of a regime that fired on protesters last spring.
 """
 
+[[dilemma.callbacks]]
+requires = { flags = ["inherited_in_trade_bloc"] }
+text = "The Northern Trade Bloc frowns on sales like this one, and Calder has been a member since {last_leader}'s time. Two of its capitals have already rung."
+
 # Two accounts of Halle's order book: see docs/CONTENT.md, "Conflicting briefings".
 [dilemma.briefings]
 in_turns = 3

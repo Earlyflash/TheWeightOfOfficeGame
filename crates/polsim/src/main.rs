@@ -332,7 +332,7 @@ fn cmd_balance(content: Arc<Content>, args: BalanceArgs) -> ExitCode {
         ));
     }
     if chain {
-        return finish_chain(&chains, json, check.then_some(targets_path));
+        return finish_chain(&content, &chains, json, check.then_some(targets_path));
     }
 
     if json {
@@ -412,6 +412,7 @@ fn verdict(failures: &[String]) -> ExitCode {
 
 /// Print `balance --chain`, and hold it to the targets file if given one.
 fn finish_chain(
+    content: &Content,
     chains: &[(String, ChainReport)],
     json: bool,
     targets: Option<&PathBuf>,
@@ -446,25 +447,38 @@ fn finish_chain(
     };
     let read = std::fs::read_to_string(path).map_err(|e| e.to_string());
     let parsed = read.and_then(|t| toml::from_str::<Targets>(&t).map_err(|e| e.to_string()));
-    let policy = match parsed {
-        Ok(t) => t.policy,
+    let targets = match parsed {
+        Ok(t) => t,
         Err(e) => {
             eprintln!("{}: {e}", path.display());
             return ExitCode::from(2);
         }
     };
-    // Dead content and dominant options are judged on normal games, which
-    // see every dilemma.
-    let targets = Targets {
-        policy,
-        ..Default::default()
+    // Dead content and dominant options are judged on normal games, except
+    // for the dilemmas only an inherited country has.
+    let ours = |id: &String| {
+        let d = content.dilemma(id);
+        d.is_some_and(|d| d.requires.needs_inheritance())
+    };
+    let each = Targets {
+        max_never_fired: None,
+        ..targets
     };
     let mut failures = Vec::new();
     for (name, r) in chains {
-        for (kind, r) in kinds(r) {
-            let fails = check_targets(&targets, &[(name.clone(), r)]);
+        let mut all = Vec::new();
+        for (kind, mut r) in kinds(r) {
+            r.never_fired.retain(ours);
+            r.dominant_options.retain(|(id, _, _)| ours(id));
+            all.push((name.clone(), r.clone()));
+            let fails = check_targets(&each, &[(name.clone(), r)]);
             failures.extend(fails.iter().map(|f| format!("{kind}, {f}")));
         }
+        let dead = Targets {
+            max_never_fired: targets.max_never_fired,
+            ..Default::default()
+        };
+        failures.extend(check_targets(&dead, &all));
     }
     verdict(&failures)
 }

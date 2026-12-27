@@ -13,13 +13,17 @@
 //!   yours, and nothing about it turns up in a normal game. Flags the
 //!   content doesn't list are dropped, so no arc starts half-finished.
 //!
+//! Every inherited career also has the flag [`COUNTRY`], for text about the
+//! last leader in general. [`Content::with_last_leader`] writes their name
+//! and party into that text ([`LAST_WORDS`]).
+//!
 //! Scenarios never start from an inheritance ([`Game::inheriting`] refuses),
 //! and neither do shared seeds or the daily challenge, which have to be the
 //! same game for everyone.
 
 use crate::content::{Content, MeterDef};
 use crate::game::{Ending, Game};
-use crate::leader::Leader;
+use crate::leader::{Leader, reword};
 use crate::unlocks::Unlocks;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -27,6 +31,14 @@ use std::sync::Arc;
 
 /// What the flag of an inherited decision starts with.
 pub const PREFIX: &str = "inherited_";
+
+/// Set in every inherited career, whatever decisions came with it.
+pub const COUNTRY: &str = "inherited_country";
+
+/// Placeholders for the last leader, in text only an inherited career shows:
+/// "President Hale" (or "the last President"), the same to open a sentence,
+/// and their party's name.
+pub const LAST_WORDS: [&str; 3] = ["{last_leader}", "{Last_leader}", "{last_party}"];
 
 /// The flag a new game starts with when it inherits `flag`.
 pub fn inherited(flag: &str) -> String {
@@ -46,9 +58,35 @@ pub struct InheritanceConfig {
     pub most: i32,
     /// Opens the chronicle. `{years}` is the number above.
     pub intro: String,
+    /// What the Cabinet Secretary says over the handover file, by how the
+    /// last career ended (see [`crate::dossier`]).
+    pub handover: Handover,
     /// The decisions that can outlast a career, in the order they are told.
     #[serde(default)]
     pub carry: Vec<CarryDef>,
+}
+
+/// Opens the handover file of an inherited career, instead of the
+/// `[dossier]`'s own `intro`.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Handover {
+    /// The last leader served to the end.
+    pub served: String,
+    /// The voters turned them out.
+    pub voted_out: String,
+    /// Their government fell.
+    pub fell: String,
+}
+
+impl Handover {
+    fn after(&self, ending: &Ending) -> &str {
+        match ending {
+            Ending::Retired { .. } | Ending::Scenario { .. } => &self.served,
+            Ending::LostElection { .. } | Ending::Opposition { .. } => &self.voted_out,
+            Ending::Collapse { .. } | Ending::CabinetCollapse { .. } => &self.fell,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
@@ -158,7 +196,67 @@ impl Inheritance {
     }
 }
 
+impl Content {
+    /// This content with `last`, the leader before this one, written into
+    /// its dilemmas, papers, street voices and handover file. `None` = nobody
+    /// in particular. Call it after [`Content::with_leader`]. The version
+    /// stays the same, because nothing a rule reads has changed.
+    pub fn with_last_leader(&self, last: Option<&Leader>) -> Content {
+        let mut out = self.clone();
+        let title = &self.world.game.leader_title;
+        // Two Presidents Hale would read as one: the older goes by title.
+        let now = self.leader.as_ref().and_then(Leader::surname);
+        let (name, opening) = match last.and_then(Leader::surname) {
+            Some(s) if Some(s) != now => (format!("{title} {s}"), format!("{title} {s}")),
+            _ => (format!("the last {title}"), format!("The last {title}")),
+        };
+        let party = last.map(|l| l.party.as_str()).filter(|p| !p.is_empty());
+        let party = party.unwrap_or("last governing party");
+        let change = |s: &str| {
+            LAST_WORDS
+                .iter()
+                .zip([name.as_str(), &opening, party])
+                .fold(s.to_string(), |s, (tag, word)| s.replace(tag, word))
+        };
+        out.reword_stories(&change);
+        if let Some(voices) = reword(&out.voices, &change) {
+            out.voices = voices;
+        }
+        if let Some(cfg) = out.world.inheritance.as_ref()
+            && let Some(cfg) = reword(cfg, &change)
+        {
+            out.world.inheritance = Some(cfg);
+        }
+        out.names_last_leader = true;
+        out
+    }
+
+    /// `content` ready for a career that starts from, or goes on with,
+    /// `inheritance`: with the last leader written in, unless they are.
+    pub(crate) fn for_inheritance(
+        content: Arc<Content>,
+        inheritance: Option<&Inheritance>,
+    ) -> Arc<Content> {
+        match inheritance {
+            Some(i) if !content.names_last_leader => {
+                Arc::new(content.with_last_leader(i.leader.as_ref()))
+            }
+            _ => content,
+        }
+    }
+}
+
 impl Game {
+    /// What the Cabinet Secretary says over the handover file: about the
+    /// last leader in an inherited career, else the `[dossier]`'s `intro`.
+    pub fn handover_intro(&self) -> &str {
+        let world = &self.content.world;
+        match (&self.state.inheritance, &world.inheritance) {
+            (Some(i), Some(cfg)) => cfg.handover.after(&i.ending),
+            _ => world.dossier.as_ref().map_or("", |d| &d.intro),
+        }
+    }
+
     /// A new career in the country `inheritance` left behind. `None` when
     /// `content` has a scenario applied or no `[inheritance]`.
     pub fn inheriting(
@@ -184,6 +282,60 @@ impl Game {
 }
 
 const MAX_TEXT_CHARS: usize = 120;
+/// The handover file has room for this much over the notes.
+const MAX_HANDOVER_CHARS: usize = 240;
+
+/// Text naming the last leader that a normal game could show, and tags that
+/// only look like one of [`LAST_WORDS`].
+fn check_words(c: &Content, err: &mut impl FnMut(String)) {
+    let mut look = |loc: String, text: String, gated: bool| {
+        let rest = LAST_WORDS
+            .iter()
+            .fold(text.clone(), |s, tag| s.replace(tag, ""));
+        if rest.contains("{last") || rest.contains("{Last") {
+            err(format!("{loc}: unknown placeholder for the last leader"));
+        }
+        if !gated && rest != text {
+            err(format!(
+                "{loc}: names the last leader, so it has to require an {PREFIX} flag"
+            ));
+        }
+    };
+    let json = |v: serde_json::Result<String>| v.unwrap_or_default();
+    for d in &c.dilemmas {
+        let all = d.requires.needs_inheritance();
+        let mut plain = d.clone();
+        let (mine, rest) = std::mem::take(&mut plain.callbacks)
+            .into_iter()
+            .partition(|cb| cb.requires.needs_inheritance());
+        plain.callbacks = rest;
+        let mut gated: Vec<_> = mine;
+        for o in &mut plain.options {
+            let (mine, rest) = std::mem::take(&mut o.callbacks)
+                .into_iter()
+                .partition(|cb| cb.requires.needs_inheritance());
+            o.callbacks = rest;
+            gated.extend::<Vec<_>>(mine);
+        }
+        let loc = format!("dilemma '{}'", d.id);
+        look(loc.clone(), json(serde_json::to_string(&plain)), all);
+        look(loc, json(serde_json::to_string(&gated)), true);
+    }
+    let papers = [
+        ("template", &c.press.template),
+        ("opening", &c.press.opening),
+    ];
+    for (kind, list) in papers {
+        for (i, t) in list.iter().enumerate() {
+            let gated = t.requires.needs_inheritance();
+            look(format!("press {kind} {}", i + 1), t.text.clone(), gated);
+        }
+    }
+    for (i, l) in c.voices.line.iter().enumerate() {
+        let gated = l.requires.needs_inheritance();
+        look(format!("voices line {}", i + 1), l.text.clone(), gated);
+    }
+}
 
 /// The validator's checks. `settable` holds every flag something can set,
 /// the inherited ones left out.
@@ -193,9 +345,22 @@ pub(crate) fn check(c: &Content, settable: &BTreeSet<String>, err: &mut impl FnM
             "flag '{f}': only an inheritance sets flags starting with {PREFIX}"
         ));
     }
+    check_words(c, err);
     let Some(cfg) = &c.world.inheritance else {
         return;
     };
+    for (key, text) in [
+        ("served", &cfg.handover.served),
+        ("voted_out", &cfg.handover.voted_out),
+        ("fell", &cfg.handover.fell),
+    ] {
+        let chars = text.chars().count();
+        if text.trim().is_empty() || chars > MAX_HANDOVER_CHARS {
+            err(format!(
+                "handover {key} needs 1 to {MAX_HANDOVER_CHARS} characters, not {chars}"
+            ));
+        }
+    }
     if cfg.years == 0 {
         err("years must be at least 1".into());
     }

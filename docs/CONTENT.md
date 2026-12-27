@@ -597,12 +597,29 @@ carry = [
   text about what *you* did can't fire and a normal game never sees it. Read
   it like any flag: `not_flags = ["inherited_oskel_dam"]` keeps a settled
   question off the desk, and a callback can bring it back up.
-- What a career inherited and didn't undo goes on to the one after it.
+- What a career inherited and didn't undo goes on to the one after it. An
+  option that undoes one sets a flag that the entry's `unless` names.
+- Every inherited career also has the flag `inherited_country`, for text about
+  the last leader in general.
+- **Naming them** (#574): `{last_leader}` is "President Hale", or "the last
+  President" when they had no name or share yours; `{Last_leader}` opens a
+  sentence; `{last_party}` is their party ("the {last_party}"). They work in
+  dilemmas, `press.toml`, `voices.toml` and this block, and only where an
+  `inherited_` flag is required, which the validator checks. Avoid pronouns
+  for them. Let some people miss them and some not.
+- Lines in `press.toml` and `voices.toml` can have a `requires` like a
+  dilemma's; one that holds puts them in the pool with the others.
+- `[inheritance.handover]` (`served`, `voted_out`, `fell`; at most 240
+  characters each) replaces the handover file's `intro`, by how the last
+  career ended.
+- `content/dilemmas/inherited.toml` holds the dilemmas only an heir meets.
 - Scenarios, shared seeds and the daily challenge never inherit. Saves and
   replays keep the inheritance; replays leave the old leader's name out.
 - `polsim balance --chain` plays first careers, then reports how each bot does
   after bad, average and good ones and after the worst and best twentieth.
-  `check.sh` holds the careful bot to its `balance.toml` targets in all five.
+  `check.sh` holds the careful bot to its `balance.toml` targets in all five,
+  and judges dead content and dominant options there for the dilemmas that
+  need an inheritance (normal games leave those out).
 
 The validator wants carried flags that something sets, each once, a text of
 at most 120 characters, a `most` that keeps every meter clear of its fail

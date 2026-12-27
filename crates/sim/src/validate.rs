@@ -946,12 +946,19 @@ pub fn validate(c: &Content) -> Vec<Issue> {
     for m in &c.world.newsroom.moves {
         settable.extend(m.set_flags.iter().cloned());
     }
+    let papers = c.press.template.iter().chain(&c.press.opening);
+    papers.for_each(|t| note_reads(&t.requires));
+    c.voices.line.iter().for_each(|l| note_reads(&l.requires));
     read.extend(
         c.dilemmas
             .iter()
             .flat_map(|d| d.options.iter())
             .flat_map(|o| o.breaks.iter().cloned()),
     );
+    if let Some(i) = &c.world.inheritance {
+        // What undoes an inherited decision matters to the next career.
+        read.extend(i.carry.iter().flat_map(|d| d.unless.iter().cloned()));
+    }
     crate::inheritance::check(c, &settable, &mut |m| err("[inheritance]".into(), m));
     if let Some(i) = &c.world.inheritance {
         settable.extend(
@@ -959,6 +966,7 @@ pub fn validate(c: &Content) -> Vec<Issue> {
                 .iter()
                 .map(|d| crate::inheritance::inherited(&d.flag)),
         );
+        settable.insert(crate::inheritance::COUNTRY.into());
     }
     check_scenarios(c, &read, &settable, &mut err);
     let settable_ref: BTreeSet<&str> = settable.iter().map(String::as_str).collect();
@@ -995,6 +1003,20 @@ pub fn validate(c: &Content) -> Vec<Issue> {
         .chain(crisis_papers.iter().copied())
         .collect();
     check_newsroom(c, &settable, &mut err);
+    let papers = [
+        ("template", &c.press.template),
+        ("opening", &c.press.opening),
+    ];
+    for (kind, list) in papers {
+        for (i, t) in list.iter().enumerate() {
+            let loc = format!("press {kind} {}", i + 1);
+            check_reqs(c, &t.requires, &settable, &loc, &mut err);
+        }
+    }
+    for (i, l) in c.voices.line.iter().enumerate() {
+        let loc = format!("voices line {} ({})", i + 1, l.name);
+        check_reqs(c, &l.requires, &settable, &loc, &mut err);
+    }
     check_leaks(c, &settable, &read, &mut err);
     check_bureau(c, &settable, &mut err);
     for (loc, m) in crate::crisis::check(c) {
@@ -1838,6 +1860,7 @@ fn check_press(c: &Content, err: &mut impl FnMut(String, String)) {
             let ok = p
                 .template
                 .iter()
+                .filter(|t| t.requires.is_empty())
                 .any(|t| t.tone == tone && (t.side == Side::Any || t.side == paper.side()));
             if !ok {
                 err(loc.clone(), format!("no {tone:?} template for its side"));
@@ -1845,6 +1868,7 @@ fn check_press(c: &Content, err: &mut impl FnMut(String, String)) {
             let has_opening = |side: Side| {
                 p.opening
                     .iter()
+                    .filter(|t| t.requires.is_empty())
                     .any(|t| !t.secret && t.tone == tone && t.side == side)
             };
             if !p.opening.is_empty() && !has_opening(paper.side()) {
@@ -1859,6 +1883,7 @@ fn check_press(c: &Content, err: &mut impl FnMut(String, String)) {
         let has_secret = p
             .opening
             .iter()
+            .filter(|t| t.requires.is_empty())
             .any(|t| t.secret && t.tone == Tone::Neutral && t.side == paper.side());
         if any_secret && !p.opening.is_empty() && !has_secret {
             err(
@@ -1906,7 +1931,8 @@ fn check_press(c: &Content, err: &mut impl FnMut(String, String)) {
         while let Some(start) = rest.find('{') {
             let end = rest[start..].find('}').map(|e| start + e + 1);
             let tag = end.map(|e| &rest[start..e]).unwrap_or(&rest[start..]);
-            if !PLACEHOLDERS.contains(&tag) {
+            let last = crate::inheritance::LAST_WORDS.contains(&tag);
+            if !last && !PLACEHOLDERS.contains(&tag) {
                 err(loc.clone(), format!("unknown placeholder '{tag}'"));
             }
             rest = &rest[end.unwrap_or(rest.len())..];
@@ -2074,6 +2100,7 @@ fn check_voices(c: &Content, err: &mut impl FnMut(String, String)) {
         for m in Mood::ALL {
             let has = lines
                 .iter()
+                .filter(|l| l.requires.is_empty())
                 .any(|l| l.dilemma.is_none() && l.faction == f.id && l.mood == Some(m));
             if !has {
                 err(
