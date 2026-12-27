@@ -70,8 +70,8 @@ pub(crate) enum ReportPage {
     /// for it to fit under them.
     Appointment,
     /// The small items and the talk that have nothing to do with your
-    /// decision (#564), when large text leaves no room for them on the
-    /// papers' and the street's pages.
+    /// decision (#564), when large text or two papers' worth of them leaves
+    /// no room for them on the papers' and the street's pages.
     Elsewhere,
     Street,
 }
@@ -136,7 +136,7 @@ impl ReportPage {
     /// The pages this report has something to print on.
     pub(crate) fn shown(game: &Game, r: &TurnReport) -> Vec<ReportPage> {
         let inset = r.election.as_ref().is_some_and(|e| e.count.is_none());
-        let apart = crate::style::large_text();
+        let apart = clues_apart(r);
         let from = |s: ClueSource| !apart && r.clues.iter().any(|c| c.source == s);
         let papers = !r.papers.is_empty() || inset || from(ClueSource::Paper);
         let street = !game.street_voices(r).is_empty() || from(ClueSource::Street);
@@ -159,6 +159,14 @@ impl ReportPage {
             })
             .collect()
     }
+}
+
+/// Whether the small items and the talk have a page of their own: in large
+/// text, or when two papers wait on the desk and both have something to
+/// overhear (#566).
+pub(super) fn clues_apart(r: &TurnReport) -> bool {
+    let from = |s: ClueSource| r.clues.iter().filter(|c| c.source == s).count();
+    crate::style::large_text() || from(ClueSource::Paper) > 1 || from(ClueSource::Street) > 1
 }
 
 /// Whether the appointment has a page of its own.
@@ -296,7 +304,7 @@ fn page_body(
         }
         ReportPage::Papers => {
             morning_papers(ui, r);
-            if !crate::style::large_text() {
+            if !clues_apart(r) {
                 other_news(ui, r);
             }
             if let Some(el) = &r.election
@@ -1819,6 +1827,26 @@ mod tests {
         assert!(appointment_apart(&r));
         r.appointments.clear();
         assert!(!appointment_apart(&r));
+    }
+
+    #[test]
+    fn two_papers_worth_of_talk_gets_its_own_page() {
+        let g = game(1);
+        let clue = |source| sim::Clue {
+            source,
+            text: "Talk.".into(),
+            by: String::new(),
+            noticed: "the talk".into(),
+        };
+        let mut r = TurnReport {
+            clues: vec![clue(ClueSource::Paper), clue(ClueSource::Street)],
+            ..Default::default()
+        };
+        assert!(!clues_apart(&r));
+        assert!(!ReportPage::shown(&g, &r).contains(&ReportPage::Elsewhere));
+        r.clues.push(clue(ClueSource::Street));
+        assert!(clues_apart(&r));
+        assert!(ReportPage::shown(&g, &r).contains(&ReportPage::Elsewhere));
     }
 
     #[test]

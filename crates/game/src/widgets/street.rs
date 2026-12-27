@@ -26,7 +26,7 @@ const STAGGER_SECS: f64 = 0.18;
 /// they were talking about.
 pub(crate) fn street_page(ui: &mut egui::Ui, game: &Game, r: &TurnReport, still: bool) {
     voices_column(ui, game, r, still);
-    if !crate::style::large_text() {
+    if !super::report::clues_apart(r) {
         overheard(ui, r);
     }
 }
