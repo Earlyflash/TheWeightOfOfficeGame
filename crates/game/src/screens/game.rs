@@ -360,6 +360,7 @@ impl LeaderApp {
         let mut backed = false;
         let mut budgeted = false;
         let mut opened = false;
+        let mut answered = false;
         let mut phone = egui::Rect::NOTHING;
         let mut tray = egui::Rect::NOTHING;
         let mut desk_top = f32::INFINITY;
@@ -447,6 +448,15 @@ impl LeaderApp {
                         let signed = crate::widgets::budget_card(ui, game, view, keys);
                         for (id, level) in signed.unwrap_or_default() {
                             budgeted |= game.set_policy(&id, level).is_ok();
+                        }
+                    }
+                    // The opposition's questions, before the paper (#208).
+                    Screen::Playing if crate::widgets::questions_open(ui.ctx(), game) => {
+                        *shown_turn = game.state.turn;
+                        let tone = crate::widgets::question_card(ui, game, portraits, view, keys);
+                        if let Some(Ok(a)) = tone.map(|t| game.answer(t)) {
+                            crate::widgets::question_answered(ui.ctx(), a);
+                            answered = true;
                         }
                     }
                     // More papers than time: open one of them first (#568).
@@ -747,7 +757,15 @@ impl LeaderApp {
             ReshuffleAsk::Sack(id, pick) => game.reshuffle_to(&id, Some(pick)).is_ok(),
             ReshuffleAsk::Swap(a, b) => game.swap(&a, &b).is_ok(),
         });
-        if (polled || moved || reshuffled || appointed || voted || backed || budgeted || opened)
+        if (polled
+            || moved
+            || reshuffled
+            || appointed
+            || voted
+            || backed
+            || budgeted
+            || opened
+            || answered)
             && next.is_none()
         {
             self.autosave();

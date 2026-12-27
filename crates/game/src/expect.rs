@@ -31,6 +31,8 @@ pub(crate) enum Expect {
     Government,
     /// `budget`: the year's budget is still to be set (`--budget`, #203).
     Budget,
+    /// `questions`: the chamber is sitting (`--questions`, #208).
+    Questions,
     /// `over`: the game has ended.
     Over,
     /// `win`: it has ended well.
@@ -46,6 +48,7 @@ impl Expect {
             "record" => Expect::Record,
             "government" => Expect::Government,
             "budget" => Expect::Budget,
+            "questions" => Expect::Questions,
             "over" => Expect::Over,
             "win" => Expect::Win,
             _ => {
@@ -106,6 +109,10 @@ impl Expect {
                 "--expect government".into(),
             ),
             Expect::Budget => (game.budget_due(), "--expect budget".into()),
+            Expect::Questions => (
+                game.question().is_some() || !game.asked_today().is_empty(),
+                "--expect questions".into(),
+            ),
             Expect::Over => (game.is_over(), "--expect over".into()),
             Expect::Win => (
                 game.state.ending.as_ref().is_some_and(|e| e.is_win()),

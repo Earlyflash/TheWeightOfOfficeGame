@@ -310,6 +310,10 @@ With reserves running dangerously low, the International Monetary Fund offers an
 requires = { flags = ["bank_dropped"] }
 text = "The Fund's file on you opens with Ostrand Bank. The negotiator asks, politely, if you finish what you start."
 
+[[dilemma.callbacks]]
+requires = { flags = ["conceded_debts"] }
+text = "You admitted at question time that the reserves were thin. Every lender has the transcript, and the price went up that afternoon."
+
 [[dilemma.options]]
 label = "Accept the loan and its conditions"
 lean = 2
@@ -618,6 +622,10 @@ noticed = "the folding chairs outside the planning office"
 [[dilemma.callbacks]]
 requires = { flags = ["project_homes"] }
 text = "Your hundred thousand homes are coming. The people in this queue would like to know what to do until then."
+
+[[dilemma.callbacks]]
+requires = { flags = ["conceded_rents"], not_flags = ["project_homes"] }
+text = "You told the chamber you hadn't built what the young need. The tenants' union has asked, politely, for the date you start."
 
 [[dilemma.options]]
 label = "Impose rent controls"

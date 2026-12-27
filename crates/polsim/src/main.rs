@@ -887,6 +887,13 @@ fn cmd_replay(content: Arc<Content>, file: &std::path::Path, turns: Option<usize
                 a.replaces, a.role, a.name
             ),
             Ok(sim::Step::Voted(v)) => println!("{header} · {}", cabinet_vote(&game, &v)),
+            Ok(sim::Step::Answered(a)) => {
+                println!(
+                    "{header} · question time ({}): {}",
+                    a.asked.tone.as_str(),
+                    a.text
+                );
+            }
             Ok(sim::Step::Swapped(e) | sim::Step::PolicySet(e) | sim::Step::ProjectMoved(e)) => {
                 println!("{header} · {}", e.text)
             }
@@ -994,6 +1001,25 @@ fn play_loop(content: &Arc<Content>, game: &mut Game, reveal: bool) -> ExitCode 
             }
             println!();
             continue;
+        }
+        while let Some(q) = game.question() {
+            println!("\n## Question time, {}\n\n\"{}\"", q.def.topic, q.def.text);
+            if !q.note.is_empty() {
+                println!("   {}: \"{}\"", game.minister_name(&q.def.minister), q.note);
+            }
+            for (n, t) in sim::Tone::ALL.into_iter().enumerate() {
+                println!("  {}. {}: \"{}\"", n + 1, t.as_str(), q.def.answer(t));
+            }
+            let Some(Ok(line)) = lines.next() else {
+                return ExitCode::SUCCESS;
+            };
+            let pick = line.trim().parse::<usize>().ok();
+            let Some(tone) = pick.and_then(|n| sim::Tone::ALL.get(n.wrapping_sub(1))) else {
+                continue;
+            };
+            if let Ok(a) = game.answer(*tone) {
+                println!("\n→ {} {} {}", a.text, a.truth, a.misled);
+            }
         }
         let Some(d) = game.current_dilemma() else {
             break;

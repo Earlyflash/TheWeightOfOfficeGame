@@ -297,6 +297,10 @@ text = """
 The rail unions have given notice of an indefinite strike. Their demand is simple: the same job guarantees you gave the Selm dockers. Their leader holds up a newspaper with your photograph at Selm. 'Fair is fair,' he says.
 """
 
+[[dilemma.callbacks]]
+requires = { flags = ["conceded_pay"] }
+text = "'The work was worth more than we paid for it.' You said it at question time, and the union has printed it on the placards."
+
 [[dilemma.options]]
 label = "Give them the same guarantee"
 lean = -2

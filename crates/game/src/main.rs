@@ -139,6 +139,10 @@ struct Args {
     /// sliders at these levels, counted from 1, for screenshots. An
     /// automated run otherwise leaves the budget as it stands.
     budget: Option<Vec<(String, usize)>>,
+    /// `--questions [TONE,..]`: open on question time (#208), if the chamber
+    /// sits, with these answers given and the last one's landing on show.
+    /// An automated run otherwise stays away.
+    questions: Option<Vec<sim::Tone>>,
     /// `--papers [N]`: stop on the choice between an evening's papers (#568),
     /// with sheet N (from 0) picked. An automated run otherwise has the
     /// first paper open.
@@ -200,7 +204,7 @@ struct Args {
     /// screenshots. An "Error:" line if the report has no such page.
     report_page: Option<Result<widgets::ReportPage, String>>,
     /// Print an "Error:" line unless this is where autoplay stops
-    /// (`--expect dilemma:ID|papers:N|crisis:N|warning|record|government|budget|over|win`, #548).
+    /// (`--expect dilemma:ID|papers:N|crisis:N|warning|record|government|budget|questions|over|win`, #548).
     expect: Vec<expect::Expect>,
     /// `--find-seed`: instead of opening the window, look for a seed that
     /// gives `--report-page` and `--expect` what they ask for.
@@ -325,6 +329,13 @@ impl Args {
                     }
                     a.budget = Some(parse_budget(picks.as_deref()));
                 }
+                "--questions" => {
+                    let tones = it.peek().filter(|t| !t.starts_with("--")).cloned();
+                    if tones.is_some() {
+                        it.next();
+                    }
+                    a.questions = Some(parse_tones(tones.as_deref()));
+                }
                 "--papers" => {
                     let n = it.peek().and_then(|t| t.parse().ok());
                     if n.is_some() {
@@ -433,7 +444,7 @@ impl Args {
                 },
                 "--help" | "-h" => {
                     println!(
-                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER[:region|wealth]] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N [--spend cabinet|voters]] [--back ID] [--chronicle] [--classic] [--no-timers] [--meters factions|cabinet] [--phone] [--tray] [--ministries] [--bulletin] [--moods] [--crisis [--crisis-folder]] [--budget [ID:LEVEL,..]] [--papers [N]] [--handover] [--sleep N] [--vote] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--unlock-all] [--choose-start] [--your-leader] [--leader] [--background ID] [--guide [N]] [--how-to-play] [--credits] [--record [endings|dilemmas|career]] [--past-games N [--inherit]] [--seeds] [--careers [new|delete]] [--slot N] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--to-election] [--form-default] [--partners N] [--expect-over] [--report-page NAME] [--expect dilemma:ID|papers:N|crisis:N|warning|record|government|budget|over|win] [--find-seed] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
+                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER[:region|wealth]] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N [--spend cabinet|voters]] [--back ID] [--chronicle] [--classic] [--no-timers] [--meters factions|cabinet] [--phone] [--tray] [--ministries] [--bulletin] [--moods] [--crisis [--crisis-folder]] [--budget [ID:LEVEL,..]] [--questions [TONE,..]] [--papers [N]] [--handover] [--sleep N] [--vote] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--unlock-all] [--choose-start] [--your-leader] [--leader] [--background ID] [--guide [N]] [--how-to-play] [--credits] [--record [endings|dilemmas|career]] [--past-games N [--inherit]] [--seeds] [--careers [new|delete]] [--slot N] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--to-election] [--form-default] [--partners N] [--expect-over] [--report-page NAME] [--expect dilemma:ID|papers:N|crisis:N|warning|record|government|budget|questions|over|win] [--find-seed] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
                     );
                     println!(
                         "Hidden stats are on by default; --show-stats starts with exact numbers."
@@ -476,6 +487,14 @@ fn parse_budget(v: Option<&str>) -> Vec<(String, usize)> {
             let (id, level) = s.split_once(':').unwrap_or((s, ""));
             (id.to_string(), level.parse().unwrap_or(0))
         })
+        .collect()
+}
+
+/// `--questions attack,concede`: tones by name; anything else is left out.
+fn parse_tones(v: Option<&str>) -> Vec<sim::Tone> {
+    v.unwrap_or("")
+        .split(',')
+        .filter_map(|s| sim::Tone::ALL.into_iter().find(|t| t.as_str() == s))
         .collect()
 }
 
@@ -771,6 +790,22 @@ impl LeaderApp {
         if let (true, None, Some(game)) = (app.args.automated(), &app.args.budget, &app.game) {
             widgets::close_budget(&cc.egui_ctx, game);
         }
+        match (&app.args.questions, &mut app.game) {
+            (Some(tones), Some(game)) => {
+                for tone in tones {
+                    if let Ok(a) = game.answer(*tone) {
+                        widgets::question_answered(&cc.egui_ctx, a);
+                    }
+                }
+                if let Some(n) = app.args.select {
+                    widgets::pick_tone(&cc.egui_ctx, game, n);
+                }
+            }
+            (None, Some(game)) if app.args.automated() => {
+                widgets::close_questions(&cc.egui_ctx, game);
+            }
+            _ => {}
+        }
         // An evening of two papers has the first open, unless `--papers`
         // asks for the choice.
         if let Some(game) = &app.game {
@@ -857,10 +892,11 @@ impl LeaderApp {
     }
 
     /// Whether something else is on the desk ahead of the dilemma: the
-    /// handover file, the year's budget, or the choice between two papers.
+    /// handover file, the year's budget, question time, or the choice between two papers.
     fn before_the_paper(&self, ctx: &egui::Context, game: &sim::Game) -> bool {
         self.handover.due(game)
             || widgets::budget_open(ctx, game)
+            || widgets::questions_open(ctx, game)
             || widgets::evening_open(ctx, game)
     }
 
