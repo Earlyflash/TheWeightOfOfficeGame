@@ -8,6 +8,7 @@ title = "A Billionaire Comes Calling"
 advisor = "finance"
 weight = 14
 tags = ["economy", "business", "environment", "arc:velorum"]
+requires = { not_flags = ["inherited_velorum_built"] }
 text = """
 Velorum, a foreign battery maker, will build a gigafactory outside the northern town of Dorn — five thousand jobs in a region where one in four young men is unemployed. Their price: ten years without corporate tax, and an exemption from the groundwater rules that protect the Dorn aquifer.
 """

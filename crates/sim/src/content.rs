@@ -571,6 +571,10 @@ pub struct World {
     /// with (see [`crate::dossier`]). None = no handover file.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dossier: Option<crate::dossier::DossierConfig>,
+    /// What a finished career hands on to the next (see
+    /// [`crate::inheritance`]). None = every career starts afresh.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub inheritance: Option<crate::inheritance::InheritanceConfig>,
     /// Memos from your deputy after a summit (see [`Choice::away`]).
     #[serde(default, skip_serializing_if = "DeputyConfig::is_empty")]
     pub deputy: DeputyConfig,

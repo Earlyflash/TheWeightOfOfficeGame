@@ -9,7 +9,7 @@
 
 use clap::{Parser, Subcommand};
 use serde::{Deserialize, Serialize};
-use sim::balance::{self, BalanceReport, Policy};
+use sim::balance::{self, BalanceReport, ChainReport, Policy};
 use sim::validate::{Severity, validate};
 use sim::{Content, Game};
 use std::io::{BufRead, Write};
@@ -56,6 +56,12 @@ enum Cmd {
         /// Leave out everything scenario wins unlock: a new player's game.
         #[arg(long)]
         locked: bool,
+        /// Chain careers: report how each policy does in the country an
+        /// earlier career left behind, after bad, average and good ones and
+        /// after the worst and best twentieth. `--check` holds each to that
+        /// policy's own targets.
+        #[arg(long, conflicts_with_all = ["tighten", "history"])]
+        chain: bool,
         #[arg(long)]
         json: bool,
         /// Compare against targets and exit 1 on failure.
@@ -159,6 +165,7 @@ fn main() -> ExitCode {
             seed,
             policies,
             locked,
+            chain,
             json,
             check,
             tighten,
@@ -181,6 +188,7 @@ fn main() -> ExitCode {
                     seed,
                     policies: &policies,
                     locked,
+                    chain,
                     json,
                     check,
                     tighten,
@@ -277,6 +285,7 @@ struct BalanceArgs<'a> {
     seed: u64,
     policies: &'a str,
     locked: bool,
+    chain: bool,
     json: bool,
     check: bool,
     tighten: bool,
@@ -290,6 +299,7 @@ fn cmd_balance(content: Arc<Content>, args: BalanceArgs) -> ExitCode {
         seed,
         policies,
         locked,
+        chain,
         json,
         check,
         tighten,
@@ -298,6 +308,7 @@ fn cmd_balance(content: Arc<Content>, args: BalanceArgs) -> ExitCode {
     } = args;
     let unlocks = locked.then(sim::Unlocks::default);
     let mut reports = Vec::new();
+    let mut chains = Vec::new();
     for p in policies.split(',').map(str::trim).filter(|s| !s.is_empty()) {
         let policy: Policy = match p.parse() {
             Ok(p) => p,
@@ -306,10 +317,22 @@ fn cmd_balance(content: Arc<Content>, args: BalanceArgs) -> ExitCode {
                 return ExitCode::from(2);
             }
         };
+        if chain {
+            let content = Arc::clone(&content);
+            let Some(r) = balance::run_chain(content, policy, runs, seed, unlocks.clone()) else {
+                eprintln!("nothing to inherit: a scenario, or no [inheritance] in world.toml");
+                return ExitCode::from(2);
+            };
+            chains.push((p.to_string(), r));
+            continue;
+        }
         reports.push((
             p.to_string(),
             balance::run_with(Arc::clone(&content), policy, runs, seed, unlocks.clone()),
         ));
+    }
+    if chain {
+        return finish_chain(&chains, json, check.then_some(targets_path));
     }
 
     if json {
@@ -372,16 +395,78 @@ fn cmd_balance(content: Arc<Content>, args: BalanceArgs) -> ExitCode {
             }
         }
     };
-    let failures = check_targets(&targets, &reports);
+    verdict(&check_targets(&targets, &reports))
+}
+
+fn verdict(failures: &[String]) -> ExitCode {
     if failures.is_empty() {
         eprintln!("balance: all targets met");
         ExitCode::SUCCESS
     } else {
-        for f in &failures {
+        for f in failures {
             eprintln!("BALANCE FAIL: {f}");
         }
         ExitCode::FAILURE
     }
+}
+
+/// Print `balance --chain`, and hold it to the targets file if given one.
+fn finish_chain(
+    chains: &[(String, ChainReport)],
+    json: bool,
+    targets: Option<&PathBuf>,
+) -> ExitCode {
+    let kinds = |r: &ChainReport| {
+        [
+            ("after a bad career", r.bad.clone()),
+            ("after an average career", r.average.clone()),
+            ("after a good career", r.good.clone()),
+            ("after the worst 1 in 20", r.worst.clone()),
+            ("after the best 1 in 20", r.best.clone()),
+        ]
+    };
+    if json {
+        let map: std::collections::BTreeMap<_, _> = chains.iter().map(|(n, r)| (n, r)).collect();
+        println!("{}", serde_json::to_string_pretty(&map).unwrap());
+    } else {
+        for (name, r) in chains {
+            println!(
+                "== {name} in an inherited country ({} runs each)",
+                r.bad.runs
+            );
+            for (kind, r) in kinds(r) {
+                let (win, turns) = (r.win_rate * 100.0, r.mean_turns);
+                println!("   {kind:<30} win rate {win:>5.1}%, mean turns {turns:>5.1}");
+            }
+            println!();
+        }
+    }
+    let Some(path) = targets else {
+        return ExitCode::SUCCESS;
+    };
+    let read = std::fs::read_to_string(path).map_err(|e| e.to_string());
+    let parsed = read.and_then(|t| toml::from_str::<Targets>(&t).map_err(|e| e.to_string()));
+    let policy = match parsed {
+        Ok(t) => t.policy,
+        Err(e) => {
+            eprintln!("{}: {e}", path.display());
+            return ExitCode::from(2);
+        }
+    };
+    // Dead content and dominant options are judged on normal games, which
+    // see every dilemma.
+    let targets = Targets {
+        policy,
+        ..Default::default()
+    };
+    let mut failures = Vec::new();
+    for (name, r) in chains {
+        for (kind, r) in kinds(r) {
+            let fails = check_targets(&targets, &[(name.clone(), r)]);
+            failures.extend(fails.iter().map(|f| format!("{kind}, {f}")));
+        }
+    }
+    verdict(&failures)
 }
 
 fn check_targets(t: &Targets, reports: &[(String, BalanceReport)]) -> Vec<String> {

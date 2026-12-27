@@ -17,6 +17,7 @@ pub mod electorate;
 pub mod evenings;
 pub mod forming;
 pub mod game;
+pub mod inheritance;
 pub mod leader;
 pub mod leaks;
 pub mod legacy;
@@ -50,6 +51,7 @@ pub use game::{
     AppointError, DeputyMemo, Ending, Game, GameError, Poll, PollError, PollReading, QuarterChange,
     ReshuffleError, Sacking, Seated, Snapshot, Swap, TurnReport, Upcoming,
 };
+pub use inheritance::{CarryDef, CarryKind, Inheritance};
 pub use leader::{Leader, LeaderChoices, Pronouns};
 pub use policies::{PolicyDef, PolicyError, PolicyLevel, PolicySetting};
 pub use replay::{Action, REPLAY_FORMAT, Replay, ReplayError, Step};

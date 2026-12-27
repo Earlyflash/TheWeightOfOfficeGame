@@ -236,7 +236,7 @@ text = "If you do this, I'll be resigning with a statement that makes it worse."
 id = "imf_loan"
 title = "Terms and Conditions"
 advisor = "finance"
-requires = { max = { treasury = 22 } }
+requires = { max = { treasury = 22 }, not_flags = ["inherited_imf_program"] }
 weight = 30
 tags = ["economy", "foreign"]
 text = """
@@ -323,6 +323,7 @@ title = "Living Longer"
 advisor = "finance"
 weight = 12
 tags = ["economy", "welfare"]
+requires = { not_flags = ["inherited_pension_age_raised", "inherited_pension_two_tier"] }
 text = """
 The pension fund will be empty in eleven years. Actuaries say the retirement age must rise from 63 to 66, or contributions must jump by a third. Bricklayers and nurses point out that they cannot do their jobs at 66, even if office workers can.
 """
@@ -435,6 +436,7 @@ title = "Nowhere to Live"
 advisor = "labour"
 weight = 12
 tags = ["economy", "welfare"]
+requires = { not_flags = ["inherited_rent_controls", "inherited_public_homes", "inherited_planning_deregulated"] }
 text = """
 Rents in the capital have doubled in five years. Nurses and teachers commute three hours a day. A young couple was found living in a car park stairwell with their baby. Activists want rent controls; developers say that would end new construction overnight.
 """
@@ -545,7 +547,7 @@ text = "Taxing foreigners will be read abroad as hostility, whatever the reason.
 id = "water_company"
 title = "Varn Water Runs Dry"
 advisor = "finance"
-requires = { min_turn = 4 }
+requires = { min_turn = 4, not_flags = ["inherited_water_nationalised"] }
 weight = 8
 tags = ["economy", "environment"]
 text = """

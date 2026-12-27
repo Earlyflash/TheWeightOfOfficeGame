@@ -952,6 +952,14 @@ pub fn validate(c: &Content) -> Vec<Issue> {
             .flat_map(|d| d.options.iter())
             .flat_map(|o| o.breaks.iter().cloned()),
     );
+    crate::inheritance::check(c, &settable, &mut |m| err("[inheritance]".into(), m));
+    if let Some(i) = &c.world.inheritance {
+        settable.extend(
+            i.carry
+                .iter()
+                .map(|d| crate::inheritance::inherited(&d.flag)),
+        );
+    }
     check_scenarios(c, &read, &settable, &mut err);
     let settable_ref: BTreeSet<&str> = settable.iter().map(String::as_str).collect();
     let settable = settable_ref;

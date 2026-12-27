@@ -460,7 +460,7 @@ id = "under_16_ban"
 title = "Too Young to Scroll"
 advisor = "health"
 tags = ["rights", "health", "arc:digital"]
-requires = { min_turn = 5 }
+requires = { min_turn = 5, not_flags = ["inherited_youth_ban"] }
 text = """
 Lise Arden was fourteen when she died, after months of messages from strangers on a video app. Her parents' campaign, Safe at Sixteen, has 900,000 signatures for a ban on social media under sixteen. The platforms say a ban pushes children to darker corners of the web, and that the only way to check a child's age is to check everyone's.
 """

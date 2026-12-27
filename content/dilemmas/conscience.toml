@@ -401,7 +401,7 @@ effects = { press = -2, treasury = -1 }
 id = "assisted_dying"
 title = "A Good Death"
 advisor = "justice"
-requires = { min_turn = 4 }
+requires = { min_turn = 4, not_flags = ["inherited_assisted_dying_law"] }
 weight = 11
 tags = ["health", "rights", "arc:conscience"]
 text = """

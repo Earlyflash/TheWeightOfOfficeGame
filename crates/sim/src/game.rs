@@ -10,6 +10,7 @@ use crate::content::{
 use crate::election::{self, Count, RegionResult, Shift};
 use crate::electorate::{RECORD_START, TRAITS};
 use crate::evenings::Decider;
+use crate::inheritance::{Inheritance, inherited};
 use crate::newsroom::PressError;
 use crate::replay::Action;
 use crate::rng::Rng;
@@ -572,6 +573,10 @@ pub struct GameState {
     /// extra content is in it (see [`crate::unlocks`]). `None` = everything.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unlocks: Option<Unlocks>,
+    /// The career this one follows, when it started in the country another
+    /// left behind (see [`crate::inheritance`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub inheritance: Option<Inheritance>,
     /// 0-based turn counter.
     pub turn: u32,
     pub values: BTreeMap<String, i32>,
@@ -741,7 +746,22 @@ impl Game {
     /// A game with only the extra content that `unlocks` opens (`None` =
     /// all of it).
     pub fn with_unlocks(content: Arc<Content>, seed: u64, unlocks: Option<Unlocks>) -> Self {
-        let values = content.meters().map(|m| (m.id.clone(), m.start)).collect();
+        Self::start(content, seed, unlocks, None)
+    }
+
+    /// The start of every game. `inheritance` needs content with an
+    /// `[inheritance]` block (see [`Game::inheriting`]).
+    pub(crate) fn start(
+        content: Arc<Content>,
+        seed: u64,
+        unlocks: Option<Unlocks>,
+        inheritance: Option<Inheritance>,
+    ) -> Self {
+        let inherits = inheritance.as_ref().zip(content.world.inheritance.as_ref());
+        let values = match inherits {
+            Some((i, cfg)) => i.start_values(cfg, &content),
+            None => content.meters().map(|m| (m.id.clone(), m.start)).collect(),
+        };
         let confidence = content
             .world
             .advisors
@@ -749,7 +769,12 @@ impl Game {
             .map(|a| (a.id.clone(), a.confidence))
             .collect();
         let agendas = draw_agendas(&content, seed);
-        let flags = content.start_flags().iter().cloned().collect();
+        let mut flags: BTreeSet<String> = content.start_flags().iter().cloned().collect();
+        let mut intro = content.active_scenario().map(|s| s.intro.clone());
+        if let Some((i, cfg)) = inherits {
+            flags.extend(i.standing(cfg).map(|c| inherited(&c.flag)));
+            intro = Some(cfg.intro.replace("{years}", &cfg.years.to_string()));
+        }
         // A scenario's opening dilemma is a followup due at once.
         let queued = content
             .active_scenario()
@@ -757,12 +782,11 @@ impl Game {
             .map(|id| (0, id))
             .into_iter()
             .collect();
-        let log = content
-            .active_scenario()
-            .filter(|s| !s.intro.trim().is_empty())
-            .map(|s| LogEntry {
+        let log = intro
+            .filter(|text| !text.trim().is_empty())
+            .map(|text| LogEntry {
                 turn: 0,
-                text: s.intro.clone(),
+                text,
                 changes: Effects::new(),
                 origin: None,
                 proven_right: Vec::new(),
@@ -776,6 +800,7 @@ impl Game {
                 scenario: content.scenario.clone(),
                 leader: content.leader.clone(),
                 unlocks,
+                inheritance,
                 turn: 0,
                 values,
                 confidence,

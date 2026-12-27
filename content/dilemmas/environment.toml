@@ -158,6 +158,7 @@ advisor = "finance"
 followup_only = true
 weight = 10
 tags = ["environment", "economy", "arc:flood"]
+requires = { not_flags = ["inherited_state_flood_cover", "inherited_managed_retreat"] }
 text = """
 The Varn has gone down. The insurers have looked at the valley and decided it can no longer be insured: renewals are being refused across the floodplain, and the banks will not lend on homes without cover. Ines Moravec wants to know who carries the risk now.
 """
@@ -263,7 +264,7 @@ effects = { stability = 3, farmers = 1 }
 id = "varn_dam"
 title = "The Dam at Oskel"
 advisor = "agriculture"
-requires = { flags = ["varn_flood"], min_turn = 10 }
+requires = { flags = ["varn_flood"], min_turn = 10, not_flags = ["inherited_oskel_dam", "inherited_wetlands_restored"] }
 weight = 30
 tags = ["environment", "economy", "arc:flood"]
 text = """
@@ -359,7 +360,7 @@ effects = { stability = 3 }
 id = "nitrogen_ruling"
 title = "Poison in the Marsh"
 advisor = "justice"
-requires = { min_turn = 5 }
+requires = { min_turn = 5, not_flags = ["inherited_farm_buyouts"] }
 weight = 10
 tags = ["environment", "rural", "arc:nature"]
 text = """

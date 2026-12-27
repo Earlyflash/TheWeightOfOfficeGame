@@ -16,6 +16,7 @@
 use crate::content::Content;
 use crate::content::PollBy;
 use crate::game::{Game, GameError, PollError};
+use crate::inheritance::Inheritance;
 use crate::unlocks::Unlocks;
 use serde::{Deserialize, Serialize};
 use std::fmt;
@@ -79,7 +80,7 @@ pub enum Action {
     LeadOpposition,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Replay {
     pub format: u32,
     pub content_version: String,
@@ -90,6 +91,10 @@ pub struct Replay {
     /// What was unlocked (see [`crate::unlocks`]); `None` = everything.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unlocks: Option<Unlocks>,
+    /// The career this one followed, if any (see [`crate::inheritance`]),
+    /// without its leader.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub inheritance: Option<Inheritance>,
     // The player's leader is left out on purpose: see `crate::leader`.
     pub actions: Vec<Action>,
 }
@@ -186,7 +191,12 @@ impl Replay {
                 current: content.version().to_string(),
             });
         }
-        Ok(Game::with_unlocks(content, self.seed, self.unlocks.clone()))
+        let unlocks = self.unlocks.clone();
+        match &self.inheritance {
+            None => Ok(Game::with_unlocks(content, self.seed, unlocks)),
+            Some(i) => Game::inheriting(content, self.seed, unlocks, i.clone())
+                .ok_or_else(|| ReplayError::Corrupt("a scenario can't inherit".into())),
+        }
     }
 
     /// Apply action `step` to `game`, which must have had actions
@@ -305,6 +315,7 @@ impl Game {
             seed: self.state.seed,
             scenario: self.state.scenario.clone(),
             unlocks: self.state.unlocks.clone(),
+            inheritance: self.state.inheritance.as_ref().map(Inheritance::anonymous),
             actions: self.state.actions.clone(),
         })
     }

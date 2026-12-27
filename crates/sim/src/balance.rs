@@ -4,10 +4,11 @@
 //! difficulty drift that a static validator can't see.
 
 use crate::capital::Spend;
-use crate::content::{Choice, Content, Effects, MeterRef};
+use crate::content::{Choice, Content, Dilemma, Effects, MeterRef};
 use crate::crisis::CrisisOutcome;
 use crate::election::shortfall;
 use crate::game::{Ending, Game};
+use crate::inheritance::Inheritance;
 use crate::rng::Rng;
 use crate::scenario::ScenarioResult;
 use crate::unlocks::{self, Unlocks};
@@ -124,6 +125,19 @@ pub fn run_with(
     seed: u64,
     unlocks: Option<Unlocks>,
 ) -> BalanceReport {
+    run_after(content, policy, runs, seed, unlocks, &[])
+}
+
+/// [`run_with`], with game `i` started from inheritance `i` of `left` (and
+/// round again); none = normal new games.
+fn run_after(
+    content: Arc<Content>,
+    policy: Policy,
+    runs: u64,
+    seed: u64,
+    unlocks: Option<Unlocks>,
+    left: &[Inheritance],
+) -> BalanceReport {
     let mut wins = 0u64;
     let (mut met, mut gold) = (0u64, 0u64);
     let mut turns = 0u64;
@@ -132,65 +146,18 @@ pub fn run_with(
     let mut lost_by_region = BTreeMap::new();
     let mut lost = 0u64;
     let mut final_sum: BTreeMap<String, f64> = BTreeMap::new();
-    let mut picks: BTreeMap<String, Vec<u64>> = content
-        .dilemmas
-        .iter()
-        .map(|d| (d.id.clone(), vec![0; d.options.len()]))
-        .collect();
-    let mut defers: BTreeMap<String, u64> = BTreeMap::new();
+    let mut tally = Tally::new(&content);
     let mut delegated: BTreeMap<String, u64> = BTreeMap::new();
-    let mut spends = 0u64;
     let mut decisions = 0u64;
     let mut crises: BTreeMap<String, BTreeMap<String, u64>> = BTreeMap::new();
 
     let mut seeder = Rng::new(seed);
-    for _ in 0..runs {
-        let mut game = Game::with_unlocks(Arc::clone(&content), seeder.next_u64(), unlocks.clone());
+    for i in 0..runs {
+        let after = (!left.is_empty()).then(|| left[i as usize % left.len()].clone());
+        let (seed, unlocks) = (seeder.next_u64(), unlocks.clone());
+        let mut game = Game::start(Arc::clone(&content), seed, unlocks, after);
         let mut bot = Rng::new(seeder.next_u64());
-        let guard = content.total_turns() as usize * 4 + 16;
-        for _ in 0..guard {
-            if game.is_over() {
-                break;
-            }
-            // A hung parliament: govern the way the sim used to choose.
-            if game.forming_government().is_some() {
-                if game.form_government(game.default_government()).is_err() {
-                    break;
-                }
-                continue;
-            }
-            take_paper(&mut game, policy, &mut bot);
-            let Some(d) = game.current_dilemma() else {
-                break;
-            };
-            let id = d.id.clone();
-            maybe_reshuffle(&mut game, policy, &mut bot);
-            set_budget(&mut game, policy, &mut bot);
-            let opts = game.available_options();
-            let pick = match policy {
-                Policy::Random => opts[bot.below(opts.len() as u64) as usize].0,
-                Policy::Greedy | Policy::Populist => best_option(&game, &opts, policy, &mut bot),
-            };
-            // A careful bot sleeps on a decision when every option is bad
-            // enough that paying to wait, and facing worse losses later,
-            // still looks better. The random floor never does.
-            if policy != Policy::Random && should_defer(&game, &opts, pick, policy) {
-                *defers.entry(id).or_default() += 1;
-                if game.defer().is_err() {
-                    break;
-                }
-                continue;
-            }
-            if let Some(v) = picks.get_mut(&id) {
-                v[pick] += 1;
-            }
-            take_sides(&mut game, policy, &mut bot);
-            let spend = worth_spending(&game, pick, policy);
-            spends += u64::from(spend.is_some());
-            if game.choose_spending(pick, spend).is_err() {
-                break;
-            }
-        }
+        play(&mut game, policy, &mut bot, &mut tally);
         turns += game.state.turn as u64;
         decisions += game.state.history.len() as u64;
         for run in &game.state.crises {
@@ -240,9 +207,9 @@ pub fn run_with(
     let mut never_fired = Vec::new();
     let mut dominant_options = Vec::new();
     for d in &content.dilemmas {
-        let counts = &picks[&d.id];
+        let counts = &tally.picks[&d.id];
         let fired: u64 = counts.iter().sum();
-        let deferred = defers.get(&d.id).copied().unwrap_or(0);
+        let deferred = tally.defers.get(&d.id).copied().unwrap_or(0);
         let left = delegated.get(&d.id).copied().unwrap_or(0);
         let pick_share: Vec<f64> = counts
             .iter()
@@ -294,13 +261,13 @@ pub fn run_with(
             .map(|_| gold as f64 / n),
         mean_turns: turns as f64 / n,
         mean_decisions: decisions as f64 / n,
-        mean_spends: spends as f64 / n,
+        mean_spends: tally.spends as f64 / n,
         mean_delegated: content
             .world
             .evenings
             .enabled
             .then(|| delegated.values().sum::<u64>() as f64 / n),
-        mean_defers: defers.values().sum::<u64>() as f64 / n,
+        mean_defers: tally.defers.values().sum::<u64>() as f64 / n,
         endings,
         crises,
         lost_by_type,
@@ -309,6 +276,142 @@ pub fn run_with(
         dilemmas,
         never_fired,
         dominant_options,
+    }
+}
+
+/// How `policy` does in the country another career left behind (see
+/// [`crate::inheritance`]), by what sort of career that was.
+#[derive(Debug, Clone, Serialize)]
+pub struct ChainReport {
+    /// The third of first careers that left the least behind.
+    pub bad: BalanceReport,
+    pub average: BalanceReport,
+    /// The third that left the most.
+    pub good: BalanceReport,
+    /// The twentieth that left the very least.
+    pub worst: BalanceReport,
+    /// The twentieth that left the very most.
+    pub best: BalanceReport,
+}
+
+/// Play `runs` first careers, half with `policy` and half at random so that
+/// they end in every kind of state, then a third as many second careers
+/// after each kind. `None` where nothing can be inherited: in a scenario, or
+/// without an `[inheritance]`.
+pub fn run_chain(
+    content: Arc<Content>,
+    policy: Policy,
+    runs: u64,
+    seed: u64,
+    unlocks: Option<Unlocks>,
+) -> Option<ChainReport> {
+    if content.scenario.is_some() {
+        return None;
+    }
+    let cfg = content.world.inheritance.as_ref()?;
+    let mut seeder = Rng::new(seed);
+    let mut tally = Tally::new(&content);
+    let mut left: Vec<Inheritance> = (0..runs.max(3))
+        .filter_map(|i| {
+            let first = [policy, Policy::Random][i as usize % 2];
+            let seed = seeder.next_u64();
+            let mut game = Game::with_unlocks(Arc::clone(&content), seed, unlocks.clone());
+            let mut bot = Rng::new(seeder.next_u64());
+            play(&mut game, first, &mut bot, &mut tally);
+            Inheritance::of(&game)
+        })
+        .collect();
+    // Every meter is better high than low, so their sum ranks the starts.
+    left.sort_by_key(|i| i.start_values(cfg, &content).values().sum::<i32>());
+    let third = left.len().div_ceil(3);
+    let tail = left.len().div_ceil(20);
+    let next = seeder.next_u64();
+    let after = |left: &[Inheritance]| {
+        let runs = third as u64;
+        run_after(
+            Arc::clone(&content),
+            policy,
+            runs,
+            next,
+            unlocks.clone(),
+            left,
+        )
+    };
+    Some(ChainReport {
+        bad: after(&left[..third]),
+        average: after(&left[third..left.len() - third]),
+        good: after(&left[left.len() - third..]),
+        worst: after(&left[..tail]),
+        best: after(&left[left.len() - tail..]),
+    })
+}
+
+/// What the bots did over a batch of games.
+struct Tally {
+    /// dilemma id -> times each option was picked.
+    picks: BTreeMap<String, Vec<u64>>,
+    /// dilemma id -> times it was put off.
+    defers: BTreeMap<String, u64>,
+    /// Decisions softened with political capital.
+    spends: u64,
+}
+
+impl Tally {
+    fn new(content: &Content) -> Self {
+        let blank = |d: &Dilemma| (d.id.clone(), vec![0; d.options.len()]);
+        Self {
+            picks: content.dilemmas.iter().map(blank).collect(),
+            defers: BTreeMap::new(),
+            spends: 0,
+        }
+    }
+}
+
+/// Play `game` to its end with `policy`.
+fn play(game: &mut Game, policy: Policy, bot: &mut Rng, tally: &mut Tally) {
+    let guard = game.content.total_turns() as usize * 4 + 16;
+    for _ in 0..guard {
+        if game.is_over() {
+            break;
+        }
+        // A hung parliament: govern the way the sim used to choose.
+        if game.forming_government().is_some() {
+            if game.form_government(game.default_government()).is_err() {
+                break;
+            }
+            continue;
+        }
+        take_paper(game, policy, bot);
+        let Some(d) = game.current_dilemma() else {
+            break;
+        };
+        let id = d.id.clone();
+        maybe_reshuffle(game, policy, bot);
+        set_budget(game, policy, bot);
+        let opts = game.available_options();
+        let pick = match policy {
+            Policy::Random => opts[bot.below(opts.len() as u64) as usize].0,
+            Policy::Greedy | Policy::Populist => best_option(game, &opts, policy, bot),
+        };
+        // A careful bot sleeps on a decision when every option is bad
+        // enough that paying to wait, and facing worse losses later,
+        // still looks better. The random floor never does.
+        if policy != Policy::Random && should_defer(game, &opts, pick, policy) {
+            *tally.defers.entry(id).or_default() += 1;
+            if game.defer().is_err() {
+                break;
+            }
+            continue;
+        }
+        if let Some(v) = tally.picks.get_mut(&id) {
+            v[pick] += 1;
+        }
+        take_sides(game, policy, bot);
+        let spend = worth_spending(game, pick, policy);
+        tally.spends += u64::from(spend.is_some());
+        if game.choose_spending(pick, spend).is_err() {
+            break;
+        }
     }
 }
 
