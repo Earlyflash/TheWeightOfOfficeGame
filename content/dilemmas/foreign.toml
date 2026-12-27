@@ -385,6 +385,7 @@ title = "Join the Bloc?"
 advisor = "foreign"
 weight = 12
 tags = ["foreign", "economy"]
+requires = { not_flags = ["inherited_in_trade_bloc"] }
 text = """
 The Northern Trade Bloc has invited Calder to join. Tariff-free access to a market of two hundred million people. But bloc rules would open Calder's farms to cheap imports and ban the state aid that props up half the northern industry.
 """
@@ -799,7 +800,7 @@ text = "You'll let eleven thousand people veto cheaper heating for four million?
 id = "national_service"
 title = "Eighteen"
 advisor = "interior"
-requires = { any_flags = ["mobilised", "durmark_standoff", "durmark_appeased"], min_turn = 8 }
+requires = { any_flags = ["mobilised", "durmark_standoff", "durmark_appeased"], min_turn = 8, not_flags = ["inherited_conscription"] }
 weight = 25
 tags = ["security", "society", "arc:durmark"]
 text = """

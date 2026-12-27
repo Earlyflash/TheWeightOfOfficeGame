@@ -11,6 +11,7 @@ deferrable = false   # a crisis: it cannot wait
 advisor = "interior"
 weight = 14
 tags = ["security", "rights", "arc:surveillance"]
+requires = { not_flags = ["inherited_surveillance"] }
 text = """
 Police have foiled a plot to bomb the Midsummer festival in the capital. They got lucky: an informant. Tomas Brand wants a law letting the security services read encrypted messages without a warrant. He says the next plot won't come with an informant.
 """
@@ -653,7 +654,7 @@ text = "We'd be paying for Durmark's land grab out of our own budget."
 id = "gang_emergency"
 title = "Harbour Rise"
 advisor = "interior"
-requires = { min_turn = 6 }
+requires = { min_turn = 6, not_flags = ["inherited_state_of_exception"] }
 weight = 10
 tags = ["security", "rights", "arc:gangs"]
 text = """

@@ -571,6 +571,44 @@ agenda, notes of at most 120 characters, no placeholders but `{name}` and
 agenda): a sentence used only as a wrong note would give itself away to
 anyone who has played twice. Leave the whole block out for no file.
 
+### Inherited countries (`[inheritance]`)
+
+A finished career can hand its country on to a new one (#572):
+`Inheritance::of(&game)` takes what it left, `Game::inheriting` starts the
+next career from it. The last leader is history, never an opponent.
+
+```toml
+[inheritance]
+years = 4      # between the two careers
+keep = 40      # percent of the way from a meter's normal start to where it was left
+most = 6       # but no meter starts further than this from normal
+intro = "{years} years on, you take over a country..."   # opens the chronicle
+carry = [
+  { flag = "oskel_dam", kind = "law", text = "The Oskel dam stands, with a drowned village behind it." },
+  { flag = "bank_public", kind = "law", text = "...", unless = ["bank_failed"] },
+]
+```
+
+- `carry` lists the decisions that outlast a career, by the flag they set.
+  `kind` is `law` (still in force) or `unfinished`; `text` tells the next
+  leader how things stand; `unless` names flags that mean it was undone.
+  Every other flag is dropped, so no arc starts half-finished.
+- The new career starts with `inherited_<flag>`, never the flag itself, so
+  text about what *you* did can't fire and a normal game never sees it. Read
+  it like any flag: `not_flags = ["inherited_oskel_dam"]` keeps a settled
+  question off the desk, and a callback can bring it back up.
+- What a career inherited and didn't undo goes on to the one after it.
+- Scenarios, shared seeds and the daily challenge never inherit. Saves and
+  replays keep the inheritance; replays leave the old leader's name out.
+- `polsim balance --chain` plays first careers, then reports how each bot does
+  after bad, average and good ones and after the worst and best twentieth.
+  `check.sh` holds the careful bot to its `balance.toml` targets in all five.
+
+The validator wants carried flags that something sets, each once, a text of
+at most 120 characters, a `most` that keeps every meter clear of its fail
+line, and no option setting an `inherited_` flag. A carried flag that nothing
+reads is a dangling decision.
+
 ## `world.toml` — polls
 
 Polls give a noisy reading of every faction and of the vote, each within
