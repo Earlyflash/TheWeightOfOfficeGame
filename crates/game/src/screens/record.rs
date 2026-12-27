@@ -754,6 +754,10 @@ fn compare_page(ui: &mut egui::Ui, c: &Content, profile: &Profile) {
         1 => "Your last game. Finish another to compare the two.".to_string(),
         n => format!("Your last {n} games, newest first. Click two to compare their votes."),
     };
+    let text = match super::compare::any_linked(profile) {
+        true => format!("{text} A line joins careers that followed one another."),
+        false => text,
+    };
     progress(ui, text);
     if !profile.runs.is_empty() {
         super::compare::compare(ui, c, profile, None, crate::profile::RUNS);

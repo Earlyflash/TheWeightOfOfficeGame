@@ -83,6 +83,9 @@ screens=(
   "choose-start|--choose-start"
   "choose-start-rewards|--choose-start --scenario the_border"
   "choose-start-locked|--choose-start --scenario fragile_coalition"
+  "choose-start-inherit|--choose-start --past-games 1 --leader --inherit"
+  "inherit|--past-games 3 --leader --inherit"
+  "inherit-numbers|--past-games 1 --inherit --show-stats"
   "your-leader|--your-leader"
   "how-to-play|--how-to-play"
   "credits|--credits"
@@ -91,6 +94,7 @@ screens=(
   "record-dilemmas|--seed 3 --autoplay 60 --form-default --record dilemmas --expect over"
   "record-career|--seed 3 --autoplay 60 --form-default --record career --expect over"
   "record-compare|--record compare --past-games 9"
+  "record-compare-linked|--record compare --past-games 9 --leader --inherit"
   "record-compare-none|--record compare"
   "seeds|--seeds"
   "options|--options"
@@ -170,6 +174,7 @@ screens=(
   "game-over-compare|--seed 3 --autoplay 30 --report --form-default --over-page record --compare --past-games 7 --expect over"
   "game-over-chart|--seed 3 --autoplay 30 --report --form-default --over-page record --past-games 7 --expect over"
   "game-over-unlock|--seed 5 --autoplay 30 --form-default --scenario after_the_crash --expect win"
+  "game-over-inherited|--past-games 1 --inherit --seed 4 --autoplay 40 --form-default --over-page score --expect over"
   "game-over-leader|--seed 3 --autoplay 30 --report --form-default --leader --expect over"
 )
 # label | arguments: a laptop, a full HD monitor, and full HD at 150% zoom

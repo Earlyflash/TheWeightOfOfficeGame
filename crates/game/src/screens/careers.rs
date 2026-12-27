@@ -27,6 +27,8 @@ pub(super) enum Next {
     Office,
     /// From "Play a seed".
     Seed(Pick),
+    /// Back to the country a finished career left (#573).
+    Country(Box<super::Past>),
 }
 
 /// Where the keys are on the card, and what it is asking.

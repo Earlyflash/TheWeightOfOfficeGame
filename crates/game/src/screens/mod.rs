@@ -7,6 +7,7 @@ mod credits;
 mod game;
 mod game_over;
 mod guide;
+mod inherit;
 mod leader;
 mod office_scene;
 mod options;
@@ -25,6 +26,7 @@ pub(crate) use careers::CareersState;
 pub(crate) use credits::Credits;
 pub(crate) use game_over::OverPage;
 pub(crate) use guide::{Guide, GuideState};
+pub(crate) use inherit::{InheritState, NAME as OLD_COUNTRY, Past};
 pub(crate) use leader::LeaderState;
 pub(crate) use office_scene::Still;
 pub(crate) use options::{OptionsState, Tab};
@@ -46,6 +48,8 @@ pub(crate) struct TitleState {
     pub(crate) scenario: usize,
     pub(crate) choosing: bool,
     pub(crate) leader: LeaderState,
+    /// The way back to the country a finished career left (#573).
+    pub(crate) inherit: InheritState,
     pub(crate) options: bool,
     pub(crate) how_to_play: bool,
     pub(crate) credits: bool,

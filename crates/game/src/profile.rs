@@ -9,7 +9,7 @@
 use crate::LeaderApp;
 use crate::seeds::{self, Score};
 use serde::{Deserialize, Serialize};
-use sim::{Content, Game, Reward, Scenario, ScenarioResult, Unlocks};
+use sim::{Content, Game, Inheritance, Reward, Scenario, ScenarioResult, Unlocks};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::sync::Arc;
@@ -55,6 +55,10 @@ pub(crate) struct Run {
     pub(crate) vote: Vec<f32>,
     /// Meter id -> its value at the end.
     pub(crate) meters: BTreeMap<String, i32>,
+    /// The country it left, for a later career to take over (#573).
+    pub(crate) left: Option<Inheritance>,
+    /// The country it took over, if it followed another career.
+    pub(crate) began: Option<Inheritance>,
 }
 
 impl Run {
@@ -243,9 +247,14 @@ impl Profile {
     /// into opposition is already there.
     pub(crate) fn keep_run(&mut self, game: &Game, today: &str) {
         let st = &game.state;
-        let Some(ending) = st.ending.as_ref().filter(|_| !st.opposition) else {
+        let Some(ending) = &st.ending else { return };
+        if st.opposition {
+            // What it leaves is how things stand now.
+            if let Some(run) = self.runs.iter_mut().rev().find(|r| r.is(game)) {
+                run.left = Inheritance::of(game);
+            }
             return;
-        };
+        }
         self.runs.push(Run {
             seed: st.seed,
             scenario: game.content.active_scenario().map(|s| s.id.clone()),
@@ -255,9 +264,18 @@ impl Profile {
             lean: game.lean(),
             vote: st.trend.iter().map(|s| s.vote).collect(),
             meters: (st.trend.last()).map_or_else(BTreeMap::new, |s| s.values.clone()),
+            left: Inheritance::of(game),
+            began: st.inheritance.clone(),
         });
         let spare = self.runs.len().saturating_sub(RUNS);
         self.runs.drain(..spare);
+    }
+
+    /// The game (by place in `runs`) that game `n` followed on from, while
+    /// it is still kept.
+    pub(crate) fn followed(&self, n: usize) -> Option<usize> {
+        let began = self.runs.get(n)?.began.as_ref()?;
+        (self.runs[..n].iter()).rposition(|r| r.left.as_ref() == Some(began))
     }
 
     /// Keep a finished daily challenge's score if it is that day's best.
@@ -312,11 +330,19 @@ impl LeaderApp {
     }
 
     /// Fill the profile with `n` games played out by the computer
-    /// (`--past-games`), for screenshots of the comparison.
+    /// (`--past-games`), for screenshots of the comparison. With `--inherit`
+    /// each takes over the country the one before left.
     pub(crate) fn invent_past_games(&mut self, n: u64) {
-        let Some(content) = &self.content else { return };
+        let Some(mut content) = self.content.clone() else {
+            return;
+        };
+        if self.args.leader {
+            let leader = content.leader_choices.default_leader();
+            content = Arc::new(content.with_leader(&leader));
+        }
         for seed in 1..=n {
-            let game = play_out(content, seed);
+            let before = self.profile.runs.last().and_then(|r| r.left.clone());
+            let game = play_out(&content, seed, before.filter(|_| self.args.inherit));
             self.profile.keep_run(&game, &crate::telemetry::today());
         }
     }
@@ -381,14 +407,18 @@ impl LeaderApp {
             .and_then(|c| c.scenarios.iter().position(|s| s.id == id));
         let Some(i) = found else { return };
         self.title.scenario = i;
+        self.title.inherit = Default::default();
         let leader = self.game.as_ref().and_then(|g| g.content.leader.clone());
         self.new_game(leader.as_ref());
     }
 }
 
 /// Play `seed` to its end like `--autoplay --form-default`.
-fn play_out(content: &Arc<Content>, seed: u64) -> Game {
-    let mut g = Game::new(Arc::clone(content), seed);
+fn play_out(content: &Arc<Content>, seed: u64, before: Option<Inheritance>) -> Game {
+    let fresh = || Game::new(Arc::clone(content), seed);
+    let mut g = before
+        .and_then(|i| Game::inheriting(Arc::clone(content), seed, None, i))
+        .unwrap_or_else(fresh);
     for step in 0..200 {
         if g.is_over() {
             break;
@@ -472,7 +502,7 @@ pub(crate) mod tests {
 
     /// [`play_out`], for tests that need the game to have ended.
     pub(crate) fn finished(content: &Arc<Content>, seed: u64) -> Game {
-        let g = play_out(content, seed);
+        let g = play_out(content, seed, None);
         assert!(g.is_over(), "seed {seed} never ended");
         g
     }
@@ -610,5 +640,31 @@ pub(crate) mod tests {
             c.resigned.insert(name.into(), n);
         }
         assert_eq!(c.most_resigned(), Some(("Al", 2)));
+    }
+
+    #[test]
+    fn a_career_is_linked_to_the_one_it_followed() {
+        let dir = sim::find_content_dir().expect("content");
+        let c = Arc::new(Content::load_dir(dir).expect("loads"));
+        let mut p = Profile::default();
+        let first = play_out(&c, 1, None);
+        p.keep_run(&first, "2026-12-27");
+        p.keep_run(&play_out(&c, 2, None), "2026-12-27");
+        p.keep_run(&play_out(&c, 3, Inheritance::of(&first)), "2026-12-27");
+        // The link survives the file.
+        let text = serde_json::to_string(&p).unwrap();
+        let mut p: Profile = serde_json::from_str(&text).unwrap();
+        assert_eq!([0, 1, 2].map(|n| p.followed(n)), [None, None, Some(0)]);
+        // And outlives the game it points to only as words.
+        p.runs.remove(0);
+        assert_eq!(p.followed(1), None);
+        assert!(p.runs[1].began.is_some());
+    }
+
+    #[test]
+    fn a_game_kept_before_inheritances_still_loads() {
+        let p: Profile = serde_json::from_str(r#"{"runs": [{"seed": 5}]}"#).unwrap();
+        assert_eq!(p.runs[0].left, None);
+        assert_eq!(p.followed(0), None);
     }
 }

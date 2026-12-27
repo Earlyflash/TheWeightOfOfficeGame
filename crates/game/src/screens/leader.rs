@@ -260,6 +260,8 @@ impl LeaderApp {
             if self.title.pick.as_ref().is_some_and(|p| p.daily.is_some()) {
                 // The daily challenge came straight from its own card.
                 self.title.seeds = Some(Default::default());
+            } else if self.title.inherit.past.is_some() {
+                self.title.inherit.open = true;
             } else {
                 // Straight back to the menu when there was no start to choose.
                 self.title.choosing = !c.scenarios.is_empty();
