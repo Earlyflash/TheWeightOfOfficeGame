@@ -29,12 +29,12 @@ headline_left = "Lena is home: a mother gets her daughter back"
 headline_right = "Hostage freed. What did it take?"
 lean = -1
 outcome = "A shipping firm in a third country transfers the money. Lena Sorr lands at the capital's airport twelve days later, thinner, and alive. She thanks you on camera."
-effects = { treasury = -6, standing = -3, progressives = 3, workers = 2 }
+effects = { treasury = -6, standing = -3, young = 3, workers = 2 }
 set_flags = ["ransom_paid"]
 [dilemma.options.why]
 treasury = "Four million, laundered through a 'logistics contract'."
 standing = "Allies who refuse to pay ransoms know exactly what happened."
-progressives = "A government that brought its nurse home."
+young = "A government that brought its nurse home."
 workers = "Everyone has a daughter, or a mother, or a neighbour."
 [[dilemma.options.advice]]
 advisor = "chief_of_staff"
@@ -54,11 +54,11 @@ effects = { standing = -3, stability = -2, press = -2, security = -3 }
 label = "Refuse: Calder does not pay"
 lean = 2
 outcome = "You say it in public, so the kidnappers hear it too. Lena Sorr's mother sits outside the palace gates every morning with her photograph."
-effects = { standing = 3, military = 3, progressives = -2, workers = -1, press = -2, security = 3 }
+effects = { standing = 3, military = 3, young = -2, workers = -1, press = -2, security = 3 }
 [dilemma.options.why]
 standing = "Allies note that Calder holds the line."
 military = "No reward for hostage-takers."
-progressives = "A principle that someone else's daughter pays for."
+young = "A principle that someone else's daughter pays for."
 workers = "A nurse abandoned to save money, is how it reads."
 press = "Her mother is on every channel."
 security = "You held the line when it was hardest to hold."
@@ -74,7 +74,7 @@ text = "She went there to treat cholera. If we leave her, no Calder doctor will 
 in_turns = 3
 chance = 0.5
 text = "The group releases a video. Lena Sorr is not in the next one. Her clinic closes, and the cholera ward with it."
-effects = { progressives = -3, stability = -2, press = -2 }
+effects = { young = -3, stability = -2, press = -2 }
 
 [[dilemma.options]]
 label = "Send special forces to get her"
@@ -129,12 +129,12 @@ headline_left = "Forty operations a year, with a rich man's name on the door"
 headline_right = "Raske's gift: a hospital unit without a tax bill"
 lean = 1
 outcome = "Alva Raske has her transplant in March. The Raske Unit opens in the autumn. Somebody who was thirty-first on the list is now thirty-second."
-effects = { treasury = 3, business = 2, progressives = -3, workers = -2 }
+effects = { treasury = 3, business = 2, young = -3, workers = -2 }
 set_flags = ["raske_unit"]
 [dilemma.options.why]
 treasury = "A unit the state never has to pay for."
 business = "Philanthropy is welcome, and rewarded."
-progressives = "A waiting list that money can jump."
+young = "A waiting list that money can jump."
 workers = "Thirty-one families who waited their turn."
 [[dilemma.options.advice]]
 advisor = "health"
@@ -154,10 +154,10 @@ effects = { press = -4, workers = -2, fairness = -4 }
 label = "Refuse: the list is not for sale"
 lean = -1
 outcome = "Raske takes his offer to a clinic over the Durmark border. Alva has her kidney there within the month. St. Aurel's list stays exactly as long as it was."
-effects = { business = -2, progressives = 3, economy = -1, fairness = 3 }
+effects = { business = -2, young = 3, economy = -1, fairness = 3 }
 [dilemma.options.why]
 business = "The country's biggest employer in Selm has been told no."
-progressives = "Need, not money, decides who lives."
+young = "Need, not money, decides who lives."
 economy = "Raske moves a slice of his business abroad, out of spite."
 fairness = "Thirty-one people kept their place in the queue."
 [[dilemma.options.advice]]
@@ -178,10 +178,10 @@ effects = { workers = -2, press = -2 }
 label = "Build the unit with public money, no conditions"
 lean = -2
 outcome = "You find the money. Alva Raske waits her turn like everyone else, and her father tells every investor he meets what kind of country this is."
-effects = { treasury = -6, progressives = 2, workers = 2, business = -2, fairness = 3, prosperity = -2 }
+effects = { treasury = -6, young = 2, workers = 2, business = -2, fairness = 3, prosperity = -2 }
 [dilemma.options.why]
 treasury = "A transplant unit, paid for by the state."
-progressives = "Healthcare that doesn't depend on a rich man's mood."
+young = "Healthcare that doesn't depend on a rich man's mood."
 workers = "Forty operations a year, for whoever needs them."
 business = "Raske takes the snub personally, and loudly."
 fairness = "A new unit, and nobody had to be rich to use it."
@@ -224,9 +224,9 @@ text = "Tomas Brand points out that the new interception powers are no substitut
 label = "Charge him: the law is the law"
 lean = -1
 outcome = "Kell is arrested at his mother's flat. Varga's widow is in the public gallery at every hearing. In Selm, three other informants stop answering their phones."
-effects = { progressives = 2, workers = 1, stability = -3, military = -1, fairness = 3, security = -2 }
+effects = { young = 2, workers = 1, stability = -3, military = -1, fairness = 3, security = -2 }
 [dilemma.options.why]
-progressives = "No one is above the law, not even the useful."
+young = "No one is above the law, not even the useful."
 workers = "Teo Varga's neighbours finally see someone in the dock."
 stability = "The police lose their eyes inside the gangs."
 military = "The security services feel betrayed."
@@ -254,12 +254,12 @@ headline_left = "Nine years on, still no justice for Teo Varga"
 headline_right = "Shopkeeper's killer still free as DNA test fails"
 lean = 2
 outcome = "The sample is 'retested', and the result is 'inconclusive'. Kell keeps talking. Varga's widow is told the investigation remains open."
-effects = { stability = 2, military = 1, progressives = -2 }
+effects = { stability = 2, military = 1, young = -2 }
 set_flags = ["informant_kept"]
 [dilemma.options.why]
 stability = "The police keep their best source."
 military = "The security services owe you one."
-progressives = "A murderer protected by the state."
+young = "A murderer protected by the state."
 [[dilemma.options.advice]]
 advisor = "interior"
 stance = "for"
@@ -272,18 +272,18 @@ text = "You are asking a lab to lie. When that gets out, every conviction those 
 in_turns = 4
 chance = 0.6
 text = "A forensic technician goes to a journalist with the original DNA report. 'Police shielded killer', the front page says. Varga's widow says she always knew."
-effects = { press = -5, progressives = -3, stability = -2, fairness = -4 }
+effects = { press = -5, young = -3, stability = -2, fairness = -4 }
 
 [[dilemma.options]]
 label = "Offer a deal: testimony for a shorter sentence"
 lean = 0
 outcome = "Kell pleads guilty and names the men he has worked for. He will serve six years in a wing of his own. Varga's widow calls it 'a discount on my husband'."
-effects = { treasury = -2, stability = 1, workers = -2, progressives = -1, security = 2, fairness = -2 }
+effects = { treasury = -2, stability = 1, workers = -2, young = -1, security = 2, fairness = -2 }
 [dilemma.options.why]
 treasury = "Witness protection for Kell, his mother and his sisters."
 stability = "His testimony brings down a Selm gang."
 workers = "Six years, for a man who killed a shopkeeper on his own doorstep."
-progressives = "Justice, negotiated."
+young = "Justice, negotiated."
 security = "You traded one man's sentence for a whole gang."
 fairness = "A murder was marked down in return for names."
 [[dilemma.options.advice]]
@@ -325,10 +325,10 @@ text = "The dose is being held at the Raske Unit, the transplant ward Edvin Rask
 label = "Give it to the child"
 lean = -1
 outcome = "Mila goes home in a fortnight. Hana Elm dies on her own ward, in a bed she had kept free for someone else."
-effects = { workers = 2, progressives = 1, stability = -3, tradition = 2 }
+effects = { workers = 2, young = 1, stability = -3, tradition = 2 }
 [dilemma.options.why]
 workers = "Every parent in the country breathes out."
-progressives = "A life is not ranked by its usefulness."
+young = "A life is not ranked by its usefulness."
 stability = "Intensive-care staff talk openly about walking out."
 tradition = "You put a child first, as most families would."
 [[dilemma.options.advice]]
@@ -349,10 +349,10 @@ effects = { stability = -2, workers = -1 }
 label = "Give it to the doctor"
 lean = 1
 outcome = "Hana Elm is back on the ward in a month. Mila dies on a Tuesday. Her father goes on television to ask why his daughter was worth less than a doctor, and the whole country hears him."
-effects = { stability = 2, rural = 1, workers = -2, press = -2, security = 3, fairness = -3 }
+effects = { stability = 2, farmers = 1, workers = -2, press = -2, security = 3, fairness = -3 }
 [dilemma.options.why]
 stability = "The hospitals keep the doctor who holds them together."
-rural = "Her ward takes the worst cases from every provincial hospital."
+farmers = "Her ward takes the worst cases from every provincial hospital."
 workers = "A child left to die so a professional could live."
 press = "The father's interview runs everywhere."
 security = "You kept the wards staffed for the next emergency."
@@ -369,17 +369,17 @@ text = "So a doctor's life is worth more than a docker's daughter's. That's what
 in_turns = 4
 chance = 0.5
 text = "Mila's father starts a campaign called 'Worth Less'. It asks every candidate one question: whose child would you have let die?"
-effects = { workers = -2, progressives = -1 }
+effects = { workers = -2, young = -1 }
 
 [[dilemma.options]]
 label = "Let a lottery decide"
 lean = 0
 outcome = "A sealed envelope, opened by a judge in front of both families. You will never have to say which of them you chose. Neither family forgives you for not choosing."
-effects = { press = -2, stability = -1, progressives = 2, fairness = 3 }
+effects = { press = -2, stability = -1, young = 2, fairness = 3 }
 [dilemma.options.why]
 press = "'Government by coin toss.'"
 stability = "A state that won't take responsibility for its hardest call."
-progressives = "Each life given exactly equal weight."
+young = "Each life given exactly equal weight."
 fairness = "Both families had exactly the same chance."
 [[dilemma.options.advice]]
 advisor = "justice"
@@ -412,11 +412,11 @@ A backbench bill to let terminally ill adults end their own lives, with two doct
 label = "Back it with government time"
 lean = -2
 outcome = "The bill passes with your party's votes behind it. Edda Brannock watches from the gallery in a wheelchair. Outside, a silent vigil of disabled campaigners holds up the names of people they say a law like this would have failed."
-effects = { progressives = 3, rural = -2, stability = -1, tradition = -4 }
+effects = { young = 3, farmers = -2, stability = -1, tradition = -4 }
 set_flags = ["assisted_dying_law"]
 [dilemma.options.why]
-progressives = "A choice at the end of life, finally in law."
-rural = "The churches and the village hospices feel the state has crossed a line."
+young = "A choice at the end of life, finally in law."
+farmers = "The churches and the village hospices feel the state has crossed a line."
 stability = "Disability groups say they were not heard."
 tradition = "You changed what the law says about how a life may end."
 [[dilemma.options.advice]]
@@ -431,17 +431,17 @@ text = "My doctors will be asked to assess whether a patient is under pressure i
 in_turns = 3
 chance = 0.4
 text = "Forty hospice doctors sign an open letter saying they will refuse to take part, and two hospices threaten to give back their state funding rather than comply."
-effects = { stability = -2, rural = -1 }
+effects = { stability = -2, farmers = -1 }
 
 [[dilemma.options]]
 label = "Free vote, and stay neutral"
 lean = 0
 outcome = "The bill passes by six votes. Two of your ministers vote on opposite sides and say so on the evening news. You decline to say how you voted."
-effects = { progressives = 2, rural = -1, press = -1, tradition = -2 }
+effects = { young = 2, farmers = -1, press = -1, tradition = -2 }
 set_flags = ["assisted_dying_law", "free_vote_split"]
 [dilemma.options.why]
-progressives = "It passed, no thanks to you."
-rural = "You let it happen."
+young = "It passed, no thanks to you."
+farmers = "You let it happen."
 press = "'The President who would not say.'"
 tradition = "The old law went on your watch, and you let it go."
 [[dilemma.options.advice]]
@@ -462,10 +462,10 @@ effects = { stability = -2, press = -2 }
 label = "Whip the party against it"
 lean = 2
 outcome = "The bill falls by thirty votes. Edda Brannock thanks the members who backed her and says she will not be here for the next attempt."
-effects = { progressives = -3, rural = 2, press = -1, tradition = 4 }
+effects = { young = -3, farmers = 2, press = -1, tradition = 4 }
 [dilemma.options.why]
-progressives = "A free choice blocked by party discipline."
-rural = "The churches and the hospices are relieved."
+young = "A free choice blocked by party discipline."
+farmers = "The churches and the hospices are relieved."
 press = "Edda Brannock gives one more interview, and everyone runs it."
 tradition = "You kept the law where the churches wanted it."
 [[dilemma.options.advice]]
@@ -480,17 +480,17 @@ text = "You'd be forcing members to vote against their consciences on the most p
 in_turns = 3
 chance = 0.5
 text = "Edda Brannock dies in a hospice in the capital. Her family publish her last letter to the members who voted against her bill, and it is read aloud in every progressive meeting hall."
-effects = { progressives = -2, workers = -1 }
+effects = { young = -2, workers = -1 }
 
 [[dilemma.options]]
 label = "Promise a referendum"
 lean = 1
 outcome = "You say the people should decide something this grave. The bill is paused, and a campaign of grief on both sides begins."
-effects = { treasury = -2, press = -1, progressives = -1 }
+effects = { treasury = -2, press = -1, young = -1 }
 [dilemma.options.why]
 treasury = "A national vote costs money the budget didn't plan for."
 press = "Both sides call it a way of ducking the decision."
-progressives = "Edda Brannock doesn't have a year."
+young = "Edda Brannock doesn't have a year."
 [[dilemma.options.advice]]
 advisor = "interior"
 stance = "for"
@@ -507,7 +507,7 @@ text = "For a year, every interview you give will be about death. Nothing else w
 in_turns = 4
 chance = 0.55
 text = "The referendum passes, fifty-three to forty-seven. The new law comes in with a mandate, and with a country that spent a year arguing about whose life was worth living."
-effects = { stability = -1, rural = -2 }
+effects = { stability = -1, farmers = -2 }
 set_flags = ["assisted_dying_law"]
 
 # ----------------------------------------------------------------------
@@ -531,9 +531,9 @@ text = "Dr. Oskar Lind voted against the law in the free vote and has never pret
 label = "Add a judge to every case"
 lean = 1
 outcome = "Every request now goes before a judge. The hospice doctors return to the assessments. Campaigners count the weeks the hearings take."
-effects = { progressives = -2, stability = 2, treasury = -1, tradition = 2 }
+effects = { young = -2, stability = 2, treasury = -1, tradition = 2 }
 [dilemma.options.why]
-progressives = "A hard-won right made slow and frightening to use."
+young = "A hard-won right made slow and frightening to use."
 stability = "The doctors who walked away come back."
 treasury = "Judges, hearings and legal aid for the dying."
 tradition = "You slowed the new law down and asked it harder questions."
@@ -549,16 +549,16 @@ text = "The family courts are already eight months behind. You're asking dying p
 in_turns = 3
 chance = 0.4
 text = "A man with motor-neurone disease dies in pain three days before his hearing date. His wife reads out the court's letter on television."
-effects = { progressives = -2, press = -2 }
+effects = { young = -2, press = -2 }
 
 [[dilemma.options]]
 label = "Stand by the law as written"
 lean = -1
 outcome = "You say the safeguards worked as designed and the coroner will find the facts. Ruth Annor's son says the safeguards are a form with two signatures on it."
-effects = { progressives = 2, rural = -2, press = -1, tradition = -3 }
+effects = { young = 2, farmers = -2, press = -1, tradition = -3 }
 [dilemma.options.why]
-progressives = "The law they fought for stays as it is."
-rural = "In the valleys, Ruth Annor is everyone's grandmother."
+young = "The law they fought for stays as it is."
+farmers = "In the valleys, Ruth Annor is everyone's grandmother."
 press = "Her son's photographs of her, smiling at Christmas, are on every front page."
 tradition = "You heard the village's doubts and changed nothing."
 [[dilemma.options.advice]]
@@ -573,17 +573,17 @@ text = "Ignore this and the hospice doctors walk out of the assessments entirely
 in_turns = 2
 chance = 0.45
 text = "The hospice doctors' society withdraws from the scheme. Assessments fall to a handful of clinics, and the waiting lists double."
-effects = { stability = -2, rural = -1 }
+effects = { stability = -2, farmers = -1 }
 
 [[dilemma.options]]
 label = "Fund hospice care so fear isn't the reason"
 lean = -1
 outcome = "You announce two thousand new hospice places and home nursing for every terminal patient who asks for it. Nobody, you say, should choose death because care ran out."
-effects = { treasury = -3, workers = 2, rural = 1, fairness = 3 }
+effects = { treasury = -3, workers = 2, farmers = 1, fairness = 3 }
 [dilemma.options.why]
 treasury = "Hospice places and night nurses, every year from now on."
 workers = "Families who were caring alone get help at last."
-rural = "The village hospices get the money they were begging for."
+farmers = "The village hospices get the money they were begging for."
 fairness = "Good care at the end no longer depends on where you live."
 [[dilemma.options.advice]]
 advisor = "health"

@@ -20,6 +20,9 @@ const PX: f32 = 2.0;
 const MIN_OUTER: f32 = 28.0;
 /// Height of one legend row, at the least.
 const ROW: f32 = 16.0;
+/// The same in large text, where the panel has no height to spare and six
+/// rows of voters must fit.
+const LARGE_ROW: f32 = 14.0;
 /// From the panel's left edge to the legend text: margin, ring, gap, swatch.
 const PAD: f32 = 4.0 + 10.0 + 12.0;
 
@@ -132,7 +135,11 @@ pub(crate) fn voter_donut(ui: &mut egui::Ui, slices: &[Slice]) {
         .map(|l| ui.painter().layout_no_wrap(l, font.clone(), palette().text))
         .collect();
     let widest = galleys.iter().map(|g| g.size().x).fold(0.0, f32::max);
-    let row = ROW;
+    let row = if crate::style::large_text() {
+        LARGE_ROW
+    } else {
+        ROW
+    };
     let legend_h = row * slices.len() as f32 + 4.0;
     let (outer, below) = match layout(width, widest) {
         Layout::Beside(r) => (r, false),

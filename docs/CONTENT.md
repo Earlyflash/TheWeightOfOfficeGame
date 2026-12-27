@@ -76,7 +76,7 @@ threshold = 4.0           # % of the vote needed to win any seats
 id = "common_cause"
 name = "Common Cause"
 description = "Tooltip text"
-appeal = { workers = 3.0, progressives = 1.0 }  # who it draws when they don't vote for you
+appeal = { workers = 3.0, young = 1.0 }  # who it draws when they don't vote for you
 partner_min = 53.0        # joins your government if its factions' approval of you
                           # (weighted by appeal) is at least this; omit = never
 appeal_traits = { environment = 0.5 }  # optional: extra draw per point of a voter

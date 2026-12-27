@@ -337,10 +337,10 @@ Ana Varga, whose son was killed by an army truck at the Selm picket line, has be
 label = "Charge the driver and apologise"
 lean = -1
 outcome = "You meet Ana Varga on the palace steps. The conscript is charged the same day. In the barracks, officers take down your portrait."
-effects = { workers = 8, progressives = 5, military = -12, press = 4, fairness = 4, security = -2 }
+effects = { workers = 8, young = 5, military = -12, press = 4, fairness = 4, security = -2 }
 [dilemma.options.why]
 workers = "You admitted the state killed one of theirs."
-progressives = "Accountability, at last."
+young = "Accountability, at last."
 military = "You sacrificed a conscript who was following your orders."
 press = "The apology is the image of the year."
 fairness = "The law reached a man in uniform, and so did the blame."
@@ -399,12 +399,12 @@ text = "She asked for justice, not money. This will be read as an insult, becaus
 label = "Have the police clear the vigil"
 lean = 2
 outcome = "Ana Varga is carried away from the palace gates at 4am. Someone films it."
-effects = { stability = 3, press = -12, workers = -10, progressives = -8, military = 4, security = 2, fairness = -5 }
+effects = { stability = 3, press = -12, workers = -10, young = -8, military = 4, security = 2, fairness = -5 }
 [dilemma.options.why]
 stability = "The square is clear."
 press = "The footage of a grieving mother being carried away runs worldwide."
 workers = "First her son, now her."
-progressives = "An authoritarian reflex, laid bare."
+young = "An authoritarian reflex, laid bare."
 military = "No conscript goes on trial."
 security = "You kept the palace gates clear, whoever was sitting there."
 fairness = "A mother asked for justice and was carried off in the dark."
@@ -451,11 +451,11 @@ text = "While you waited, the nurses walked out for a week. Operations were canc
 label = "Pay what they ask"
 lean = -2
 outcome = "The strike is called off. In the finance ministry, the lights burn late."
-effects = { treasury = -10, workers = 6, progressives = 4, fairness = 4, prosperity = -2 }
+effects = { treasury = -10, workers = 6, young = 4, fairness = 4, prosperity = -2 }
 [dilemma.options.why]
 treasury = "A 9% rise for sixty thousand staff."
 workers = "A public-sector win everyone can get behind."
-progressives = "Public services valued, at last."
+young = "Public services valued, at last."
 fairness = "The people on the wards were paid what they said they were worth."
 prosperity = "The money went on wages, not on growth."
 [[dilemma.options.advice]]
@@ -492,16 +492,16 @@ text = "A review means two more years of nurses leaving."
 in_turns = 4
 chance = 0.6
 text = "Hospitals report a wave of resignations: nurses leaving for Durmark's private clinics."
-effects = { stability = -3, progressives = -3 }
+effects = { stability = -3, young = -3 }
 
 [[dilemma.options]]
 label = "Hold firm and ban strikes in emergency care"
 lean = 2
 outcome = "Emergency wards are declared essential services. The nurses strike everywhere else."
-effects = { workers = -9, progressives = -6, stability = -3, business = 3, treasury = 2, fairness = -4, prosperity = 2 }
+effects = { workers = -9, young = -6, stability = -3, business = 3, treasury = 2, fairness = -4, prosperity = 2 }
 [dilemma.options.why]
 workers = "Banning nurses from striking is a red line for every union."
-progressives = "Bullying the people who held the country together."
+young = "Bullying the people who held the country together."
 stability = "Postponed operations by the thousand."
 business = "A government that doesn't fold."
 treasury = "The pay bill stays where it is."

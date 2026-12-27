@@ -137,12 +137,26 @@ impl Profile {
         let Ok(text) = std::fs::read_to_string(&path) else {
             return Profile::default();
         };
-        serde_json::from_str(&text).unwrap_or_else(|e| {
+        let read = serde_json::from_str(&text).map(Profile::migrated);
+        read.unwrap_or_else(|e| {
             let aside = path.with_extension("json.bad");
             eprintln!("{FILE}: {e}; starting afresh, old file kept as {aside:?}");
             let _ = std::fs::rename(&path, aside);
             Profile::default()
         })
+    }
+
+    /// Voter types that were renamed (#233) keep their final numbers in the
+    /// games you compare.
+    fn migrated(mut self) -> Self {
+        for run in &mut self.runs {
+            for (old, new) in [("rural", "farmers"), ("progressives", "young")] {
+                if let Some(v) = run.meters.remove(old) {
+                    run.meters.entry(new.into()).or_insert(v);
+                }
+            }
+        }
+        self
     }
 
     pub(crate) fn save_to(&self, dir: &Path) {
@@ -551,6 +565,19 @@ pub(crate) mod tests {
         assert_eq!(run.meters.len(), c.meters().count());
         let text = serde_json::to_string(&p).unwrap();
         assert_eq!(serde_json::from_str::<Profile>(&text).unwrap(), p);
+    }
+
+    #[test]
+    fn renamed_voter_types_keep_their_numbers() {
+        let dir = std::env::temp_dir().join(format!("leader-renamed-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let old = r#"{"runs":[{"seed":3,"meters":{"rural":41,"progressives":62,"workers":50}}]}"#;
+        std::fs::write(dir.join(FILE), old).unwrap();
+        let p = Profile::load_from(&dir);
+        let _ = std::fs::remove_dir_all(&dir);
+        let want = [("farmers", 41), ("workers", 50), ("young", 62)];
+        assert_eq!(p.runs[0].meters, want.map(|(k, v)| (k.into(), v)).into());
+        assert!(want.iter().all(|(id, _)| shipped().meter(id).is_some()));
     }
 
     #[test]

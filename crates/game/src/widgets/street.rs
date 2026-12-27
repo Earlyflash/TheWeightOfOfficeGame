@@ -177,7 +177,10 @@ fn citizen(ui: &mut egui::Ui, who: &str, faction: &str, mood: Mood, max_points: 
     let h = hash(who);
     let pick = |n: usize, shift: u32| ((h >> shift) as usize) % n;
     let skin = palette().skin[pick(palette().skin.len(), 0)];
-    let hair = palette().hair[pick(palette().hair.len(), 8)];
+    let hair = match faction {
+        "retirees" => palette().hair[4], // grey
+        _ => palette().hair[pick(palette().hair.len(), 8)],
+    };
     let military = faction == "military";
     let clothes = if military {
         palette().clothes[2]

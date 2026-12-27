@@ -14,7 +14,7 @@ flags = ["disloyal_finance"]
 [start]
 press = 44
 business = 48
-progressives = 50
+young = 50
 
 [confidence]
 finance = 30
