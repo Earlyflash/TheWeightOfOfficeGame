@@ -784,6 +784,14 @@ fn print_report(r: &BalanceReport) {
             println!("     {how:<28} {:>5.1}%", *n as f64 * 100.0 / games as f64);
         }
     }
+    for (id, went) in &r.projects {
+        let games: u64 = went.values().sum();
+        let share = games as f64 * 100.0 / r.runs.max(1) as f64;
+        println!("   project {id}: chosen in {share:.1}% of games, of which");
+        for (how, n) in went {
+            println!("     {how:<28} {:>5.1}%", *n as f64 * 100.0 / games as f64);
+        }
+    }
     println!("   mean final values:");
     for (k, v) in &r.mean_final {
         println!("     {k:<14} {v:>6.1}");
@@ -875,7 +883,7 @@ fn cmd_replay(content: Arc<Content>, file: &std::path::Path, turns: Option<usize
                 a.replaces, a.role, a.name
             ),
             Ok(sim::Step::Voted(v)) => println!("{header} · {}", cabinet_vote(&game, &v)),
-            Ok(sim::Step::Swapped(e) | sim::Step::PolicySet(e)) => {
+            Ok(sim::Step::Swapped(e) | sim::Step::PolicySet(e) | sim::Step::ProjectMoved(e)) => {
                 println!("{header} · {}", e.text)
             }
             Ok(sim::Step::Opposition) => println!("{header} · you lead the opposition"),
@@ -1812,6 +1820,7 @@ mod tests {
     fn report(policy: Policy, win: f64, dominant: usize) -> BalanceReport {
         BalanceReport {
             crises: Default::default(),
+            projects: Default::default(),
             lost_by_type: Default::default(),
             lost_by_region: Default::default(),
             policy,

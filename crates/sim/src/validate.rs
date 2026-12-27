@@ -248,6 +248,7 @@ pub fn validate(c: &Content) -> Vec<Issue> {
         .chain(TRAITS.iter().map(|(id, _)| (*id, "trait")))
         .chain(c.world.advisors.iter().map(|a| (a.id.as_str(), "advisor")))
         .chain(c.world.policies.iter().map(|p| (p.id.as_str(), "policy")))
+        .chain(c.world.projects.iter().map(|p| (p.id.as_str(), "project")))
         .chain(c.dilemmas.iter().map(|d| (d.id.as_str(), "dilemma")));
     for (id, kind) in all_ids {
         if !is_ident(id) {
@@ -340,6 +341,9 @@ pub fn validate(c: &Content) -> Vec<Issue> {
         err(at, message);
     }
     for (at, message) in crate::policies::check(c) {
+        err(at, message);
+    }
+    for (at, message) in crate::projects::check(c) {
         err(at, message);
     }
     let cab = &c.world.cabinet;
@@ -968,6 +972,14 @@ pub fn validate(c: &Content) -> Vec<Issue> {
         );
         settable.insert(crate::inheritance::COUNTRY.into());
     }
+    for f in crate::projects::flags(c) {
+        if !settable.insert(f.clone()) {
+            err(
+                format!("flag '{f}'"),
+                "only the project it is named after sets it".into(),
+            );
+        }
+    }
     crate::background::check(c, &settable, &mut err);
     let backgrounds = &c.leader_choices.background;
     settable.extend(backgrounds.iter().map(|b| crate::background::flag(&b.id)));
@@ -1052,6 +1064,7 @@ pub fn validate(c: &Content) -> Vec<Issue> {
             "loyal_",
             "partner_",
             "was_",
+            "project_",
         ];
         let known = *f == crate::vote::RULE_BY_CABINET // for the history books
             || *f == crate::leaks::TOLERATED // the sim reads these two
@@ -1146,7 +1159,8 @@ pub fn validate(c: &Content) -> Vec<Issue> {
             }
         }
 
-        if !d.options.is_empty() && d.options.iter().all(|o| !o.requires.is_empty()) {
+        let gated = |o: &crate::content::Choice| !o.requires.is_empty() || o.raids_project;
+        if !d.options.is_empty() && d.options.iter().all(gated) {
             warn(
                 loc.clone(),
                 "every option has requirements; at least one should always be available".into(),
@@ -1365,7 +1379,8 @@ pub fn validate(c: &Content) -> Vec<Issue> {
             }
 
             // No free lunches: some cost must exist, now, later or via the past.
-            let has_cost = o.effects.values().any(|v| *v < 0)
+            let has_cost = o.raids_project
+                || o.effects.values().any(|v| *v < 0)
                 || all_delayed
                     .iter()
                     .any(|d| d.effects.values().any(|v| *v < 0))
@@ -1414,6 +1429,7 @@ pub fn pareto_dominated(c: &Content, d: &crate::content::Dilemma) -> Vec<(usize,
             && o.clear_flags.is_empty()
             && o.followup.is_none()
             && o.crisis.is_none()
+            && !o.raids_project
             && o.requires.is_empty()
             && o.callbacks.is_empty()
             && o.promise.is_none()
@@ -1460,7 +1476,8 @@ fn check_reqs_in(
     err: &mut impl FnMut(String, String),
 ) {
     for k in r.min.keys().chain(r.max.keys()) {
-        let known = in_crisis && crate::crisis::KEYS.contains(&k.as_str());
+        let known = in_crisis && crate::crisis::KEYS.contains(&k.as_str())
+            || k == crate::projects::STAGE && !c.world.projects.is_empty();
         if c.meter(k).is_none() && !known {
             err(
                 loc.to_string(),

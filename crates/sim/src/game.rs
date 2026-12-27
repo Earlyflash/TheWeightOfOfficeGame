@@ -698,6 +698,9 @@ pub struct GameState {
     /// [`crate::policies`]); the rest are at their starting level.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub policies: BTreeMap<String, crate::policies::PolicySetting>,
+    /// The great project you put your name to (see [`crate::projects`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub project: Option<crate::projects::ProjectRun>,
     /// The minister whose account of the pending dilemma you back so far
     /// (see [`crate::accounts`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -850,6 +853,7 @@ impl Game {
                 capital: content.world.capital.start.min(content.world.capital.max),
                 capital_log: Vec::new(),
                 policies: BTreeMap::new(),
+                project: None,
                 backing: None,
                 conflicts: Vec::new(),
                 facts: BTreeMap::new(),
@@ -967,6 +971,7 @@ impl Game {
             }
             Some(MeterRef::Record(i)) => self.records()[i],
             Some(_) => self.state.values.get(id).copied().unwrap_or(0),
+            None if id == crate::projects::STAGE => self.project_stage(),
             None => self.crisis_value(id),
         }
     }
@@ -1269,6 +1274,7 @@ impl Game {
             .iter()
             .enumerate()
             .filter(|(_, c)| self.background_allows(c) && self.meets(&c.requires))
+            .filter(|(_, c)| !c.raids_project || self.can_raid_project())
             .collect();
         if avail.is_empty() {
             d.options.iter().enumerate().collect()
@@ -2241,6 +2247,9 @@ impl Game {
         if let Some(p) = &choice.promise {
             self.state.flags.insert(p.flag.clone());
         }
+        if choice.raids_project {
+            self.raid_project();
+        }
         self.schedule(&choice.delayed, &origin, &warned, &backed);
 
         let mut callbacks = Vec::new();
@@ -3046,6 +3055,8 @@ impl Game {
             self.newsroom(turn, report);
             self.leaks(turn, report);
             self.crisis_moves(report);
+            // Last, so its bill never ends a game: it goes unpaid instead.
+            self.project_years(report);
 
             if self.check_collapse(report) {
                 return;
