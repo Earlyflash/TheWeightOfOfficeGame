@@ -635,16 +635,16 @@ requires = { min_turn = 4, not_flags = ["inherited_water_nationalised"] }
 weight = 8
 tags = ["economy", "environment"]
 text = """
-Varn Water, sold off thirty years ago, owes eleven billion crowns and cannot pay next month's interest. It paid its owners a dividend every year, and last summer it pumped raw sewage into the Varn on two hundred days. Ines Moravec says the taps of four million people cannot simply stop. Someone has to carry the debt.
+Varn Water, sold off thirty years ago, owes eleven billion crowns and cannot pay the interest. It paid its owners every year while it pumped sewage into the Varn. Four million people need their taps, so someone must carry the debt.
 """
 
 [[dilemma.callbacks]]
 requires = { flags = ["varn_flood"] }
-text = "The flood wrecked three of Varn Water's treatment works, and it never rebuilt them. The company blames the weather."
+text = "The flood wrecked three of its treatment works. It never rebuilt them."
 
 [[dilemma.callbacks]]
 requires = { flags = ["varn_drought"] }
-text = "During the drought Varn Water lost a third of its water through leaks while it told households to stop watering their gardens."
+text = "In the drought, it lost a third of its water through leaks."
 
 # Two accounts of where Varn Water's money went: see docs/CONTENT.md, "Conflicting briefings".
 [dilemma.briefings]

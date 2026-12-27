@@ -403,16 +403,16 @@ requires = { min_turn = 5, not_flags = ["inherited_farm_buyouts"] }
 weight = 10
 tags = ["environment", "rural", "arc:nature"]
 text = """
-The High Court rules that fertiliser runoff from the lower Varn farms is choking the Ostra marshes, a protected breeding ground. Until the runoff falls, no new building permits within twenty kilometres: nine thousand planned homes are frozen. Amara Vos says the state must answer the court, and the farmers are watching how.
+The High Court rules that fertiliser from the lower Varn farms is choking the Ostra marshes, a protected breeding ground. Until the runoff falls, nothing may be built nearby, and nine thousand planned homes are frozen.
 """
 
 [[dilemma.callbacks]]
 requires = { flags = ["flooded_farms"] }
-text = "Jonas Wilk reminds the cabinet that these are the same valley farms you flooded to save Harl. 'Now you want their land as well?'"
+text = "Wilk: 'You flooded these farms to save Harl. Now you want their land too?'"
 
 [[dilemma.callbacks]]
 requires = { flags = ["wetlands_restored"] }
-text = "The ecologists point out that the wetlands you restored upstream are already cleaning part of the river. It is not enough on its own."
+text = "The wetlands you restored are cleaning the river, but not fast enough."
 
 # Two accounts of what is choking the marsh: see docs/CONTENT.md, "Conflicting briefings".
 [dilemma.briefings]

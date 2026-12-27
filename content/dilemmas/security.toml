@@ -658,20 +658,20 @@ requires = { min_turn = 6, not_flags = ["inherited_state_of_exception"] }
 weight = 10
 tags = ["security", "rights", "arc:gangs"]
 text = """
-Gunmen from two Selm gangs opened fire across a courtyard on the Harbour Rise estate; seven people are dead, three of them children walking home from school. It is the fourth shooting there this year. Tomas Brand wants emergency powers: arrest without warrant, mass trials, soldiers on the estates. Amara Vos says half the young men in Selm would end up in a cell.
+Two Selm gangs opened fire across a courtyard on the Harbour Rise estate. Seven people are dead, three of them children. Tomas Brand wants emergency powers: arrest without warrant, mass trials, soldiers on the estates.
 """
 
 [[dilemma.callbacks]]
 requires = { flags = ["surveillance"] }
-text = "Brand points out that the surveillance law already tells him who the gang members message. 'I know who they are. I just can't hold them.'"
+text = "Brand's surveillance law already tells him who the gang members message."
 
 [[dilemma.callbacks]]
 requires = { flags = ["raske_unit"] }
-text = "The Raske ward is still open in Selm's hospital, and the doctors there say half their beds this year were gunshot wounds."
+text = "Doctors on Selm's Raske ward say half their patients have gunshot wounds."
 
 [[dilemma.callbacks]]
 requires = { flags = ["mobilised"] }
-text = "The army is already stretched along Kessel Pass. The chief of staff warns he can spare soldiers for Selm or for the border, not both."
+text = "With the army at Kessel Pass, it can hold Selm or the border, not both."
 
 # Two accounts of how many gunmen there are: see docs/CONTENT.md, "Conflicting briefings".
 [dilemma.briefings]

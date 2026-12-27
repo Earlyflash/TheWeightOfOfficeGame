@@ -11,7 +11,7 @@ requires = { min_turn = 3 }
 weight = 10
 tags = ["labour", "education"]
 text = """
-Calder's teachers walk out six weeks before the national exams. Their pay has fallen a fifth behind inflation in a decade and a third of new teachers quit within five years. Parents of 80,000 school-leavers want to know whether their children will sit the papers at all.
+Calder's teachers walk out six weeks before the national exams. Their pay has fallen a fifth behind inflation in a decade. Parents of 80,000 school-leavers want to know whether their children will sit the papers at all.
 """
 [[dilemma.callbacks]]
 requires = { flags = ["pension_age_raised"] }
@@ -173,14 +173,14 @@ requires = { min_turn = 5 }
 weight = 10
 tags = ["economy", "energy"]
 text = """
-Wholesale gas prices have tripled after a cold spring across the continent. Household bills are about to double in November. Pensioners on fixed incomes are already writing to say they will heat one room. The energy firms say they are losing money too.
+Gas prices have tripled, and household bills are about to double. Pensioners say they will heat one room. The energy firms say they lose money too.
 """
 [[dilemma.callbacks]]
 requires = { flags = ["teachers_paid"] }
-text = "The pensioners' association points out that you found money for the teachers in a week."
+text = "The pensioners' association says you found money for the teachers."
 [[dilemma.callbacks]]
 requires = { flags = ["backed_castell"] }
-text = "Durmark gas flows through the pipeline Castell's treaty was meant to secure. Its price has not fallen."
+text = "Castell's pipeline brings Durmark gas, but its price has not fallen."
 
 # Two accounts of what the energy firms really paid: see docs/CONTENT.md, "Conflicting briefings".
 [dilemma.briefings]
@@ -475,7 +475,7 @@ text = "Since the cameras went up at Central Station, the dealers have moved two
 in_turns = 3
 [[dilemma.briefings.accounts]]
 advisor = "health"
-text = "Nearly all of them live within four streets of here. They are the neighbours' own sons and daughters."
+text = "Nearly all of them live within four streets of that door. They are the neighbours' own sons and daughters."
 truth = "The coroner's list shows that nearly all of Port Arn's dead lived within four streets of Kade Street."
 [[dilemma.briefings.accounts.clues]]
 source = "paper"
