@@ -116,7 +116,7 @@ impl Career {
                 format!("{} · {}", world.election.party, g.date_label()),
                 format!("{term}{start}"),
             ],
-            summary: format!("{who}{term} · {} decisions taken", g.state.history.len()),
+            summary: format!("{who}{term} · {} decisions taken", g.decisions_taken()),
         }
     }
 }

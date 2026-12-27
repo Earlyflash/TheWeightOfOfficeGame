@@ -559,7 +559,7 @@ fn defining(ui: &mut egui::Ui, game: &Game) {
             RichText::new(format!(
                 "{}  {} — {}",
                 when(game, o.turn),
-                o.title,
+                o.cause(),
                 o.choice
             ))
             .ty(Type::Body),
@@ -645,7 +645,7 @@ fn politics(ui: &mut egui::Ui, game: &Game) {
                     RichText::new(format!(
                         "{}  {} — {}",
                         when(game, o.turn),
-                        o.title,
+                        o.cause(),
                         o.choice
                     ))
                     .ty(Type::Caption),

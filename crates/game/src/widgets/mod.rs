@@ -12,6 +12,7 @@ mod danger;
 mod decision_map;
 mod dilemma;
 mod election_night;
+mod evening;
 pub(crate) mod frame;
 mod gauges;
 mod handover;
@@ -47,6 +48,7 @@ pub(crate) use coalition::coalition_card;
 pub(crate) use decision_map::decision_map;
 pub(crate) use dilemma::{Decision, dilemma_card, full_paper, select_option};
 pub(crate) use election_night::{election_night, verdict_shown};
+pub(crate) use evening::{close_evening, evening_card, evening_open, pick_paper};
 pub(crate) use frame::{Kind, Pixel, plaque};
 pub(crate) use handover::{
     Handover, handover_card, handover_file, handover_verdict, take_handover_request, truth_page,

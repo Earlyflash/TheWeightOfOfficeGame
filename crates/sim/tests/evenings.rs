@@ -48,7 +48,11 @@ temperament = "cautious"
 [evenings]
 enabled = true
 chance = 1.0
+intro = "Pick one."
 title = "Meanwhile"
+[evenings.hints]
+cautious = "Treads softly."
+bold = "Leaps."
 [evenings.memos]
 cautious = "Careful on {title}: {choice}."
 bold = "Bold on {title}: {choice}."
@@ -301,6 +305,66 @@ fn some_papers_are_never_left_to_a_minister() {
 }
 
 #[test]
+fn their_department_and_the_cabinet_take_part_of_the_weight() {
+    // Dove settles the school by playing safe (treasury -1, people +1), and
+    // Hawk, who argued against that, minds.
+    let play = |extra: &str, bill: i32| {
+        let world = WORLD.replacen("chance = 1.0", &format!("chance = 1.0\n{extra}"), 1);
+        let papers = dilemmas("").replace("treasury = -1,", &format!("treasury = {bill},"));
+        let mut g = Game::new(build(&world, &papers), 1);
+        g.choose(1).unwrap();
+        g.open_paper("bridge").unwrap();
+        let before = g.confidence("hawk");
+        let r = g.choose(0).unwrap();
+        let note = r.delegated[0].clone();
+        assert_eq!(note.choice, "Play safe");
+        assert_eq!(note.changes["people"], 1, "gains and other costs in full");
+        (note, g.confidence("hawk") - before)
+    };
+    let paid = "paid = \"Their budget.\"";
+    let (note, _) = play("", -8);
+    assert_eq!(note.changes["treasury"], -8);
+    assert!(!format!("{note:?}").contains("Their budget"));
+    let (note, _) = play(&format!("department_pays = 0.75\n{paid}"), -8);
+    assert_eq!(note.changes["treasury"], -2);
+    let why = note.consequences.iter().find(|c| c.meter == "treasury");
+    assert_eq!(why.unwrap().why, "A little. Their budget.");
+    // The whole bill: nothing is left to explain it, so the outcome does.
+    let (note, _) = play(&format!("department_pays = 1.0\n{paid}"), -8);
+    assert!(!note.changes.contains_key("treasury"));
+    assert!(note.outcome.ends_with("Their budget."), "{}", note.outcome);
+    let (_, blamed) = play("", -1);
+    let (_, spared) = play("forgiven = 1.0", -1);
+    assert!(spared > blamed, "{spared} against {blamed}");
+}
+
+#[test]
+fn every_paper_has_a_first_line_and_a_hint_that_fit_a_sheet() {
+    let content = real(true);
+    for d in content.dilemmas.iter().filter(|d| d.delegable()) {
+        let gist = d.gist();
+        assert!(d.text.trim().starts_with(gist), "{}", d.id);
+        assert!((20..=180).contains(&gist.len()), "{}: {gist}", d.id);
+        assert!(
+            gist.ends_with(['.', '!', '?', '\'', '"', '’', '”']),
+            "{gist}"
+        );
+    }
+    let g = Game::new(content, 1);
+    let left = g.content.dilemmas.iter().find(|d| d.delegable()).unwrap();
+    assert!(!g.delegate_hint(left).is_empty());
+    let gist = |text: &str| {
+        let mut d = left.clone();
+        d.text = text.into();
+        d.gist().to_string()
+    };
+    assert_eq!(gist("Dr. Lind rings. He is worried."), "Dr. Lind rings.");
+    assert_eq!(gist("It cost 3.5 billion. Ouch."), "It cost 3.5 billion.");
+    assert_eq!(gist("'Resign!' they shout. You wait."), "'Resign!'");
+    assert_eq!(gist("No full stop"), "No full stop");
+}
+
+#[test]
 fn switched_off_every_paper_comes_alone() {
     let off = WORLD.replace("enabled = true", "enabled = false");
     let mut g = Game::new(build(&off, &dilemmas("")), 1);
@@ -312,7 +376,7 @@ fn switched_off_every_paper_comes_alone() {
     assert!(!json.contains("\"evening\"") && !json.contains("\"by\""));
     let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../content");
     assert!(
-        !Content::load_dir(dir).unwrap().world.evenings.enabled,
+        Content::load_dir(dir).unwrap().world.evenings.enabled,
         "as shipped"
     );
 }
@@ -389,6 +453,23 @@ fn the_validator_checks_the_section() {
             "third_chance is 2",
         ),
         ("title = \"Meanwhile\"", "", "needs a title"),
+        ("intro = \"Pick one.\"", "", "needs an intro"),
+        ("bold = \"Leaps.\"", "", "no hint for temperament 'bold'"),
+        (
+            "bold = \"Leaps.\"",
+            "rash = \"Leaps.\"",
+            "hint for unknown temperament 'rash'",
+        ),
+        (
+            "chance = 1.0",
+            "chance = 1.0\ndepartment_pays = 0.5",
+            "needs a 'paid' line",
+        ),
+        (
+            "chance = 1.0",
+            "chance = 1.0\nforgiven = 1.5",
+            "forgiven is 1.5",
+        ),
         (
             "bold = \"Bold on",
             "rash = \"Bold on",

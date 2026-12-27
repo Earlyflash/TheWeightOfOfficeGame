@@ -94,7 +94,7 @@ set_flags = ["fever_wave"]
 label = "Close the Durmark border"
 lean = 2
 outcome = "Border crossings shut. Durmark protests. The virus, already inside, does not notice."
-effects = { standing = -5, rural = 3, military = 3, economy = -3, security = 2 }
+effects = { standing = -5, rural = 2, military = 3, economy = -3, security = 2 }
 [dilemma.options.why]
 standing = "Durmark and the bloc protest unilateral closure."
 rural = "Feels like doing something."

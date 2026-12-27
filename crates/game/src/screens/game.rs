@@ -337,6 +337,7 @@ impl LeaderApp {
         let mut voted = false;
         let mut backed = false;
         let mut budgeted = false;
+        let mut opened = false;
         let mut phone = egui::Rect::NOTHING;
         let mut tray = egui::Rect::NOTHING;
         let mut desk_top = f32::INFINITY;
@@ -419,6 +420,17 @@ impl LeaderApp {
                         let signed = crate::widgets::budget_card(ui, game, view, keys);
                         for (id, level) in signed.unwrap_or_default() {
                             budgeted |= game.set_policy(&id, level).is_ok();
+                        }
+                    }
+                    // More papers than time: open one of them first (#568).
+                    Screen::Playing if crate::widgets::evening_open(ui.ctx(), game) => {
+                        *shown_turn = game.state.turn;
+                        let open = crate::widgets::evening_card(ui, game, portraits, view, keys);
+                        if let Some(id) = open
+                            && game.open_paper(&id).is_ok()
+                        {
+                            crate::widgets::close_evening(ui.ctx(), game);
+                            opened = true;
                         }
                     }
                     Screen::Playing => {
@@ -647,7 +659,7 @@ impl LeaderApp {
             ReshuffleAsk::Sack(id, pick) => game.reshuffle_to(&id, Some(pick)).is_ok(),
             ReshuffleAsk::Swap(a, b) => game.swap(&a, &b).is_ok(),
         });
-        if (polled || moved || reshuffled || appointed || voted || backed || budgeted)
+        if (polled || moved || reshuffled || appointed || voted || backed || budgeted || opened)
             && next.is_none()
         {
             self.autosave();
@@ -702,9 +714,11 @@ fn after_turn(shown: u32, game: &sim::Game) -> Screen {
     }
 }
 
-/// Names the paper on the desk, so the red box opens once for each.
+/// Names the paper on the desk, so the red box opens once for each. An
+/// evening's papers come out of it together.
 fn paper_id(game: &sim::Game) -> egui::Id {
-    let id = game.current_dilemma().map(|d| d.id.as_str()).unwrap_or("");
+    let papers = game.papers();
+    let id = papers.first().map_or("", |d| d.id.as_str());
     egui::Id::unique(("red_box", game.state.turn, id))
 }
 
