@@ -562,7 +562,7 @@ stance = "against"
 text = "You can't legislate nurses into staying."
 
 [[dilemma.options]]
-label = "Pay them with the great project's money"
+label = "Pay them from the project"
 raids_project = true
 headline_left = "Nurses before monuments"
 headline_right = "Big plans raided to buy off a ballot"

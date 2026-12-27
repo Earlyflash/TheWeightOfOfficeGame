@@ -33,6 +33,9 @@ const SHORT_BELOW: f32 = 760.0;
 const SHORT_BELOW_WIDE: f32 = 900.0;
 /// The height a great project's strip takes.
 const STRIP: f32 = 90.0;
+/// Windows shorter than this many points shrink the reasons in large text
+/// once a great project has its strip.
+const CROWDED_BELOW: f32 = 760.0;
 
 /// The sheet while it is being filled in.
 #[derive(Clone, Debug, PartialEq)]
@@ -214,8 +217,14 @@ pub(crate) fn budget_card(
     } else {
         strip && ctx.content_rect().height() < SHORT_BELOW
     };
-    // The widest text on the shortest window: smaller reasons, too.
-    let crowded = strip && packed && line_spacing() == LineSpacing::Wide;
+    // The widest text, or large text on the shortest window: smaller reasons,
+    // too.
+    let crowded = strip
+        && packed
+        && match line_spacing() {
+            LineSpacing::Wide => true,
+            _ => large_text() && ctx.content_rect().height() < CROWDED_BELOW,
+        };
     let ty = if crowded { Type::Caption } else { Type::Small };
     let widest = if packed { WIDTH_PACKED } else { WIDTH };
     let mut signed = keys.confirm;

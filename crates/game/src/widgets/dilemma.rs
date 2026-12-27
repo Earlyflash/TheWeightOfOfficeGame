@@ -265,6 +265,12 @@ fn wordy(game: &Game) -> bool {
     slips(game) > 3 && (game.briefing().first()).is_some_and(|t| t.chars().count() > LONG_BRIEFING)
 }
 
+/// Whether a long list of options ends with raiding your great project (#578).
+fn raided(game: &Game) -> bool {
+    let options = game.available_options();
+    slips(game) > 3 && options.iter().any(|(_, o)| o.raids_project)
+}
+
 /// Whether a slip has a line about who you were before politics: an option
 /// your past opens, or one it closes (#576).
 fn past_shown(game: &Game) -> bool {
@@ -274,12 +280,12 @@ fn past_shown(game: &Game) -> bool {
 
 /// Whether a short desk has to pack this paper tighter: it recalls a lot, a
 /// full list of options has a line about your past, or in large text it has
-/// the row for whose account you believe (#210) or a long briefing over a
-/// long list of options.
+/// the row for whose account you believe (#210), a long briefing over a long
+/// list of options, or an offer to raid your great project at the end of one.
 pub(crate) fn full_paper(game: &Game) -> bool {
     long_memory(game)
         || (past_shown(game) && slips(game) > if large_text() { 3 } else { 4 })
-        || (large_text() && (!game.accounts().is_empty() || wordy(game)))
+        || (large_text() && (!game.accounts().is_empty() || wordy(game) || raided(game)))
 }
 
 /// The briefing and the lines that recall your past, two or more of those
