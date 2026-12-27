@@ -95,6 +95,10 @@ impl LeaderApp {
             // on the previous frame (#299).
             let right_id = egui::Id::unique("top-bar-right-width");
             let measured: Option<TopBarWidths> = crate::memory::sitting(ui.ctx()).get(right_id);
+            let narrow_id = egui::Id::unique("top-bar-two-rows");
+            let was_narrow = crate::memory::sitting(ui.ctx())
+                .get(narrow_id)
+                .unwrap_or(false);
             let full_width = ui.available_width();
             let view = &mut self.view;
             let mut open_menu = false;
@@ -237,6 +241,12 @@ impl LeaderApp {
             };
             let narrow = ui
                 .horizontal(|ui| {
+                    // As tall as the right-hand group from the start, or
+                    // the title and date centre on a shorter row and sit
+                    // above it (#591). On two rows they need no more room.
+                    if !was_narrow {
+                        ui.set_min_height(crate::widgets::SWING.y);
+                    }
                     ui.label(
                         RichText::new(&cfg.title)
                             .ty(Type::Label)
@@ -265,6 +275,10 @@ impl LeaderApp {
                     layout == TopBar::TwoRows
                 })
                 .inner;
+            if narrow != was_narrow {
+                crate::memory::sitting(ui.ctx()).set(narrow_id, narrow);
+                ui.ctx().request_repaint();
+            }
             if narrow {
                 ui.add_space(4.0);
                 ui.horizontal(|ui| draw_right(ui, false));
