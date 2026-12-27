@@ -730,10 +730,10 @@ while the section is off.
 
 ## `world.toml`: policies (`[[policies]]`)
 
-Standing choices that feed the drift (`crates/sim/src/policies.rs`), step 1
-of the yearly budget room (#77). **Switched off** by `policies_enabled =
-false`, a top-level key that has to come before `[game]`: until it is `true`
-the policies are checked but do nothing.
+The yearly budget room (#77, `crates/sim/src/policies.rs`): standing choices
+that feed the drift. `policies_enabled`, a top-level key that has to come
+before `[game]`, switches it on; while it is `false` the policies are checked
+but do nothing.
 
 ```toml
 [[policies]]
@@ -743,19 +743,24 @@ description = "What the state takes."
 start = 3                 # the level you take office with, counted from 1
 [[policies.levels]]       # 3 to 5, lowest first
 name = "Lower"
-drift = { treasury = -1, business = 1 }  # optional; 1 to 5 points either way
-drift_every = 2           # ...applied every N turns (default 1)
+drift = { treasury = -1, business = 2 }  # optional; 1 to 5 points either way
+drift_every = 4           # ...applied every N turns (default 1)
 why = { treasury = "Less tax comes in.", business = "Lower bills." }
 ```
 
-Policy drift is added to the meters' own `per_turn`. `Game::set_policy` moves
+Policy drift lands after the meters' own `per_turn`, and is logged as "Your
+budget at work". The shipped levels all land every 4 turns, about once a year.
+Keep money dear: raising a point of treasury costs two points or more
+elsewhere, and spending one buys about two back at most. With an even trade
+the careful bot raises money every year and wins about 90% of games.
+`Game::set_policy` moves
 a policy between decisions, takes no turn, and works once per policy per
 calendar year (January to December on the game's calendar).
 `Game::policy_drift` gives the drift over the next turns, also for levels
 you are only considering, and `Game::budget_due` says when the year's budget
 is still to be set. The game shows it then, before the year's first paper
-(`crates/game/src/widgets/budget.rs`, #203); to see it while the switch is
-off, start the game with `--budget`. A level with drift must both help and hurt
+(`crates/game/src/widgets/budget.rs`, #203); screenshot runs leave the budget
+as it stands unless they pass `--budget`. A level with drift must both help and hurt
 something, and every drift needs a `why`. The balance bots set a budget only
 while the switch is on. Tests switch it on with `Content::with_policies`.
 

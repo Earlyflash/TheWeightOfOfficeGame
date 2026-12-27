@@ -203,6 +203,34 @@ impl Game {
             && self.state.policies.values().all(|s| s.year < year)
     }
 
+    /// Move the meters by `drift`, what the policies do this turn, and log
+    /// it under the levels that did it.
+    pub(crate) fn budget_lands(&mut self, drift: &Effects) {
+        if drift.is_empty() {
+            return;
+        }
+        let turn = self.state.turn;
+        let levels: Vec<String> = self
+            .content
+            .policies()
+            .iter()
+            .filter_map(|p| {
+                let l = p.levels.get(self.policy_level(&p.id)?)?;
+                let lands = !l.drift.is_empty() && turn.is_multiple_of(l.drift_every.max(1));
+                lands.then(|| format!("{} ({})", p.name, l.name))
+            })
+            .collect();
+        let text = format!("Your budget at work: {}.", levels.join(", "));
+        let changes = self.apply(drift);
+        self.state.log.push(LogEntry {
+            turn,
+            text,
+            changes,
+            origin: None,
+            proven_right: Vec::new(),
+        });
+    }
+
     /// What the policies add to the meters' drift over the next `turns`
     /// turns if each policy in `trial` moved to the level beside it and the
     /// rest stayed put. Meters they leave alone are left out.

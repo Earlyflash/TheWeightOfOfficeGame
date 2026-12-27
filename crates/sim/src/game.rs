@@ -2999,18 +2999,16 @@ impl Game {
             let turn = self.state.turn;
 
             // Drift.
-            let mut drift: Effects = self
+            let drift: Effects = self
                 .content
                 .meters()
                 .filter(|m| m.per_turn != 0 && turn.is_multiple_of(m.drift_every.max(1)))
                 .map(|m| (m.id.clone(), m.per_turn))
                 .collect();
-            for (id, d) in policy_drift {
-                *drift.entry(id).or_default() += d;
-            }
             if !drift.is_empty() {
                 self.apply(&drift);
             }
+            self.budget_lands(&policy_drift);
 
             self.press_bias(turn, report);
             self.cabinet_loyalty(turn, report);

@@ -71,6 +71,14 @@ area = "Decisions"
 version = "0.0.3"
 
 [[feature]]
+title = "Set the budget"
+text = "Every year opens with taxes, welfare, defence and infrastructure. Whatever you raise, somebody pays for it, and they vote."
+shot = "budget-room-changed.png"
+alt = "The yearly budget, with a slider for each policy and what the year ahead adds up to."
+area = "Decisions"
+version = "unreleased"
+
+[[feature]]
 title = "Seen through your ministers"
 text = "You never see the true numbers. Each minister briefs you on their own patch, and some of them shade the truth."
 shot = "briefed-meters.png"

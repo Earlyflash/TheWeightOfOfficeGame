@@ -135,10 +135,9 @@ struct Args {
     crisis: bool,
     /// Start with the running crisis's folder open (`--crisis-folder`).
     crisis_folder: bool,
-    /// `--budget [ID:LEVEL,..]`: play with the policy levels switched on
-    /// (#203; they are off in world.toml until #204), so each year opens on
-    /// the budget. The levels, counted from 1, are where its sliders start,
-    /// for screenshots.
+    /// `--budget [ID:LEVEL,..]`: open a year on its budget (#203), with the
+    /// sliders at these levels, counted from 1, for screenshots. An
+    /// automated run otherwise leaves the budget as it stands.
     budget: Option<Vec<(String, usize)>>,
     /// `--papers [N]`: stop on the choice between an evening's papers (#568),
     /// with sheet N (from 0) picked. An automated run otherwise has the
@@ -769,6 +768,9 @@ impl LeaderApp {
                 }
             }
         }
+        if let (true, None, Some(game)) = (app.args.automated(), &app.args.budget, &app.game) {
+            widgets::close_budget(&cc.egui_ctx, game);
+        }
         // An evening of two papers has the first open, unless `--papers`
         // asks for the choice.
         if let Some(game) = &app.game {
@@ -1107,10 +1109,6 @@ impl LeaderApp {
         let loaded = dir
             .ok_or_else(|| "Could not find the content/ folder.".to_string())
             .and_then(|d| Content::load_dir(d).map_err(|e| e.to_string()))
-            .map(|c| match args.budget {
-                Some(_) => c.with_policies(true),
-                None => c,
-            })
             .and_then(|c| match args.crisis {
                 true => c.with_file(CRISIS_FIXTURE).map_err(|e| e.to_string()),
                 false => Ok(c),

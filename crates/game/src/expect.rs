@@ -218,15 +218,15 @@ mod tests {
     }
 
     #[test]
-    fn a_new_game_meets_nothing_else() {
+    fn a_new_game_meets_only_the_budget() {
         let g = game();
+        assert_eq!(Expect::parse("budget").unmet(&g), None);
         for what in [
             "papers:2",
             "crisis:0",
             "warning",
             "record",
             "government",
-            "budget",
             "over",
             "win",
             "typo",
