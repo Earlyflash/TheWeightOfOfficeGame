@@ -1363,7 +1363,7 @@ fn cabinet_column(
         || runs_off(ui, "cabinet-measure", |ui| {
             cabinet_lines(ui, game, portraits, r, hidden, false);
         });
-    cabinet_lines(ui, game, portraits, r, hidden, small);
+    ui.scope(|ui| cabinet_lines(ui, game, portraits, r, hidden, small));
 }
 
 fn cabinet_lines(
@@ -1380,6 +1380,9 @@ fn cabinet_lines(
     let content = &game.content;
     let set = |text: RichText| if small { text.ty(Type::Small) } else { text };
     page_rule(ui);
+    if small {
+        ui.spacing_mut().item_spacing.y = 2.0;
+    }
     kicker(ui, "Cabinet corridors", palette().ink);
     for (i, c) in r.cabinet.iter().enumerate() {
         let (_, role) = advisor_name(game, &c.advisor);
