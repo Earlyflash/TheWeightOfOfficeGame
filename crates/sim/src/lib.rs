@@ -43,7 +43,7 @@ pub use content::{
     Choice, Content, ContentError, Difficulty, Dilemma, MeterDef, PollBy, Scenario, Temperament,
     UnlockAt,
 };
-pub use crisis::{CrisisDef, CrisisOutcome, CrisisRun, Sitting};
+pub use crisis::{CrisisDef, CrisisOutcome, CrisisRun, Heading, Sitting};
 pub use dossier::DossierNote;
 pub use forming::{Government, Offer};
 pub use game::{

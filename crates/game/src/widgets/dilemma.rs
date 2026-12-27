@@ -75,6 +75,8 @@ pub(crate) fn dilemma_card(
     // A narrow packed desk files the title on the tab instead (#173).
     let tab = if view.compact && view.narrow {
         format!("No. {} · {}", game.state.turn + 1, d.title)
+    } else if let Some(tab) = super::crisis::paper_tab(game) {
+        tab
     } else {
         format!("CABINET PAPER · No. {}", game.state.turn + 1)
     };

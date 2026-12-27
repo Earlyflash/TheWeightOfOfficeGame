@@ -1543,6 +1543,23 @@ impl Content {
         }
     }
 
+    /// This content with one more `dilemmas/*.toml` file's worth, for trying
+    /// out papers and crises that aren't in the game.
+    pub fn with_file(mut self, src: &str) -> Result<Self, ContentError> {
+        let mut parsed: DilemmaFile = toml::from_str(src).map_err(|e| ContentError {
+            file: "extra.toml".into(),
+            message: e.to_string(),
+        })?;
+        self.world.crisis.append(&mut parsed.crisis);
+        for d in parsed.into_dilemmas() {
+            let i = self.dilemmas.len();
+            self.dilemma_index.entry(d.id.clone()).or_insert(i);
+            self.dilemmas.push(d);
+        }
+        self.refresh_version();
+        Ok(self)
+    }
+
     /// Build content from in-memory TOML strings (used by tests).
     pub fn from_strs(world: &str, dilemma_files: &[&str]) -> Result<Self, ContentError> {
         let mut world: World = toml::from_str(world).map_err(|e| ContentError {

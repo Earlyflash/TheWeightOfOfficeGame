@@ -4,7 +4,7 @@
 use sim::balance::{self, Policy};
 use sim::crisis::{MAX_STAGES, MIN_STAGES};
 use sim::validate::{Severity, validate};
-use sim::{Content, CrisisOutcome, Game, GameError, SaveGame, TurnReport};
+use sim::{Content, CrisisOutcome, Game, GameError, Heading, SaveGame, TurnReport};
 use std::sync::Arc;
 
 const WORLD: &str = r#"
@@ -603,4 +603,53 @@ fn the_validator_catches_broken_crises() {
             "{says}"
         );
     }
+}
+
+#[test]
+fn its_heading_follows_your_latest_decision() {
+    let heading = |g: &Game| g.crisis().map(|(def, run)| def.heading(run));
+    for (option, want) in [
+        (HOLD, Heading::Steady),
+        (SPEND, Heading::Better),
+        (WORSE, Heading::Worse),
+    ] {
+        let mut g = Game::new(content(&source(5)), 1);
+        until_crisis(&mut g);
+        assert_eq!(heading(&g), Some(Heading::Begun));
+        g.choose(option).expect("choose");
+        assert_eq!(heading(&g), Some(want));
+        until_crisis(&mut g);
+        // Still so when its next paper comes, and over once you hold.
+        assert_eq!(heading(&g), Some(want));
+        g.choose(HOLD).expect("choose");
+        assert_eq!(heading(&g), Some(Heading::Steady));
+    }
+    // Drift alone is a heading too.
+    let drifting = source(5).replacen("severity = 50", "severity = 50\ndrift = 6", 1);
+    let mut g = Game::new(content(&drifting), 1);
+    until_crisis(&mut g);
+    g.choose(HOLD).expect("choose");
+    assert_eq!(heading(&g), Some(Heading::Worse));
+}
+
+#[test]
+fn only_the_pushes_that_hold_are_told() {
+    let push = "push = [{ requires = { min = { crisis_spent = 3 } }, severity = 1, why = \"Talk.\" }]\nintro";
+    let mut g = Game::new(content(&source(5).replacen("intro", push, 1)), 1);
+    assert!(g.crisis_pushes().is_empty());
+    until_crisis(&mut g);
+    assert!(g.crisis_pushes().is_empty());
+    g.choose(SPEND).expect("choose");
+    assert_eq!(g.crisis_pushes()[0].why, "Talk.");
+}
+
+#[test]
+fn a_file_can_be_added_to_loaded_content() {
+    let base = Content::from_strs(WORLD, &[DAILY]).expect("parses");
+    let version = base.version().to_string();
+    let c = base.with_file(&source(4)).expect("parses");
+    assert_ne!(c.version(), version);
+    let mut g = Game::new(Arc::new(c), 1);
+    until_crisis(&mut g);
+    assert_eq!(g.current_dilemma().map(|d| d.id.as_str()), Some("bank_1"));
 }

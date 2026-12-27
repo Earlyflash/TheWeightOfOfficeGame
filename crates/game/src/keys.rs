@@ -4,10 +4,10 @@
 //! `1`–`9` pick an option, the arrow keys (or `W`/`S`) move between them,
 //! `Enter` or `Space` decides or continues, `Z` sleeps on it, `C` puts
 //! it to cabinet, `X` spends political capital, `B` picks whose account to
-//! believe, and `Esc` opens the pause menu (handled there).
+//! believe, `F` opens the crisis folder, and `Esc` opens the pause menu (handled there).
 //!
 //! The letter keys are the player's to change (#63): `W`, `S`, `Space`, `Z`,
-//! `C`, `X` and `B` are only defaults, kept in [`Bindings`] in the settings. The arrows,
+//! `C`, `X`, `B` and `F` are only defaults, kept in [`Bindings`] in the settings. The arrows,
 //! `Enter`, the number keys and `Esc` always work, so no binding can lock a
 //! player out of the menus. A gamepad presses these same keys (`pad.rs`).
 
@@ -36,10 +36,11 @@ pub(crate) enum Action {
     Vote,
     Capital,
     Believe,
+    Crisis,
 }
 
 impl Action {
-    pub(crate) const ALL: [Action; 7] = [
+    pub(crate) const ALL: [Action; 8] = [
         Action::Up,
         Action::Down,
         Action::Confirm,
@@ -47,6 +48,7 @@ impl Action {
         Action::Vote,
         Action::Capital,
         Action::Believe,
+        Action::Crisis,
     ];
 
     pub(crate) fn label(self) -> &'static str {
@@ -58,6 +60,7 @@ impl Action {
             Action::Vote => "Put it to cabinet",
             Action::Capital => "Spend capital",
             Action::Believe => "Believe a minister",
+            Action::Crisis => "Open the crisis folder",
         }
     }
 
@@ -67,7 +70,9 @@ impl Action {
             Action::Up => Some(Key::ArrowUp),
             Action::Down => Some(Key::ArrowDown),
             Action::Confirm => Some(Key::Enter),
-            Action::Defer | Action::Vote | Action::Capital | Action::Believe => None,
+            Action::Defer | Action::Vote | Action::Capital | Action::Believe | Action::Crisis => {
+                None
+            }
         }
     }
 }
@@ -91,6 +96,8 @@ pub(crate) struct Bindings {
     pub capital: Key,
     #[serde(with = "key_name")]
     pub believe: Key,
+    #[serde(with = "key_name")]
+    pub crisis: Key,
 }
 
 impl Default for Bindings {
@@ -103,6 +110,7 @@ impl Default for Bindings {
             vote: Key::C,
             capital: Key::X,
             believe: Key::B,
+            crisis: Key::F,
         }
     }
 }
@@ -126,6 +134,7 @@ impl Bindings {
             Action::Vote => self.vote,
             Action::Capital => self.capital,
             Action::Believe => self.believe,
+            Action::Crisis => self.crisis,
         }
     }
 
@@ -138,6 +147,7 @@ impl Bindings {
             Action::Vote => &mut self.vote,
             Action::Capital => &mut self.capital,
             Action::Believe => &mut self.believe,
+            Action::Crisis => &mut self.crisis,
         }
     }
 
@@ -161,12 +171,26 @@ impl Bindings {
     /// a free one, so one key never does two things.
     pub(crate) fn settle(&mut self) {
         let mut taken = vec![self.up, self.down, self.confirm, self.defer];
-        for new in [&mut self.vote, &mut self.capital, &mut self.believe] {
+        for new in [
+            &mut self.vote,
+            &mut self.capital,
+            &mut self.believe,
+            &mut self.crisis,
+        ] {
             if taken.contains(new) {
-                *new = [Key::C, Key::V, Key::B, Key::X, Key::N, Key::M, Key::F]
-                    .into_iter()
-                    .find(|k| !taken.contains(k))
-                    .expect("seven keys can't all be taken by six actions");
+                *new = [
+                    Key::C,
+                    Key::V,
+                    Key::B,
+                    Key::X,
+                    Key::N,
+                    Key::M,
+                    Key::F,
+                    Key::G,
+                ]
+                .into_iter()
+                .find(|k| !taken.contains(k))
+                .expect("eight keys can't all be taken by seven actions");
             }
             taken.push(*new);
         }
@@ -235,6 +259,8 @@ pub(crate) struct Keys {
     pub capital: bool,
     /// The believe-a-minister key.
     pub back: bool,
+    /// The crisis-folder key.
+    pub crisis: bool,
 }
 
 impl Keys {
@@ -254,6 +280,7 @@ impl Keys {
             let vote = b.consume(i, Action::Vote);
             let capital = b.consume(i, Action::Capital);
             let back = b.consume(i, Action::Believe);
+            let crisis = b.consume(i, Action::Crisis);
             Keys {
                 number,
                 step: i32::from(down) - i32::from(up),
@@ -262,6 +289,7 @@ impl Keys {
                 vote,
                 capital,
                 back,
+                crisis,
             }
         })
     }

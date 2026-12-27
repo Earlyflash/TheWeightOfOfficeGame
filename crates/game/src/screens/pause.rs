@@ -111,13 +111,7 @@ impl LeaderApp {
             if !self.pause.open {
                 // The phone, in-tray and ministries windows are the inner
                 // layer: close them first.
-                if self.view.phone
-                    || self.view.tray
-                    || self.view.ministries
-                    || self.view.bulletin
-                    || self.view.moods
-                    || self.view.handover
-                {
+                if self.view.window_open() {
                     self.view.close_windows();
                 } else {
                     self.pause.open_at(Page::Main);

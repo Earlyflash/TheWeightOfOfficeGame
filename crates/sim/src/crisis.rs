@@ -170,7 +170,38 @@ impl CrisisRun {
     }
 }
 
+/// Which way a crisis is going, as its minister would put it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Heading {
+    /// Nothing decided on it yet.
+    Begun,
+    Better,
+    Steady,
+    Worse,
+}
+
+/// A change in severity smaller than this is no change worth telling.
+const TELLING: i32 = 5;
+
 impl CrisisDef {
+    /// Where `run` is heading since the decision before last (or its start),
+    /// so your latest decision counts along with what time has done since.
+    pub fn heading(&self, run: &CrisisRun) -> Heading {
+        let n = run.sittings.len();
+        if n == 0 {
+            return Heading::Begun;
+        }
+        let before = n
+            .checked_sub(2)
+            .and_then(|i| run.sittings.get(i))
+            .map_or(self.severity, |s| s.severity);
+        match run.severity - before {
+            d if d >= TELLING => Heading::Worse,
+            d if d <= -TELLING => Heading::Better,
+            _ => Heading::Steady,
+        }
+    }
+
     pub fn end(&self, how: CrisisOutcome) -> &CrisisEnd {
         match how {
             CrisisOutcome::Won => &self.won,
@@ -214,6 +245,15 @@ impl Game {
         // Only the latest can be running: they come one at a time.
         let run = self.state.crises.last().filter(|r| r.outcome.is_none())?;
         Some((self.content.crisis(&run.id)?, run))
+    }
+
+    /// What is moving the running crisis every turn, besides its drift.
+    pub fn crisis_pushes(&self) -> Vec<&Push> {
+        self.crisis()
+            .map(|(def, _)| def.push.iter().filter(|p| self.meets(&p.requires)))
+            .into_iter()
+            .flatten()
+            .collect()
     }
 
     /// Whether this is an extra turn: the paper on the desk is the running

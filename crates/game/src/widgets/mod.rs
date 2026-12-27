@@ -8,6 +8,7 @@ mod cabinet;
 mod calendar;
 mod capital;
 mod coalition;
+mod crisis;
 mod danger;
 mod decision_map;
 mod dilemma;
@@ -46,6 +47,7 @@ pub(crate) use cabinet::note_spare;
 pub(crate) use calendar::{calendar, fix_calendar_time, take_page_turned};
 pub(crate) use capital::{capital_pips, set_spend};
 pub(crate) use coalition::coalition_card;
+pub(crate) use crisis::{FolderPlace, crisis_folder, crisis_section, folder_room};
 pub(crate) use decision_map::decision_map;
 pub(crate) use dilemma::{Decision, dilemma_card, full_paper, select_option};
 pub(crate) use election_night::{election_night, verdict_shown};
@@ -124,6 +126,8 @@ pub(crate) struct View {
     pub bulletin: bool,
     /// The voters' mood by region is open (#234), from "Your voters".
     pub moods: bool,
+    /// The running crisis's folder is open (#570), from the desk.
+    pub crisis: bool,
     /// The classic layout: plain panels and cards instead of the pixel-art
     /// office, folder, notebook and gauges. Easier to read for some players.
     pub classic: bool,
@@ -151,6 +155,17 @@ pub(crate) struct View {
 }
 
 impl View {
+    /// Whether a window is open over the desk.
+    pub(crate) fn window_open(&self) -> bool {
+        self.phone
+            || self.tray
+            || self.ministries
+            || self.bulletin
+            || self.moods
+            || self.crisis
+            || self.handover
+    }
+
     /// Shuts the windows that open over the desk.
     pub(crate) fn close_windows(&mut self) {
         self.phone = false;
@@ -158,6 +173,7 @@ impl View {
         self.ministries = false;
         self.bulletin = false;
         self.moods = false;
+        self.crisis = false;
         self.handover = false;
     }
 }
