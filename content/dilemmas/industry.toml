@@ -86,7 +86,7 @@ treasury = "A decade of lost corporate tax."
 environment = "The water rules weren't for sale."
 [dilemma.options.if_right]
 finance = { text = "While you argued over water, half of Velorum's suppliers settled in Durmark.", effects = { economy = -4, business = -3, workers = -1 } }
-labour = { text = "Velorum had nowhere else to go, though you still paid it to stay.", effects = { economy = 1, business = 1 } }
+labour = { text = "Velorum had nowhere else to go, though you still paid it to stay.", effects = { economy = 1 } }
 [[dilemma.options.advice]]
 advisor = "agriculture"
 stance = "for"

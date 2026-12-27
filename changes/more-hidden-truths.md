@@ -14,5 +14,7 @@
 
 ### Fixed
 
+- The game-over card fits at 150% zoom when you compare games, and after a
+  gold result with the widest text spacing. (#565)
 - In large text on a small window, a long paper with four options no longer
   runs off the bottom of the desk. (#565)

@@ -153,6 +153,30 @@ opposition = "Nobody Asked Me was the book this government tried to stop. A form
 textbook = "The {leader}'s government sued a former minister over the memoir Nobody Asked Me, a case often cited in debates on cabinet confidentiality."
 
 [[fragment]]
+id = "dec_bank_saved"
+weight = 8
+requires = { flags = ["bank_saved"] }
+biographer = "For a year the run on Ostrand Bank could have taken the country with it. The {leader} stayed with it, paper after paper, until one Monday there was no queue."
+opposition = "They call Ostrand Bank a triumph. {They} spent a year and a fortune returning a bank to roughly where its own board had found it."
+textbook = "The government kept Ostrand Bank open through a year-long run. The bank survived, and most of the public money spent on it was recovered."
+
+[[fragment]]
+id = "dec_bank_failed"
+weight = 9
+requires = { flags = ["bank_failed"] }
+biographer = "Ostrand Bank fell in the end, and the {leader} never claimed otherwise. Those who were in the room say {they} looked for a way to save it until the last afternoon."
+opposition = "A year of warnings, and Ostrand Bank still ran dry on a Wednesday afternoon. {Their} government had managed to pay for the rescue and the ruin."
+textbook = "Ostrand Bank collapsed after a year of official support. Its failure stopped wages across the north and deepened the slump that followed."
+
+[[fragment]]
+id = "dec_bank_dropped"
+weight = 7
+requires = { flags = ["bank_dropped"] }
+biographer = "Closing Ostrand Bank was called weakness at the time. Few of the {leader}'s critics could say what they would have paid to keep it open, or for how long."
+opposition = "When Ostrand Bank needed a government, {they} looked at the bill and left. Two million savers learned about it from a notice on a door."
+textbook = "The government chose to close Ostrand Bank rather than go on supporting it. Economists still disagree about whether a longer rescue would have worked."
+
+[[fragment]]
 id = "dec_imf"
 weight = 8
 requires = { flags = ["imf_program"] }

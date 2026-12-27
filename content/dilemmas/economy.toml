@@ -31,6 +31,12 @@ text = "The frozen front with Durmark is eating the defence budget alive. Every 
 [[dilemma.callbacks]]
 requires = { flags = ["minority_government"] }
 text = "You govern without a majority, so this budget has to pass with votes from the other benches. The whips have a list of what each of them wants."
+[[dilemma.callbacks]]
+requires = { flags = ["bank_failed"] }
+text = "The collapse of Ostrand Bank still has its own page in the accounts. Moravec turns it without a word."
+[[dilemma.callbacks]]
+requires = { flags = ["bank_saved"] }
+text = "Ostrand Bank pays its first dividend to the state. Moravec has framed the slip."
 
 [[dilemma.options]]
 label = "Raise taxes on the wealthy"
@@ -147,6 +153,9 @@ tags = ["economy"]
 text = """
 The independent central bank governor intends to raise interest rates sharply to break inflation. It will cool prices. It will also, almost certainly, tip Calder into recession eighteen months before the election.
 """
+[[dilemma.callbacks]]
+requires = { any_flags = ["bank_failed", "bank_dropped"] }
+text = "The governor remembers Ostrand Bank. The banks that are left, she says, can stand it. She doesn't say all of them."
 
 [[dilemma.options]]
 label = "Respect the bank's independence"
@@ -233,6 +242,9 @@ tags = ["economy", "foreign"]
 text = """
 With reserves running dangerously low, the International Monetary Fund offers an emergency credit line. The conditions: pension reform, privatisation of the national rail company, and a two-year public-sector pay freeze. The Fund's negotiator is polite, patient, and completely immovable.
 """
+[[dilemma.callbacks]]
+requires = { flags = ["bank_dropped"] }
+text = "The Fund's file on you opens with Ostrand Bank. The negotiator asks, politely, if you finish what you start."
 
 [[dilemma.options]]
 label = "Accept the loan and its conditions"

@@ -5,6 +5,7 @@
 
 use crate::capital::Spend;
 use crate::content::{Choice, Content, Effects, MeterRef};
+use crate::crisis::CrisisOutcome;
 use crate::election::shortfall;
 use crate::game::{Ending, Game};
 use crate::rng::Rng;
@@ -77,6 +78,8 @@ pub struct BalanceReport {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub gold_rate: Option<f64>,
     pub mean_turns: f64,
+    /// Mean papers decided per game, a crisis's extra ones included.
+    pub mean_decisions: f64,
     /// Mean "Sleep on it" deferrals per game.
     pub mean_defers: f64,
     /// Mean decisions per game softened with political capital.
@@ -86,6 +89,11 @@ pub struct BalanceReport {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub mean_delegated: Option<f64>,
     pub endings: BTreeMap<String, u64>,
+    /// How each long crisis went (see [`crate::crisis`]), by its id: games
+    /// in which it was `won`, `lost`, `backed_out`, or still `running` when
+    /// the game ended.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub crises: BTreeMap<String, BTreeMap<String, u64>>,
     /// Who the elections that ended a game were lost with, by voter type and
     /// by region. Empty when none was.
     pub lost_by_type: BTreeMap<String, LossCause>,
@@ -132,6 +140,8 @@ pub fn run_with(
     let mut defers: BTreeMap<String, u64> = BTreeMap::new();
     let mut delegated: BTreeMap<String, u64> = BTreeMap::new();
     let mut spends = 0u64;
+    let mut decisions = 0u64;
+    let mut crises: BTreeMap<String, BTreeMap<String, u64>> = BTreeMap::new();
 
     let mut seeder = Rng::new(seed);
     for _ in 0..runs {
@@ -182,6 +192,12 @@ pub fn run_with(
             }
         }
         turns += game.state.turn as u64;
+        decisions += game.state.history.len() as u64;
+        for run in &game.state.crises {
+            let how = run.outcome.map_or("running", CrisisOutcome::name);
+            let went = crises.entry(run.id.clone()).or_default();
+            *went.entry(how.to_string()).or_default() += 1;
+        }
         for o in game.state.history.iter().filter(|o| o.by.is_some()) {
             *delegated.entry(o.dilemma.clone()).or_default() += 1;
         }
@@ -277,6 +293,7 @@ pub fn run_with(
             .and_then(|g| g.gold.as_ref())
             .map(|_| gold as f64 / n),
         mean_turns: turns as f64 / n,
+        mean_decisions: decisions as f64 / n,
         mean_spends: spends as f64 / n,
         mean_delegated: content
             .world
@@ -285,6 +302,7 @@ pub fn run_with(
             .then(|| delegated.values().sum::<u64>() as f64 / n),
         mean_defers: defers.values().sum::<u64>() as f64 / n,
         endings,
+        crises,
         lost_by_type,
         lost_by_region,
         mean_final: final_sum.into_iter().map(|(k, v)| (k, v / n)).collect(),
