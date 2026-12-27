@@ -23,6 +23,36 @@ text = "The teachers' union spent a year arguing at the pension tribunal that a 
 requires = { flags = ["caved_selm"] }
 text = "The teachers' union has framed a front page from last year on its office wall: the day you paid the Selm dockers."
 
+# Two accounts of the stolen exam papers: see docs/CONTENT.md, "Conflicting briefings".
+[dilemma.briefings]
+in_turns = 2
+[[dilemma.briefings.accounts]]
+advisor = "chief_of_staff"
+text = "The exam papers have been stolen. Boys are selling them behind Selm bus station for ten crowns."
+truth = "An inquiry finds that this year's exam papers were on sale for ten crowns, weeks before anyone was due to sit them."
+[[dilemma.briefings.accounts.clues]]
+source = "paper"
+text = "A school in Selm reports that its weakest class has stopped asking for extra help. The head is very proud of them."
+noticed = "the weakest class, which stopped asking for help"
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "My grandson says he's not worried about his exams. Not worried! He spelled my name wrong on my birthday card."
+by = "Maartje, grandmother, Selm"
+noticed = "the grandson who wasn't worried about his exams"
+[[dilemma.briefings.accounts]]
+advisor = "labour"
+text = "Those are last year's papers with a new date typed on. The real ones have never left the safe."
+truth = "An inquiry opens the safe and finds every exam paper still sealed. The ones on sale were last year's."
+[[dilemma.briefings.accounts.clues]]
+source = "paper"
+text = "A junk shop in Selm has sold a typewriter to a boy of sixteen. He told the owner that he wants to be a poet."
+noticed = "the boy of sixteen who bought a typewriter"
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "My grandson wants his ten crowns back from some lad. He won't tell me what he bought."
+by = "Maartje, grandmother, Selm"
+noticed = "the grandson who wanted his ten crowns back"
+
 [[dilemma.options]]
 label = "Meet their pay claim in full"
 lean = -2
@@ -36,6 +66,9 @@ young = "Schools come first."
 business = "They expect the bill to arrive as tax."
 fairness = "Teachers got back what ten years had taken from them."
 prosperity = "You settled the bill first and asked for nothing back."
+[dilemma.options.if_right]
+chief_of_staff = { text = "You paid for exams in which half the country had already seen the questions.", effects = { press = -4, young = -3, stability = -2 } }
+labour = { text = "The exams were sound, and they were marked by teachers who wanted to be there.", effects = { stability = 3, economy = 2, press = 2 } }
 [[dilemma.options.advice]]
 advisor = "labour"
 stance = "for"
@@ -61,6 +94,9 @@ workers = "Unions hate appraisal schemes."
 business = "Reform in return for money."
 stability = "Weeks of picket lines before the ballot closes."
 prosperity = "You wanted something back for the money."
+[dilemma.options.if_right]
+chief_of_staff = { text = "You haggled over pay while the papers were being sold in the street.", effects = { press = -3, young = -2 } }
+labour = { text = "The papers were safe, and the results stand.", effects = { stability = 3, press = 3, economy = 2 } }
 [[dilemma.options.advice]]
 advisor = "finance"
 stance = "for"
@@ -81,6 +117,9 @@ young = "No child punished for a dispute between adults."
 economy = "Employers stop trusting a year of grades."
 press = "'The Lost Year.'"
 tradition = "The first summer without exams that anyone can remember."
+[dilemma.options.if_right]
+chief_of_staff = { text = "Because you had called off the exams, nobody gained a thing by cheating.", effects = { press = 6, stability = 4, young = 2 } }
+labour = { text = "You threw away a sound set of exams over a schoolboy's trick.", effects = { press = -4, young = -3 } }
 [[dilemma.options.advice]]
 advisor = "health"
 stance = "for"
@@ -107,6 +146,9 @@ business = "A government that won't be pushed around."
 stability = "Picket lines at every school gate."
 tradition = "The exams went ahead on the day, as they always have."
 fairness = "You paid strangers to do the strikers' jobs."
+[dilemma.options.if_right]
+chief_of_staff = { text = "The temps handed out papers that half the hall had already bought.", effects = { press = -4, stability = -3 } }
+labour = { text = "The papers were sound, and the results count, however they were come by.", effects = { economy = 3, stability = 3, press = 2 } }
 [[dilemma.options.advice]]
 advisor = "interior"
 stance = "for"
@@ -140,6 +182,36 @@ text = "The pensioners' association points out that you found money for the teac
 requires = { flags = ["backed_castell"] }
 text = "Durmark gas flows through the pipeline Castell's treaty was meant to secure. Its price has not fallen."
 
+# Two accounts of what the energy firms really paid: see docs/CONTENT.md, "Conflicting briefings".
+[dilemma.briefings]
+in_turns = 3
+[[dilemma.briefings.accounts]]
+advisor = "foreign"
+text = "The firms bought this winter's gas abroad last spring, at the old price. I know who sold it to them."
+truth = "Shipping papers show the energy firms had bought their gas before the price rose. They never lost a crown."
+[[dilemma.briefings.accounts.clues]]
+source = "paper"
+text = "The gas tanks at Port Arn are full to the brim. The harbour master calls it ordinary good housekeeping."
+noticed = "the gas tanks at Port Arn, full to the brim"
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "A gentleman from the gas company left me a very big tip. Said it was his birthday. It was his birthday in May, too."
+by = "Dorrit, barmaid, the capital"
+noticed = "the gas man with two birthdays and a big tip"
+[[dilemma.briefings.accounts]]
+advisor = "finance"
+text = "I have seen their books. They are losing money on every home, and two of them will be bust by February."
+truth = "Auditors confirm that the energy firms were losing money on every home. Two were weeks from closing."
+[[dilemma.briefings.accounts.clues]]
+source = "paper"
+text = "One of Calder's biggest energy firms has moved its head office above a shoe shop. It says it likes the area."
+noticed = "the energy firm that moved in above a shoe shop"
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "The gas company asked if I'd wait till spring for my money. It was only for sandwiches. A mix-up, they said."
+by = "Dorrit, barmaid, the capital"
+noticed = "the gas company that couldn't pay for its sandwiches"
+
 [[dilemma.options]]
 label = "Cap household bills; the state pays the gap"
 lean = -2
@@ -154,6 +226,9 @@ farmers = "Draughty farmhouses use the most gas."
 young = "Subsidising fossil fuel, at scale."
 fairness = "Every home was kept warm, whoever lived in it."
 environment = "You paid people to go on burning gas."
+[dilemma.options.if_right]
+foreign = { text = "The state made up a loss that the firms never had.", effects = { treasury = -4, press = -4 } }
+finance = { text = "The cap kept two big firms alive, and four million homes heated.", effects = { economy = 3, stability = 4, business = 2 } }
 [[dilemma.options.advice]]
 advisor = "labour"
 stance = "for"
@@ -180,6 +255,9 @@ retirees = "Most of them qualify. The proudest never fill in the form."
 press = "Stories of the family who missed out by a few crowns."
 business = "Firms get no help with their own bills."
 fairness = "The help went first to those with least."
+[dilemma.options.if_right]
+foreign = { text = "The help went to families, and not to the firms, who needed none.", effects = { press = 3, stability = 2 } }
+finance = { text = "Two firms go under, and their customers spend a week in the cold.", effects = { economy = -2, stability = -3 } }
 [[dilemma.options.advice]]
 advisor = "finance"
 stance = "for"
@@ -203,6 +281,9 @@ retirees = "Help with the bill, and nothing off the pension to pay for it."
 economy = "Investment in domestic supply stalls."
 fairness = "Those who did well out of the winter paid for it."
 prosperity = "You taxed a profit after it was made."
+[dilemma.options.if_right]
+foreign = { text = "There was a fortune there to tax, and you taxed it.", effects = { treasury = 6, press = 4, workers = 2 } }
+finance = { text = "The tax finished off two firms that were already sinking.", effects = { economy = -5, stability = -3, business = -3 } }
 [[dilemma.options.advice]]
 advisor = "labour"
 stance = "for"
@@ -230,6 +311,9 @@ farmers = "Old houses, long winters, no help."
 press = "'Wear a jumper,' says the government."
 environment = "The country burned less gas, though not by choice."
 fairness = "The cold fell on those who couldn't pay to keep it out."
+[dilemma.options.if_right]
+foreign = { text = "Families went cold to pay for gas that had been bought cheap.", effects = { press = -5, workers = -4, retirees = -2 } }
+finance = { text = "The higher bills kept two big firms from going under.", effects = { economy = 3, business = 2, stability = 2 } }
 [[dilemma.options.advice]]
 advisor = "finance"
 stance = "for"
@@ -386,6 +470,36 @@ Overdose deaths in Port Arn have doubled in two years, mostly from a cheap synth
 requires = { flags = ["face_scanners"] }
 text = "Since the cameras went up at Central Station, the dealers have moved two streets east. Kade Street is one of them."
 
+# Two accounts of who the users are: see docs/CONTENT.md, "Conflicting briefings".
+[dilemma.briefings]
+in_turns = 3
+[[dilemma.briefings.accounts]]
+advisor = "health"
+text = "Nearly all of them live within four streets of here. They are the neighbours' own sons and daughters."
+truth = "The coroner's list shows that nearly all of Port Arn's dead lived within four streets of Kade Street."
+[[dilemma.briefings.accounts.clues]]
+source = "paper"
+text = "The florist on Kade Street has bought a second van. She says it has been a good year for weddings."
+noticed = "the second van at the Kade Street florist's"
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "Three doors on my stair have new locks this winter. Nobody will say who they're keeping out. Burglars, I suppose."
+by = "Klaas, net mender, Port Arn"
+noticed = "the new locks on a stair near Kade Street"
+[[dilemma.briefings.accounts]]
+advisor = "chief_of_staff"
+text = "Most of them come in by train, from all over. Kade Street is only where they end up."
+truth = "The coroner's list shows that most of Port Arn's dead had come in by train, from all over Calder."
+[[dilemma.briefings.accounts.clues]]
+source = "paper"
+text = "Port Arn station has sold very few return tickets this year, and a great many singles. The railway suspects a faulty machine."
+noticed = "the single tickets to Port Arn"
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "I don't know the faces round here any more. One asked me the way to the harbour. He was standing in it."
+by = "Klaas, net mender, Port Arn"
+noticed = "the stranger who asked the way to the harbour"
+
 [[dilemma.options]]
 label = "Open the room on Kade Street"
 lean = -2
@@ -398,6 +512,9 @@ farmers = "'The capital hands out needles.'"
 stability = "Residents protest outside every week."
 fairness = "You treated addicts as patients."
 tradition = "A room for injecting, on the way to school."
+[dilemma.options.if_right]
+health = { text = "The room is a short walk from almost everyone who needs it, and the street has begun to see that.", effects = { stability = 4, press = 3, workers = 2 } }
+chief_of_staff = { text = "People now come to Kade Street from all over Calder, and the street blames you.", effects = { stability = -4, press = -3, retirees = -2 } }
 [[dilemma.options.advice]]
 advisor = "health"
 stance = "for"
@@ -422,6 +539,9 @@ treasury = "Hospital space is dearer than a shopfront."
 young = "A compromise, and a cautious one."
 stability = "No protests on anyone's doorstep."
 tradition = "The state helps people take drugs, if out of sight."
+[dilemma.options.if_right]
+health = { text = "The people who need it live across town, and most never make the journey.", effects = { press = -2, young = -2 } }
+chief_of_staff = { text = "Most of them had no home in Port Arn, and the hospital has found beds for some.", effects = { stability = 3, press = 3 } }
 [[dilemma.options.advice]]
 advisor = "chief_of_staff"
 stance = "for"
@@ -448,6 +568,9 @@ farmers = "The provinces want order, not clinics."
 young = "Policing a health crisis."
 security = "You went after the dealers, door by door."
 tradition = "You said no to a room for drugs, as the parents asked."
+[dilemma.options.if_right]
+health = { text = "The raids broke down the doors of families who had been asking for help.", effects = { stability = -3, press = -3 } }
+chief_of_staff = { text = "With the dealers scattered, fewer people have a reason to take the train.", effects = { stability = 4, press = 2, retirees = 2 } }
 [[dilemma.options.advice]]
 advisor = "interior"
 stance = "for"

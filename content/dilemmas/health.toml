@@ -293,6 +293,36 @@ text = """
 A vaccine for the fever has arrived. It's safe and effective, but uptake in the provinces is under 40%, and the fever is still killing people there. Lind wants to require it for teachers, care workers and anyone entering a hospital.
 """
 
+# Two accounts of why so few are vaccinated: see docs/CONTENT.md, "Conflicting briefings".
+[dilemma.briefings]
+in_turns = 2
+[[dilemma.briefings.accounts]]
+advisor = "health"
+text = "The doses are there. I've seen them stacked in the surgeries. People are refusing them."
+truth = "A survey of the provinces finds surgeries full of vaccine, and neighbours talking each other out of it."
+[[dilemma.briefings.accounts.clues]]
+source = "paper"
+text = "A herbalist in the eastern provinces has opened three new shops. She says it is all down to her ginger."
+noticed = "the herbalist with three new shops in the east"
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "The doctor gave me tea, a biscuit and an hour of his time. He's lonely, I think. Lovely man."
+by = "Matthis, joiner, the eastern provinces"
+noticed = "the doctor in the east with an hour to spare"
+[[dilemma.briefings.accounts]]
+advisor = "agriculture"
+text = "Nobody I know has refused it. The nearest clinic is forty miles off, and going costs a day's pay."
+truth = "A survey of the provinces finds whole valleys that wanted the vaccine and had no way to reach it."
+[[dilemma.briefings.accounts.clues]]
+source = "paper"
+text = "The bus to the eastern hospital now runs only on Tuesdays. The company says that few people have complained."
+noticed = "the hospital bus that only ran on Tuesdays"
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "Eleven of us went to town on one hay cart. It was shut when we got there. Still, a nice day out."
+by = "Matthis, joiner, the eastern provinces"
+noticed = "the eleven on a hay cart who came too late"
+
 [[dilemma.options]]
 label = "Mandate it for frontline workers"
 lean = -1
@@ -305,6 +335,9 @@ workers = "Care workers lose their jobs over it."
 young = "Following the science."
 security = "You put the patients' safety ahead of the staff's choice."
 tradition = "The provinces were told what to do with their own arms."
+[dilemma.options.if_right]
+health = { text = "Once the carers had taken it, their neighbours began to follow.", effects = { stability = 4, press = 3, workers = 2 } }
+agriculture = { text = "You sacked carers who wanted the vaccine and couldn't get to it.", effects = { workers = -4, farmers = -3, press = -3 } }
 [[dilemma.options.advice]]
 advisor = "health"
 stance = "for"
@@ -324,6 +357,9 @@ treasury = "A voucher for every unvaccinated adult."
 stability = "Uptake rises without coercion."
 press = "'Paying people to do the right thing.'"
 fairness = "The people who came forward first got nothing for it."
+[dilemma.options.if_right]
+health = { text = "People took the money, and told their neighbours that it proved something was wrong.", effects = { press = -3, stability = -3 } }
+agriculture = { text = "A hundred crowns paid for the fare and the lost wages, and that was all it took.", effects = { stability = 4, farmers = 4, workers = 2 } }
 [[dilemma.options.advice]]
 advisor = "finance"
 stance = "against"
@@ -343,6 +379,9 @@ farmers = "Their freedom respected."
 stability = "The fever keeps burning through unvaccinated towns."
 tradition = "You left the choice to families, as the provinces asked."
 security = "You had a way to stop the fever and made it optional."
+[dilemma.options.if_right]
+health = { text = "The rumours have travelled faster than the fever.", effects = { stability = -4, press = -2 } }
+agriculture = { text = "Villages have clubbed together to hire a van, and are proud that nobody made them.", effects = { stability = 3, farmers = 3 } }
 [[dilemma.options.advice]]
 advisor = "agriculture"
 stance = "for"

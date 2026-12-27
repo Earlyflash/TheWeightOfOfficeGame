@@ -258,6 +258,36 @@ text = "Kanal Nord's lead story this week: an hour-long special on Lena Ostrova,
 requires = { flags = ["inquiry_leaked"] }
 text = "Half of Kanal Nord's hostile coverage is about the black bars on the Wilk inquiry. That part, at least, they didn't invent."
 
+# Two accounts of where the invented stories came from: see docs/CONTENT.md, "Conflicting briefings".
+[dilemma.briefings]
+in_turns = 3
+[[dilemma.briefings.accounts]]
+advisor = "chief_of_staff"
+text = "The owner makes it up himself. I know someone who has seen the scripts, with his changes on them."
+truth = "An editor walks out of Kanal Nord with a box of invented stories, all of them in the owner's handwriting."
+[[dilemma.briefings.accounts.clues]]
+source = "paper"
+text = "The owner of Kanal Nord has sent his fountain pen for repair, for the third time this month. He blames cheap ink."
+noticed = "the owner's fountain pen, worn out three times"
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "I serve the Kanal Nord lot. The young ones go quiet when the owner comes in. Well, you would."
+by = "Dorrit, barmaid, the capital"
+noticed = "the Kanal Nord staff who went quiet"
+[[dilemma.briefings.accounts]]
+advisor = "justice"
+text = "Someone in this building fed them those stories. They believed them, and they printed them."
+truth = "An inquiry finds that Kanal Nord's false stories were typed in your own offices, by someone with a grudge."
+[[dilemma.briefings.accounts.clues]]
+source = "paper"
+text = "The government's offices used more typing paper last month than in the whole of last year. A spokesman blamed a new clerk."
+noticed = "the typing paper used up in your own offices"
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "One of yours meets a Kanal Nord man at my back table every Thursday. They're cousins, they say."
+by = "Dorrit, barmaid, the capital"
+noticed = "the two cousins at the back table on Thursdays"
+
 [[dilemma.options]]
 label = "Leave the broadcaster alone"
 lean = -1
@@ -267,6 +297,9 @@ effects = { standing = 2, press = -4, young = 2 }
 standing = "Press freedom respected."
 press = "The hostile coverage continues."
 young = "A government that tolerates criticism."
+[dilemma.options.if_right]
+chief_of_staff = { text = "The owner took your silence as permission, and made up some more.", effects = { press = -4, stability = -2 } }
+justice = { text = "You kept your temper, and the lies turned out to have started at home.", effects = { press = 5, standing = 3, young = 2 } }
 [[dilemma.options.advice]]
 advisor = "justice"
 stance = "for"
@@ -287,6 +320,9 @@ press = "The loudest critic goes quiet."
 young = "A government silencing a broadcaster."
 standing = "International press-freedom rankings will notice."
 fairness = "The referee now works for one of the teams."
+[dilemma.options.if_right]
+chief_of_staff = { text = "The man who invented the stories has lost his channel, and few people miss him.", effects = { stability = 4, press = 2, standing = 2 } }
+justice = { text = "You silenced a channel for repeating what your own staff had told it.", effects = { press = -6, standing = -5, young = -4 } }
 [[dilemma.options.advice]]
 advisor = "chief_of_staff"
 stance = "for"
@@ -313,6 +349,9 @@ effects = { press = -2, treasury = -1, young = -2 }
 press = "Suing journalists is never a good look, even when right."
 treasury = "Legal fees."
 young = "A President suing reporters."
+[dilemma.options.if_right]
+chief_of_staff = { text = "At the first hearing, the owner is made to read out his own handwriting.", effects = { press = 9, young = 3, stability = 2 } }
+justice = { text = "At the first hearing Kanal Nord names its source, and the source works for you.", effects = { press = -5, stability = -3, standing = -2 } }
 [[dilemma.options.advice]]
 advisor = "justice"
 stance = "for"
