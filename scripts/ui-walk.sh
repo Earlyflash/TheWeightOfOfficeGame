@@ -140,6 +140,8 @@ screens=(
   "desk-accounts-docks|--seed 33 --autoplay 5 --estimates --expect dilemma:port_strike"
   "desk-accounts-boats|--seed 27 --autoplay 3 --back interior --select 0 --estimates --expect dilemma:refugee_boats"
   "desk-accounts-prisons|--seed 43 --autoplay 5 --back labour --select 1 --estimates --expect dilemma:prisons_full"
+  "desk-accounts-signed|--seed 772 --autoplay 5 --write interior --estimates --expect dilemma:protest_capital"
+  "desk-accounts-hedged|--seed 33 --autoplay 5 --write finance --estimates --expect dilemma:port_strike"
   "desk-past-opens|--background company_boss --seed 70 --autoplay 8 --estimates --expect dilemma:bridge_collapse"
   "desk-past-picked|--background company_boss --seed 70 --autoplay 8 --select 4 --estimates --expect dilemma:bridge_collapse"
   "desk-past-closes|--background doctor --seed 18 --autoplay 6 --estimates --expect dilemma:budget_review"

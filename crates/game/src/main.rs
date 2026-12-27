@@ -86,6 +86,8 @@ struct Args {
     /// Believe this minister's account of the dilemma autoplay stops on
     /// (`--back ID`, #210).
     back: Option<String>,
+    /// Ask this minister to put their account in writing (`--write ID`, #624).
+    write: Option<String>,
     /// Start with the chronicle panel shown.
     chronicle: bool,
     /// Start in the classic (plain) layout.
@@ -290,6 +292,7 @@ impl Args {
                     }
                 }
                 "--back" => a.back = it.next(),
+                "--write" => a.write = it.next(),
                 "--chronicle" => a.chronicle = true,
                 "--classic" => a.classic = true,
                 "--no-timers" => a.no_timers = true,
@@ -448,7 +451,7 @@ impl Args {
                 },
                 "--help" | "-h" => {
                     println!(
-                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER[:region|wealth]] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N [--spend cabinet|voters]] [--back ID] [--chronicle] [--classic] [--no-timers] [--meters factions|cabinet] [--phone] [--tray] [--ministries] [--bulletin] [--moods] [--crisis [--crisis-folder]] [--budget [ID:LEVEL,..]] [--projects [N]] [--fund ID[:MOVE]] [--papers [N]] [--handover] [--sleep N] [--vote] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--unlock-all] [--choose-start] [--your-leader] [--leader] [--background ID] [--guide [N]] [--how-to-play] [--credits] [--record [endings|dilemmas|career]] [--past-games N [--inherit]] [--seeds] [--careers [new|delete]] [--slot N] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--to-election] [--form-default] [--partners N] [--expect-over] [--report-page NAME] [--expect dilemma:ID|raid:ID|papers:N|crisis:N|warning|record|government|budget|projects|over|win] [--find-seed] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
+                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER[:region|wealth]] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N [--spend cabinet|voters]] [--back ID] [--write ID] [--chronicle] [--classic] [--no-timers] [--meters factions|cabinet] [--phone] [--tray] [--ministries] [--bulletin] [--moods] [--crisis [--crisis-folder]] [--budget [ID:LEVEL,..]] [--projects [N]] [--fund ID[:MOVE]] [--papers [N]] [--handover] [--sleep N] [--vote] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--unlock-all] [--choose-start] [--your-leader] [--leader] [--background ID] [--guide [N]] [--how-to-play] [--credits] [--record [endings|dilemmas|career]] [--past-games N [--inherit]] [--seeds] [--careers [new|delete]] [--slot N] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--to-election] [--form-default] [--partners N] [--expect-over] [--report-page NAME] [--expect dilemma:ID|raid:ID|papers:N|crisis:N|warning|record|government|budget|projects|over|win] [--find-seed] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
                     );
                     println!(
                         "Hidden stats are on by default; --show-stats starts with exact numbers."
@@ -1085,6 +1088,11 @@ impl LeaderApp {
             && let Err(e) = game.back(Some(id))
         {
             unmet.push(expect::at(game, &format!("--back {id}: {e}")));
+        }
+        if let Some(id) = &self.args.write
+            && let Err(e) = game.ask_in_writing(id)
+        {
+            unmet.push(expect::at(game, &format!("--write {id}: {e}")));
         }
         if self.args.vote {
             match game.put_to_cabinet() {

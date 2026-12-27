@@ -37,6 +37,8 @@ pub(crate) enum Decision {
     Vote,
     /// Believe this minister's account of the facts, or nobody's (#210).
     Back(Option<String>),
+    /// Ask this minister to put their account in writing (#624).
+    Write(String),
     /// An urgent dilemma's countdown ran out: events decide.
     TimeOut,
 }
@@ -183,10 +185,14 @@ pub(crate) fn dilemma_card(
             view.compact,
         );
         ui.add_space(gap);
-        if let Some(who) = super::accounts::accounts_row(ui, game, keys, view.compact) {
-            picked = Some(Decision::Back(who));
+        if let Some(d) = super::accounts::accounts_row(ui, game, keys, view.compact) {
+            picked = Some(d);
         }
         option_list(ui, game, portraits, &options, view, &mut selected);
+        // Nobody speaks for an option while the minister answers.
+        if let Some(Decision::Write(_)) = picked {
+            selected = None;
+        }
         if let Some(v) = vote {
             selected = Some(v.option);
         }
@@ -459,15 +465,23 @@ fn room_lines<'a>(
         .collect()
 }
 
-/// A minister's account of the facts, in their own bubble.
+/// A minister's account of the facts, in their own bubble, with what they
+/// said if you asked for it in writing.
 fn account<'a>(game: &'a Game, a: &'a sim::Account) -> Line<'a> {
     let (name, role) = advisor_name(game, &a.advisor);
+    let note = game
+        .note()
+        .filter(|n| game.accounts()[n.account].advisor == a.advisor);
+    let text = match note {
+        Some(n) => format!("“{}”\nIn writing: “{}”", a.text, n.text),
+        None => format!("“{}”", a.text),
+    };
     Line {
         advisor: &a.advisor,
         header: name.to_string(),
         role: role.to_string(),
         stance: None,
-        text: format!("“{}”", a.text),
+        text,
         color: palette().accent,
         ballot: false,
     }

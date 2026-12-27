@@ -54,6 +54,9 @@ pub enum Action {
     /// Put `dilemma` to a cabinet vote (see [`crate::vote`]). Carrying the
     /// result out is the `Choose` that follows.
     Vote { dilemma: String },
+    /// Asked `advisor` to put their account of `dilemma` in writing (see
+    /// [`crate::accounts`]).
+    Write { dilemma: String, advisor: String },
     /// Made press move `action` towards `paper` (see [`crate::newsroom`]).
     Press { press_move: String, paper: String },
     /// Formed a government after a hung parliament.
@@ -152,6 +155,8 @@ pub enum Step {
     Swapped(Box<crate::game::LogEntry>),
     /// The cabinet voted on the pending dilemma.
     Voted(Box<crate::vote::CabinetVote>),
+    /// A minister answered your request for something in writing.
+    Wrote(Box<crate::accounts::Note>),
     /// A policy moved to another level.
     PolicySet(Box<crate::game::LogEntry>),
     /// Something was done about the great project.
@@ -247,6 +252,12 @@ impl Replay {
                 game.put_to_cabinet()
                     .map(|v| Step::Voted(Box::new(v)))
                     .map_err(|e: GameError| diverged(e.to_string()))
+            }
+            Action::Write { dilemma, advisor } => {
+                open(game, dilemma).map_err(diverged)?;
+                game.ask_in_writing(advisor)
+                    .map(|n| Step::Wrote(Box::new(n)))
+                    .map_err(|e| diverged(format!("in writing from `{advisor}`: {e}")))
             }
             Action::Poll { tier, by } => game
                 .commission_poll_by(tier, *by)

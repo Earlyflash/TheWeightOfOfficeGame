@@ -38,7 +38,7 @@ pub mod validate;
 pub mod voices;
 pub mod vote;
 
-pub use accounts::{Account, Briefings, Conflict, Reckoning};
+pub use accounts::{Account, Briefings, Conflict, Note, Reckoning};
 pub use background::Background;
 pub use bureau::{Bulletin, Figure};
 pub use capital::{CapitalChange, Spend};

@@ -358,6 +358,7 @@ impl LeaderApp {
         let mut appointed = false;
         let mut voted = false;
         let mut backed = false;
+        let mut wrote = false;
         let mut budgeted = false;
         let mut opened = false;
         let mut phone = egui::Rect::NOTHING;
@@ -491,6 +492,11 @@ impl LeaderApp {
                                 // Free to change until you decide.
                                 Decision::Back(who) => {
                                     backed = game.back(who.as_deref()).is_ok();
+                                    None
+                                }
+                                // Their answer goes in their bubble.
+                                Decision::Write(who) => {
+                                    wrote = game.ask_in_writing(&who).is_ok();
                                     None
                                 }
                                 // The paper stays on the desk, showing how
@@ -750,7 +756,7 @@ impl LeaderApp {
                     });
             });
         self.view.handover = open;
-        // Polls and cabinet votes take no turn; save straight away so a
+        // Polls, votes and signed notes take no turn; save straight away so a
         // reload can't reroll or undo them.
         let polled = asked.is_some_and(|(tier, by)| game.commission_poll_by(&tier, by).is_ok());
         let moved = pressed.is_some_and(|(m, p)| game.press_move(&m, &p).is_ok());
@@ -758,7 +764,15 @@ impl LeaderApp {
             ReshuffleAsk::Sack(id, pick) => game.reshuffle_to(&id, Some(pick)).is_ok(),
             ReshuffleAsk::Swap(a, b) => game.swap(&a, &b).is_ok(),
         });
-        if (polled || moved || reshuffled || appointed || voted || backed || budgeted || opened)
+        if (polled
+            || moved
+            || reshuffled
+            || appointed
+            || voted
+            || backed
+            || wrote
+            || budgeted
+            || opened)
             && next.is_none()
         {
             self.autosave();

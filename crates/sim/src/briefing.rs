@@ -32,6 +32,8 @@ pub struct BriefingConfig {
     /// Taking a side when two ministers disagree about the facts (see
     /// [`crate::accounts`]).
     pub backing: crate::accounts::BackingConfig,
+    /// Asking one of them to put it in writing.
+    pub writing: crate::accounts::WritingConfig,
 }
 
 impl Default for BriefingConfig {
@@ -44,6 +46,7 @@ impl Default for BriefingConfig {
             careerist: 1.0,
             plotter: 1.5,
             backing: Default::default(),
+            writing: Default::default(),
         }
     }
 }
