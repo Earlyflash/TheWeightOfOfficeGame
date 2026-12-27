@@ -6,7 +6,7 @@
 
 use super::mood::{MOOD, paint_mood};
 use crate::style::{Type, TypeExt, palette};
-use eframe::egui::{self, Color32, FontId, Rect, RichText, Sense, Vec2, pos2, vec2};
+use eframe::egui::{self, FontId, Rect, RichText, Sense, Vec2, pos2, vec2};
 use sim::content::{FACTION_BANDS, band_index};
 use sim::{Game, MeterDef};
 
@@ -86,7 +86,7 @@ pub(crate) fn mood_grid(ui: &mut egui::Ui, game: &Game, hidden: bool, briefed: b
     let body = Type::Body.font();
     let wide = |ui: &egui::Ui, text: &str, font: &FontId| {
         (ui.painter()
-            .layout_no_wrap(text.into(), font.clone(), Color32::WHITE))
+            .layout_no_wrap(text.into(), font.clone(), palette().text))
         .size()
         .x
     };
