@@ -28,7 +28,7 @@ The government you inherited fell the day after it posted sixty thousand letters
 label = "Honour every letter"
 lean = -2
 outcome = "The money goes out before the frost does. The Treasury's reserve is now a line in a table with nothing beside it."
-effects = { treasury = -8, workers = 4, rural = 3, business = -3 }
+effects = { treasury = -8, workers = 4, rural = 3, business = -3, fairness = 3, prosperity = -3 }
 set_flags = ["snap_grants_paid"]
 followup = "snap_debate"
 followup_in = 2
@@ -37,6 +37,8 @@ treasury = "Sixty thousand grants come straight out of the reserve."
 workers = "Retired workers get what they were told they would."
 rural = "Village homes are the hardest to heat."
 business = "Investors see an election being paid for in cash."
+fairness = "Every letter that was posted was paid."
+prosperity = "You emptied the reserve to keep somebody else's promise."
 [[dilemma.options.advice]]
 advisor = "health"
 stance = "for"
@@ -55,7 +57,7 @@ effects = { treasury = -3, economy = -2 }
 label = "Pay the poorest half"
 lean = -1
 outcome = "Thirty thousand cheques go out. Thirty thousand apologies follow in the same envelopes, and some streets get one of each."
-effects = { treasury = -4, workers = 2, rural = -2, press = -3 }
+effects = { treasury = -4, workers = 2, rural = -2, press = -3, fairness = 2 }
 set_flags = ["snap_grants_trimmed"]
 followup = "snap_debate"
 followup_in = 2
@@ -64,6 +66,7 @@ treasury = "Half the grants, and the staff to decide which half."
 workers = "Those with least are looked after first."
 rural = "Farm widows with land but no income miss the cut-off."
 press = "Neighbours with different letters make an easy front page."
+fairness = "The money went to those with least, though all were promised it."
 [[dilemma.options.advice]]
 advisor = "finance"
 stance = "for"
@@ -77,7 +80,7 @@ text = "A farmhouse counts as an asset on that form. You cannot burn a farmhouse
 label = "Stop the grants and say why"
 lean = 2
 outcome = "You read the accounts aloud on the evening news. Some viewers admire it. Others are holding the letter."
-effects = { workers = -5, rural = -3, business = 4, stability = -2 }
+effects = { workers = -5, rural = -3, business = 4, stability = -2, prosperity = 3, fairness = -3 }
 set_flags = ["snap_grants_stopped"]
 followup = "snap_debate"
 followup_in = 2
@@ -86,6 +89,8 @@ workers = "Pensioners borrowed against a promise with your party's crest on it."
 rural = "The coldest homes in Calder were counting on it."
 business = "Somebody finally read the accounts before signing."
 stability = "If a government letter means nothing, what does?"
+prosperity = "You wouldn't spend money the country didn't have."
+fairness = "Pensioners had borrowed against your party's word."
 [[dilemma.options.advice]]
 advisor = "finance"
 stance = "for"
@@ -124,13 +129,14 @@ text = "The challenger will bring one of the sixty thousand letters and ask you 
 label = "Use it, live"
 lean = 1
 outcome = "The studio goes silent. The challenger looks at the floor, then at you, then walks off. You have won the debate, whatever that now means."
-effects = { rural = 3, business = 3, military = 2, progressives = -6, press = -4 }
+effects = { rural = 3, business = 3, military = 2, progressives = -6, press = -4, fairness = -4 }
 [dilemma.options.why]
 rural = "Rules are rules, whoever's brother you are."
 business = "The challenger's lead on trust is gone overnight."
 military = "Officers have been dismissed for less."
 progressives = "You held a sick man up to the cameras."
 press = "Even friendly editors did not enjoy watching it."
+fairness = "You used a sick man to win an argument."
 [[dilemma.options.advice]]
 advisor = "chief_of_staff"
 stance = "for"
@@ -149,12 +155,13 @@ effects = { press = -5, progressives = -4, stability = -2 }
 label = "Open the books instead"
 lean = 0
 outcome = "You spend your closing minutes on a chart of what the state owes. It is the most honest thing said all evening and the least watched."
-effects = { business = 3, press = 3, workers = -3, economy = -2 }
+effects = { business = 3, press = 3, workers = -3, economy = -2, prosperity = 3 }
 [dilemma.options.why]
 business = "A leader who can read a balance sheet, in public."
 press = "The leader writers have asked for this for years."
 workers = "Every line on the chart sounds like a cut to come."
 economy = "Households hear the figures and put their purchases off."
+prosperity = "You talked about the debt when nobody wanted to hear it."
 [[dilemma.options.advice]]
 advisor = "finance"
 stance = "for"
@@ -168,12 +175,14 @@ text = "My members will hear one word in all of that, and the word is 'cuts'."
 label = "Promise a pay rise for the wards"
 lean = -2
 outcome = "The nurses in the front row stand up and applaud. In the Treasury box, nobody does."
-effects = { workers = 5, progressives = 3, treasury = -5, business = -3 }
+effects = { workers = 5, progressives = 3, treasury = -5, business = -3, fairness = 3, prosperity = -2 }
 [dilemma.options.why]
 workers = "A promise with a date and a figure on it."
 progressives = "Somebody mentioned the hospitals at last."
 treasury = "The first instalment falls due before polling day."
 business = "Another promise, and no word on who pays."
+fairness = "You promised the money to the people on the wards."
+prosperity = "You spent money live on air that nobody had counted."
 [[dilemma.options.advice]]
 advisor = "health"
 stance = "for"
@@ -218,7 +227,7 @@ By custom a caretaker government pays the bills and starts nothing new. But the 
 label = "Sign for twenty years"
 lean = 0
 outcome = "The machines at Ternby keep humming. The opposition reads the contract into the parliamentary record, page by page, all night."
-effects = { treasury = -4, rural = 5, stability = -4, press = -3 }
+effects = { treasury = -4, rural = 5, stability = -4, press = -3, tradition = -2 }
 set_flags = ["caretaker_signed"]
 followup = "caretaker_judge"
 followup_in = 3
@@ -227,6 +236,7 @@ treasury = "The firm knew you had a week, and priced it in."
 rural = "Ternby keeps the only cancer ward for a hundred miles."
 stability = "A government without a mandate has just made a twenty-year promise."
 press = "'Who asked them?' is a hard headline to answer."
+tradition = "A caretaker tied the hands of the next five governments."
 [[dilemma.options.advice]]
 advisor = "health"
 stance = "for"
@@ -267,7 +277,7 @@ text = "We are paying double for the privilege of not deciding."
 label = "Ask the opposition to sign too"
 lean = 0
 outcome = "They agree, after nine days and three concessions. The signature that matters sits below yours, in green ink."
-effects = { stability = 3, press = 2, rural = -3, business = -3 }
+effects = { stability = 3, press = 2, rural = -3, business = -3, fairness = 2 }
 confidence = { chief_of_staff = -6 }
 set_flags = ["caretaker_agreed"]
 followup = "caretaker_judge"
@@ -277,6 +287,7 @@ stability = "Two rival parties have put their names to one page."
 press = "Cooperation is rare enough to count as news."
 rural = "Ternby turned patients away for nine days while you talked."
 business = "The opposition's price was a cap on the firm's profits."
+fairness = "The other side was given its say."
 [[dilemma.options.advice]]
 advisor = "justice"
 stance = "for"
@@ -290,7 +301,7 @@ text = "You are handing them a veto. They will want it for everything from now o
 label = "Leave it to the next government"
 lean = 1
 outcome = "Ternby closes on Friday. The first minibus of patients leaves at five on Monday morning."
-effects = { rural = -7, treasury = 3, progressives = -3, stability = 1 }
+effects = { rural = -7, treasury = 3, progressives = -3, stability = 1, tradition = 3, fairness = -3 }
 set_flags = ["caretaker_declined"]
 followup = "caretaker_judge"
 followup_in = 3
@@ -299,6 +310,8 @@ rural = "The ward they raised money for is dark."
 treasury = "No new contract, and only the minibuses to pay for."
 progressives = "A principle was kept, and patients paid for it."
 stability = "Nobody can say you overstepped."
+tradition = "A caretaker started nothing new, whatever it cost."
+fairness = "The sick paid for the custom, four hours each way."
 [[dilemma.options.advice]]
 advisor = "finance"
 stance = "for"
@@ -339,12 +352,13 @@ text = "You told Ternby that a caretaker starts nothing new. The reporters outsi
 label = "Appoint your party's candidate"
 lean = 2
 outcome = "The oath takes four minutes. The new judge will sit for twenty-six years, and the opposition benches are empty for all four minutes."
-effects = { business = 4, rural = 3, stability = -6, progressives = -5 }
+effects = { business = 4, rural = 3, stability = -6, progressives = -5, fairness = -3 }
 [dilemma.options.why]
 business = "A judge who has always read contracts as written."
 rural = "Somebody on that bench finally comes from outside the capital."
 stability = "A lifetime seat, filled by a government with months to live."
 progressives = "They see a court taken while nobody was in charge."
+fairness = "You picked the referee for the next twenty-six years."
 [[dilemma.options.advice]]
 advisor = "interior"
 stance = "for"
@@ -358,13 +372,14 @@ text = "Every ruling this judge tips will carry an asterisk. The court lives on 
 label = "Agree a judge with the opposition"
 lean = -1
 outcome = "You settle on a retired appeal judge whom neither party likes. By then one of the two children has turned eighteen in hospital, and has refused for herself."
-effects = { stability = 4, press = 2, business = -3, rural = -4 }
+effects = { stability = 4, press = 2, business = -3, rural = -4, fairness = 2 }
 confidence = { interior = -5 }
 [dilemma.options.why]
 stability = "The court is whole, and nobody can call it stolen."
 press = "The papers struggle to find anyone furious enough to quote."
 business = "Commercial cases waited two months behind this one."
 rural = "Country voters were promised that seat for eleven years."
+fairness = "You gave up your own candidate for one both sides could bear."
 [[dilemma.options.advice]]
 advisor = "justice"
 stance = "for"
@@ -378,12 +393,13 @@ text = "It took eleven years to get this chance, and you would split it with the
 label = "Leave the seat empty"
 lean = 0
 outcome = "The court ties, four to four, so the lower ruling stands and the hospital must wait for the parents' consent. It does not come."
-effects = { progressives = -4, stability = -2, press = -2, rural = 2 }
+effects = { progressives = -4, stability = -2, press = -2, rural = 2, tradition = 2 }
 [dilemma.options.why]
 progressives = "Two children were left without a ruling that might have protected them."
 stability = "The highest court in the country cannot decide anything."
 press = "'No comment' was the whole of your statement."
 rural = "Parents, not officials, keep the last word."
+tradition = "You left the parents' say in place, and the seat to your successor."
 [[dilemma.options.advice]]
 advisor = "chief_of_staff"
 stance = "for"
@@ -415,7 +431,7 @@ At midnight the unions called out everyone: trains, schools, bakeries, the crews
 label = "Tie wages to prices for a year"
 lean = -3
 outcome = "By Thursday the bread vans are running. By Friday the first small factory owner has posted her keys through your letterbox."
-effects = { workers = 8, business = -8, economy = -3, stability = 4 }
+effects = { workers = 8, business = -8, economy = -3, stability = 4, fairness = 2, prosperity = -2 }
 set_flags = ["strike_indexed"]
 followup = "strike_sackings"
 followup_in = 3
@@ -424,6 +440,8 @@ workers = "For the first time in years, pay keeps up with bread."
 business = "Every firm's wage bill is now set by the price of gas."
 economy = "The weakest employers close rather than pay."
 stability = "The strike ends within the week."
+fairness = "Nobody's pay shrinks in the shops this year."
+prosperity = "You wrote rising prices into law."
 [[dilemma.options.advice]]
 advisor = "labour"
 stance = "for"
@@ -442,7 +460,7 @@ effects = { economy = -4, business = -3 }
 label = "Lock both sides in a room"
 lean = 0
 outcome = "It takes eleven days. They come out with a joint wage council, a one-off payment and a visible dislike of each other."
-effects = { treasury = -5, workers = 2, business = 1, economy = -4 }
+effects = { treasury = -5, workers = 2, business = 1, economy = -4, fairness = 2 }
 set_flags = ["strike_council"]
 followup = "strike_sackings"
 followup_in = 3
@@ -451,6 +469,7 @@ treasury = "The state pays half of the one-off payment that closed the deal."
 workers = "It is less than they marched for and more than they had."
 business = "Employers get a seat at the table, and a year's peace on paper."
 economy = "Eleven days with nothing moving."
+fairness = "Both sides had to sit down and give something up."
 [[dilemma.options.advice]]
 advisor = "chief_of_staff"
 stance = "for"
@@ -464,7 +483,7 @@ text = "Eleven days of talks is eleven days of ungritted roads. My ambulances ca
 label = "Order essential workers back"
 lean = 3
 outcome = "Train drivers are served papers at breakfast. The trains run by noon, slowly, past platforms full of people with their backs turned."
-effects = { workers = -9, business = 6, economy = 3, stability = -5 }
+effects = { workers = -9, business = 6, economy = 3, stability = -5, security = 4, fairness = -4 }
 set_flags = ["strike_ordered_back"]
 followup = "strike_sackings"
 followup_in = 3
@@ -473,6 +492,8 @@ workers = "Go to work or go to court: that was the offer."
 business = "Somebody was willing to end it."
 economy = "Freight and fuel are moving again."
 stability = "Police had to walk some crews through the pickets."
+security = "You got the trains and the grit lorries moving by noon."
+fairness = "You sent legal papers to people who couldn't pay for bread."
 [[dilemma.options.advice]]
 advisor = "interior"
 stance = "for"
@@ -491,7 +512,7 @@ effects = { workers = -4, stability = -4, press = -5 }
 label = "Let them strike until they stop"
 lean = 1
 outcome = "You say it is not the government's dispute. Three weeks later the strike funds run dry and people go back, quietly, one depot at a time."
-effects = { economy = -6, workers = -4, business = 3, treasury = -2 }
+effects = { economy = -6, workers = -4, business = 3, treasury = -2, fairness = -3, prosperity = 2 }
 set_flags = ["strike_waited_out"]
 followup = "strike_sackings"
 followup_in = 3
@@ -500,6 +521,8 @@ economy = "Three weeks in which almost nothing was made or sold."
 workers = "They went back with nothing, and in debt."
 business = "The employers did not have to give an inch."
 treasury = "Three weeks of lost taxes."
+fairness = "You waited for people to run out of money."
+prosperity = "You didn't put a price rise into every pay packet."
 [[dilemma.options.advice]]
 advisor = "finance"
 stance = "for"
@@ -535,11 +558,12 @@ text = "The strike funds are still empty. If they walk out again, they will do i
 label = "Order the firms to rehire them"
 lean = -2
 outcome = "They come back on Monday to a cheering car park. At nine of the forty firms, the gates are locked and the owners have gone."
-effects = { workers = 7, business = -7, economy = -2 }
+effects = { workers = 7, business = -7, economy = -2, fairness = 3 }
 [dilemma.options.why]
 workers = "Nobody will be sacked for striking while you are in office."
 business = "The state now decides whom they employ."
 economy = "Nine firms shut rather than comply."
+fairness = "Nobody loses a job for leading a strike."
 [[dilemma.options.advice]]
 advisor = "labour"
 stance = "for"
@@ -553,12 +577,13 @@ text = "Some of those firms cannot meet Friday's wages. You would be ordering th
 label = "Send every case to a tribunal"
 lean = 0
 outcome = "Four thousand files go to eleven judges. The first hearing is set for the spring; the rent is due on the first."
-effects = { treasury = -3, workers = -2, business = 2, stability = 2 }
+effects = { treasury = -3, workers = -2, business = 2, stability = 2, fairness = 1 }
 [dilemma.options.why]
 treasury = "New tribunals, new clerks and a great deal of paper."
 workers = "Justice in the spring does not pay the rent in winter."
 business = "Firms with a real case get to make it."
 stability = "Both sides are too busy preparing to walk out."
+fairness = "Every case is heard, if not in time for the rent."
 [[dilemma.options.advice]]
 advisor = "justice"
 stance = "for"
@@ -596,12 +621,14 @@ text = "You will teach every employer in Calder that the Treasury pays for sacki
 label = "Stand by the employers' right"
 lean = 2
 outcome = "You say that a company may choose who works there. That night the braziers are lit again outside the depots."
-effects = { business = 7, workers = -8, stability = -4, economy = 2 }
+effects = { business = 7, workers = -8, stability = -4, economy = 2, prosperity = 3, fairness = -4 }
 [dilemma.options.why]
 business = "They can run their own firms again."
 workers = "The people who spoke for them are gone, and you agreed."
 stability = "Walkouts flare in a dozen towns."
 economy = "The firms that were about to close do not."
+prosperity = "You let the firms decide what they could afford."
+fairness = "Four thousand people were sacked by text, and you let it stand."
 [[dilemma.options.advice]]
 advisor = "finance"
 stance = "for"
@@ -628,7 +655,7 @@ The army of Ostrel, your small neighbour over the northern passes, has split in 
 label = "Open the crossing"
 lean = -2
 outcome = "They come through for three days without a break. Kessel's school is a dormitory by the first night and its church by the second."
-effects = { treasury = -7, progressives = 6, standing = 5, rural = -5, stability = -4 }
+effects = { treasury = -7, progressives = 6, standing = 5, rural = -5, stability = -4, fairness = 2, security = -4 }
 set_flags = ["border_opened"]
 followup = "border_deserters"
 followup_in = 3
@@ -638,6 +665,8 @@ progressives = "Nobody froze at Calder's gate."
 standing = "The pictures from Kessel are shown around the world."
 rural = "One small town was asked to become four."
 stability = "Nobody knows who came through, only how many."
+fairness = "Nobody was left out in the snow."
+security = "You let armed men through with everyone else."
 [[dilemma.options.advice]]
 advisor = "foreign"
 stance = "for"
@@ -656,7 +685,7 @@ effects = { stability = -4, rural = -4 }
 label = "Build camps on the far side"
 lean = 2
 outcome = "Calder's engineers raise a tent city within sight of the crossing, on Ostreli ground, with Calder's soldiers around it."
-effects = { treasury = -4, military = -4, stability = 3, progressives = -4 }
+effects = { treasury = -4, military = -4, stability = 3, progressives = -4, security = 3 }
 set_flags = ["border_far_camps"]
 followup = "border_deserters"
 followup_in = 3
@@ -665,6 +694,7 @@ treasury = "A town made of canvas, and the soldiers to guard it."
 military = "Troops are on foreign soil, in someone else's war."
 stability = "The crossing is quiet, and closed."
 progressives = "People fleeing shells were told to stop just short of safety."
+security = "You kept the fighting on the far side of the pass."
 [[dilemma.options.advice]]
 advisor = "interior"
 stance = "for"
@@ -677,13 +707,13 @@ text = "Those are our troops, in Ostrel, without an invitation. Whichever side w
 in_turns = 2
 chance = 0.45
 text = "Shells land on the camp across the border. Thirty-one refugees and two Calder engineers are killed. Neither Ostreli army admits to it."
-effects = { military = -4, standing = -4, stability = -2 }
+effects = { military = -4, standing = -4, stability = -2, fairness = -3 }
 
 [[dilemma.options]]
 label = "Let in families, turn back men"
 lean = 1
 outcome = "At the barrier, soldiers part wives from husbands. A boy of seventeen is judged to be twenty and turned around."
-effects = { treasury = -4, stability = 2, progressives = -3, standing = -2, military = 2 }
+effects = { treasury = -4, stability = 2, progressives = -3, standing = -2, military = 2, security = 3, fairness = -3 }
 set_flags = ["border_families_only"]
 followup = "border_deserters"
 followup_in = 3
@@ -693,6 +723,8 @@ stability = "Most of the armed men are kept out."
 progressives = "They have seen the photograph of the boy."
 standing = "Relief agencies call it 'sorting people in the snow'."
 military = "The garrison has an order it can carry out."
+security = "You kept the gunmen out, and many who weren't gunmen."
+fairness = "Families were split at the barrier."
 [[dilemma.options.advice]]
 advisor = "chief_of_staff"
 stance = "for"
@@ -706,7 +738,7 @@ text = "The convention we signed says refugees. It does not say women and childr
 label = "Wait until other countries take a share"
 lean = 0
 outcome = "Your ministers fly from capital to capital with a map and a quota. On the road, the queue is eleven miles long and has begun burning its carts for warmth."
-effects = { standing = -3, progressives = -4, treasury = -2, military = 3, rural = 3 }
+effects = { standing = -3, progressives = -4, treasury = -2, military = 3, rural = 3, security = 3, fairness = -1 }
 set_flags = ["border_shared"]
 followup = "border_deserters"
 followup_in = 3
@@ -716,6 +748,8 @@ progressives = "Sixty people died in that queue while you negotiated."
 treasury = "You had to fund your own share before anyone would talk."
 military = "The garrison had time to be reinforced."
 rural = "Kessel was not left to carry it alone."
+security = "Nobody crossed until you said so."
+fairness = "You argued over shares while people froze."
 [[dilemma.options.advice]]
 advisor = "finance"
 stance = "for"
@@ -751,12 +785,14 @@ text = "The countries that took a share of the refugees have been asked to take 
 label = "Give them asylum"
 lean = -2
 outcome = "They are given coats without insignia and a barracks by the sea. At the pass, Ostrel's guns are uncovered."
-effects = { progressives = 5, standing = 2, military = -4, stability = -4 }
+effects = { progressives = 5, standing = 2, military = -4, stability = -4, fairness = 3, security = -3 }
 [dilemma.options.why]
 progressives = "Men who refused an order like that deserve a door."
 standing = "Calder sheltered people who would have been shot."
 military = "Officers do not like seeing deserters rewarded."
 stability = "Two brigades sit on the border, and everyone in Kessel can see them."
+fairness = "You took in men who said they had refused to kill."
+security = "You gave two brigades a reason to stay at the pass."
 [[dilemma.options.advice]]
 advisor = "justice"
 stance = "for"
@@ -769,18 +805,20 @@ text = "If one of them did shell that hospital, he will be living in a Calder to
 in_turns = 2
 chance = 0.4
 text = "Investigators abroad confirm that eleven of the Ostreli soldiers you sheltered fired on the hospital. The survivors ask to meet you."
-effects = { standing = -4, progressives = -4, press = -4 }
+effects = { standing = -4, progressives = -4, press = -4, fairness = -4 }
 
 [[dilemma.options]]
 label = "Hand them back"
 lean = 2
 outcome = "The lorries leave before dawn so that nobody has to watch. The brigades withdraw by lunchtime, as promised."
-effects = { stability = 5, military = 3, progressives = -7, standing = -4 }
+effects = { stability = 5, military = 3, progressives = -7, standing = -4, security = 3, fairness = -4 }
 [dilemma.options.why]
 stability = "The guns are gone from the pass."
 military = "An army that respects discipline respects this."
 progressives = "Everybody knows what is waiting for them."
 standing = "The relief agencies had asked you for one more week."
+security = "The brigades left, and Calder was left alone."
+fairness = "You sent them back without asking who was telling the truth."
 [[dilemma.options.advice]]
 advisor = "interior"
 stance = "for"
@@ -799,12 +837,13 @@ effects = { progressives = -3, press = -4, standing = -2 }
 label = "Hold them for an outside inquiry"
 lean = 0
 outcome = "Three hundred men go behind wire in an old customs shed while you look for a judge both countries will accept. Ostrel says it can wait. It does not say how long."
-effects = { treasury = -4, stability = -2, standing = 3, rural = -3 }
+effects = { treasury = -4, stability = -2, standing = 3, rural = -3, fairness = 3 }
 [dilemma.options.why]
 treasury = "Guards, lawyers and a second garrison for the pass."
 stability = "The brigades stay where they are."
 standing = "Somebody wants to know what really happened at the hospital."
 rural = "Kessel now has a prison camp as well."
+fairness = "You wanted the facts before you decided three hundred lives."
 [[dilemma.options.advice]]
 advisor = "foreign"
 stance = "for"
