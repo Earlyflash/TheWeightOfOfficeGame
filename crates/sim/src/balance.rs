@@ -9,6 +9,7 @@ use crate::crisis::CrisisOutcome;
 use crate::election::shortfall;
 use crate::game::{Ending, Game};
 use crate::inheritance::Inheritance;
+use crate::projects::{ProjectDef, ProjectMove, ProjectOutcome};
 use crate::rng::Rng;
 use crate::scenario::ScenarioResult;
 use crate::unlocks::{self, Unlocks};
@@ -95,6 +96,10 @@ pub struct BalanceReport {
     /// the game ended.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub crises: BTreeMap<String, BTreeMap<String, u64>>,
+    /// How each great project went (see [`crate::projects`]), by its id:
+    /// games in which it was `finished`, `cancelled`, or left `unfinished`.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub projects: BTreeMap<String, BTreeMap<String, u64>>,
     /// How the history books judged the leader's private aim (see
     /// [`crate::background`]), by the id of the fragment they told. Only for
     /// leaders with a background.
@@ -184,6 +189,7 @@ fn run_after(
     let mut delegated: BTreeMap<String, u64> = BTreeMap::new();
     let mut decisions = 0u64;
     let mut crises: BTreeMap<String, BTreeMap<String, u64>> = BTreeMap::new();
+    let mut projects: BTreeMap<String, BTreeMap<String, u64>> = BTreeMap::new();
     let mut aims: BTreeMap<String, u64> = BTreeMap::new();
 
     let mut seeder = Rng::new(seed);
@@ -208,6 +214,11 @@ fn run_after(
         for run in &game.state.crises {
             let how = run.outcome.map_or("running", CrisisOutcome::name);
             let went = crises.entry(run.id.clone()).or_default();
+            *went.entry(how.to_string()).or_default() += 1;
+        }
+        if let Some(run) = &game.state.project {
+            let how = run.outcome.map_or("unfinished", ProjectOutcome::name);
+            let went = projects.entry(run.id.clone()).or_default();
             *went.entry(how.to_string()).or_default() += 1;
         }
         for o in game.state.history.iter().filter(|o| o.by.is_some()) {
@@ -317,6 +328,7 @@ fn run_after(
         mean_defers: tally.defers.values().sum::<u64>() as f64 / n,
         endings,
         crises,
+        projects,
         aims,
         lost_by_type,
         lost_by_region,
@@ -436,6 +448,7 @@ fn play(game: &mut Game, policy: Policy, bot: &mut Rng, tally: &mut Tally) {
         let id = d.id.clone();
         maybe_reshuffle(game, policy, bot);
         set_budget(game, policy, bot);
+        run_project(game, policy, bot);
         let opts = game.available_options();
         let pick = match policy {
             Policy::Random => opts[bot.below(opts.len() as u64) as usize].0,
@@ -568,6 +581,93 @@ fn set_budget(game: &mut Game, policy: Policy, rng: &mut Rng) {
     }
 }
 
+/// What finishing `def` from `built` stages on is worth to a careful bot,
+/// over what the years of work still cost.
+fn project_value(game: &Game, def: &ProjectDef, built: usize, policy: Policy) -> f64 {
+    let mut projected = game.meter_values();
+    let mut s = 0.0;
+    for stage in def.stage.iter().skip(built) {
+        s += score_effects(game, &def.cost, policy, &mut projected);
+        s += score_effects(game, &stage.effects, policy, &mut projected);
+    }
+    s
+}
+
+/// What losing this year's work on the project costs a careful bot, at least:
+/// the harm of starving it, and its share of what the rest is worth.
+fn year_of_work(game: &Game, policy: Policy) -> f64 {
+    let Some((def, run)) = game.project() else {
+        return 0.0;
+    };
+    let left = def.stage.len().saturating_sub(run.built).max(1) as f64;
+    let share = project_value(game, def, run.built, policy).max(0.0) / left;
+    share - score_effects(game, &def.starved.effects, policy, &mut game.meter_values())
+}
+
+/// The great project, if the content has any. A careful bot starts the one
+/// worth most to it, pauses it in a year whose bill would leave a meter
+/// near its fail line, and protects a raided year when it can spare the
+/// capital. The random floor does things for no reason.
+fn run_project(game: &mut Game, policy: Policy, rng: &mut Rng) {
+    if game.content.world.projects.is_empty() {
+        return;
+    }
+    let mut moves: Vec<ProjectMove> = game
+        .content
+        .world
+        .projects
+        .iter()
+        .map(|p| ProjectMove::Start {
+            project: p.id.clone(),
+        })
+        .collect();
+    if policy == Policy::Random {
+        moves.extend([
+            ProjectMove::Pause,
+            ProjectMove::Resume,
+            ProjectMove::Cancel,
+            ProjectMove::Protect,
+        ]);
+        if rng.below(6) == 0 {
+            let mv = moves.swap_remove(rng.below(moves.len() as u64) as usize);
+            // Refused if it makes no sense now.
+            let _ = game.move_project(mv);
+        }
+        return;
+    }
+    let pick = match game.project() {
+        None => {
+            let mut best = (0.0, None);
+            for (def, mv) in game.content.world.projects.iter().zip(moves) {
+                let v = project_value(game, def, 0, policy);
+                if v > best.0 {
+                    best = (v, Some(mv));
+                }
+            }
+            best.1
+        }
+        Some((def, run)) => {
+            let now = game.meter_values();
+            let mut billed = now.clone();
+            score_effects(game, &def.cost, policy, &mut billed);
+            let risk = danger(game, &billed) - danger(game, &now);
+            let tight = risk > year_of_work(game, policy);
+            if run.paused {
+                (!tight).then_some(ProjectMove::Resume)
+            } else if run.raided {
+                let price = def.protect_cost as f64 * CAPITAL_POINT;
+                (price < year_of_work(game, policy)).then_some(ProjectMove::Protect)
+            } else {
+                tight.then_some(ProjectMove::Pause)
+            }
+        }
+    };
+    if let Some(mv) = pick {
+        // Refused if it is too late, or changed this year already.
+        let _ = game.move_project(mv);
+    }
+}
+
 /// Conflicting accounts: a careful bot backs the minister whose accounts
 /// have held up better so far, if either has. The random floor backs one of
 /// them, or neither, by chance.
@@ -643,6 +743,11 @@ fn option_value(game: &Game, i: usize, c: &Choice, policy: Policy) -> f64 {
         + c.capital
             .as_ref()
             .map_or(0.0, |g| g.gain as f64 * CAPITAL_POINT)
+        - if c.raids_project {
+            year_of_work(game, policy)
+        } else {
+            0.0
+        }
 }
 
 fn best_option(game: &Game, opts: &[(usize, &Choice)], policy: Policy, rng: &mut Rng) -> usize {

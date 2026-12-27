@@ -109,7 +109,7 @@ impl Content {
 
 impl Game {
     /// The calendar year now, 0 = the first.
-    fn policy_year(&self) -> u32 {
+    pub(crate) fn calendar_year(&self) -> u32 {
         self.month() / 12
     }
 
@@ -145,7 +145,7 @@ impl Game {
             return Err(PolicyError::SameLevel);
         }
         if let Some(s) = self.state.policies.get(id)
-            && s.year == self.policy_year()
+            && s.year == self.calendar_year()
         {
             return Err(PolicyError::ChangedThisYear);
         }
@@ -172,7 +172,7 @@ impl Game {
             origin: None,
             proven_right: Vec::new(),
         };
-        let year = self.policy_year();
+        let year = self.calendar_year();
         self.state
             .policies
             .insert(id.to_string(), PolicySetting { level, year });
@@ -189,7 +189,7 @@ impl Game {
     /// has moved in it. The first turn of a year can pass without a paper on
     /// the desk, so this asks what was decided, not which turn it is.
     pub fn budget_due(&self) -> bool {
-        let year = self.policy_year();
+        let year = self.calendar_year();
         !self.content.policies().is_empty()
             && !self.is_over()
             && !self.state.forming
