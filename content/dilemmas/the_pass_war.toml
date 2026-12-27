@@ -224,6 +224,7 @@ text = "A copy of the letters you sealed has reached the families anyway. They k
 
 [[dilemma.options]]
 label = "Put him on trial"
+closed_to = { army_officer = "He pinned your first medal on you. No court would let you bring the case." }
 lean = -2
 outcome = "The Marshal is wheeled into court in his medals and answers every question. On the third day the judge has to explain to him that she is the granddaughter of a man he saved."
 effects = { military = -7, young = 6, standing = 4, treasury = -2, stability = -3, fairness = 4, tradition = -4 }

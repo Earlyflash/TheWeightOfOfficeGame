@@ -508,6 +508,10 @@ fn finish_backgrounds(
             for (id, r) in rs {
                 let (win, turns) = (r.win_rate * 100.0, r.mean_turns);
                 println!("   {id:<30} win rate {win:>5.1}%, mean turns {turns:>5.1}");
+                for (aim, n) in &r.aims {
+                    let share = *n as f64 / r.runs.max(1) as f64 * 100.0;
+                    println!("      {aim:<27} {share:>5.1}%");
+                }
             }
             println!();
         }
@@ -1821,6 +1825,7 @@ mod tests {
         BalanceReport {
             crises: Default::default(),
             projects: Default::default(),
+            aims: Default::default(),
             lost_by_type: Default::default(),
             lost_by_region: Default::default(),
             policy,

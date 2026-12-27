@@ -137,8 +137,8 @@ fn preview(c: &Content, l: &Leader) -> Result<String, String> {
     })
 }
 
-/// What the picked background means: its story, and who starts warmer and
-/// cooler to you for it.
+/// What the picked background means: its story, who starts warmer and cooler
+/// to you for it, and the private aim the history books will judge.
 fn before_words(c: &Content, d: &Draft) -> String {
     if d.shared {
         return "Everyone who plays this seed starts the same, so your past stays out of it."
@@ -149,10 +149,11 @@ fn before_words(c: &Content, d: &Draft) -> String {
     };
     let l = c.leanings(b);
     format!(
-        "{} Warmer to you: {}. Cooler: {}.",
+        "{} Warmer to you: {}. Cooler: {}. {}",
         b.story,
         l.warmer.join(", "),
-        l.cooler.join(", ")
+        l.cooler.join(", "),
+        b.private_aim()
     )
 }
 
@@ -212,7 +213,9 @@ impl LeaderApp {
                 title_scene::draw(painter, screen, building, t, Vec2::ZERO);
                 painter.rect_filled(screen, 0.0, crate::style::shade(90));
 
-                let width = 720.0_f32.min(screen.width() - 32.0);
+                // Wider in large text, so the words below take fewer lines.
+                let widest = if crate::style::large_text() { 880.0 } else { 720.0 };
+                let width = f32::min(widest, screen.width() - 32.0);
                 let left = screen.center().x - width / 2.0;
                 let top = screen.top() + (screen.height() * 0.04).max(16.0);
                 let panel = egui::Rect::from_min_size(pos2(left, top), vec2(width, 10.0));

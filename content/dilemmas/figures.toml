@@ -160,6 +160,38 @@ text = "The ward figures reach the Calder Courier, along with the date you were 
 effects = { press = -7, stability = -3, workers = -3 }
 set_flags = ["figures_leaked"]
 
+[[dilemma.options]]
+label = "Go round the wards and count them yourself"
+open_to = { doctor = "You know which cupboard the real list is kept in." }
+headline_left = "The doctor counts, and the ministry goes quiet"
+headline_right = "Who is running the country while its leader counts beds?"
+lean = 0
+outcome = "You spend nine nights in nine hospitals with a clipboard, and publish what you find. It's worse than Falk's number. Every manager in the country now knows that you may walk in at two in the morning."
+effects = { press = 5, retirees = 4, workers = 1, stability = -2, treasury = -1 }
+confidence = { health = -5 }
+set_flags = ["figures_published"]
+followup = "second_spreadsheet"
+followup_in = 3
+[dilemma.options.why]
+press = "A leader with a clipboard at two in the morning is a good photograph."
+retirees = "Somebody finally came and looked."
+workers = "Night staff had somebody to tell at last."
+stability = "For nine days nobody could get a signature out of you."
+treasury = "The true list needs beds, and beds need paying for."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "for"
+text = "The night nurses have been saying this for a year. They'll tell you things they'd never put in an email."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "against"
+text = "You have a country to run and a minister whose job this is. If you do everybody's rounds, nobody else will do theirs."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.5
+text = "Hospital managers now keep three beds made up and empty, in case you call. The patients who could have used them are in the corridor."
+effects = { workers = -3, retirees = -1, press = -2 }
+
 # ----------------------------------------------------------------------
 
 [[dilemma]]

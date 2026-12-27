@@ -104,6 +104,35 @@ requires = { flags = ["informant_kept"] }
 text = "Because you kept Dario Kell out of court, his tip leads the team to the right farmhouse."
 effects = { military = 2, press = 2 }
 
+[[dilemma.options]]
+label = "Send your old sergeant to talk to them"
+open_to = { army_officer = "He served beside you, and he speaks their language." }
+headline_left = "One old soldier goes to bring Lena home"
+headline_right = "No money, no raid: a sergeant goes to talk"
+lean = 0
+outcome = "He crosses the border on a bus, with a thermos and no gun. Nine days later he walks out with Lena Sorr. In return, two of their men have left a Calder prison by the back gate."
+effects = { stability = -2, standing = -3, young = 3, military = 2, workers = 1, security = -2 }
+[dilemma.options.why]
+workers = "One of their own went and fetched one of their own."
+stability = "Two convicted men are free, and their victims were told by post."
+standing = "Allies call a prisoner swap a ransom in another currency."
+young = "The nurse came home and nobody was shot."
+military = "The army is proud of its sergeant, and less so of the price."
+security = "Two men you had caught are back with their friends."
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "for"
+text = "She's been treating their children. A man who sits down and drinks their tea may get her back."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "against"
+text = "A jury spent six weeks on those two. You'd open the gate in an afternoon, and I'd have to tell the families."
+[[dilemma.options.delayed]]
+in_turns = 4
+chance = 0.4
+text = "One of the two men you let go has robbed a bank in Port Arn. He used his own name."
+effects = { press = -3, stability = -2, security = -2 }
+
 # ----------------------------------------------------------------------
 
 [[dilemma]]
@@ -199,6 +228,34 @@ in_turns = 2
 chance = 0.5
 text = "Raske's yards quietly cancel two shipbuilding contracts. Four hundred jobs in Selm go with them."
 effects = { workers = -2, economy = -2 }
+
+[[dilemma.options]]
+label = "Take Raske round the ward at night"
+open_to = { doctor = "You used to do this round. You know which beds to stop at." }
+headline_left = "A rich man meets the queue"
+headline_right = "Raske gives half a unit, and asks for nothing"
+lean = 0
+outcome = "You introduce him to the first four people on the list, by name. He says nothing in the lift. In the morning he offers half the money and no conditions. Alva is still thirty-second, and he can no longer hate the other thirty-one."
+effects = { treasury = -2, business = 1, workers = 2, retirees = -2, fairness = 1 }
+[dilemma.options.why]
+treasury = "The state pays for the other half."
+business = "Raske tells his friends he was treated like a person."
+workers = "Twenty operations a year that weren't there before."
+retirees = "Patients ask who else has been brought to look at them asleep."
+fairness = "The queue stayed as it was."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "for"
+text = "He's a father, and he's frightened. Nobody has shown him yet that the others have fathers too."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "against"
+text = "Those four people did not agree to be shown to a millionaire. A patient's name is not yours to spend, even kindly."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.5
+text = "Alva Raske dies in the spring, still nineteenth on the list. Her father keeps his word about the money. He asks that you not come to the opening."
+effects = { press = -2, business = -2 }
 
 # ----------------------------------------------------------------------
 
@@ -514,6 +571,37 @@ chance = 0.55
 text = "The referendum passes, fifty-three to forty-seven. The new law comes in with a mandate, and with a country that spent a year arguing about whose life was worth living."
 effects = { stability = -1, farmers = -2 }
 set_flags = ["assisted_dying_law"]
+
+[[dilemma.options]]
+label = "Back it, but make a doctor do it"
+open_to = { doctor = "You have sat at these beds. You can ask it of other doctors." }
+headline_left = "A good death, with a doctor in the room"
+headline_right = "Doctors ordered to help patients die"
+lean = -1
+outcome = "You rewrite the bill at your kitchen table. No clinics and no kits: the patient's own doctor is there, to the end. It passes, and a thousand doctors learn what you have signed them up for."
+effects = { young = 2, retirees = 3, farmers = -2, stability = -1, treasury = -1, tradition = -2 }
+confidence = { health = -4 }
+set_flags = ["assisted_dying_law"]
+[dilemma.options.why]
+young = "The right is there, though not quite as they asked for it."
+retirees = "They would want somebody they know in the room."
+farmers = "Village churches say a doctor is meant to be on the other side."
+stability = "Doctors march, in white coats, in the rain."
+treasury = "Every such visit takes a doctor's whole day."
+tradition = "The oldest rule in medicine has an exception now."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "for"
+text = "A doctor who has known the patient for years will see pressure that no form would catch."
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "against"
+text = "You could do it, and I believe you. I have eleven thousand doctors who didn't choose to be you."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.45
+text = "Two hundred country doctors have retired early, all within a month of the new law. In some valleys the nearest one left is a vet."
+effects = { farmers = -2, retirees = -2 }
 
 # ----------------------------------------------------------------------
 

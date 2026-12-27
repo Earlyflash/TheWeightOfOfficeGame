@@ -1447,6 +1447,7 @@ content version (its words don't).
 id = "doctor"                                  # sets the flag was_doctor
 name = "Doctor"                                # at most 20 characters
 story = "Before politics you ran a hospital ward. ..."  # at most 150
+aim = "Never sell a patient's place ..."       # private; at most 110
 start = { retirees = 6, press = -6 }           # meters, 1 to 8 either way
 confidence = { health = 10, chief_of_staff = -10 }  # ministers, 1 to 12
 ```
@@ -1475,10 +1476,24 @@ closed_to = { doctor = "You trained there. You can't sign this." }
 
 - `open_to`: only these backgrounds are offered it. Nobody else hears of it.
 - `closed_to`: these backgrounds see it under a padlock and can't take it.
+- Each background opens five options and closes one
+  (`crates/sim/tests/background.rs`), and none may be the noble one or the
+  villain. A special option is different, not better: a minister argues
+  against it and it has a real cost.
+- An open option adds a line to its slip. Breaking news (`urgent`) has no
+  room for one in large text, so don't give it any.
 - Not both on one option. Whoever the player was, and with "None", at least
   two options without `requires` must stay open.
 
-Check them with `polsim balance --backgrounds`, or play one with
+**The private aim.** `aim` completes "Your private aim: ..." in the picker and
+in the chronicle's first line. Nobody in the game mentions it, but the
+history books judge it: `history.toml` has three `aim_*` fragments for each
+background, `met`, `broken` (a flag went against it) and `short` (none did,
+but the final meter is too low). Exactly one of the three must fit any
+finished game, and their weight puts them before every decision.
+
+Check them with `polsim balance --backgrounds`, which also says how often
+each aim is met, or play one with
 `polsim --background doctor play` or `leader --background doctor`.
 
 ## Validator checks (`polsim validate`)

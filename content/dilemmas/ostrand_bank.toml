@@ -211,6 +211,38 @@ advisor = "labour"
 stance = "against"
 text = "You would be stopping two million wage packets to save yourself a hard month."
 
+[[dilemma.options]]
+label = "Ring round the other bankers for a loan"
+open_to = { company_boss = "You have their private numbers, and they pick up." }
+headline_left = "Bankers rescue a banker. What were they promised?"
+headline_right = "Ostrand saved by its rivals, and not by you"
+lean = 2
+outcome = "You reach nine of them on a Sunday, two on the same golf course. They lend Ostrand enough for a month, with no public money in it. Each mentions, before hanging up, a small rule that has always bothered them."
+effects = { business = 3, stability = 1, workers = -2, fairness = -4, press = -3 }
+crisis = { severity = -9 }
+[dilemma.options.why]
+business = "The banks sorted it out between themselves, as they prefer."
+stability = "The doors open on Monday."
+workers = "Savers hear that nine strangers now decide if they get paid."
+fairness = "Nine bankers got a hearing that no saver will."
+press = "Nobody will say what was asked for in return."
+[dilemma.options.if_right]
+finance = { text = "Ostrand was sound, and its rivals got their money back with interest.", effects = { business = 3, economy = 1 } }
+justice = { text = "The loans were dead, and now nine banks have a hole in them where there was one.", effects = { business = -4, economy = -3 } }
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "for"
+text = "They have the money and they stand to lose the most. Let them be frightened on their own account for once."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "against"
+text = "Nine favours in one afternoon, and not a note taken of any of them. I would like to know what we now owe."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.55
+text = "The nine bankers have come about that small rule. It turns out to be the one that stops them lending your savings to each other."
+effects = { press = -3, workers = -2, stability = -2 }
+
 # ----------------------------------------------------------------------
 
 [[dilemma]]
@@ -232,6 +264,7 @@ text = "She thanks you for 'the earlier help', and has copied in nine people."
 
 [[dilemma.options]]
 label = "Take the whole bank over"
+closed_to = { company_boss = "You built a company from one workshop. You won't take one in a night." }
 headline_left = "Ours at last: the state takes Ostrand from the gamblers"
 headline_right = "Government seizes a bank. Whose is next?"
 lean = -3

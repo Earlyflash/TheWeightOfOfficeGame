@@ -134,6 +134,39 @@ chance = 0.3
 text = "A second plot is not foiled. A bomb in the Kessel tram station kills nine. Brand's request is read out in Parliament."
 effects = { stability = -12, press = -8, young = -3, military = 4, security = -3 }
 
+[[dilemma.options]]
+label = "Give the search to army intelligence"
+open_to = { army_officer = "You know who in army intelligence can keep to a limit." }
+headline_left = "Soldiers told to spy at home, 'for ninety days'"
+headline_right = "Army joins the hunt for the Midsummer plotters"
+lean = 2
+outcome = "Forty officers in plain clothes get ninety days and a list of names. There's no new law for anyone to repeal. Brand's detectives are told to share their files, and take a long time finding the key."
+effects = { military = 6, stability = 4, young = -5, press = -2, security = 3, fairness = -2 }
+confidence = { interior = -4 }
+[dilemma.options.why]
+military = "The army is trusted with work it thinks it does better."
+stability = "People like the idea that somebody serious is looking."
+young = "Soldiers are watching civilians, and only a promise says when they'll stop."
+press = "Reporters can't find out who the forty answer to."
+security = "The search began the same night."
+fairness = "No judge sees the list of names."
+[dilemma.options.if_right]
+interior = { text = "The forty officers found the workshop with a week to spare.", effects = { stability = 5, press = 4 } }
+justice = { text = "They spent ninety days following a brother-in-law to the shops.", effects = { press = -5, young = -3 } }
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "for"
+text = "No vote, no bill, and it stops by itself in ninety days. I like things that stop by themselves."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "against"
+text = "Armies are kept out of this work for a reason. The first ninety days are never the ones that do the harm."
+[[dilemma.options.delayed]]
+in_turns = 4
+chance = 0.45
+text = "The ninety days ended some time ago. The forty officers have asked for a larger office."
+effects = { young = -2, press = -3 }
+
 # ----------------------------------------------------------------------
 
 [[dilemma]]
@@ -384,6 +417,41 @@ text = "Give me a week and no cameras. Wars start in public and end in private."
 advisor = "chief_of_staff"
 stance = "against"
 text = "A soldier is dead and the public sees us doing nothing. Secret diplomacy looks like cowardice until it works."
+
+[[dilemma.options]]
+label = "Ring their general yourself"
+open_to = { army_officer = "You and he once marked out that border together." }
+secret = true
+headline = "Quiet night at Kessel Pass"
+headline_left = "A boy is dead at Kessel, and nobody will say why"
+headline_right = "Kessel falls quiet. Who gave the order?"
+lean = 1
+outcome = "He answers on the second ring. By dawn both armies have moved back two kilometres, and neither president was asked. Your own diplomats find out from the map."
+effects = { military = 4, stability = 4, standing = -4, farmers = -2, security = 1 }
+confidence = { foreign = -4 }
+set_flags = ["durmark_channel"]
+[dilemma.options.why]
+military = "Soldiers settled it, and that is how soldiers like it."
+stability = "Nobody is shooting."
+standing = "Allies hear that Calder's border was moved by telephone."
+farmers = "The grazing between the two lines now belongs to nobody."
+security = "Both armies stepped back from the wire."
+[dilemma.options.if_right]
+interior = { text = "He had signed the patrol's orders himself, and he let you talk.", effects = { military = -5, press = -3 } }
+foreign = { text = "It was a wrong turning, and he was as sorry as he sounded.", effects = { standing = 3, military = 2 } }
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "for"
+text = "Two people who have both been shot at will get further than two embassies."
+[[dilemma.options.advice]]
+advisor = "foreign"
+stance = "against"
+text = "He'll have written down every word. The day he needs a favour, or his president does, I'll be reading it in translation."
+[[dilemma.options.delayed]]
+in_turns = 4
+chance = 0.4
+text = "The general has retired to write his memoirs. Chapter nine is about a telephone call from Calder's leader, and it is very friendly."
+effects = { press = -4, standing = -1 }
 
 # ----------------------------------------------------------------------
 

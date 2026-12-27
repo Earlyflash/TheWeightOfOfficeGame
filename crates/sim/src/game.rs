@@ -1923,9 +1923,10 @@ impl Game {
             };
             *out.entry(a.advisor.clone()).or_default() += d;
         }
-        // Backed something else and got ignored.
+        // Backed something else and got ignored. Nobody minds losing an option
+        // your past never put on the desk.
         for (i, o) in dilemma.options.iter().enumerate() {
-            if i == option {
+            if i == option || !self.background_allows(o) {
                 continue;
             }
             for a in self.held_advice(o) {

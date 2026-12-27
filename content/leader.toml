@@ -42,11 +42,14 @@ portraits = [
 
 # What you were before politics (crates/sim/src/background.rs). Each sets the
 # flag was_<id>. What starts warmer and cooler adds up to 0, for the meters
-# and for the ministers, so that none is the easy or the noble pick.
+# and for the ministers, so that none is the easy or the noble pick. The aim
+# is private: nobody in the game mentions it, and the aim_* fragments in
+# history.toml judge it at the end.
 [[background]]
 id = "union_organiser"
 name = "Union organiser"
 story = "Before politics you organised the shipyards. The workers call you one of their own, and the boardrooms remember every strike."
+aim = "Never send soldiers to a picket line, and leave office with the workers still behind you."
 start = { workers = 6, business = -6 }
 confidence = { labour = 10, finance = -10 }
 
@@ -54,6 +57,7 @@ confidence = { labour = 10, finance = -10 }
 id = "army_officer"
 name = "Army officer"
 story = "Before politics you wore the uniform for twenty years. The barracks trust you, and the young wonder if you only know how to give orders."
+aim = "Leave office with Calder off a war footing, and the army's respect intact."
 start = { military = 6, young = -6 }
 confidence = { interior = 10, justice = -10 }
 
@@ -61,6 +65,7 @@ confidence = { interior = 10, justice = -10 }
 id = "doctor"
 name = "Doctor"
 story = "Before politics you ran a hospital ward. Older voters trust your word, and reporters find you short with silly questions."
+aim = "Never sell a patient's place or hide one from the count, and leave office with older people's trust."
 start = { retirees = 6, press = -6 }
 confidence = { health = 10, chief_of_staff = -10 }
 
@@ -68,5 +73,6 @@ confidence = { health = 10, chief_of_staff = -10 }
 id = "company_boss"
 name = "Company boss"
 story = "Before politics you built a company from one workshop. Business speaks your language, and the workers you laid off speak of you too."
+aim = "Never borrow from the International Monetary Fund, and leave office with a strong economy."
 start = { business = 6, workers = -6 }
 confidence = { finance = 10, labour = -10 }

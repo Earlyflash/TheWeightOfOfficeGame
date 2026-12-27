@@ -143,6 +143,34 @@ chance = 0.5
 text = "Tired of waiting, Venn takes his waterfront plans to the city council instead. They approve a smaller scheme, and send the bill for the new roads to the national government."
 effects = { treasury = -2, economy = 1 }
 
+[[dilemma.options]]
+label = "Pass the hat round the union halls instead"
+open_to = { union_organiser = "Every branch secretary in Calder owes you a favour." }
+headline_left = "Crown by crown: workers pay for a campaign"
+headline_right = "Unions buy themselves a seat in government"
+lean = -2
+outcome = "Buckets go round four hundred halls, and a million crowns come back, much of it in coins. Venn's offer is returned unopened. The branch secretaries ask, very politely, when they can come and see you."
+effects = { workers = 4, business = -4, press = -2, stability = 1, fairness = 1 }
+[dilemma.options.why]
+workers = "They paid for this campaign, and they feel it is theirs."
+business = "Employers have seen who the government will answer to."
+press = "Columnists ask how a union's favour differs from a developer's."
+stability = "The party can pay its printers."
+fairness = "It came from a great many people, a little at a time."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "for"
+text = "A crown from each of a million people is worth more than a million from one."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "against"
+text = "A favour is a favour, whoever is owed it. When the next pay claim comes in, you'll be a debtor sitting as the judge."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.5
+text = "The branch secretaries arrive with the bill for the buckets: a pay rise for every town hall in Calder. They have brought the receipts."
+effects = { treasury = -4, business = -1 }
+
 # ----------------------------------------------------------------------
 
 [[dilemma]]
