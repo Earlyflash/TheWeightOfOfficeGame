@@ -925,6 +925,10 @@ severity itself is never shown. Keep `title` short (about 30 characters) so it
 fits the folder and the calendar. `leader --crisis` plays with a made-up
 crisis (`crates/game/fixtures/crisis.toml`) for screenshots.
 
+The first real one is the run on Ostrand Bank (`dilemmas/ostrand_bank.toml`).
+`polsim balance` reports in how many games each crisis came up and how it
+ended, and a test fails if one of its endings is never reached.
+
 `Game::crisis` gives the running one and how it stands, `Game::crisis_turn`
 says whether its paper is on the desk, and `state.crises` keeps every decision,
 its cost and the outcome.

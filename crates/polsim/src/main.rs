@@ -581,6 +581,7 @@ fn print_report(r: &BalanceReport) {
         println!("   gold       {:>6.1}%", gold * 100.0);
     }
     println!("   mean turns {:>6.1}", r.mean_turns);
+    println!("   decisions  {:>6.1}", r.mean_decisions);
     println!("   defers/game {:>5.2}", r.mean_defers);
     println!("   capital/game {:>4.2}", r.mean_spends);
     if let Some(n) = r.mean_delegated {
@@ -595,6 +596,14 @@ fn print_report(r: &BalanceReport) {
             cause,
             *n as f64 * 100.0 / r.runs.max(1) as f64
         );
+    }
+    for (id, went) in &r.crises {
+        let games: u64 = went.values().sum();
+        let share = games as f64 * 100.0 / r.runs.max(1) as f64;
+        println!("   crisis {id}: in {share:.1}% of games, of which");
+        for (how, n) in went {
+            println!("     {how:<28} {:>5.1}%", *n as f64 * 100.0 / games as f64);
+        }
     }
     println!("   mean final values:");
     for (k, v) in &r.mean_final {
@@ -1623,6 +1632,7 @@ mod tests {
 
     fn report(policy: Policy, win: f64, dominant: usize) -> BalanceReport {
         BalanceReport {
+            crises: Default::default(),
             lost_by_type: Default::default(),
             lost_by_region: Default::default(),
             policy,
@@ -1631,6 +1641,7 @@ mod tests {
             goal_met_rate: None,
             gold_rate: None,
             mean_turns: 20.0,
+            mean_decisions: 20.0,
             mean_defers: 0.0,
             mean_spends: 0.0,
             mean_delegated: None,
