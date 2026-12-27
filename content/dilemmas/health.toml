@@ -16,7 +16,7 @@ A respiratory virus is spreading in the eastern provinces. Hospitals there are a
 label = "National lockdown, starting tomorrow"
 lean = -2
 outcome = "The streets empty overnight. The hospitals hold. The shops do not."
-effects = { economy = -8, treasury = -5, business = -6, stability = 2, progressives = 2 }
+effects = { economy = -8, treasury = -5, business = -6, stability = 2, progressives = 2, security = 3, prosperity = -2 }
 set_flags = ["fever_lockdown"]
 [dilemma.options.why]
 economy = "Two months of a frozen economy."
@@ -24,6 +24,8 @@ treasury = "Furlough payments for a million workers."
 business = "Small firms go under by the thousand."
 stability = "A country that pulled together."
 progressives = "Science-led government."
+security = "You shut the country down before the wards overflowed."
+prosperity = "You closed the shops first and counted the cost later."
 [[dilemma.options.advice]]
 advisor = "health"
 stance = "for"
@@ -42,10 +44,11 @@ effects = { workers = -3, progressives = -2 }
 label = "Restrictions in the east only"
 lean = 0
 outcome = "Checkpoints go up on the eastern highways. Most people go around them."
-effects = { economy = -2, rural = -4 }
+effects = { economy = -2, rural = -4, fairness = -2 }
 [dilemma.options.why]
 economy = "Some disruption, contained."
 rural = "The east feels sacrificed for the capital."
+fairness = "The east was locked in while the capital stayed out late."
 [[dilemma.options.advice]]
 advisor = "agriculture"
 stance = "against"
@@ -58,18 +61,20 @@ text = "Proportionate. Targeted. Defensible either way."
 in_turns = 2
 chance = 0.6
 text = "The fever reaches the capital anyway. Regional restrictions came too late."
-effects = { stability = -5, economy = -3, press = -3 }
+effects = { stability = -5, economy = -3, press = -3, security = -2 }
 set_flags = ["fever_wave"]
 
 [[dilemma.options]]
 label = "Keep everything open; protect the vulnerable"
 lean = 2
 outcome = "Care homes are sealed. Everything else stays open. The economy barely notices — for now."
-effects = { business = 5, economy = 2, progressives = -4 }
+effects = { business = 5, economy = 2, progressives = -4, prosperity = 2, security = -3 }
 [dilemma.options.why]
 business = "Open for business."
 economy = "No lost output."
 progressives = "Gambling with lives."
+prosperity = "You kept the country at work."
+security = "You were warned about the hospitals and left the doors open."
 [[dilemma.options.advice]]
 advisor = "finance"
 stance = "for"
@@ -82,19 +87,20 @@ text = "This isn't a bad flu. In three weeks you'll have the pictures of the cor
 in_turns = 2
 chance = 0.8
 text = "Hospitals overflow. Field morgues appear on the evening news."
-effects = { stability = -8, progressives = -6, workers = -4, press = -6 }
+effects = { stability = -8, progressives = -6, workers = -4, press = -6, fairness = -2 }
 set_flags = ["fever_wave"]
 
 [[dilemma.options]]
 label = "Close the Durmark border"
 lean = 2
 outcome = "Border crossings shut. Durmark protests. The virus, already inside, does not notice."
-effects = { standing = -5, rural = 3, military = 3, economy = -3 }
+effects = { standing = -5, rural = 3, military = 3, economy = -3, security = 2 }
 [dilemma.options.why]
 standing = "Durmark and the bloc protest unilateral closure."
 rural = "Feels like doing something."
 military = "The army controls the crossings."
 economy = "Cross-border trade halts."
+security = "You guarded the crossings, whatever the doctors said."
 [[dilemma.options.advice]]
 advisor = "interior"
 stance = "for"
@@ -111,7 +117,7 @@ text = "Durmark will retaliate on trade, and the bloc will say we broke the rule
 in_turns = 2
 chance = 0.7
 text = "Cases keep rising despite the closed border. The fever spreads through the capital."
-effects = { stability = -5, press = -4 }
+effects = { stability = -5, press = -4, security = -2 }
 set_flags = ["fever_wave"]
 
 # ----------------------------------------------------------------------
@@ -133,11 +139,12 @@ St. Aurel's hospital has forty ventilators and ninety patients who need one. The
 label = "Prioritise by chance of survival"
 lean = 0
 outcome = "Doctors score every patient. The old and the frail score lowest. Families are told."
-effects = { stability = -3, rural = -4, press = -3 }
+effects = { stability = -3, rural = -4, press = -3, tradition = -2 }
 [dilemma.options.why]
 stability = "A system, at least — but a brutal one."
 rural = "The provinces are older; their grandparents are on the wrong side of the line."
 press = "'Death panels', says one front page."
+tradition = "Grandparents were sent to the back of the queue."
 [[dilemma.options.advice]]
 advisor = "health"
 stance = "for"
@@ -151,11 +158,12 @@ text = "It's an age cut-off in all but name. That's discrimination with a medica
 label = "First come, first served"
 lean = 0
 outcome = "The ventilators go to whoever arrives first. Doctors watch younger patients die waiting."
-effects = { stability = -5, progressives = -3 }
+effects = { stability = -5, progressives = -3, fairness = 2 }
 confidence = { health = -10 }
 [dilemma.options.why]
 stability = "More deaths overall, and everybody can see it."
 progressives = "Fairness that kills more people."
+fairness = "Nobody's life was marked down on a chart."
 [[dilemma.options.advice]]
 advisor = "justice"
 stance = "for"
@@ -169,11 +177,12 @@ text = "You're asking my doctors to let a 30-year-old die so an 85-year-old keep
 label = "Frontline workers first"
 lean = -1
 outcome = "Nurses, doctors and carers go to the front of the queue. Many of them would have survived without it."
-effects = { workers = 4, stability = -2, press = -4 }
+effects = { workers = 4, stability = -2, press = -4, security = 2 }
 [dilemma.options.why]
 workers = "The people who kept the country alive, protected."
 stability = "Some see it as fair, others as a privileged list."
 press = "'Why are some lives worth more?'"
+security = "You kept the people who run the wards on their feet."
 [[dilemma.options.advice]]
 advisor = "labour"
 stance = "for"
@@ -187,12 +196,14 @@ text = "Medically it makes no sense. Morally, I'm not sure it does either."
 label = "Commandeer private clinics' equipment"
 lean = -3
 outcome = "Soldiers carry ventilators out of private hospitals. The clinics' owners call it theft; their patients call their lawyers."
-effects = { business = -9, workers = 5, treasury = -3, stability = 2 }
+effects = { business = -9, workers = 5, treasury = -3, stability = 2, fairness = 4, prosperity = -3 }
 [dilemma.options.why]
 business = "Private property seized by the state."
 workers = "Equal care for everyone."
 treasury = "Compensation claims."
 stability = "Thirty more ventilators: fewer impossible choices."
+fairness = "A private bed no longer bought a better chance of living."
+prosperity = "Soldiers carried off what the clinics had paid for."
 [[dilemma.options.advice]]
 advisor = "labour"
 stance = "for"
@@ -210,12 +221,13 @@ text = "Emergency powers have limits. This is on the far side of them."
 label = "Refuse to decide; leave it to the doctors"
 lean = 1
 outcome = "Every hospital makes its own rules. Some save more people than others. Nobody knows which until the inquiry."
-effects = { press = -6, stability = -3, rural = 2 }
+effects = { press = -6, stability = -3, rural = 2, fairness = -2 }
 confidence = { health = -12 }
 [dilemma.options.why]
 rural = "No government-imposed age line for the provinces' elderly."
 press = "'President washes hands of life-and-death choices.'"
 stability = "A lottery depending on which hospital you reach."
+fairness = "Your chances depended on which hospital was nearest."
 [[dilemma.options.advice]]
 advisor = "chief_of_staff"
 stance = "for"
@@ -242,12 +254,14 @@ A vaccine for the fever has arrived. It's safe and effective, but uptake in the 
 label = "Mandate it for frontline workers"
 lean = -1
 outcome = "Care workers must be vaccinated or redeployed. Eight percent quit instead."
-effects = { stability = 3, rural = -6, workers = -3, progressives = 3 }
+effects = { stability = 3, rural = -6, workers = -3, progressives = 3, security = 3, tradition = -2 }
 [dilemma.options.why]
 stability = "Deaths fall sharply."
 rural = "The state forcing needles into arms."
 workers = "Care workers lose their jobs over it."
 progressives = "Following the science."
+security = "You put the patients' safety ahead of the staff's choice."
+tradition = "The provinces were told what to do with their own arms."
 [[dilemma.options.advice]]
 advisor = "health"
 stance = "for"
@@ -261,11 +275,12 @@ text = "Care homes are already short-staffed. Mandates will empty them."
 label = "Pay people to get vaccinated"
 lean = 0
 outcome = "A 100-crown voucher per jab. Uptake doubles in a month. So does the outrage of the already-vaccinated."
-effects = { treasury = -6, stability = 2, press = -2 }
+effects = { treasury = -6, stability = 2, press = -2, fairness = -2 }
 [dilemma.options.why]
 treasury = "A voucher for every unvaccinated adult."
 stability = "Uptake rises without coercion."
 press = "'Paying people to do the right thing.'"
+fairness = "The people who came forward first got nothing for it."
 [[dilemma.options.advice]]
 advisor = "finance"
 stance = "against"
@@ -279,10 +294,12 @@ text = "Carrots work better than sticks, and nobody marches against a voucher."
 label = "Keep it voluntary"
 lean = 2
 outcome = "Vaccination stays a choice. In the eastern provinces, the fever stays too."
-effects = { rural = 3, stability = -4 }
+effects = { rural = 3, stability = -4, tradition = 2, security = -2 }
 [dilemma.options.why]
 rural = "Their freedom respected."
 stability = "The fever keeps burning through unvaccinated towns."
+tradition = "You left the choice to families, as the provinces asked."
+security = "You had a way to stop the fever and made it optional."
 [[dilemma.options.advice]]
 advisor = "agriculture"
 stance = "for"
@@ -295,4 +312,4 @@ text = "People will die of 'voluntary'."
 in_turns = 3
 chance = 0.5
 text = "A fever outbreak in an eastern care home kills twenty-two residents. None of the staff were vaccinated."
-effects = { stability = -4, press = -5, rural = -2 }
+effects = { stability = -4, press = -5, rural = -2, security = -2 }
