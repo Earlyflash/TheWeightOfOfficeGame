@@ -349,7 +349,7 @@ impl Game {
                 share += g.share;
             }
         }
-        (share > 0.0).then(|| sum / share)
+        (share > 0.0).then_some(sum / share)
     }
 
     /// Approval in each region or wealth band with voters in it, in content
