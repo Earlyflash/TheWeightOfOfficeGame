@@ -103,6 +103,8 @@ struct Args {
     font: Option<style::BodyFont>,
     /// `--line-spacing normal|relaxed|wide` for this run.
     line_spacing: Option<style::LineSpacing>,
+    /// `--skip-subjects a,b`: the subjects this run's games leave out.
+    skip_subjects: Option<String>,
     /// `--title-building random|old-assembly|river-hall|spire-palace|
     /// glass-forum|high-senate`: the parliament on the title screen for
     /// this run. Automated runs show the Old Assembly unless told.
@@ -305,6 +307,7 @@ impl Args {
                 }
                 "--reduced-motion" => a.reduced_motion = true,
                 "--font" => a.font = it.next().and_then(|v| style::BodyFont::parse(&v)),
+                "--skip-subjects" => a.skip_subjects = it.next(),
                 "--line-spacing" => {
                     a.line_spacing = it.next().and_then(|v| style::LineSpacing::parse(&v));
                 }
@@ -654,6 +657,9 @@ impl LeaderApp {
         if let Some(l) = args.line_spacing {
             settings.line_spacing = l;
         }
+        if let Some(s) = &args.skip_subjects {
+            settings.skip_subjects = s.split(',').map(str::to_string).collect();
+        }
         if let Some(b) = args.title_building {
             settings.title_building = b;
         }
@@ -718,6 +724,8 @@ impl LeaderApp {
         app.title.seeds = app.args.seeds.then(Default::default);
         app.crashed = settings::settings_dir(app.args.automated()).and_then(|d| crash::pending(&d));
         app.settings.guide_seen = settings.guide_seen;
+        // Before a game starts: `--autoplay` starts one below.
+        app.settings.skip_subjects = settings.skip_subjects.clone();
         app.migrate_save();
         app.refresh_careers();
         app.load_profile();
@@ -1346,6 +1354,13 @@ impl LeaderApp {
             let content = (before.filter(|_| pick.is_none()))
                 .and_then(|id| content.with_background(id))
                 .map_or(content, Arc::new);
+            // What they would rather not meet stays out of a picked seed
+            // too, and the score page says so (#625).
+            let skip = &self.settings.skip_subjects;
+            let content = match skip.is_empty() {
+                true => content,
+                false => Arc::new(content.skipping(skip)),
+            };
             let seed = pick.as_ref().map_or(self.seed, |p| p.seed);
             // A picked seed leaves out what this player has unlocked, so
             // everyone who enters it plays the same game.

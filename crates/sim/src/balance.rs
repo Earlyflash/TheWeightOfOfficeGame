@@ -287,6 +287,7 @@ fn run_after(
             .collect();
         let open = unlocks::is_open(unlocks.as_ref(), &d.unlock);
         let possible = open
+            && !crate::subjects::skips(&content.skipped, &d.subjects)
             && (inherits || !d.requires.needs_inheritance())
             && (project_flags.is_empty() || !d.requires.needs_project(&project_flags));
         if fired + left == 0 && !d.followup_only && possible {

@@ -303,6 +303,7 @@ advisor = "interior"
 requires = { flags = ["inherited_conscription"], min_turn = 3 }
 weight = 40
 tags = ["security", "society", "arc:inherited"]
+subjects = ["child_death"]
 text = """
 An eighteen-year-old conscript, Timo Maas, has died on a winter march at the Kessel training ground. He had told the medic twice that he was ill. His parents, who hung out a flag the day he was called up, want nobody else's child sent until they know why. The army says a third of its border posts are held by conscripts, and that there were empty beds before {last_leader} filled them.
 """
@@ -415,6 +416,7 @@ advisor = "justice"
 requires = { flags = ["inherited_state_of_exception"], min_turn = 2 }
 weight = 40
 tags = ["security", "justice", "arc:inherited"]
+subjects = ["police_violence"]
 text = """
 Selm is still under the emergency powers that {last_leader} gave the police, and nobody ever set a date for them to end. Shootings are down by two thirds, and children play on the stairs of Harbour Rise again. Four hundred people from the same stairs are in cells without a trial date. One mother has taken a birthday cake to the prison gate three years running.
 """

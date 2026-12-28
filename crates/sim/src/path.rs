@@ -256,7 +256,7 @@ pub fn decision_graph(game: &Game) -> DecisionGraph {
                 if added >= MAX_UNSEEN_PER_DECISION {
                     break;
                 }
-                if st.seen.contains_key(&t.id) || !shown.insert(t.id.as_str()) {
+                if st.seen.contains_key(&t.id) || game.skips(t) || !shown.insert(t.id.as_str()) {
                     continue;
                 }
                 g.nodes.push(Node {

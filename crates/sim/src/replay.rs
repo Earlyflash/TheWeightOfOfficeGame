@@ -19,6 +19,7 @@ use crate::game::{Game, GameError, PollError};
 use crate::inheritance::Inheritance;
 use crate::unlocks::Unlocks;
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeSet;
 use std::fmt;
 use std::sync::Arc;
 
@@ -113,6 +114,9 @@ pub struct Replay {
     /// [`crate::background`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub background: Option<String>,
+    /// The subjects the game left out (see [`crate::subjects`]).
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub skipped: BTreeSet<String>,
     // The player's leader is left out on purpose: see `crate::leader`.
     pub actions: Vec<Action>,
 }
@@ -217,6 +221,10 @@ impl Replay {
         }
         let content = crate::save::for_background(content, self.background.as_deref())
             .ok_or_else(|| ReplayError::Corrupt("unknown background".into()))?;
+        let content = match content.skipped == self.skipped {
+            true => content,
+            false => Arc::new(content.skipping(&self.skipped)),
+        };
         let unlocks = self.unlocks.clone();
         match &self.inheritance {
             None => Ok(Game::with_unlocks(content, self.seed, unlocks)),
@@ -365,6 +373,7 @@ impl Game {
             unlocks: self.state.unlocks.clone(),
             inheritance: self.state.inheritance.as_ref().map(Inheritance::anonymous),
             background: self.state.background.clone(),
+            skipped: self.state.skipped.clone(),
             actions: self.state.actions.clone(),
         })
     }

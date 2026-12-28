@@ -10,6 +10,7 @@ use crate::keys::Bindings;
 use crate::screens::TitleBuilding;
 use crate::style::{BodyFont, Colours, LineSpacing};
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 const FILE: &str = "settings.toml";
@@ -84,6 +85,8 @@ pub(crate) struct Settings {
     /// Accessibility (#63): the font for running text, and its line spacing.
     pub font: BodyFont,
     pub line_spacing: LineSpacing,
+    /// The subjects new games leave out, by id (#625). Never shared.
+    pub skip_subjects: BTreeSet<String>,
     /// The parliament on the title screen (#199): one of them, or random.
     pub title_building: TitleBuilding,
     /// Accessibility (#63): the player's keys, as a `[keys]` table.
@@ -124,6 +127,7 @@ impl Default for Settings {
             reduced_motion: false,
             font: BodyFont::Readable,
             line_spacing: LineSpacing::Normal,
+            skip_subjects: BTreeSet::new(),
             title_building: TitleBuilding::Random,
             keys: Bindings::default(),
             share_play: None,
@@ -230,6 +234,7 @@ mod tests {
             install_id: "0b6e4f1c-6a8e-4c1e-9d43-5b2f3a1c7e90".into(),
             font: BodyFont::Dyslexic,
             line_spacing: LineSpacing::Wide,
+            skip_subjects: ["epidemics".to_string()].into(),
             title_building: TitleBuilding::GlassForum,
             keys: Bindings {
                 defer: eframe::egui::Key::Q,
@@ -301,6 +306,7 @@ mod tests {
         assert_eq!(s.font, BodyFont::Dyslexic);
         assert_eq!(s.line_spacing, LineSpacing::Relaxed);
         assert_eq!(s.keys, Bindings::default());
+        assert!(s.skip_subjects.is_empty());
         assert_eq!(s.title_building, TitleBuilding::Random);
         let s = Settings::from_toml("title_building = \"river-hall\"\n").unwrap();
         assert_eq!(s.title_building, TitleBuilding::RiverHall);

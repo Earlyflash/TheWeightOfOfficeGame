@@ -11,6 +11,7 @@ deferrable = false   # a crisis: it cannot wait
 advisor = "interior"
 weight = 14
 tags = ["security", "rights", "arc:surveillance"]
+subjects = ["terror_attacks"]
 requires = { not_flags = ["inherited_surveillance"] }
 text = """
 Police have foiled a plot to bomb the Midsummer festival in the capital. They got lucky: an informant. Tomas Brand wants a law letting the security services read encrypted messages without a warrant. He says the next plot won't come with an informant.
@@ -554,6 +555,7 @@ advisor = "agriculture"
 requires = { flags = ["durmark_standoff"], min_turn = 3 }
 weight = 30
 tags = ["security", "rural", "arc:durmark"]
+subjects = ["child_death"]
 text = """
 Durmark artillery has begun 'exercises' within earshot of six Calder border villages. A shell landed in an orchard outside Ternby last night. Nobody was hurt. The villagers want to be evacuated, or protected, or at least told what is happening.
 """
@@ -730,6 +732,7 @@ advisor = "interior"
 requires = { min_turn = 6, not_flags = ["inherited_state_of_exception"] }
 weight = 10
 tags = ["security", "rights", "arc:gangs"]
+subjects = ["child_death", "police_violence"]
 text = """
 Two Selm gangs opened fire across a courtyard on the Harbour Rise estate. Seven people are dead, three of them children. Tomas Brand wants emergency powers: arrest without warrant, mass trials, soldiers on the estates.
 """
@@ -916,6 +919,7 @@ advisor = "justice"
 requires = { flags = ["state_of_exception"], min_turn = 9 }
 weight = 30
 tags = ["security", "rights", "arc:gangs"]
+subjects = ["child_death", "police_violence"]
 text = """
 The emergency powers expire on Friday. Murders in Selm are down by two thirds, and your poll numbers have never been better. The remand wings are full of men who have not seen a lawyer, and some of them never touched a gang. Brand wants another ninety days; Vos wants them to end.
 """

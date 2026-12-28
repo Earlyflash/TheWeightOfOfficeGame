@@ -989,6 +989,9 @@ pub fn validate(c: &Content) -> Vec<Issue> {
         }
     }
     crate::background::check(c, &settable, &mut err);
+    for (loc, m) in crate::subjects::check(c) {
+        err(loc, m);
+    }
     let backgrounds = &c.leader_choices.background;
     settable.extend(backgrounds.iter().map(|b| crate::background::flag(&b.id)));
     check_scenarios(c, &read, &settable, &mut err);
@@ -1091,6 +1094,11 @@ pub fn validate(c: &Content) -> Vec<Issue> {
                 "set but never read by any requirement or callback (dangling decision)".into(),
             );
         }
+    }
+
+    for id in crate::subjects::unused(c) {
+        let loc = format!("subject '{id}'");
+        warn(loc, "no dilemma or crisis is about it".into());
     }
 
     let mut promise_flags: BTreeSet<&str> = BTreeSet::new();

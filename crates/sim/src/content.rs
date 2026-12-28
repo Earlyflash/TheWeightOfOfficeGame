@@ -607,6 +607,9 @@ pub struct World {
     /// files (see [`crate::crisis`]).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub crisis: Vec<crate::crisis::CrisisDef>,
+    /// What a player can choose never to meet (see [`crate::subjects`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub subjects: Vec<crate::subjects::SubjectDef>,
 }
 
 impl DeputyConfig {
@@ -1165,6 +1168,10 @@ pub struct Dilemma {
     pub weight: u32,
     #[serde(default)]
     pub tags: Vec<String>,
+    /// The painful subjects its text, news or callbacks deal with, by id
+    /// (see [`crate::subjects`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub subjects: Vec<String>,
     /// If true (default) the dilemma fires at most once per game.
     #[serde(default = "yes")]
     pub once: bool,
@@ -1429,6 +1436,9 @@ pub struct Content {
     /// What the player did before politics, by id (see
     /// [`Content::with_background`]). `None` = nothing that matters.
     pub background: Option<String>,
+    /// The subjects games on this content leave out, by id (see
+    /// [`Content::skipping`]).
+    pub skipped: BTreeSet<String>,
     /// The folder this content was loaded from (`None` for in-memory
     /// content). The validator checks referenced art exists under it.
     pub root: Option<PathBuf>,
@@ -1570,6 +1580,7 @@ impl Content {
         out.leader = self.leader.clone();
         out.names_last_leader = self.names_last_leader;
         out.background = self.background.clone();
+        out.skipped = self.skipped.clone();
         out.root = self.root.clone();
         out.scenario = Some(sc.id);
         out.refresh_version();
@@ -1684,6 +1695,7 @@ impl Content {
             leader: None,
             names_last_leader: false,
             background: None,
+            skipped: BTreeSet::new(),
             root: None,
             dilemma_index,
             meter_index,

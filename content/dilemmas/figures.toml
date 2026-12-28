@@ -395,6 +395,7 @@ followup_only = true
 requires = { any_flags = ["figures_second_published", "figures_amnesty", "figures_second_buried"] }
 image = "events/justice.png"
 tags = ["scandal", "rights", "arc:figures"]
+subjects = ["suicide_self_harm"]
 text = """
 An opposition researcher has laid five years of official figures side by side, and they don't add up. The opposition wants a public inquiry with the power to question ministers under oath and to read their messages. It would take two years and cost as much as a small hospital. Twelve of your own members say they will vote for it, and most of the officials it would question are clerks who did as they were told.
 """

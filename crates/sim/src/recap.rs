@@ -148,7 +148,9 @@ pub fn recap(game: &Game) -> Recap {
         })
         .collect();
 
-    let dilemmas = &game.content.dilemmas;
+    // Papers this game left out were never there to miss.
+    let mut dilemmas: Vec<_> = game.content.dilemmas.iter().collect();
+    dilemmas.retain(|d| !game.skips(d));
     let unseen: Vec<_> = dilemmas
         .iter()
         .filter(|d| !st.seen.contains_key(&d.id))

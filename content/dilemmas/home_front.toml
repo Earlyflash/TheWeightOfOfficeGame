@@ -380,6 +380,7 @@ advisor = "interior"
 requires = { min_turn = 3 }
 weight = 10
 tags = ["security", "liberty"]
+subjects = ["terror_attacks"]
 text = """
 After a stabbing at Calder Central, the police want live facial-recognition cameras at every major station. They say it would have caught the attacker, who was already wanted. A pilot elsewhere misidentified darker-skinned and older passengers far more often than anyone else.
 """

@@ -1,5 +1,6 @@
 //! The options screen: video, audio, gameplay, accessibility and key
-//! settings on five tabs.
+//! settings on six tabs. Access has a page of its own behind it, for the
+//! subjects a player would rather not meet (#625).
 //!
 //! Opened from the title menu and from the pause menu. Every change applies
 //! at once and is saved to `settings.toml` (see `crate::settings`), so it
@@ -57,9 +58,12 @@ pub(crate) enum Tab {
     Access,
     Keys,
     Privacy,
+    /// "Subjects to skip", opened from Access and not on the strip.
+    Subjects,
 }
 
 impl Tab {
+    /// The strip.
     const ALL: [Tab; 6] = [
         Tab::Video,
         Tab::Audio,
@@ -77,13 +81,20 @@ impl Tab {
             Tab::Access => "Access",
             Tab::Keys => "Keys",
             Tab::Privacy => "Privacy",
+            Tab::Subjects => "Subjects",
+        }
+    }
+
+    /// The tab lit on the strip.
+    fn on_strip(self) -> Tab {
+        match self {
+            Tab::Subjects => Tab::Access,
+            tab => tab,
         }
     }
 
     pub(crate) fn parse(s: &str) -> Option<Tab> {
-        Tab::ALL
-            .into_iter()
-            .find(|t| t.label().eq_ignore_ascii_case(s))
+        (Tab::ALL.into_iter().chain([Tab::Subjects])).find(|t| t.label().eq_ignore_ascii_case(s))
     }
 
     fn rows(self) -> &'static [Row] {
@@ -111,7 +122,9 @@ impl Tab {
                 Row::ReducedMotion,
                 Row::UiScale,
                 Row::Timers,
+                Row::Subjects,
             ],
+            Tab::Subjects => &SUBJECT_ROWS,
             Tab::Keys => &[
                 Row::Bind(Action::Up),
                 Row::Bind(Action::Down),
@@ -149,7 +162,12 @@ impl Tab {
             }
             Tab::Access => {
                 "Colours, fonts, spacing and motion to make the game easier to \
-                 see, read and follow."
+                 see, read and follow, and subjects to leave out."
+            }
+            Tab::Subjects => {
+                "The game's papers are about real pain. Skip a subject and no paper \
+                 about it will reach your desk. It applies to your next new game, \
+                 not one already begun."
             }
             Tab::Keys => {
                 "Which keys move up and down, choose, sleep on a decision, put it to cabinet, spend capital, believe a minister, ask for it in writing and open the crisis folder."
@@ -167,6 +185,7 @@ impl Tab {
             Tab::Audio => "Saved as you change them. Voice needs its voice files.",
             Tab::Gameplay => "Saved as you change them.",
             Tab::Access => "Colour is never the only sign: arrows and words show it too.",
+            Tab::Subjects => "For your next new game. Your choice never leaves this computer.",
             Tab::Keys => "Arrows, Enter, 1-9, Esc and a gamepad always work as well.",
             Tab::Privacy => "Nothing is shared unless you say yes. Only released versions send.",
         }
@@ -184,6 +203,32 @@ pub(crate) struct OptionsState {
     /// A line about the last privacy action, shown under the Privacy tab.
     status: Option<String>,
 }
+
+impl OptionsState {
+    /// Back or Escape: from the subjects to the row on Access that opened
+    /// them, and from anywhere else out of the options. Returns whether it
+    /// was out.
+    pub(crate) fn leave(&mut self) -> bool {
+        if self.tab != Tab::Subjects {
+            return true;
+        }
+        self.tab = Tab::Access;
+        let rows = Tab::Access.rows();
+        let opener = rows.iter().position(|r| *r == Row::Subjects);
+        self.focus = opener.map_or(0, |n| n + 1);
+        false
+    }
+}
+
+/// One row for each `[[subjects]]` there can be.
+const SUBJECT_ROWS: [Row; sim::subjects::MAX_SUBJECTS] = [
+    Row::Subject(0),
+    Row::Subject(1),
+    Row::Subject(2),
+    Row::Subject(3),
+    Row::Subject(4),
+    Row::Subject(5),
+];
 
 #[derive(Clone, Copy, PartialEq)]
 enum Row {
@@ -207,6 +252,10 @@ enum Row {
     ReducedMotion,
     Font,
     LineSpacing,
+    /// Opens the page of subjects.
+    Subjects,
+    /// The nth subject in `world.toml`.
+    Subject(usize),
     Bind(Action),
     ResetKeys,
     SharePlay,
@@ -241,6 +290,9 @@ impl Row {
             Row::ReducedMotion => "Reduced motion",
             Row::Font => "Reading font",
             Row::LineSpacing => "Line spacing",
+            Row::Subjects => "Subjects to skip",
+            // Named by the content: see `row_text`.
+            Row::Subject(_) => "",
             Row::Bind(a) => a.label(),
             Row::ResetKeys => "Reset keys",
             Row::SharePlay => "Share how I play",
@@ -318,6 +370,11 @@ impl Row {
                  readers with dyslexia."
             }
             Row::LineSpacing => "More space between lines of running text.",
+            Row::Subjects => {
+                "The game deals with grief, violence and illness. Choose the subjects \
+                 you would rather not meet, and your next new game leaves them out."
+            }
+            Row::Subject(_) => "",
             Row::Bind(_) => "Press Enter or click, then press the key you want for this.",
             Row::ResetKeys => "Puts every key back to how the game came.",
             Row::SharePlay => {
@@ -342,6 +399,8 @@ impl Row {
 /// What a row shows on its right.
 enum Value {
     Toggle(bool),
+    /// Whether a subject is left out.
+    Skipped(bool),
     Choice(String),
     Level(u8),
     /// A bound key's name, or a prompt while waiting for one.
@@ -353,7 +412,7 @@ enum Value {
 impl LeaderApp {
     /// Draw the options window. Returns true when the player chose Back.
     pub(crate) fn options_window(&mut self, ctx: &egui::Context) -> bool {
-        let rows = self.options.tab.rows();
+        let rows = self.options_rows();
         let last = rows.len() + 1;
         self.options.focus = self.options.focus.min(last);
         let mut back = false;
@@ -386,7 +445,7 @@ impl LeaderApp {
             if f == 0 && (left || right) {
                 let n = Tab::ALL
                     .iter()
-                    .position(|t| *t == self.options.tab)
+                    .position(|t| *t == self.options.tab.on_strip())
                     .unwrap_or(0);
                 let n = if right { n + 1 } else { n + Tab::ALL.len() - 1 };
                 tab_to = Some(Tab::ALL[n % Tab::ALL.len()]);
@@ -453,7 +512,7 @@ impl LeaderApp {
                     if resp.clicked() {
                         tab_to = Some(tab);
                     }
-                    let current = tab == self.options.tab;
+                    let current = tab == self.options.tab.on_strip();
                     let lit = resp.hovered() || (current && self.options.focus == 0);
                     crate::style::tab_button(ui.painter(), r, tab.label(), current, lit);
                 }
@@ -471,7 +530,8 @@ impl LeaderApp {
                             let enabled = row != Row::Resolution
                                 || self.settings.window == WindowMode::Windowed;
                             let focused = self.options.focus == n + 1;
-                            let resp = option_row(ui, row.label(), &value, focused, enabled);
+                            let (label, _) = self.row_text(row);
+                            let resp = option_row(ui, label, &value, focused, enabled);
                             if resp.hovered() {
                                 self.options.focus = n + 1;
                             }
@@ -485,7 +545,7 @@ impl LeaderApp {
                     });
                     // What the focused row does; the tab's summary otherwise.
                     let (title, about) = match self.options.focus.checked_sub(1) {
-                        Some(n) if n < rows.len() => (rows[n].label(), rows[n].about()),
+                        Some(n) if n < rows.len() => self.row_text(rows[n]),
                         _ => (self.options.tab.label(), self.options.tab.about()),
                     };
                     info_panel(ui, title, about, vec2(info_w, info_h));
@@ -538,7 +598,29 @@ impl LeaderApp {
             Some(Change::Level(row, level)) => self.set_level(row, level),
             None => {}
         }
-        back
+        back && self.options.leave()
+    }
+
+    /// The rows of the tab showing: as many subjects as the content has.
+    fn options_rows(&self) -> &'static [Row] {
+        let rows = self.options.tab.rows();
+        let subjects = self.content.as_ref().map_or(0, |c| c.world.subjects.len());
+        match self.options.tab {
+            Tab::Subjects => &rows[..subjects.min(rows.len())],
+            _ => rows,
+        }
+    }
+
+    fn subject(&self, n: usize) -> Option<&sim::SubjectDef> {
+        self.content.as_ref()?.world.subjects.get(n)
+    }
+
+    /// A row's label, and what the info panel says about it.
+    fn row_text(&self, row: Row) -> (&str, &str) {
+        match row {
+            Row::Subject(n) => self.subject(n).map_or(("", ""), |s| (&s.name, &s.about)),
+            _ => (row.label(), row.about()),
+        }
     }
 
     fn option_value(&self, row: Row) -> Value {
@@ -565,6 +647,14 @@ impl LeaderApp {
             Row::ReducedMotion => Value::Toggle(v.reduced_motion),
             Row::Font => Value::Choice(s.font.label().into()),
             Row::LineSpacing => Value::Choice(s.line_spacing.label().into()),
+            Row::Subjects => Value::Button(match s.skip_subjects.is_empty() {
+                true => "None",
+                false => "Some",
+            }),
+            Row::Subject(n) => {
+                let id = self.subject(n).map(|d| &d.id);
+                Value::Skipped(id.is_some_and(|id| s.skip_subjects.contains(id)))
+            }
             Row::Bind(a) => {
                 let waiting = self.options.listening == Some(a);
                 let text = if waiting {
@@ -595,6 +685,10 @@ impl LeaderApp {
 
     /// Change a row's value by one step, apply it and save.
     fn change_option(&mut self, ctx: &egui::Context, row: Row, up: bool, wrap: bool) {
+        let subject = match row {
+            Row::Subject(n) => self.subject(n).map(|d| d.id.clone()),
+            _ => None,
+        };
         let s = &mut self.settings;
         let level = |v: &mut u8| {
             *v = if up {
@@ -653,6 +747,19 @@ impl LeaderApp {
             Row::LineSpacing => {
                 s.line_spacing = cycle(&LineSpacing::ALL, s.line_spacing, up, wrap);
                 crate::style::set_line_spacing(s.line_spacing);
+            }
+            Row::Subjects => {
+                if wrap {
+                    self.options.tab = Tab::Subjects;
+                    self.options.focus = 1;
+                }
+                return;
+            }
+            Row::Subject(_) => {
+                let Some(id) = subject else { return };
+                if !s.skip_subjects.remove(&id) {
+                    s.skip_subjects.insert(id);
+                }
             }
             Row::Bind(a) => {
                 // Only Enter or a click starts the wait, not left/right.
@@ -900,11 +1007,12 @@ fn option_row(
     );
     let area = value_rect(rect);
     match value {
-        Value::Toggle(v) => {
-            let (word, col) = if *v {
-                ("ON", palette().good)
-            } else {
-                ("OFF", palette().muted)
+        Value::Toggle(v) | Value::Skipped(v) => {
+            let (word, col) = match (value, v) {
+                (Value::Skipped(_), true) => ("SKIPPED", palette().gold),
+                (Value::Skipped(_), false) => ("SHOWN", palette().muted),
+                (_, true) => ("ON", palette().good),
+                (_, false) => ("OFF", palette().muted),
             };
             p.text(
                 pos2(area.right(), area.center().y),
@@ -1090,9 +1198,10 @@ mod tests {
     /// briefly enough to fit it.
     #[test]
     fn every_row_and_tab_has_an_explanation() {
-        for tab in Tab::ALL {
+        let named = |r: &&Row| !matches!(r, Row::Subject(_)); // the validator has those
+        for tab in Tab::ALL.into_iter().chain([Tab::Subjects]) {
             assert!(!tab.about().is_empty(), "{:?} has no summary", tab);
-            for row in tab.rows() {
+            for row in tab.rows().iter().filter(named) {
                 let about = row.about();
                 assert!(!about.is_empty(), "{} has no explanation", row.label());
                 assert!(
@@ -1102,5 +1211,20 @@ mod tests {
                 );
             }
         }
+    }
+
+    /// Back from the subjects goes to the row that opened them (#625).
+    #[test]
+    fn the_subjects_page_leads_back_to_access() {
+        let mut o = OptionsState {
+            tab: Tab::Subjects,
+            focus: 3,
+            ..Default::default()
+        };
+        assert!(!o.leave());
+        assert!(o.tab == Tab::Access);
+        assert!(Tab::Access.rows()[o.focus - 1] == Row::Subjects);
+        assert!(o.leave());
+        assert_eq!(Tab::parse("subjects"), Some(Tab::Subjects));
     }
 }

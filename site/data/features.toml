@@ -213,3 +213,11 @@ shot = "controller-support.png"
 alt = "The desk during a game played with a controller."
 area = "Accessibility"
 version = "0.0.5"
+
+[[feature]]
+title = "Subjects you can skip"
+text = "The papers deal with grief, violence and illness. Choose the subjects you would rather not meet, and your next game leaves them out."
+shot = "subjects-to-skip.png"
+alt = "The options window listing six subjects, two of them marked as skipped."
+area = "Accessibility"
+version = "unreleased"

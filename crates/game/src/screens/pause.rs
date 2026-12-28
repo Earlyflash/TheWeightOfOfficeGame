@@ -118,7 +118,7 @@ impl LeaderApp {
                 }
             } else if self.pause.page == Page::Main {
                 self.pause.open = false;
-            } else {
+            } else if self.pause.page != Page::Options || self.options.leave() {
                 self.pause.go(Page::Main);
             }
         }
