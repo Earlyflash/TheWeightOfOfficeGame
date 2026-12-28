@@ -456,6 +456,10 @@ fn seed_and_score(ui: &mut egui::Ui, game: &Game, profile: &Profile) {
         let best = best.map_or(String::new(), |n| format!(". Your best: {n}"));
         body(ui, format!("Daily challenge, {day}{best}"));
     }
+    if game.skips_subjects() {
+        let why = "Some subjects skipped, so this seed did not deal you its usual papers.";
+        body(ui, why.into());
+    }
 
     ui.add_space(12.0);
     section(ui, "THE SEED");

@@ -13,6 +13,7 @@ advisor = "foreign"
 requires = { min_turn = 2 }
 weight = 9
 tags = ["foreign", "security", "arc:conscience"]
+subjects = ["terror_attacks"]
 text = """
 Lena Sorr, a Calder nurse running a clinic in the Halvic borderlands, has been taken by an armed group. They want four million in a fortnight. Paying would almost certainly bring her home, and would almost certainly fund the next kidnapping. Her mother has asked to see you.
 """
@@ -142,6 +143,7 @@ advisor = "health"
 requires = { min_turn = 3 }
 weight = 9
 tags = ["health", "arc:conscience"]
+subjects = ["child_death", "terminal_illness"]
 text = """
 Edvin Raske, who owns half the shipyards in Selm, will pay for a transplant unit at St. Aurel's: about forty operations a year that Calder cannot otherwise afford. His one condition is that his daughter, Alva, nineteen, goes to the top of the kidney list. Thirty-one people are ahead of her.
 """
@@ -266,6 +268,7 @@ advisor = "justice"
 requires = { min_turn = 4 }
 weight = 11
 tags = ["justice", "security", "arc:conscience"]
+subjects = ["terror_attacks"]
 text = """
 For eight years Dario Kell has told the police what the Selm gangs were planning. Two bombings and a trafficking ring were stopped because of him. Now new DNA evidence ties him to the murder of a shopkeeper, Teo Varga, in 2017. Varga's widow has waited nine years. The police say charging Kell will end the best source they have ever had.
 """
@@ -367,6 +370,7 @@ advisor = "health"
 requires = { min_turn = 5 }
 weight = 9
 tags = ["health", "arc:conscience"]
+subjects = ["child_death", "terminal_illness", "epidemics"]
 text = """
 There is one course of a new antiviral in Calder, and the next shipment is six weeks away. Two patients will die without it: Mila, eight, and Dr. Hana Elm, who caught the infection running an intensive-care ward. Her colleagues say she will save dozens if she lives. Mila's father says no one has the right to decide his daughter's life is worth less than a doctor's.
 """
@@ -466,6 +470,7 @@ advisor = "justice"
 requires = { min_turn = 4, not_flags = ["inherited_assisted_dying_law"] }
 weight = 11
 tags = ["health", "rights", "arc:conscience"]
+subjects = ["terminal_illness"]
 text = """
 A backbench bill to let terminally ill adults end their own lives, with two doctors and a waiting period, has its second reading next week. Its sponsor is Edda Brannock, a retired teacher with a wasting disease who may not live to see the vote. Hospice doctors and disability groups warn that the frail will feel a duty to die. Your cabinet is split down the middle, and both halves are waiting for you.
 """
@@ -612,6 +617,7 @@ advisor = "health"
 requires = { min_turn = 6, flags = ["assisted_dying_law"] }
 weight = 10
 tags = ["health", "rights", "arc:conscience"]
+subjects = ["terminal_illness"]
 text = """
 A year into the assisted dying law, a coroner in the Varn valley has referred the case of Ruth Annor, seventy-nine. Her son says she chose to die because she was afraid of being a burden, not because of her illness. Hospice doctors want a judge to approve every case. Patients with weeks to live say another hurdle means dying in pain while the paperwork catches up.
 """

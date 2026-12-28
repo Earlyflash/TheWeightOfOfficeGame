@@ -39,7 +39,7 @@ pub(super) fn paper_tab(game: &Game) -> Option<String> {
     Some(format!(
         "CRISIS PAPER · {} OF {}",
         run.sittings.len() + 1,
-        def.stage.len()
+        game.crisis_stages(def).len()
     ))
 }
 
@@ -205,8 +205,9 @@ pub(crate) fn crisis_folder(ui: &mut egui::Ui, game: &Game, place: FolderPlace) 
     let heading = def.heading(run);
     let way = heading_word(heading);
     let n = run.sittings.len();
-    let stage = format!("Stage {} of {}", n + 1, def.stage.len());
-    let name = def.stage.get(n).map_or("", |s| s.name.as_str());
+    let stages = game.crisis_stages(def);
+    let stage = format!("Stage {} of {}", n + 1, stages.len());
+    let name = stages.get(n).map_or("", |s| s.name.as_str());
     let who = game.minister_name(&def.advisor);
     let key = prompt(ui.ctx(), Prompt::Crisis);
     let lay = |text: String, ty: Type, color: Color32| {
@@ -332,7 +333,8 @@ pub(crate) fn crisis_section(
     });
     ui.add_space(4.0);
     let n = run.sittings.len();
-    let next = def.stage.get(n).map_or("", |s| s.name.as_str());
+    let stages = game.crisis_stages(def);
+    let next = stages.get(n).map_or("", |s| s.name.as_str());
     let comes = if game.crisis_turn() {
         "its paper is on your desk now".to_string()
     } else if next_turn(game, run) == game.state.turn {
@@ -341,7 +343,7 @@ pub(crate) fn crisis_section(
         let month = game.month_at(next_turn(game, run));
         format!("its paper is due in {}", sim::calendar::date_label(month))
     };
-    let of = def.stage.len();
+    let of = stages.len();
     ui.label(RichText::new(format!("Stage {} of {of}, {next}: {comes}.", n + 1)).ty(Type::Small));
     ui.add_space(4.0);
     ui.separator();
@@ -363,7 +365,7 @@ pub(crate) fn crisis_section(
         .max_height(max)
         .min_scrolled_height(max)
         .show_fit(ui, "crisis folder", |ui| {
-            for (s, stage) in run.sittings.iter().zip(&def.stage) {
+            for (s, stage) in run.sittings.iter().zip(&stages) {
                 // The price goes beside the stage, so six of them still fit.
                 ui.horizontal(|ui| {
                     let date = when(game, s.decision.turn);

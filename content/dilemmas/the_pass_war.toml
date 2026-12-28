@@ -15,6 +15,7 @@ title = "Eleven Pairs of Boots"
 advisor = "interior"
 weight = 12
 tags = ["security", "rural", "arc:pass_war"]
+subjects = ["child_death", "police_violence"]
 image = "events/rural.png"
 requires = { min_turn = 2 }
 text = """
@@ -102,6 +103,7 @@ title = "The Tin in the Snow"
 advisor = "justice"
 followup_only = true
 tags = ["security", "scandal", "arc:pass_war"]
+subjects = ["police_violence"]
 image = "events/scandal.png"
 text = """
 A tobacco tin was found with the dead patrol, and in it are their last letters. They had been ordered to shell a village full of people, refused, and were tried in ten minutes by a young officer who signed the order himself. He signed it Corvin Thale. Marshal Thale is ninety-one, saved the country the next spring, and is on the ten-crown note.
@@ -208,6 +210,7 @@ title = "The Last Parade"
 advisor = "chief_of_staff"
 followup_only = true
 tags = ["security", "justice", "arc:pass_war"]
+subjects = ["police_violence"]
 image = "events/justice.png"
 text = """
 It is forty years to the week since the Pass War ended, and Marshal Thale means to take the salute from his wheelchair. The families of the eleven have asked for a prosecution instead. His doctors give him until summer. He says he hanged nobody, he shot eleven, and that if the line had broken there would be no Calder to put him on trial.
@@ -303,6 +306,7 @@ title = "Names on the Wall"
 advisor = "finance"
 followup_only = true
 tags = ["security", "society", "arc:pass_war"]
+subjects = ["police_violence"]
 image = "events/rights.png"
 text = """
 Marshal Thale died on Tuesday, in his sleep. The army's files, opened at last, hold three hundred and six more men shot by their own side in the Pass War. Some refused orders like the eleven. Some ran, and others died because they ran. The files don't always say which. Their widows were never paid a pension, and they are asking for the names to go on the memorial.

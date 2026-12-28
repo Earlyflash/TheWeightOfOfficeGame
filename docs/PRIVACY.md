@@ -101,6 +101,10 @@ earlier one.
 | `replay` (`background`) | Only if you picked one: which of the game's backgrounds your leader has, for example `doctor` | It changes how your game starts, so we need it to rebuild the game |
 | `timing` | The seconds you spent on each of those choices, for example `[12.5, 40, 3]`. The clock pauses while the game is in the background or paused, and stops at 15 minutes | To see which dilemmas are hard to decide |
 
+If a game leaves out subjects you chose to skip (Options, Access), neither
+file is sent for it, not even with a crash report. Which subjects you skip is
+never sent.
+
 ## If you choose "Send crash reports"
 
 If the game crashes, the next time you start it, it sends one crash

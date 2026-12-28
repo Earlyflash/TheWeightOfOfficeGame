@@ -1672,3 +1672,36 @@ cautious = "You had your hands full, so I settled {title} the quiet way: {choice
 bold = "{title} wanted a decision, not another meeting, so it got one: {choice}. If there is noise in the morning, send it to my door."
 loyal = "I had to guess what you would want on {title}, and I guessed this: {choice}. Everything you have done so far told me so."
 ambitious = "{title} is dealt with: {choice}. You will find it suits my department. You did leave it to my department."
+
+# Subjects a player can choose never to meet (#625), in Options > Access.
+# `subjects` on a dilemma says which of them its text, news or callbacks deal
+# with (docs/CONTENT.md, "Painful subjects"). At most six: they share a page.
+[[subjects]]
+id = "child_death"
+name = "The death of a child"
+about = "Papers in which a child dies, or a parent has lost a son or daughter of any age."
+
+[[subjects]]
+id = "terminal_illness"
+name = "Assisted dying and illness"
+about = "Papers about assisted dying, and about patients who will die waiting for treatment."
+
+[[subjects]]
+id = "suicide_self_harm"
+name = "Suicide and self-harm"
+about = "Papers that mention either, or a death that may have been one."
+
+[[subjects]]
+id = "terror_attacks"
+name = "Terror attacks and bombings"
+about = "Papers about bombs, attacks on the public and hostages."
+
+[[subjects]]
+id = "police_violence"
+name = "Violence by police or soldiers"
+about = "Papers in which the state hurts or kills its own people, in the street or in a cell."
+
+[[subjects]]
+id = "epidemics"
+name = "Epidemics"
+about = "Papers about a deadly virus: lockdowns, full hospitals and vaccines."

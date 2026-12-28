@@ -372,6 +372,7 @@ once = false
 cooldown = 8
 weight = 20
 tags = ["security", "unrest"]
+subjects = ["police_violence"]
 text = """
 Tens of thousands have occupied Liberty Square. The crowd is peaceful for now — students, pensioners, families — but some are bringing tents, and a few are bringing other things. The police chief wants orders tonight.
 """

@@ -578,6 +578,9 @@ pub struct GameState {
     /// What the player did before politics (see [`crate::background`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub background: Option<String>,
+    /// The subjects this game leaves out (see [`crate::subjects`]).
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub skipped: BTreeSet<String>,
     /// The scenario wins this game was started with, which decide what
     /// extra content is in it (see [`crate::unlocks`]). `None` = everything.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -829,6 +832,7 @@ impl Game {
                 scenario: content.scenario.clone(),
                 leader: content.leader.clone(),
                 background: content.active_background().map(|b| b.id.clone()),
+                skipped: content.skipped.clone(),
                 unlocks,
                 inheritance,
                 turn: 0,
@@ -3727,6 +3731,7 @@ impl Game {
     pub(crate) fn eligible(&self, d: &Dilemma) -> bool {
         if d.followup_only
             || !self.is_open(&d.unlock)
+            || self.skips(d)
             || self.state.deferred.contains(&d.id)
             || (d.campaign && !self.campaign_quarter())
             || (d.speech && !self.speech_quarter())
@@ -3777,7 +3782,9 @@ impl Game {
         // A followup that comes due while its own cooldown still runs (two
         // newspaper stories in a row both queue "The Story Breaks") is
         // dropped: you have just dealt with it. A deferred dilemma always
-        // comes back.
+        // comes back. One about a subject this game leaves out goes too,
+        // whenever it is due.
+        let skipped = |g: &Self, id: &str| g.content.dilemma(id).is_some_and(|d| g.skips(d));
         let recent = |g: &Self, id: &str| {
             !g.state.deferred.contains(id)
                 && g.content.dilemma(id).is_some_and(|d| {
@@ -3789,7 +3796,7 @@ impl Game {
         let stale: Vec<usize> = (0..self.state.queued.len())
             .filter(|&i| {
                 let (due, id) = &self.state.queued[i];
-                *due <= turn && recent(self, id)
+                skipped(self, id) || (*due <= turn && recent(self, id))
             })
             .collect();
         for i in stale.into_iter().rev() {

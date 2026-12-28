@@ -925,6 +925,38 @@ textbook = "..."
 run a project when there are any, and `polsim balance` reports how often each
 was chosen, finished, cancelled or left unfinished.
 
+## Painful subjects (`[[subjects]]`, `subjects`)
+
+Some players have lived what the papers are about. In Options, Access,
+"Subjects to skip" lets them choose what their next new game leaves out, from
+a short list in `world.toml` (at most 6: they share a page):
+
+```toml
+[[subjects]]
+id = "child_death"
+name = "The death of a child"    # up to 36 characters
+about = "What it covers, for the player choosing."   # up to 160
+```
+
+Put `subjects = ["child_death"]` on every dilemma whose text, options,
+outcomes, delayed news or callbacks deal with one. Tag what is there, not only
+what the dilemma is about: a player who skips a subject should not meet it in
+the small print. A passing word doesn't need it.
+
+What a game does with a skipped subject:
+
+- A tagged dilemma is never drawn. As a `followup`, a newspaper story's
+  fallout or a scenario's `opens_with` it is dropped, and an ordinary paper
+  comes instead. So don't let a flag that only a tagged dilemma sets be the
+  only way to something every game needs.
+- A crisis passes over a tagged paper and settles after the stages that are
+  left. `subjects` on the `[[crisis]]` itself keeps the whole crisis away.
+- The end of the game doesn't count it as missed or name it.
+
+With nothing skipped, tags change nothing. `polsim balance --skip all` (or
+`--skip child_death,epidemics`) plays without them. The choice is kept in the
+save and the replay, and never sent anywhere (`docs/PRIVACY.md`).
+
 ## Breaking news (`urgent`)
 
 A dilemma with `urgent = { seconds, default_option, text }` arrives as a
@@ -1233,6 +1265,7 @@ id = "port_strike"
 title = "The Docks Fall Silent"
 advisor = "labour"              # who briefs you (optional)
 tags = ["economy", "arc:selm"]
+subjects = ["police_violence"]  # painful subjects it deals with; see below
 image = "events/port_strike.png"  # optional picture; see `events/` below
 weight = 10                     # relative draw chance (default 10)
 once = true                     # default true; false = repeatable
@@ -1605,9 +1638,10 @@ or has a cost without a `why`, a `[dilemma.deferred]` block on a dilemma with
 `deferrable = false`, an `unlock` naming a win nobody can have, honesty outside 0-100, a meter on two
 ministers' `briefs` or (once anyone briefs) on none, a dilemma `image` that
 isn't a PNG under `events/` or doesn't exist, an `away` option without
-`[deputy]` memos for every temperament in the cabinet.
+`[deputy]` memos for every temperament in the cabinet, a subject that
+`world.toml` doesn't list.
 
-Warnings: overlong text/labels, missing outcome text, unreachable followups,
+Warnings: a subject nothing is about, overlong text/labels, missing outcome text, unreachable followups,
 every option gated, **dangling decisions** (a flag set but never read — every
 remembered decision should matter later), **Pareto-dominated options** (one
 option is at least as good on every meter — not a real dilemma).

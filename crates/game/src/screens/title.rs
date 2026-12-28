@@ -326,7 +326,7 @@ impl LeaderApp {
             let ctx = ui.ctx().clone();
             let escape = self.options.listening.is_none()
                 && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::Escape));
-            if self.options_window(&ctx) || escape {
+            if self.options_window(&ctx) || (escape && self.options.leave()) {
                 self.title.options = false;
                 self.title.focus = position(&items, MenuItem::Options);
             }
@@ -481,7 +481,10 @@ impl LeaderApp {
 
                 let width = 940.0_f32.min(screen.width() - 32.0);
                 let left = screen.center().x - width / 2.0;
-                let top = screen.top() + (screen.height() * 0.04).max(16.0);
+                // Large text needs every line of the height.
+                let large = crate::style::large_text();
+                let (over, gap) = if large { (0.0, 4.0) } else { (0.04, 12.0) };
+                let top = screen.top() + (screen.height() * over).max(16.0);
                 let panel = egui::Rect::from_min_size(pos2(left, top), vec2(width, 10.0));
                 ui.scope_builder(egui::UiBuilder::new().max_rect(panel), |ui| {
                     let card = panel_frame().show(ui, |ui| {
@@ -489,7 +492,7 @@ impl LeaderApp {
                         // Full-width and centred, like every other menu card (#414).
                         ui.vertical_centered(|ui| plaque(ui, "CHOOSE YOUR START"));
                         ui.label(RichText::new(HOW_HARD).color(palette().parchment));
-                        ui.add_space(12.0);
+                        ui.add_space(gap);
                         let full = ui.available_width();
                         ui.horizontal_top(|ui| {
                             ui.spacing_mut().item_spacing.x = START_GAP;
@@ -506,7 +509,7 @@ impl LeaderApp {
                             });
                             start_detail(ui, c, &entries, at, full - START_LIST - START_GAP);
                         });
-                        ui.add_space(12.0);
+                        ui.add_space(gap);
                         ui.horizontal(|ui| {
                             // Side by side under the cards: no slide, so the
                             // pair keeps to the cards' edges (#461).
@@ -536,6 +539,8 @@ impl LeaderApp {
                             .ty(Type::Caption)
                             .color(palette().muted),
                         );
+                        let notice = RichText::new(SUBJECTS).ty(Type::Caption);
+                        ui.label(notice.color(palette().parchment));
                     });
                     // No scroll area here, so tell the UI walk if it spills.
                     let bottom = card.response.rect.bottom();
@@ -642,6 +647,9 @@ pub(super) fn panel_frame() -> Pixel {
 /// One line even in the widest text: the details below need the height.
 const HOW_HARD: &str =
     "This sets the money, the mood and the cabinet you inherit, never the rules.";
+/// What the game is about, and that it can be left out (#625).
+const SUBJECTS: &str =
+    "This game deals with grief, violence and illness. You can skip subjects in Options.";
 /// "Choose your start": the list's width, and the gap to the details.
 const START_LIST: f32 = 400.0;
 const START_GAP: f32 = 16.0;

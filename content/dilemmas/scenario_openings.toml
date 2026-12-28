@@ -335,6 +335,7 @@ title = "Four Against Four"
 advisor = "justice"
 followup_only = true
 tags = ["justice", "politics", "arc:caretaker"]
+subjects = ["child_death"]
 text = """
 The ninth judge of the Constitutional Court has died, leaving it split four against four. The case before it decides whether the state may take children from parents who refuse them blood transfusions; two such children are in hospital now. Your party has a candidate ready, and has waited eleven years for the seat.
 """
@@ -650,6 +651,7 @@ advisor = "interior"
 followup_only = true
 deferrable = false
 tags = ["migration", "security", "arc:the_border"]
+subjects = ["child_death"]
 text = """
 The army of Ostrel, your small neighbour over the northern passes, has split in two and is shelling its own capital. Forty thousand people are walking towards Calder through the snow, and armed men from both sides are walking among them. The border town of Kessel has nine thousand residents, one clinic and a garrison of six hundred.
 """

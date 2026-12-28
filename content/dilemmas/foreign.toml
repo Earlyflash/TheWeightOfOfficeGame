@@ -9,6 +9,7 @@ deferrable = false   # a crisis: it cannot wait
 advisor = "foreign"
 weight = 14
 tags = ["foreign", "migration", "arc:refugees"]
+subjects = ["child_death"]
 text = """
 Three thousand people fleeing a civil war across the sea have landed on Calder's southern beaches in a week. Nobody knows how many more will come. The coastal towns are overwhelmed, the bloc is watching, and one fishing village now patrols its beach by night.
 """
@@ -161,6 +162,7 @@ advisor = "justice"
 requires = { flags = ["refugee_camps"], min_turn = 4 }
 weight = 35
 tags = ["migration", "disaster", "arc:refugees"]
+subjects = ["child_death"]
 text = """
 A fire swept through the Port Arn camp overnight. Four children died. The camp was built for 800 and housed 2,600. The fire service report says the fire exits were padlocked 'to prevent absconding'.
 """
@@ -237,6 +239,7 @@ advisor = "justice"
 requires = { flags = ["drowning"] }
 weight = 40
 tags = ["migration", "military", "justice", "arc:refugees"]
+subjects = ["child_death"]
 text = """
 Prosecutors want to charge Captain Joran Rell, the coastguard officer who turned back the boat that capsized. Rell says he followed your government's orders to the letter. The officer corps has made clear what it thinks of politicians who prosecute soldiers for obeying them.
 """
@@ -636,6 +639,7 @@ title = "An Awkward Customer"
 advisor = "foreign"
 weight = 12
 tags = ["foreign", "military", "economy"]
+subjects = ["police_violence"]
 text = """
 A wealthy autocracy wants to buy two hundred armoured vehicles from Calder's state arms works in Halle. It would secure three thousand jobs for a decade. It would also put Calder-made vehicles on the streets of a regime that fired on protesters last spring.
 """

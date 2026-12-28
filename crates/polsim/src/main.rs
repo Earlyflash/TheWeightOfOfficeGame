@@ -60,6 +60,10 @@ enum Cmd {
         /// Leave out everything scenario wins unlock: a new player's game.
         #[arg(long)]
         locked: bool,
+        /// Leave out dilemmas about these subjects (ids from world.toml,
+        /// comma-separated, or `all`), as a player who skips them would.
+        #[arg(long, value_delimiter = ',')]
+        skip: Vec<String>,
         /// Chain careers: report how each policy does in the country an
         /// earlier career left behind, after bad, average and good ones and
         /// after the worst and best twentieth. `--check` holds each to that
@@ -186,6 +190,7 @@ fn main() -> ExitCode {
             seed,
             policies,
             locked,
+            skip,
             chain,
             backgrounds,
             json,
@@ -203,6 +208,13 @@ fn main() -> ExitCode {
                 label,
                 date: date.unwrap_or_else(today_utc),
             });
+            let content = match skipping(content, &skip) {
+                Ok(c) => c,
+                Err(e) => {
+                    eprintln!("{e}");
+                    return ExitCode::from(2);
+                }
+            };
             cmd_balance(
                 content,
                 BalanceArgs {
@@ -301,6 +313,23 @@ struct PolicyTargets {
     min_mean_turns: Option<f64>,
     /// No single ending cause (other than "retired") may exceed this share.
     max_single_cause: Option<f64>,
+}
+
+/// `content` without the subjects named by `--skip`.
+fn skipping(content: Arc<Content>, skip: &[String]) -> Result<Arc<Content>, String> {
+    if skip.is_empty() {
+        return Ok(content);
+    }
+    let known = || content.world.subjects.iter().map(|s| s.id.clone());
+    let ids: std::collections::BTreeSet<String> = match skip {
+        [all] if all == "all" => known().collect(),
+        some => some.iter().cloned().collect(),
+    };
+    if let Some(id) = ids.iter().find(|id| !known().any(|k| k == **id)) {
+        let have: Vec<String> = known().collect();
+        return Err(format!("no subject '{id}' (have: {})", have.join(", ")));
+    }
+    Ok(Arc::new(content.skipping(&ids)))
 }
 
 struct BalanceArgs<'a> {

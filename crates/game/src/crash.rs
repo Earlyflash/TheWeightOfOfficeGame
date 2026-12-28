@@ -50,7 +50,11 @@ pub(crate) fn note_game(game: Option<&sim::Game>) {
         let key = (g.state.seed, g.state.actions.len());
         if let Ok(mut r) = REPLAY.try_lock() {
             let stale = r.as_ref().is_none_or(|(s, n, _)| (*s, *n) != key);
-            if stale {
+            // It goes with a crash report, and which subjects a player skips
+            // never does (#625).
+            if g.skips_subjects() {
+                *r = None;
+            } else if stale {
                 *r = g.to_replay().map(|rp| (key.0, key.1, rp.to_json()));
             }
         }
@@ -71,6 +75,14 @@ pub(crate) struct Facts {
     /// The game's replay so far, as JSON.
     #[serde(default)]
     pub replay: Option<String>,
+}
+
+/// The replay kept for the crash log, if it is of the game on `seed`.
+pub(crate) fn noted_replay(seed: u64) -> Option<String> {
+    let r = REPLAY.try_lock().ok()?;
+    r.as_ref()
+        .filter(|(s, _, _)| *s == seed)
+        .map(|(_, _, j)| j.clone())
 }
 
 /// Install the panic hook. Without a folder (automated runs) panics behave
@@ -97,12 +109,7 @@ pub(crate) fn install(dir: Option<PathBuf>) {
             .map(|d| d.as_secs())
             .unwrap_or(0);
         let text = report(&message, location.as_deref(), &backtrace, game, secs);
-        let replay = game.and_then(|(seed, _)| {
-            let r = REPLAY.try_lock().ok()?;
-            r.as_ref()
-                .filter(|(s, _, _)| *s == seed)
-                .map(|(_, _, j)| j.clone())
-        });
+        let replay = game.and_then(|(seed, _)| noted_replay(seed));
         let facts = Facts {
             seed: game.map(|g| g.0),
             turn: game.map(|g| g.1),

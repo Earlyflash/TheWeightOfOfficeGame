@@ -469,6 +469,7 @@ id = "under_16_ban"
 title = "Too Young to Scroll"
 advisor = "health"
 tags = ["rights", "health", "arc:digital"]
+subjects = ["child_death", "suicide_self_harm"]
 requires = { min_turn = 5, not_flags = ["inherited_youth_ban"] }
 text = """
 Lise Arden was fourteen when she died, after months of messages from strangers on a video app. Her parents' campaign, Safe at Sixteen, has 900,000 signatures for a ban on social media under sixteen. The platforms say a ban pushes children to darker corners of the web, and that the only way to check a child's age is to check everyone's.
@@ -598,6 +599,7 @@ title = "The Ban, a Year On"
 advisor = "interior"
 followup_only = true
 tags = ["rights", "health", "arc:digital"]
+subjects = ["child_death", "suicide_self_harm"]
 requires = { flags = ["youth_ban"] }
 text = """
 The regulator's report on the under-16 ban is out. Self-harm admissions among young teenagers are down a little; their use of unregulated chat apps and VPNs has tripled. The platforms want the rules eased. Safe at Sixteen wants them extended to gaming chat and VPNs.

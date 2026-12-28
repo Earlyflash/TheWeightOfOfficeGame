@@ -6,6 +6,7 @@ id = "port_strike"
 title = "The Docks Fall Silent"
 advisor = "labour"
 tags = ["economy", "labour", "arc:selm"]
+subjects = ["police_violence"]
 weight = 14
 text = """
 Forty thousand dockworkers have walked out over automated cranes at the Port of Selm. Cargo is piling up, pharmacies are rationing imported insulin, and the union says it will hold out all winter. The operators say the cranes are the only way Selm survives against foreign ports.
@@ -374,6 +375,7 @@ advisor = "justice"
 requires = { flags = ["selm_martyr"] }
 weight = 25
 tags = ["labour", "military", "justice", "arc:selm"]
+subjects = ["child_death", "police_violence"]
 text = """
 Ana Varga, whose son was killed by an army truck at the Selm picket line, has been sitting outside the presidential palace for nine days. She wants the driver — a 20-year-old conscript — charged with manslaughter, and she wants you to apologise in person.
 """

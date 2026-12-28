@@ -41,6 +41,11 @@ pub struct CrisisDef {
     pub title: String,
     /// The minister in charge of it.
     pub advisor: String,
+    /// The painful subjects it deals with as a whole, by id (see
+    /// [`crate::subjects`]): a game that leaves one out never starts it. A
+    /// single paper's go on its dilemma, and only that stage is left out.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub subjects: Vec<String>,
     /// What must hold for it to start.
     #[serde(default)]
     pub requires: Requirements,
@@ -221,16 +226,16 @@ impl CrisisDef {
         }
     }
 
-    /// How a crisis at `severity` after `decided` of its papers is settled,
-    /// if it is.
-    fn settled(&self, severity: i32, decided: usize) -> Option<CrisisOutcome> {
-        if decided < MIN_STAGES {
+    /// How a crisis at `severity` after `decided` of its `papers` is
+    /// settled, if it is.
+    fn settled(&self, severity: i32, decided: usize, papers: usize) -> Option<CrisisOutcome> {
+        if decided < MIN_STAGES.min(papers) {
             None
         } else if severity <= CALM {
             Some(CrisisOutcome::Won)
         } else if severity >= DISASTER {
             Some(CrisisOutcome::Lost)
-        } else if decided < self.stage.len() {
+        } else if decided < papers {
             None
         } else if severity < self.settles_below {
             Some(CrisisOutcome::Won)
@@ -271,7 +276,8 @@ impl Game {
     /// crisis's.
     pub fn crisis_turn(&self) -> bool {
         self.crisis().is_some_and(|(def, run)| {
-            let stage = def.stage.get(run.sittings.len());
+            let stages = self.crisis_stages(def);
+            let stage = stages.get(run.sittings.len());
             self.state.current.is_some() && stage.map(|s| &s.dilemma) == self.state.current.as_ref()
         })
     }
@@ -300,11 +306,13 @@ impl Game {
             self.start_crisis(report);
         }
         let turn = self.state.turn;
-        let Some(paper) = self
-            .crisis()
-            .filter(|(_, run)| run.due <= turn)
-            .and_then(|(def, run)| def.stage.get(run.sittings.len()))
-            .map(|s| s.dilemma.clone())
+        let Some(paper) =
+            self.crisis()
+                .filter(|(_, run)| run.due <= turn)
+                .and_then(|(def, run)| {
+                    let stages = self.crisis_stages(def);
+                    stages.get(run.sittings.len()).map(|s| s.dilemma.clone())
+                })
         else {
             return false;
         };
@@ -339,12 +347,15 @@ impl Game {
     }
 
     fn could_start(&self, def: &CrisisDef) -> bool {
-        let gaps = def.stage.len().saturating_sub(1) as u32;
+        let stages = self.crisis_stages(def);
+        let gaps = stages.len().saturating_sub(1) as u32;
         self.state.turn > 0
+            && !stages.is_empty()
+            && !crate::subjects::skips(&self.state.skipped, &def.subjects)
             && self.state.turn + gaps * def.every.max(1) < self.content.last_turn()
             && self.state.crises.iter().all(|r| r.id != def.id)
             && self.meets(&def.requires)
-            && def.stage.iter().all(|s| {
+            && stages.iter().all(|s| {
                 self.content
                     .dilemma(&s.dilemma)
                     .is_some_and(|d| self.is_open(&d.unlock))
@@ -362,10 +373,12 @@ impl Game {
     ) {
         let content = Arc::clone(&self.content);
         let turn = self.state.turn;
-        let Some(run) = self.state.crises.last_mut() else {
+        let last = self.state.crises.last();
+        let Some(def) = last.and_then(|run| content.crisis(&run.id)) else {
             return;
         };
-        let Some(def) = content.crisis(&run.id) else {
+        let papers = self.crisis_stages(def).len();
+        let Some(run) = self.state.crises.last_mut() else {
             return;
         };
         run.shift(by_option.map_or(0, |m| m.severity));
@@ -382,7 +395,7 @@ impl Game {
         let how = if by_option.is_some_and(|m| m.back_out) {
             Some(CrisisOutcome::BackedOut)
         } else {
-            def.settled(run.severity, run.sittings.len())
+            def.settled(run.severity, run.sittings.len(), papers)
         };
         if let Some(how) = how {
             self.end_crisis(def, how, report);
@@ -399,11 +412,14 @@ impl Game {
         }) else {
             return;
         };
+        let papers = content
+            .crisis(&id)
+            .map_or(0, |d| self.crisis_stages(d).len());
         let (Some(def), Some(run)) = (content.crisis(&id), self.state.crises.last_mut()) else {
             return;
         };
         run.shift(by);
-        if let Some(how) = def.settled(run.severity, run.sittings.len()) {
+        if let Some(how) = def.settled(run.severity, run.sittings.len(), papers) {
             self.end_crisis(def, how, report);
         }
     }

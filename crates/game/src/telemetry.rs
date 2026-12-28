@@ -850,10 +850,15 @@ impl Telemetry {
     }
 
     /// Queue the game's replay and timings (a snapshot if it isn't over).
+    /// Not for a game that leaves subjects out (#625): the replay would say
+    /// which, and without them it wouldn't replay.
     fn files(&mut self, game: &sim::Game) {
         let Some(track) = self.track.clone() else {
             return;
         };
+        if game.skips_subjects() {
+            return;
+        }
         let Some(replay) = game.to_replay() else {
             return;
         };
