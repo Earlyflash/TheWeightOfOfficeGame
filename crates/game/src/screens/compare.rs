@@ -20,6 +20,9 @@ pub(super) const ROW_STEP: f32 = ROW + ROW_GAP;
 const GUTTER: f32 = 16.0;
 const PAD: f32 = 8.0;
 const BAR: f32 = 10.0;
+/// Beside the rows, a line from each game to the one it followed; games
+/// linked across each other get a lane each.
+const LANE: f32 = 12.0;
 /// The furthest a decision can lean either way.
 const LEAN_END: f32 = 3.0;
 
@@ -177,9 +180,23 @@ pub(super) fn compare(
         .map(|n| line(ui, n, f32::INFINITY, palette().parchment).size().x)
         .fold(0.0, f32::max)
         .min(half / 2.0);
+    let links = lanes(&links(profile, &shown));
+    let gutter = links.iter().map(|l| l.2 + 1).max().unwrap_or(0) as f32 * LANE;
+    for &(from, to, lane) in &links {
+        let y = |at: usize| area.top() + at as f32 * ROW_STEP + ROW / 2.0;
+        let rows = area.left() + gutter;
+        let x = rows - (lane as f32 + 1.0) * LANE + 2.0;
+        // Clear of a link that ends on the same row.
+        let (top, bottom) = (y(from) + 4.0, y(to) - 4.0);
+        let stroke = Stroke::new(2.0, palette().muted);
+        let corners = [(rows, top), (x, top), (x, bottom), (rows, bottom)];
+        let corners = corners.map(|(x, y)| pos2(x, y)).to_vec();
+        ui.painter().add(egui::Shape::line(corners, stroke));
+    }
     for (at, (n, bar)) in shown.iter().zip(&bars).enumerate() {
         let top = area.top() + at as f32 * ROW_STEP;
-        let r = Rect::from_min_size(pos2(area.left(), top), vec2(half, ROW));
+        let left = area.left() + gutter;
+        let r = Rect::from_min_size(pos2(left, top), vec2(half - gutter, ROW));
         let pick = on_chart.iter().position(|p| p == n);
         let resp = row(ui, r, &names[at], bar.as_ref(), (name_w, figure_w), pick);
         let clicked = resp.clicked();
@@ -191,6 +208,31 @@ pub(super) fn compare(
     }
     let right = Rect::from_min_max(pos2(area.right() - half, area.top()), area.max);
     vote_lines(ui, right, c, runs, &on_chart, this);
+}
+
+/// Which games in the list followed another there, as the places of the two
+/// rows. The list is newest first, so the later game's comes first.
+fn links(profile: &Profile, shown: &[usize]) -> Vec<(usize, usize)> {
+    let place = |n: usize| shown.iter().position(|s| *s == n);
+    (shown.iter().enumerate())
+        .filter_map(|(at, n)| Some((at, place(profile.followed(*n)?)?)))
+        .collect()
+}
+
+/// Each link with the first lane free all the way down it.
+fn lanes(links: &[(usize, usize)]) -> Vec<(usize, usize, usize)> {
+    let mut out: Vec<(usize, usize, usize)> = Vec::new();
+    for &(from, to) in links {
+        let taken = |lane| (out.iter()).any(|&(a, b, l)| l == lane && a < to && from < b);
+        let lane = (0..).find(|l| !taken(*l)).unwrap_or(0);
+        out.push((from, to, lane));
+    }
+    out
+}
+
+/// Whether any game kept followed another that is.
+pub(super) fn any_linked(profile: &Profile) -> bool {
+    (0..profile.runs.len()).any(|n| profile.followed(n).is_some())
 }
 
 /// What to call a game in the list.
@@ -277,6 +319,10 @@ fn about(ui: &mut egui::Ui, c: &Content, run: &Run) {
     ui.label(small(day(run)));
     if let Some(sc) = run.scenario.as_ref().and_then(|id| c.scenario_def(id)) {
         ui.label(small(sc.name.clone()));
+    }
+    if let Some(began) = &run.began {
+        let who = super::inherit::who_led(c, began);
+        ui.label(small(format!("Took over the country left by {who}")));
     }
     ui.label(small(format!("Seed {}", run.seed)));
 }
@@ -387,6 +433,15 @@ mod tests {
         let economy = Measure::Meter("economy".into());
         assert_eq!(bar(economy), Some((0.0, 0.62, "62".into())));
         assert_eq!(bar(Measure::Meter("gone".into())), None);
+    }
+
+    #[test]
+    fn links_that_cross_get_a_lane_each() {
+        assert_eq!(lanes(&[(0, 1), (1, 2)]), [(0, 1, 0), (1, 2, 0)]);
+        assert_eq!(
+            lanes(&[(0, 2), (1, 3), (3, 4)]),
+            [(0, 2, 0), (1, 3, 1), (3, 4, 0)]
+        );
     }
 
     #[test]

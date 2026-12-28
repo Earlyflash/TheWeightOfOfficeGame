@@ -71,6 +71,22 @@ area = "Decisions"
 version = "0.0.3"
 
 [[feature]]
+title = "Set the budget"
+text = "Every year opens with taxes, welfare, defence and infrastructure. Whatever you raise, somebody pays for it, and they vote."
+shot = "budget-room-changed.png"
+alt = "The yearly budget, with a slider for each policy and what the year ahead adds up to."
+area = "Decisions"
+version = "unreleased"
+
+[[feature]]
+title = "One great project"
+text = "Put your name to a railway, a care service or a new port. It takes longer than a term, so you have to win to see it finished."
+shot = "great-projects.png"
+alt = "The sheet of six great projects, with one project's bill, its stages and two ministers' advice."
+area = "Decisions"
+version = "unreleased"
+
+[[feature]]
 title = "Seen through your ministers"
 text = "You never see the true numbers. Each minister briefs you on their own patch, and some of them shade the truth."
 shot = "briefed-meters.png"
@@ -197,3 +213,11 @@ shot = "controller-support.png"
 alt = "The desk during a game played with a controller."
 area = "Accessibility"
 version = "0.0.5"
+
+[[feature]]
+title = "Subjects you can skip"
+text = "The papers deal with grief, violence and illness. Choose the subjects you would rather not meet, and your next game leaves them out."
+shot = "subjects-to-skip.png"
+alt = "The options window listing six subjects, two of them marked as skipped."
+area = "Accessibility"
+version = "unreleased"

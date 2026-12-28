@@ -13,39 +13,72 @@ requires = { min_turn = 4 }
 weight = 10
 tags = ["justice", "security", "arc:justice"]
 text = """
-Calder's prisons are at 99% capacity. Last week a judge in Selm sent a man home because there was no cell to send him to, and the governors say two more wings are a riot away from closing. Amara Vos wants a decision this quarter; Tomas Brand says the courts will be sentencing nobody by spring.
+Calder's prisons are 99% full. Last week a judge in Selm sent a man home for want of a cell, and two more wings are close to a riot.
 """
 
 [[dilemma.callbacks]]
 requires = { flags = ["surveillance"] }
-text = "Brand's new surveillance powers have filled the remand wings faster than anyone planned for. Vos has made sure the figures are on your desk."
+text = "Brand's new surveillance powers have filled the remand wings."
 
 [[dilemma.callbacks]]
 requires = { flags = ["state_of_exception"] }
-text = "The Harbour Rise sweep alone sent eleven hundred men to remand. Most of them are still waiting for a trial date."
+text = "The Harbour Rise sweep sent eleven hundred men to remand, untried."
 
 [[dilemma.callbacks]]
 requires = { flags = ["gang_truce"] }
-text = "Word has reached the governors that the Selm truce came with promises about early parole. The gang leaders' lawyers are already asking."
+text = "The gang leaders' lawyers say the Selm truce promised early parole."
 
 [[dilemma.callbacks]]
 requires = { flags = ["face_scanners"] }
-text = "Since the station cameras went up, arrests for minor offences have nearly doubled. Most of them are waiting for a cell."
+text = "Minor arrests have nearly doubled since the station cameras went up."
+
+# Two accounts of the list of low-risk prisoners: see docs/CONTENT.md, "Conflicting briefings".
+[dilemma.briefings]
+in_turns = 3
+[[dilemma.briefings.accounts]]
+advisor = "justice"
+text = "Every man on the low-risk list has been interviewed twice. There is nobody on it who should worry you."
+truth = "An audit finds the prisons' low-risk list was sound: every man on it had been interviewed twice."
+[[dilemma.briefings.accounts.clues]]
+source = "paper"
+text = "The prison service has spent its whole year's budget for tea. It says there have been a lot of meetings."
+noticed = "the prison service's enormous bill for tea"
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "My sister types for the governors. She's not been home before nine since the spring. New machine, she says."
+by = "Lotte, tram conductor, Harl"
+noticed = "the prison typist who was never home before nine"
+[[dilemma.briefings.accounts]]
+advisor = "labour"
+text = "Probation staff tell me that list was made in one weekend, from the covers of the files."
+truth = "An audit finds the prisons' low-risk list was made in one weekend, and hundreds of files were never opened."
+[[dilemma.briefings.accounts.clues]]
+source = "paper"
+text = "The records office at Harl prison has found a family of mice in its files. They had been there for some time, it says."
+noticed = "the mice living undisturbed in the prison's files"
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "They gave the lad upstairs a rubber stamp and a crate of files on the Friday. He still made the match on Sunday."
+by = "Lotte, tram conductor, Harl"
+noticed = "the lad with the stamp who still made the match"
 
 [[dilemma.options]]
 label = "Release low-risk prisoners at half sentence"
 lean = -1
 outcome = "Four thousand prisoners walk out over six weeks with tags on their ankles. The wings breathe again. Every tabloid prints the same photograph of the gates at Harl."
-effects = { treasury = 2, stability = -3, military = -2, progressives = 2, workers = -1, security = -3, fairness = 3 }
+effects = { treasury = 2, stability = -3, military = -2, young = 2, workers = -1, security = -3, fairness = 3 }
 set_flags = ["early_release"]
 [dilemma.options.why]
 workers = "The estates the released men go home to are the ones that worry about it most."
 treasury = "Every empty cell saves the prison service money."
 stability = "People see prisoners walking free early and wonder who's next."
 military = "The police and the security establishment feel their work undone."
-progressives = "A first step away from locking up people who are no danger to anyone."
+young = "A first step away from locking up people who are no danger to anyone."
 security = "You opened the gates at Harl before the sentences were served."
 fairness = "Fine-dodgers no longer sit in a crowded wing beside violent men."
+[dilemma.options.if_right]
+justice = { text = "The men who came out had been chosen with care, and most of them have found work.", effects = { stability = 5, press = 4, treasury = 2 } }
+labour = { text = "Men were let out whose files nobody had opened, and the police want some of them back.", effects = { stability = -6, press = -5, retirees = -2 } }
 [[dilemma.options.advice]]
 advisor = "justice"
 stance = "for"
@@ -66,13 +99,16 @@ set_flags = ["released_reoffended"]
 label = "Rent cells across the border in Talvara"
 lean = 1
 outcome = "Talvara agrees to take six hundred Calderan prisoners at a price per head nobody wants to read aloud. The first bus leaves at dawn, so families find out from the news."
-effects = { treasury = -3, stability = 3, progressives = -2, fairness = -3 }
+effects = { treasury = -3, stability = 3, young = -2, fairness = -3 }
 set_flags = ["cells_abroad"]
 [dilemma.options.why]
 treasury = "Talvara charges a premium, and the transport isn't free."
 stability = "The courts can keep sentencing; the system looks like it's working."
-progressives = "Prisoners sent hundreds of miles from their children."
+young = "Prisoners sent hundreds of miles from their children."
 fairness = "Who serves their time abroad depends on who was next on the list."
+[dilemma.options.if_right]
+justice = { text = "Men who could safely have gone home are costing you a fortune in Talvara.", effects = { treasury = -3, press = -2 } }
+labour = { text = "The list could not be trusted, and you had not trusted it.", effects = { stability = 3, press = 2 } }
 [[dilemma.options.advice]]
 advisor = "interior"
 stance = "for"
@@ -96,13 +132,16 @@ effects = { standing = -3, press = -2, fairness = -2 }
 label = "Build an emergency jail on the old army base"
 lean = 2
 outcome = "Engineers move onto the disused barracks at Ostvik within the month. The town of Ostvik, population nine hundred, is told the same week as the newspapers."
-effects = { treasury = -5, stability = 4, military = 2, rural = -2, security = 4 }
+effects = { treasury = -5, stability = 4, military = 2, farmers = -2, security = 4 }
 [dilemma.options.why]
 treasury = "Concrete, fences and staff, all at emergency prices."
 stability = "Cells, soon, and in Calder. People like that."
 military = "The army gets the base off its books and the credit for the help."
-rural = "A small town gets a prison it never asked for, and nobody came to ask."
+farmers = "A small town gets a prison it never asked for, and nobody came to ask."
 security = "You built the cells, so nobody is sent home for want of one."
+[dilemma.options.if_right]
+justice = { text = "You built a prison for men who didn't need one.", effects = { treasury = -3, press = -3 } }
+labour = { text = "The new cells hold hundreds of men who would have been sent home by mistake.", effects = { stability = 4, press = 3 } }
 [[dilemma.options.advice]]
 advisor = "interior"
 stance = "for"
@@ -119,20 +158,23 @@ text = "Emergency building means emergency prices. This will cost twice the esti
 in_turns = 5
 chance = 0.4
 text = "The Ostvik prison opens late and over budget, but the guards' wages have brought a café and a bakery back to the high street. The town council sends a cautious thank-you."
-effects = { rural = 2, treasury = -2 }
+effects = { farmers = 2, treasury = -2 }
 
 [[dilemma.options]]
 label = "Stop jailing short sentences"
 lean = -2
 outcome = "From next month, anyone facing less than a year gets a community order instead: unpaid work, curfews, treatment. Vos calls it the end of the revolving door. Brand calls it the end of deterrence."
-effects = { treasury = 2, progressives = 2, business = -2, stability = -2, fairness = 2, security = -3 }
+effects = { treasury = 2, young = 2, business = -2, stability = -2, fairness = 2, security = -3 }
 [dilemma.options.why]
 treasury = "Community orders cost a fraction of a cell."
-progressives = "A justice system aimed at fixing people, not warehousing them."
+young = "A justice system aimed at fixing people, not warehousing them."
 business = "Shopkeepers fear that theft now carries no real penalty."
 stability = "It looks, to many people, like going soft."
 fairness = "One small theft no longer costs someone their job and their home."
 security = "A thief who is caught now goes home the same day."
+[dilemma.options.if_right]
+justice = { text = "Probation knows its people, and it is keeping a close eye on them.", effects = { stability = 4, press = 2, workers = 2 } }
+labour = { text = "Probation has too many names and too few officers, and most of the orders go unchecked.", effects = { stability = -4, press = -2 } }
 [[dilemma.options.advice]]
 advisor = "justice"
 stance = "for"
@@ -168,13 +210,13 @@ text = "Kanal Nord's reviewed management is running the story gently. The indepe
 label = "End the scheme and apologise to the family"
 lean = 1
 outcome = "You meet Piet Halden and say sorry, on camera. The scheme closes on Friday. By the following month the prison governors are writing to you again."
-effects = { press = 3, stability = 2, treasury = -2, progressives = -2, security = 3 }
+effects = { press = 3, stability = 2, treasury = -2, young = -2, security = 3 }
 clear_flags = ["early_release"]
 [dilemma.options.why]
 press = "A leader who says sorry is a story with an ending."
 stability = "People feel someone has listened."
 treasury = "The cells fill back up, and the bill comes with them."
-progressives = "One terrible case used to bury a sensible policy."
+young = "One terrible case used to bury a sensible policy."
 security = "Sentences are served in full again, whatever it costs."
 [[dilemma.options.advice]]
 advisor = "interior"
@@ -208,10 +250,10 @@ text = "Probation officers are already drowning. You're adding paperwork and cal
 label = "Defend the scheme with the figures"
 lean = -2
 outcome = "You stand at the dispatch box with the numbers: four thousand released, a reoffending rate lower than ordinary parole. It is true. It is also not what anyone hears."
-effects = { press = -3, progressives = 3, stability = -2, fairness = 3, security = -3 }
+effects = { press = -3, young = 3, stability = -2, fairness = 3, security = -3 }
 [dilemma.options.why]
 press = "Statistics against a hospital photograph: the papers know who wins."
-progressives = "Someone in government is defending evidence over panic."
+young = "Someone in government is defending evidence over panic."
 stability = "It sounds, to many, like you don't care."
 fairness = "You wouldn't punish four thousand people for what one man did."
 security = "You were asked about a nurse and answered with an average."

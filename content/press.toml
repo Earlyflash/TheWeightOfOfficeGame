@@ -314,3 +314,60 @@ secret = true
 tone = "neutral"
 side = "right"
 text = "Good government need not explain itself every morning. It should be able to when asked. Yesterday the Sentinel asked, and was offered a cup of tea."
+
+# ── About the last leader ─────────────────────────────────────────────────
+# Only in a career that inherits another's country (`requires` its flag; see
+# docs/CONTENT.md, "Inherited countries"), where they join the pools above.
+# {last_leader} is "President Hale" or "the last President", {last_party}
+# their party. Both papers praise them on some days and blame them on others.
+
+[[template]]
+tone = "friendly"
+requires = { flags = ["inherited_country"] }
+text = "{choice}: a clean break with {last_leader}"
+
+[[template]]
+tone = "neutral"
+requires = { flags = ["inherited_country"] }
+text = "{choice}: what would {last_leader} have done?"
+
+[[template]]
+tone = "harsh"
+requires = { flags = ["inherited_country"] }
+text = "{choice}? Suddenly {last_leader} doesn't look so bad"
+
+[[opening]]
+tone = "friendly"
+side = "left"
+requires = { flags = ["inherited_country"] }
+text = "In the years of {last_leader}, people on ordinary wages learned not to expect much from a red box. Yesterday something in it was for them. \"{choice}\" won't undo those years, but it is a start, and we haven't been able to print that for a while."
+
+[[opening]]
+tone = "neutral"
+side = "left"
+requires = { flags = ["inherited_country"] }
+text = "On the late shift in Harl they were split about {last_leader}, and they are split about this. \"We'd have had it sooner under the last lot,\" said one man. \"We'd have had it worse,\" said his wife. They agreed that nobody had asked either of them."
+
+[[opening]]
+tone = "harsh"
+side = "left"
+requires = { flags = ["inherited_country"] }
+text = "This paper was never kind to {last_leader}. But there was a line even that government didn't cross, and yesterday it was crossed with \"{choice}\". We never thought we would miss anything about the {last_party}. We were wrong."
+
+[[opening]]
+tone = "friendly"
+side = "right"
+requires = { flags = ["inherited_country"] }
+text = "Much of what is wrong with Calder was signed by {last_leader}, and signed in a hurry. \"{choice}\" is the work of a government that reads things first. It is early to call it a recovery. It is not too early to say thank you."
+
+[[opening]]
+tone = "neutral"
+side = "right"
+requires = { flags = ["inherited_country"] }
+text = "Friends of the {last_party} say {last_leader} would have done the same, and got no credit for it. Its enemies say the same, and mean it differently. What \"{choice}\" will cost is a question neither camp was in a hurry to answer."
+
+[[opening]]
+tone = "harsh"
+side = "right"
+requires = { flags = ["inherited_country"] }
+text = "Whatever else was said of {last_leader}, the shopkeepers of Calder knew where they stood. This morning they don't. \"{choice}\" has the look of a decision taken so as to be different from the last lot, and being different is not a policy."

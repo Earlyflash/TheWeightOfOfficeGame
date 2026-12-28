@@ -40,6 +40,9 @@ use std::sync::atomic::AtomicBool;
 use style::{Type, TypeExt, palette, setup_style};
 use widgets::View;
 
+/// A made-up crisis for screenshots and tests (`--crisis`).
+pub(crate) const CRISIS_FIXTURE: &str = include_str!("../fixtures/crisis.toml");
+
 /// Command-line options. Mostly for automation: `--screenshot` lets agents
 /// and CI capture the UI without a human.
 #[derive(Default, Clone)]
@@ -56,7 +59,8 @@ struct Args {
     /// `--hidden-stats` / `--show-stats`: words or exact numbers for this
     /// run, whatever the settings say.
     hidden_stats: Option<bool>,
-    /// Commission this poll tier after autoplay (for screenshots).
+    /// Commission this poll tier after autoplay, `:region` or `:wealth`
+    /// after it for a breakdown (for screenshots).
     poll: Option<String>,
     /// Sack this minister (advisor id) in a reshuffle after autoplay.
     reshuffle: Option<String>,
@@ -82,6 +86,8 @@ struct Args {
     /// Believe this minister's account of the dilemma autoplay stops on
     /// (`--back ID`, #210).
     back: Option<String>,
+    /// Ask this minister to put their account in writing (`--write ID`, #624).
+    write: Option<String>,
     /// Start with the chronicle panel shown.
     chronicle: bool,
     /// Start in the classic (plain) layout.
@@ -97,6 +103,8 @@ struct Args {
     font: Option<style::BodyFont>,
     /// `--line-spacing normal|relaxed|wide` for this run.
     line_spacing: Option<style::LineSpacing>,
+    /// `--skip-subjects a,b`: the subjects this run's games leave out.
+    skip_subjects: Option<String>,
     /// `--title-building random|old-assembly|river-hall|spire-palace|
     /// glass-forum|high-senate`: the parliament on the title screen for
     /// this run. Automated runs show the Old Assembly unless told.
@@ -113,6 +121,9 @@ struct Args {
     /// Play as the leader the "Your leader" screen starts with, even in
     /// an automated run (`--leader`), for screenshots.
     leader: bool,
+    /// Who the leader was before politics (`--background ID`, from
+    /// content/leader.toml), on that screen and in automated runs.
+    background: Option<String>,
     /// Start with the pollsters' window open (the phone picked up).
     phone: bool,
     /// Start with the in-tray open (the dilemmas you put off).
@@ -121,11 +132,32 @@ struct Args {
     ministries: bool,
     /// Start with the statistics bureau's bulletin open (#241).
     bulletin: bool,
-    /// `--budget [ID:LEVEL,..]`: play with the policy levels switched on
-    /// (#203; they are off in world.toml until #204), so each year opens on
-    /// the budget. The levels, counted from 1, are where its sliders start,
-    /// for screenshots.
+    /// Start with the voters' mood by region open (#234).
+    moods: bool,
+    /// `--crisis`: play with the made-up crisis in `fixtures/crisis.toml`
+    /// added (#570), which starts on the second turn, for screenshots.
+    crisis: bool,
+    /// Start with the running crisis's folder open (`--crisis-folder`).
+    crisis_folder: bool,
+    /// `--budget [ID:LEVEL,..]`: open a year on its budget (#203), with the
+    /// sliders at these levels, counted from 1, for screenshots. An
+    /// automated run otherwise leaves the budget as it stands.
     budget: Option<Vec<(String, usize)>>,
+    /// `--questions [TONE,..]`: open on question time (#208), if the chamber
+    /// sits, with these answers given and the last one's landing on show.
+    /// An automated run otherwise stays away.
+    questions: Option<Vec<sim::Tone>>,
+    /// `--projects [N]`: stop on the sheet of great projects (#578), with
+    /// the Nth picked.
+    projects: Option<Option<usize>>,
+    /// `--fund ID[:pause|resume|protect|cancel]`: put your name to this great
+    /// project when it is offered during autoplay, and with `--budget` start
+    /// the sheet on that choice about it.
+    fund: Option<String>,
+    /// `--papers [N]`: stop on the choice between an evening's papers (#568),
+    /// with sheet N (from 0) picked. An automated run otherwise has the
+    /// first paper open.
+    papers: Option<Option<usize>>,
     /// Open on a new game's handover file, or with `--autoplay` its window
     /// (`--handover`, #446), for screenshots.
     handover: bool,
@@ -178,11 +210,12 @@ struct Args {
     /// screenshots.
     meters: Option<widgets::MeterList>,
     /// Open the turn report on this page (`resignation`, `front`, `memo`,
-    /// `papers`, `inside`, `cabinet`, `appointment` or `street`), for
+    /// `note`, `note-2`, `papers`, `inside`, `cabinet`, `appointment` or
+    /// `street`), for
     /// screenshots. An "Error:" line if the report has no such page.
     report_page: Option<Result<widgets::ReportPage, String>>,
     /// Print an "Error:" line unless this is where autoplay stops
-    /// (`--expect dilemma:ID|warning|record|government|budget|over|win`, #548).
+    /// (`--expect dilemma:ID|raid:ID|papers:N|crisis:N|warning|record|government|budget|projects|questions|over|win`, #548).
     expect: Vec<expect::Expect>,
     /// `--find-seed`: instead of opening the window, look for a seed that
     /// gives `--report-page` and `--expect` what they ask for.
@@ -206,6 +239,11 @@ struct Args {
     /// Games to have finished already (`--past-games N`, seeds 1 to N), for
     /// screenshots of the comparison.
     past_games: u64,
+    /// `--inherit`: take over the country the last of `--past-games` left
+    /// (#573), for screenshots. Opens on what you inherit, picks its row
+    /// with `--choose-start` and plays it with `--autoplay`; the past games
+    /// follow one another too.
+    inherit: bool,
     /// Open the game-over card's Record page on the comparison
     /// (`--compare`), for screenshots.
     compare: bool,
@@ -260,6 +298,7 @@ impl Args {
                     }
                 }
                 "--back" => a.back = it.next(),
+                "--write" => a.write = it.next(),
                 "--chronicle" => a.chronicle = true,
                 "--classic" => a.classic = true,
                 "--no-timers" => a.no_timers = true,
@@ -268,6 +307,7 @@ impl Args {
                 }
                 "--reduced-motion" => a.reduced_motion = true,
                 "--font" => a.font = it.next().and_then(|v| style::BodyFont::parse(&v)),
+                "--skip-subjects" => a.skip_subjects = it.next(),
                 "--line-spacing" => {
                     a.line_spacing = it.next().and_then(|v| style::LineSpacing::parse(&v));
                 }
@@ -292,12 +332,37 @@ impl Args {
                 "--tray" => a.tray = true,
                 "--ministries" => a.ministries = true,
                 "--bulletin" => a.bulletin = true,
+                "--moods" => a.moods = true,
+                "--crisis" => a.crisis = true,
+                "--crisis-folder" => a.crisis_folder = true,
                 "--budget" => {
                     let picks = it.peek().filter(|t| !t.starts_with("--")).cloned();
                     if picks.is_some() {
                         it.next();
                     }
                     a.budget = Some(parse_budget(picks.as_deref()));
+                }
+                "--questions" => {
+                    let tones = it.peek().filter(|t| !t.starts_with("--")).cloned();
+                    if tones.is_some() {
+                        it.next();
+                    }
+                    a.questions = Some(parse_tones(tones.as_deref()));
+                }
+                "--projects" => {
+                    let n = it.peek().and_then(|t| t.parse().ok());
+                    if n.is_some() {
+                        it.next();
+                    }
+                    a.projects = Some(n);
+                }
+                "--fund" => a.fund = it.next(),
+                "--papers" => {
+                    let n = it.peek().and_then(|t| t.parse().ok());
+                    if n.is_some() {
+                        it.next();
+                    }
+                    a.papers = Some(n);
                 }
                 "--handover" => a.handover = true,
                 "--vote" => a.vote = true,
@@ -335,6 +400,7 @@ impl Args {
                     a.past_games = it.next().and_then(|v| v.parse().ok()).unwrap_or(0);
                 }
                 "--compare" => a.compare = true,
+                "--inherit" => a.inherit = true,
                 "--seeds" => a.seeds = true,
                 "--careers" => {
                     let page = it.peek().and_then(|t| screens::CareersState::parse(t));
@@ -380,6 +446,7 @@ impl Args {
                 "--choose-start" => a.choose_start = true,
                 "--your-leader" => a.your_leader = true,
                 "--leader" => a.leader = true,
+                "--background" => a.background = it.next(),
                 "--cabinet-room" => a.cabinet_room = true,
                 "--scene-time" => a.scene_time = it.next().and_then(|v| v.parse().ok()),
                 "--screenshot" => a.screenshot = it.next().map(Into::into),
@@ -398,7 +465,7 @@ impl Args {
                 },
                 "--help" | "-h" => {
                     println!(
-                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N [--spend cabinet|voters]] [--back ID] [--chronicle] [--classic] [--no-timers] [--meters factions|cabinet] [--phone] [--tray] [--ministries] [--bulletin] [--budget [ID:LEVEL,..]] [--handover] [--sleep N] [--vote] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--unlock-all] [--choose-start] [--your-leader] [--leader] [--guide [N]] [--how-to-play] [--credits] [--record [endings|dilemmas|career]] [--seeds] [--careers [new|delete]] [--slot N] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--to-election] [--form-default] [--partners N] [--expect-over] [--report-page NAME] [--expect dilemma:ID|warning|record|government|budget|over|win] [--find-seed] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
+                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER[:region|wealth]] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N [--spend cabinet|voters]] [--back ID] [--write ID] [--chronicle] [--classic] [--no-timers] [--meters factions|cabinet] [--phone] [--tray] [--ministries] [--bulletin] [--moods] [--crisis [--crisis-folder]] [--budget [ID:LEVEL,..]] [--projects [N]] [--fund ID[:MOVE]] [--questions [TONE,..]] [--papers [N]] [--handover] [--sleep N] [--vote] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--unlock-all] [--choose-start] [--your-leader] [--leader] [--background ID] [--guide [N]] [--how-to-play] [--credits] [--record [endings|dilemmas|career]] [--past-games N [--inherit]] [--seeds] [--careers [new|delete]] [--slot N] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--to-election] [--form-default] [--partners N] [--expect-over] [--report-page NAME] [--expect dilemma:ID|raid:ID|papers:N|crisis:N|warning|record|government|budget|projects|questions|over|win] [--find-seed] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
                     );
                     println!(
                         "Hidden stats are on by default; --show-stats starts with exact numbers."
@@ -441,6 +508,14 @@ fn parse_budget(v: Option<&str>) -> Vec<(String, usize)> {
             let (id, level) = s.split_once(':').unwrap_or((s, ""));
             (id.to_string(), level.parse().unwrap_or(0))
         })
+        .collect()
+}
+
+/// `--questions attack,concede`: tones by name; anything else is left out.
+fn parse_tones(v: Option<&str>) -> Vec<sim::Tone> {
+    v.unwrap_or("")
+        .split(',')
+        .filter_map(|s| sim::Tone::ALL.into_iter().find(|t| t.as_str() == s))
         .collect()
 }
 
@@ -582,6 +657,9 @@ impl LeaderApp {
         if let Some(l) = args.line_spacing {
             settings.line_spacing = l;
         }
+        if let Some(s) = &args.skip_subjects {
+            settings.skip_subjects = s.split(',').map(str::to_string).collect();
+        }
         if let Some(b) = args.title_building {
             settings.title_building = b;
         }
@@ -601,6 +679,8 @@ impl LeaderApp {
             tray: app.args.tray,
             ministries: app.args.ministries,
             bulletin: app.args.bulletin,
+            moods: app.args.moods,
+            crisis: app.args.crisis_folder,
             handover: app.args.handover && app.args.autoplay > 0,
             classic: app.args.classic || s.classic,
             briefed: app.args.briefed || s.briefed,
@@ -629,6 +709,12 @@ impl LeaderApp {
         } else {
             screens::Building::pick(seed_from_time())
         };
+        if let (Some(id), Some(c)) = (&app.args.background, &app.content) {
+            if c.background_def(id).is_none() {
+                eprintln!("--background {id}: no such background");
+            }
+            app.title.leader.background = Some(id.clone());
+        }
         app.title.choosing = app.args.choose_start;
         if app.args.your_leader {
             app.open_leader();
@@ -638,11 +724,20 @@ impl LeaderApp {
         app.title.seeds = app.args.seeds.then(Default::default);
         app.crashed = settings::settings_dir(app.args.automated()).and_then(|d| crash::pending(&d));
         app.settings.guide_seen = settings.guide_seen;
+        // Before a game starts: `--autoplay` starts one below.
+        app.settings.skip_subjects = settings.skip_subjects.clone();
         app.migrate_save();
         app.refresh_careers();
         app.load_profile();
         if app.args.screenshot.is_some() {
             app.invent_past_games(app.args.past_games);
+        }
+        if app.args.inherit {
+            let past = (app.content.as_ref()).and_then(|c| screens::Past::last(c, &app.profile));
+            let elsewhere = app.args.choose_start || app.args.record.is_some();
+            app.title.inherit.open = !elsewhere && past.is_some();
+            app.title.inherit.picked = true;
+            app.title.inherit.past = past;
         }
         screenshot::COMPARE.store(app.args.compare, std::sync::atomic::Ordering::Relaxed);
         let over_page = match app.args.over_page {
@@ -716,6 +811,56 @@ impl LeaderApp {
                 if let Err(why) = widgets::draft_budget(&cc.egui_ctx, game, id, *level) {
                     eprintln!("Error: --budget {id}:{level}: {why}");
                 }
+            }
+        }
+        if let (true, None, Some(game)) = (app.args.automated(), &app.args.budget, &app.game) {
+            widgets::close_budget(&cc.egui_ctx, game);
+        }
+        match (&app.args.questions, &mut app.game) {
+            (Some(tones), Some(game)) => {
+                for tone in tones {
+                    if let Ok(a) = game.answer(*tone) {
+                        widgets::question_answered(&cc.egui_ctx, a);
+                    }
+                }
+                if let Some(n) = app.args.select {
+                    widgets::pick_tone(&cc.egui_ctx, game, n);
+                }
+            }
+            (None, Some(game)) if app.args.automated() => {
+                widgets::close_questions(&cc.egui_ctx, game);
+            }
+            _ => {}
+        }
+        match app.args.projects {
+            Some(Some(n)) => widgets::pick_project(&cc.egui_ctx, n),
+            None if app.args.automated() => widgets::close_projects(&cc.egui_ctx),
+            _ => {}
+        }
+        if let (Some((_, mv)), Some(game)) = (
+            app.args.fund.as_ref().and_then(|f| f.split_once(':')),
+            &app.game,
+        ) {
+            let mv = match mv {
+                "pause" => Some(sim::ProjectMove::Pause),
+                "resume" => Some(sim::ProjectMove::Resume),
+                "protect" => Some(sim::ProjectMove::Protect),
+                "cancel" => Some(sim::ProjectMove::Cancel),
+                _ => None,
+            };
+            match mv.filter(|mv| game.can_move_project(mv).is_ok()) {
+                Some(mv) => widgets::draft_project(&cc.egui_ctx, game, mv),
+                None => eprintln!("Error: --fund: that can't be done to it now"),
+            }
+        }
+        // An evening of two papers has the first open, unless `--papers`
+        // asks for the choice.
+        if let Some(game) = &app.game {
+            match app.args.papers {
+                Some(Some(n)) => widgets::pick_paper(&cc.egui_ctx, game, n),
+                Some(None) => {}
+                None if app.args.automated() => widgets::close_evening(&cc.egui_ctx, game),
+                None => {}
             }
         }
         if let Some(id) = &app.args.sack_pick {
@@ -793,6 +938,17 @@ impl LeaderApp {
         );
     }
 
+    /// Whether something else is on the desk ahead of the dilemma: the
+    /// handover file, the year's budget, the great projects, question time,
+    /// or the choice between two papers.
+    fn before_the_paper(&self, ctx: &egui::Context, game: &sim::Game) -> bool {
+        self.handover.due(game)
+            || widgets::budget_open(ctx, game)
+            || widgets::projects_open(ctx, game)
+            || widgets::questions_open(ctx, game)
+            || widgets::evening_open(ctx, game)
+    }
+
     /// Telemetry's part of each frame: `session_start` once sharing is on,
     /// and the clock on the current decision.
     fn telemetry_frame(&mut self, ctx: &egui::Context) {
@@ -809,9 +965,8 @@ impl LeaderApp {
         let in_game = !matches!(self.screen, Screen::Title | Screen::Error(_));
         if let (true, Some(game)) = (in_game, self.game.as_ref()) {
             let focused = ctx.input(|i| i.viewport().focused.unwrap_or(true));
-            // Reading the handover file or setting the budget is not time
-            // spent on the dilemma.
-            let reading = self.handover.due(game) || widgets::budget_open(ctx, game);
+            // None of what comes before a paper is time spent on it.
+            let reading = self.before_the_paper(ctx, game);
             self.telemetry
                 .tick(game, dt, focused && !self.pause.open && !reading);
         }
@@ -929,6 +1084,13 @@ impl LeaderApp {
                 }
                 continue;
             }
+            if let Some(fund) = self.args.fund.as_ref().filter(|_| game.project_due()) {
+                let id = fund.split(':').next().unwrap_or(fund);
+                let project = id.to_string();
+                if let Err(e) = game.move_project(sim::ProjectMove::Start { project }) {
+                    unmet.push(expect::at(game, &format!("--fund {id}: {e}")));
+                }
+            }
             let opts = game.available_options();
             let pick = opts[step as usize % opts.len()].0;
             if let Ok(r) = game.choose(pick) {
@@ -945,10 +1107,15 @@ impl LeaderApp {
             let why = format!("--to-election: no election within {n} decisions");
             unmet.push(expect::at(game, &why));
         }
-        if let Some(tier) = &self.args.poll
-            && let Err(e) = game.commission_poll(tier)
-        {
-            eprintln!("--poll {tier}: {e}");
+        if let Some(poll) = &self.args.poll {
+            let (tier, by) = match poll.split_once(':') {
+                Some((t, "region")) => (t, sim::PollBy::Region),
+                Some((t, "wealth")) => (t, sim::PollBy::Wealth),
+                _ => (poll.as_str(), sim::PollBy::Nation),
+            };
+            if let Err(e) = game.commission_poll_by(tier, by) {
+                eprintln!("--poll {poll}: {e}");
+            }
         }
         if let Some(id) = &self.args.reshuffle
             && let Err(e) = game.reshuffle(id)
@@ -965,6 +1132,11 @@ impl LeaderApp {
             && let Err(e) = game.back(Some(id))
         {
             unmet.push(expect::at(game, &format!("--back {id}: {e}")));
+        }
+        if let Some(id) = &self.args.write
+            && let Err(e) = game.ask_in_writing(id)
+        {
+            unmet.push(expect::at(game, &format!("--write {id}: {e}")));
         }
         if self.args.vote {
             match game.put_to_cabinet() {
@@ -1034,9 +1206,9 @@ impl LeaderApp {
         let loaded = dir
             .ok_or_else(|| "Could not find the content/ folder.".to_string())
             .and_then(|d| Content::load_dir(d).map_err(|e| e.to_string()))
-            .map(|c| match args.budget {
-                Some(_) => c.with_policies(true),
-                None => c,
+            .and_then(|c| match args.crisis {
+                true => c.with_file(CRISIS_FIXTURE).map_err(|e| e.to_string()),
+                false => Ok(c),
             });
         match loaded {
             Ok(c) => Self {
@@ -1162,11 +1334,13 @@ impl LeaderApp {
     /// (`None` = an unnamed President, as automated runs play).
     fn new_game(&mut self, leader: Option<&sim::Leader>) {
         let slot = self.take_slot();
+        let past = self.title.inherit.past.take();
         if let Some(c) = &self.content {
-            // The picked scenario, applied to the content this game runs on.
+            // The picked scenario (none in an inherited country), applied to the content this game runs on.
             let content = c
                 .scenarios
                 .get(self.title.scenario)
+                .filter(|_| past.is_none())
                 .and_then(|s| c.with_scenario(&s.id))
                 .map(Arc::new)
                 .unwrap_or_else(|| Arc::clone(c));
@@ -1175,6 +1349,18 @@ impl LeaderApp {
                 None => content,
             };
             let pick = self.title.pick.take();
+            // A picked seed is the same game for everyone, whoever they were.
+            let before = self.title.leader.background.as_deref();
+            let content = (before.filter(|_| pick.is_none()))
+                .and_then(|id| content.with_background(id))
+                .map_or(content, Arc::new);
+            // What they would rather not meet stays out of a picked seed
+            // too, and the score page says so (#625).
+            let skip = &self.settings.skip_subjects;
+            let content = match skip.is_empty() {
+                true => content,
+                false => Arc::new(content.skipping(skip)),
+            };
             let seed = pick.as_ref().map_or(self.seed, |p| p.seed);
             // A picked seed leaves out what this player has unlocked, so
             // everyone who enters it plays the same game.
@@ -1183,7 +1369,9 @@ impl LeaderApp {
                 None if self.args.unlock_all => None,
                 None => Some(self.profile.unlocks(c)),
             };
-            let game = Game::with_unlocks(content, seed, unlocks);
+            let game = past
+                .and_then(|p| Game::inheriting(Arc::clone(&content), seed, unlocks.clone(), p.left))
+                .unwrap_or_else(|| Game::with_unlocks(content, seed, unlocks));
             self.slot = slot;
             self.telemetry.use_slot(slot);
             self.telemetry.game_start(&game);
@@ -1299,8 +1487,7 @@ impl eframe::App for LeaderApp {
             verdict,
             clicked,
             page_turned: widgets::take_page_turned(ui.ctx()),
-            paused: self.pause.open
-                || game.is_some_and(|g| self.handover.due(g) || widgets::budget_open(ui.ctx(), g)),
+            paused: self.pause.open || game.is_some_and(|g| self.before_the_paper(ui.ctx(), g)),
         };
         self.audio.update(&self.settings, &self.screen, game, now);
         self.handle_screenshot(ui.ctx());

@@ -143,15 +143,29 @@ jobs:
       # Usability regression check (#173): every screen at three sizes must
       # fit without scrolling, apart from the known overflows #173 is fixing
       # (scripts/ui-walk-known.txt). Screenshots are uploaded either way.
+      # Text is tallest in the dyslexia-friendly font at wide line spacing, so
+      # new content overflows there first (#623): the same screens are walked
+      # with it at one size alongside. The nightly walk does all three sizes
+      # and the other settings (ui-walk.yml).
       - name: Walk every screen at three sizes (no scrolling, no crash)
         if: runner.os == 'Linux' && steps.changes.outputs.code == 'true'
         shell: bash
         run: |
-          xvfb-run -a -s "-screen 0 1920x1200x24" scripts/ui-walk.sh --out "$RUNNER_TEMP/ui-walk"
+          cargo build -q -p game
+          # Displays start apart, so the two never race for the same one.
+          walk() { xvfb-run -a -n "$1" -s "-screen 0 1920x1200x24" scripts/ui-walk.sh --exe target/debug/leader "${@:2}"; }
+          widest="$RUNNER_TEMP/ui-walk/widest-text"
+          mkdir -p "$widest"
+          walk 200 --quick --settings wide-spacing --out "$widest" > "$widest/walk.log" 2>&1 &
+          status=0
+          walk 99 --out "$RUNNER_TEMP/ui-walk" || status=1
+          wait $! || status=1
+          cat "$widest/walk.log"
+          exit $status
       - name: UI walk summary
         if: always() && runner.os == 'Linux' && steps.changes.outputs.code == 'true'
         shell: bash
-        run: cat "$RUNNER_TEMP/ui-walk/summary.md" >> "$GITHUB_STEP_SUMMARY" || true
+        run: cat "$RUNNER_TEMP"/ui-walk/{,widest-text/}summary.md >> "$GITHUB_STEP_SUMMARY" || true
       - name: Upload the UI walk screenshots
         if: always() && runner.os == 'Linux' && steps.changes.outputs.code == 'true'
         uses: actions/upload-artifact@v4

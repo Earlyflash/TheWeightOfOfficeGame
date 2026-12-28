@@ -9,7 +9,7 @@
 
 use clap::{Parser, Subcommand};
 use serde::{Deserialize, Serialize};
-use sim::balance::{self, BalanceReport, Policy};
+use sim::balance::{self, BalanceReport, ChainReport, Policy};
 use sim::validate::{Severity, validate};
 use sim::{Content, Game};
 use std::io::{BufRead, Write};
@@ -30,6 +30,10 @@ struct Cli {
     /// with a goal also reports how often each bot meets it.
     #[arg(long, global = true)]
     scenario: Option<String>,
+    /// Play as a leader who was this before politics (a `[[background]]` id
+    /// in content/leader.toml), for `balance` and `play`.
+    #[arg(long, global = true)]
+    background: Option<String>,
     #[command(subcommand)]
     cmd: Cmd,
 }
@@ -56,6 +60,20 @@ enum Cmd {
         /// Leave out everything scenario wins unlock: a new player's game.
         #[arg(long)]
         locked: bool,
+        /// Leave out dilemmas about these subjects (ids from world.toml,
+        /// comma-separated, or `all`), as a player who skips them would.
+        #[arg(long, value_delimiter = ',')]
+        skip: Vec<String>,
+        /// Chain careers: report how each policy does in the country an
+        /// earlier career left behind, after bad, average and good ones and
+        /// after the worst and best twentieth. `--check` holds each to that
+        /// policy's own targets.
+        #[arg(long, conflicts_with_all = ["tighten", "history"])]
+        chain: bool,
+        /// Report how each policy does with every background the player can
+        /// pick. `--check` holds each to that policy's own targets.
+        #[arg(long, conflicts_with_all = ["tighten", "history", "chain", "background"])]
+        backgrounds: bool,
         #[arg(long)]
         json: bool,
         /// Compare against targets and exit 1 on failure.
@@ -151,6 +169,19 @@ fn main() -> ExitCode {
             }
         },
     };
+    let content = match cli.background.as_deref() {
+        None => content,
+        Some(id) => match content.with_background(id) {
+            Some(c) => Arc::new(c),
+            None => {
+                let known: Vec<&str> = (content.leader_choices.background.iter())
+                    .map(|b| b.id.as_str())
+                    .collect();
+                eprintln!("no background '{id}' (have: {})", known.join(", "));
+                return ExitCode::from(2);
+            }
+        },
+    };
 
     match cli.cmd {
         Cmd::Validate { json, strict } => cmd_validate(&content, json, strict),
@@ -159,6 +190,9 @@ fn main() -> ExitCode {
             seed,
             policies,
             locked,
+            skip,
+            chain,
+            backgrounds,
             json,
             check,
             tighten,
@@ -174,6 +208,13 @@ fn main() -> ExitCode {
                 label,
                 date: date.unwrap_or_else(today_utc),
             });
+            let content = match skipping(content, &skip) {
+                Ok(c) => c,
+                Err(e) => {
+                    eprintln!("{e}");
+                    return ExitCode::from(2);
+                }
+            };
             cmd_balance(
                 content,
                 BalanceArgs {
@@ -181,6 +222,8 @@ fn main() -> ExitCode {
                     seed,
                     policies: &policies,
                     locked,
+                    chain,
+                    backgrounds,
                     json,
                     check,
                     tighten,
@@ -272,11 +315,30 @@ struct PolicyTargets {
     max_single_cause: Option<f64>,
 }
 
+/// `content` without the subjects named by `--skip`.
+fn skipping(content: Arc<Content>, skip: &[String]) -> Result<Arc<Content>, String> {
+    if skip.is_empty() {
+        return Ok(content);
+    }
+    let known = || content.world.subjects.iter().map(|s| s.id.clone());
+    let ids: std::collections::BTreeSet<String> = match skip {
+        [all] if all == "all" => known().collect(),
+        some => some.iter().cloned().collect(),
+    };
+    if let Some(id) = ids.iter().find(|id| !known().any(|k| k == **id)) {
+        let have: Vec<String> = known().collect();
+        return Err(format!("no subject '{id}' (have: {})", have.join(", ")));
+    }
+    Ok(Arc::new(content.skipping(&ids)))
+}
+
 struct BalanceArgs<'a> {
     runs: u64,
     seed: u64,
     policies: &'a str,
     locked: bool,
+    chain: bool,
+    backgrounds: bool,
     json: bool,
     check: bool,
     tighten: bool,
@@ -290,6 +352,8 @@ fn cmd_balance(content: Arc<Content>, args: BalanceArgs) -> ExitCode {
         seed,
         policies,
         locked,
+        chain,
+        backgrounds,
         json,
         check,
         tighten,
@@ -298,6 +362,8 @@ fn cmd_balance(content: Arc<Content>, args: BalanceArgs) -> ExitCode {
     } = args;
     let unlocks = locked.then(sim::Unlocks::default);
     let mut reports = Vec::new();
+    let mut chains = Vec::new();
+    let mut pasts = Vec::new();
     for p in policies.split(',').map(str::trim).filter(|s| !s.is_empty()) {
         let policy: Policy = match p.parse() {
             Ok(p) => p,
@@ -306,10 +372,30 @@ fn cmd_balance(content: Arc<Content>, args: BalanceArgs) -> ExitCode {
                 return ExitCode::from(2);
             }
         };
+        if chain {
+            let content = Arc::clone(&content);
+            let Some(r) = balance::run_chain(content, policy, runs, seed, unlocks.clone()) else {
+                eprintln!("nothing to inherit: a scenario, or no [inheritance] in world.toml");
+                return ExitCode::from(2);
+            };
+            chains.push((p.to_string(), r));
+            continue;
+        }
+        if backgrounds {
+            let r = balance::run_backgrounds(&content, policy, runs, seed, unlocks.as_ref());
+            pasts.push((p.to_string(), r));
+            continue;
+        }
         reports.push((
             p.to_string(),
             balance::run_with(Arc::clone(&content), policy, runs, seed, unlocks.clone()),
         ));
+    }
+    if chain {
+        return finish_chain(&content, &chains, json, check.then_some(targets_path));
+    }
+    if backgrounds {
+        return finish_backgrounds(&pasts, json, check.then_some(targets_path));
     }
 
     if json {
@@ -372,16 +458,142 @@ fn cmd_balance(content: Arc<Content>, args: BalanceArgs) -> ExitCode {
             }
         }
     };
-    let failures = check_targets(&targets, &reports);
+    verdict(&check_targets(&targets, &reports))
+}
+
+fn verdict(failures: &[String]) -> ExitCode {
     if failures.is_empty() {
         eprintln!("balance: all targets met");
         ExitCode::SUCCESS
     } else {
-        for f in &failures {
+        for f in failures {
             eprintln!("BALANCE FAIL: {f}");
         }
         ExitCode::FAILURE
     }
+}
+
+/// Print `balance --chain`, and hold it to the targets file if given one.
+fn finish_chain(
+    content: &Content,
+    chains: &[(String, ChainReport)],
+    json: bool,
+    targets: Option<&PathBuf>,
+) -> ExitCode {
+    let kinds = |r: &ChainReport| {
+        [
+            ("after a bad career", r.bad.clone()),
+            ("after an average career", r.average.clone()),
+            ("after a good career", r.good.clone()),
+            ("after the worst 1 in 20", r.worst.clone()),
+            ("after the best 1 in 20", r.best.clone()),
+        ]
+    };
+    if json {
+        let map: std::collections::BTreeMap<_, _> = chains.iter().map(|(n, r)| (n, r)).collect();
+        println!("{}", serde_json::to_string_pretty(&map).unwrap());
+    } else {
+        for (name, r) in chains {
+            println!(
+                "== {name} in an inherited country ({} runs each)",
+                r.bad.runs
+            );
+            for (kind, r) in kinds(r) {
+                let (win, turns) = (r.win_rate * 100.0, r.mean_turns);
+                println!("   {kind:<30} win rate {win:>5.1}%, mean turns {turns:>5.1}");
+            }
+            println!();
+        }
+    }
+    let groups = chains
+        .iter()
+        .map(|(name, r)| (name, kinds(r).map(|(kind, r)| (kind.to_string(), r))));
+    // Dead content and dominant options are judged on normal games, except
+    // for the dilemmas only an inherited country has.
+    let ours = |id: &str| {
+        let d = content.dilemma(id);
+        d.is_some_and(|d| d.requires.needs_inheritance())
+    };
+    check_groups(groups, ours, targets)
+}
+
+/// Print `balance --backgrounds`, and hold it to the targets file if given
+/// one.
+fn finish_backgrounds(
+    pasts: &[(String, Vec<(String, BalanceReport)>)],
+    json: bool,
+    targets: Option<&PathBuf>,
+) -> ExitCode {
+    use std::collections::BTreeMap;
+    if json {
+        let map: BTreeMap<_, BTreeMap<_, _>> = pasts
+            .iter()
+            .map(|(name, rs)| (name, rs.iter().map(|(id, r)| (id, r)).collect()))
+            .collect();
+        println!("{}", serde_json::to_string_pretty(&map).unwrap());
+    } else {
+        for (name, rs) in pasts {
+            println!("== {name}, by who the leader was before");
+            for (id, r) in rs {
+                let (win, turns) = (r.win_rate * 100.0, r.mean_turns);
+                println!("   {id:<30} win rate {win:>5.1}%, mean turns {turns:>5.1}");
+                for (aim, n) in &r.aims {
+                    let share = *n as f64 / r.runs.max(1) as f64 * 100.0;
+                    println!("      {aim:<27} {share:>5.1}%");
+                }
+            }
+            println!();
+        }
+    }
+    let groups = pasts.iter().map(|(name, rs)| {
+        let as_was = |(id, r): &(String, BalanceReport)| (format!("as {id}"), r.clone());
+        (name, rs.iter().map(as_was))
+    });
+    // Dead content and dominant options are judged on normal games.
+    check_groups(groups, |_| false, targets)
+}
+
+/// Hold each policy's reports, each with what kind of game it covers, to
+/// that policy's own targets, and the dilemmas `judged` picks to those for
+/// dead content and dominant options. No targets file = nothing to hold them to.
+fn check_groups<'a, R: IntoIterator<Item = (String, BalanceReport)>>(
+    groups: impl Iterator<Item = (&'a String, R)>,
+    judged: impl Fn(&str) -> bool,
+    targets: Option<&PathBuf>,
+) -> ExitCode {
+    let Some(path) = targets else {
+        return ExitCode::SUCCESS;
+    };
+    let read = std::fs::read_to_string(path).map_err(|e| e.to_string());
+    let parsed = read.and_then(|t| toml::from_str::<Targets>(&t).map_err(|e| e.to_string()));
+    let targets = match parsed {
+        Ok(t) => t,
+        Err(e) => {
+            eprintln!("{}: {e}", path.display());
+            return ExitCode::from(2);
+        }
+    };
+    let each = Targets {
+        max_never_fired: None,
+        ..targets
+    };
+    let mut failures = Vec::new();
+    for (name, reports) in groups {
+        let mut all = Vec::new();
+        for (kind, mut r) in reports {
+            r.never_fired.retain(|id| judged(id));
+            r.dominant_options.retain(|(id, _, _)| judged(id));
+            all.push((name.clone(), r.clone()));
+            let fails = check_targets(&each, &[(name.clone(), r)]);
+            failures.extend(fails.iter().map(|f| format!("{kind}, {f}")));
+        }
+        let dead = Targets {
+            max_never_fired: targets.max_never_fired,
+            ..Default::default()
+        };
+        failures.extend(check_targets(&dead, &all));
+    }
+    verdict(&failures)
 }
 
 fn check_targets(t: &Targets, reports: &[(String, BalanceReport)]) -> Vec<String> {
@@ -581,6 +793,7 @@ fn print_report(r: &BalanceReport) {
         println!("   gold       {:>6.1}%", gold * 100.0);
     }
     println!("   mean turns {:>6.1}", r.mean_turns);
+    println!("   decisions  {:>6.1}", r.mean_decisions);
     println!("   defers/game {:>5.2}", r.mean_defers);
     println!("   capital/game {:>4.2}", r.mean_spends);
     if let Some(n) = r.mean_delegated {
@@ -595,6 +808,22 @@ fn print_report(r: &BalanceReport) {
             cause,
             *n as f64 * 100.0 / r.runs.max(1) as f64
         );
+    }
+    for (id, went) in &r.crises {
+        let games: u64 = went.values().sum();
+        let share = games as f64 * 100.0 / r.runs.max(1) as f64;
+        println!("   crisis {id}: in {share:.1}% of games, of which");
+        for (how, n) in went {
+            println!("     {how:<28} {:>5.1}%", *n as f64 * 100.0 / games as f64);
+        }
+    }
+    for (id, went) in &r.projects {
+        let games: u64 = went.values().sum();
+        let share = games as f64 * 100.0 / r.runs.max(1) as f64;
+        println!("   project {id}: chosen in {share:.1}% of games, of which");
+        for (how, n) in went {
+            println!("     {how:<28} {:>5.1}%", *n as f64 * 100.0 / games as f64);
+        }
     }
     println!("   mean final values:");
     for (k, v) in &r.mean_final {
@@ -687,7 +916,15 @@ fn cmd_replay(content: Arc<Content>, file: &std::path::Path, turns: Option<usize
                 a.replaces, a.role, a.name
             ),
             Ok(sim::Step::Voted(v)) => println!("{header} · {}", cabinet_vote(&game, &v)),
-            Ok(sim::Step::Swapped(e) | sim::Step::PolicySet(e)) => {
+            Ok(sim::Step::Wrote(n)) => println!("{header} · {}", written(&n)),
+            Ok(sim::Step::Answered(a)) => {
+                println!(
+                    "{header} · question time ({}): {}",
+                    a.asked.tone.as_str(),
+                    a.text
+                );
+            }
+            Ok(sim::Step::Swapped(e) | sim::Step::PolicySet(e) | sim::Step::ProjectMoved(e)) => {
                 println!("{header} · {}", e.text)
             }
             Ok(sim::Step::Opposition) => println!("{header} · you lead the opposition"),
@@ -795,6 +1032,25 @@ fn play_loop(content: &Arc<Content>, game: &mut Game, reveal: bool) -> ExitCode 
             println!();
             continue;
         }
+        while let Some(q) = game.question() {
+            println!("\n## Question time, {}\n\n\"{}\"", q.def.topic, q.def.text);
+            if !q.note.is_empty() {
+                println!("   {}: \"{}\"", game.minister_name(&q.def.minister), q.note);
+            }
+            for (n, t) in sim::Tone::ALL.into_iter().enumerate() {
+                println!("  {}. {}: \"{}\"", n + 1, t.as_str(), q.def.answer(t));
+            }
+            let Some(Ok(line)) = lines.next() else {
+                return ExitCode::SUCCESS;
+            };
+            let pick = line.trim().parse::<usize>().ok();
+            let Some(tone) = pick.and_then(|n| sim::Tone::ALL.get(n.wrapping_sub(1))) else {
+                continue;
+            };
+            if let Ok(a) = game.answer(*tone) {
+                println!("\n→ {} {} {}", a.text, a.truth, a.misled);
+            }
+        }
         let Some(d) = game.current_dilemma() else {
             break;
         };
@@ -842,6 +1098,9 @@ fn play_loop(content: &Arc<Content>, game: &mut Game, reveal: bool) -> ExitCode 
                 a.text,
                 a.advisor
             );
+            if game.can_ask_in_writing(&a.advisor) {
+                println!("  [w {}] Ask for it in writing", a.advisor);
+            }
         }
         let opts = game.available_options();
         for (n, (_, c)) in opts.iter().enumerate() {
@@ -898,7 +1157,7 @@ fn play_loop(content: &Arc<Content>, game: &mut Game, reveal: bool) -> ExitCode 
         }
         let mut vote = false;
         let mut spend = None;
-        let mut back: Option<String> = None;
+        let mut back = game.backing().map(str::to_string);
         let pick = loop {
             print!("> ");
             std::io::stdout().flush().ok();
@@ -938,6 +1197,15 @@ fn play_loop(content: &Arc<Content>, game: &mut Game, reveal: bool) -> ExitCode 
                 println!("You believe {}.", game.minister_name(id.trim()));
                 back = Some(id.trim().to_string());
                 continue;
+            }
+            // "w finance": ask Finance to put their account in writing.
+            if let Some(id) = line.trim().strip_prefix("w ")
+                && game.can_ask_in_writing(id.trim())
+            {
+                game.back(back.as_deref()).expect("gave an account");
+                let note = game.ask_in_writing(id.trim()).expect("can be asked");
+                println!("{}\n", written(&note));
+                continue 'desk;
             }
             // "2m" or "2v": option 2, softened with political capital.
             let (number, on) = match line.trim().strip_suffix('m') {
@@ -1214,6 +1482,12 @@ fn cmd_graph(content: &Content) -> ExitCode {
                     edges.insert(format!("  {src} -.->|{f}| {}", d.id));
                 }
             }
+        }
+    }
+    for x in content.crises() {
+        for w in x.stage.windows(2) {
+            let (a, b) = (&w[0].dilemma, &w[1].dilemma);
+            edges.insert(format!("  {a} ==>|{}| {b}", x.title.replace('"', "'")));
         }
     }
     for e in edges {
@@ -1532,6 +1806,12 @@ fn verdict_word(el: &sim::game::ElectionResult) -> &'static str {
     }
 }
 
+/// "Ines Moravec signs: ..." or "... hedges: ...".
+fn written(n: &sim::Note) -> String {
+    let how = if n.signed { "signs" } else { "hedges" };
+    format!("{} {how}: \"{}\"", n.minister, n.text)
+}
+
 /// "The cabinet votes. Ines Moravec: Pay; ... Carried: Pay (2 of 3 votes)."
 fn cabinet_vote(game: &Game, v: &sim::CabinetVote) -> String {
     let options = game
@@ -1617,6 +1897,9 @@ mod tests {
 
     fn report(policy: Policy, win: f64, dominant: usize) -> BalanceReport {
         BalanceReport {
+            crises: Default::default(),
+            projects: Default::default(),
+            aims: Default::default(),
             lost_by_type: Default::default(),
             lost_by_region: Default::default(),
             policy,
@@ -1625,6 +1908,7 @@ mod tests {
             goal_met_rate: None,
             gold_rate: None,
             mean_turns: 20.0,
+            mean_decisions: 20.0,
             mean_defers: 0.0,
             mean_spends: 0.0,
             mean_delegated: None,

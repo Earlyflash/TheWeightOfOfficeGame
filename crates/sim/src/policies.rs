@@ -109,7 +109,7 @@ impl Content {
 
 impl Game {
     /// The calendar year now, 0 = the first.
-    fn policy_year(&self) -> u32 {
+    pub(crate) fn calendar_year(&self) -> u32 {
         self.month() / 12
     }
 
@@ -145,7 +145,7 @@ impl Game {
             return Err(PolicyError::SameLevel);
         }
         if let Some(s) = self.state.policies.get(id)
-            && s.year == self.policy_year()
+            && s.year == self.calendar_year()
         {
             return Err(PolicyError::ChangedThisYear);
         }
@@ -172,7 +172,7 @@ impl Game {
             origin: None,
             proven_right: Vec::new(),
         };
-        let year = self.policy_year();
+        let year = self.calendar_year();
         self.state
             .policies
             .insert(id.to_string(), PolicySetting { level, year });
@@ -189,7 +189,7 @@ impl Game {
     /// has moved in it. The first turn of a year can pass without a paper on
     /// the desk, so this asks what was decided, not which turn it is.
     pub fn budget_due(&self) -> bool {
-        let year = self.policy_year();
+        let year = self.calendar_year();
         !self.content.policies().is_empty()
             && !self.is_over()
             && !self.state.forming
@@ -201,6 +201,34 @@ impl Game {
                 .last()
                 .is_none_or(|h| self.month_at(h.turn) / 12 < year)
             && self.state.policies.values().all(|s| s.year < year)
+    }
+
+    /// Move the meters by `drift`, what the policies do this turn, and log
+    /// it under the levels that did it.
+    pub(crate) fn budget_lands(&mut self, drift: &Effects) {
+        if drift.is_empty() {
+            return;
+        }
+        let turn = self.state.turn;
+        let levels: Vec<String> = self
+            .content
+            .policies()
+            .iter()
+            .filter_map(|p| {
+                let l = p.levels.get(self.policy_level(&p.id)?)?;
+                let lands = !l.drift.is_empty() && turn.is_multiple_of(l.drift_every.max(1));
+                lands.then(|| format!("{} ({})", p.name, l.name))
+            })
+            .collect();
+        let text = format!("Your budget at work: {}.", levels.join(", "));
+        let changes = self.apply(drift);
+        self.state.log.push(LogEntry {
+            turn,
+            text,
+            changes,
+            origin: None,
+            proven_right: Vec::new(),
+        });
     }
 
     /// What the policies add to the meters' drift over the next `turns`

@@ -96,8 +96,14 @@ earlier one.
 
 | File | What it contains | Why |
 |---|---|---|
-| `replay` | The game's seed, the content version, the starting scenario, the wins that unlocked extras (`unlocks`) and every choice you made (options, political capital spent, whose account you believed, polls, cabinet votes, press moves, reshuffles and so on). Nothing else: no names, no text you typed, no settings | The game always plays out the same way from the same seed and choices, so we can rebuild your whole game from it and see every turn |
+| `replay` | The game's seed, the content version, the starting scenario, the wins that unlocked extras (`unlocks`) and every choice you made (options, political capital spent, whose account you believed or asked for in writing, polls, cabinet votes, answers at question time, press moves, reshuffles and so on). Nothing else: no names, no text you typed, no settings | The game always plays out the same way from the same seed and choices, so we can rebuild your whole game from it and see every turn |
+| `replay` (`inheritance`) | Only if you took the country over from an earlier game: how that game ended, its final figures and which of its laws still stand | Your game starts from that country, so we need it to rebuild the game |
+| `replay` (`background`) | Only if you picked one: which of the game's backgrounds your leader has, for example `doctor` | It changes how your game starts, so we need it to rebuild the game |
 | `timing` | The seconds you spent on each of those choices, for example `[12.5, 40, 3]`. The clock pauses while the game is in the background or paused, and stops at 15 minutes | To see which dilemmas are hard to decide |
+
+If a game leaves out subjects you chose to skip (Options, Access), neither
+file is sent for it, not even with a crash report. Which subjects you skip is
+never sent.
 
 ## If you choose "Send crash reports"
 

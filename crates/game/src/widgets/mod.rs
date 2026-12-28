@@ -8,10 +8,12 @@ mod cabinet;
 mod calendar;
 mod capital;
 mod coalition;
+mod crisis;
 mod danger;
 mod decision_map;
 mod dilemma;
 mod election_night;
+mod evening;
 pub(crate) mod frame;
 mod gauges;
 mod handover;
@@ -23,9 +25,12 @@ mod meters;
 mod ministries;
 mod ministry;
 mod mood;
+mod mood_grid;
 pub(crate) mod motion;
 mod polls;
 mod press_office;
+mod projects;
+mod question_time;
 mod red_box;
 mod report;
 mod reshuffle;
@@ -38,15 +43,17 @@ mod timeline;
 mod trend;
 mod voters;
 
-pub(crate) use budget::{budget_card, budget_open, draft_budget};
+pub(crate) use budget::{budget_card, budget_open, close_budget, draft_budget, draft_project};
 pub(crate) use bureau::bulletin_section;
 pub(crate) use cabinet::note_spare;
 pub(crate) use calendar::{calendar, fix_calendar_time, take_page_turned};
 pub(crate) use capital::{capital_pips, set_spend};
 pub(crate) use coalition::coalition_card;
+pub(crate) use crisis::{FolderPlace, crisis_folder, crisis_section, folder_room};
 pub(crate) use decision_map::decision_map;
 pub(crate) use dilemma::{Decision, dilemma_card, full_paper, select_option};
 pub(crate) use election_night::{election_night, verdict_shown};
+pub(crate) use evening::{close_evening, evening_card, evening_open, pick_paper};
 pub(crate) use frame::{Kind, Pixel, plaque};
 pub(crate) use handover::{
     Handover, handover_card, handover_file, handover_verdict, take_handover_request, truth_page,
@@ -56,8 +63,13 @@ pub(crate) use history_books::history_books;
 pub(crate) use log::{log_panel, notebook_frame};
 pub(crate) use meters::{MeterList, MetersAsk, meters_panel};
 pub(crate) use ministries::{ministries_section, request_ministries, take_ministries_request};
+pub(crate) use mood_grid::mood_grid;
 pub(crate) use polls::polls_section;
 pub(crate) use press_office::press_section;
+pub(crate) use projects::{close_projects, pick_project, project_card, projects_open};
+pub(crate) use question_time::{
+    close_questions, pick_tone, question_answered, question_card, questions_open,
+};
 pub(crate) use red_box::{fix_red_box_time, red_box};
 pub(crate) use report::{ReportPage, ReportView, clock, report_card, take_appoint_request};
 pub(crate) use reshuffle::{ReshuffleAsk, preselect_sacking, reshuffle_section};
@@ -118,6 +130,10 @@ pub(crate) struct View {
     /// The statistics bureau's bulletin is open (#241), from the slip beside
     /// "The nation".
     pub bulletin: bool,
+    /// The voters' mood by region is open (#234), from "Your voters".
+    pub moods: bool,
+    /// The running crisis's folder is open (#570), from the desk.
+    pub crisis: bool,
     /// The classic layout: plain panels and cards instead of the pixel-art
     /// office, folder, notebook and gauges. Easier to read for some players.
     pub classic: bool,
@@ -145,12 +161,25 @@ pub(crate) struct View {
 }
 
 impl View {
+    /// Whether a window is open over the desk.
+    pub(crate) fn window_open(&self) -> bool {
+        self.phone
+            || self.tray
+            || self.ministries
+            || self.bulletin
+            || self.moods
+            || self.crisis
+            || self.handover
+    }
+
     /// Shuts the windows that open over the desk.
     pub(crate) fn close_windows(&mut self) {
         self.phone = false;
         self.tray = false;
         self.ministries = false;
         self.bulletin = false;
+        self.moods = false;
+        self.crisis = false;
         self.handover = false;
     }
 }
@@ -421,11 +450,11 @@ pub(crate) fn card_sized(
 }
 
 /// Height of [`page_turner`], with the gap above it.
-const TURNER: f32 = 36.0;
+pub(crate) const TURNER: f32 = 36.0;
 
 /// The buttons under a page of the game-over card, named `[back, on]`, with
 /// the page number between them. Returns the page to show next.
-fn page_turner(ui: &mut egui::Ui, names: [&str; 2], page: usize, pages: usize) -> usize {
+pub(crate) fn page_turner(ui: &mut egui::Ui, names: [&str; 2], page: usize, pages: usize) -> usize {
     let mut to = page;
     ui.horizontal(|ui| {
         let w = crate::style::button_group_width(ui, &names);

@@ -270,6 +270,35 @@ fn with_both_off_nothing_is_queued_and_no_request_is_made() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// Which subjects a player skips is theirs alone (#625).
+#[test]
+fn skipped_subjects_are_never_sent() {
+    let mock = Mock::start(503);
+    let dir = temp_dir("skipped");
+    let mut t = Telemetry::start(Some(dir.clone()), Some(mock.config()), yes(), identity());
+    t.session_start(&[("os", json!("linux"))]);
+    let all = |c: &sim::Content| c.world.subjects.iter().map(|s| s.id.clone()).collect();
+    let full = game();
+    let less = full.content.skipping(&all(&full.content));
+    let mut g = sim::Game::new(Arc::new(less), 7);
+    t.game_start(&g);
+    play(&mut t, &mut g, 3);
+    crate::crash::note_game(Some(&full));
+    assert!(crate::crash::noted_replay(7).is_some());
+    crate::crash::note_game(Some(&g));
+    assert_eq!(crate::crash::noted_replay(7), None);
+    t.session_end(Some(&g));
+    let items = queued(&t);
+    assert!(items.iter().any(|i| i.event.is_some()));
+    assert!(items.iter().all(|i| i.file.is_none()));
+    let sent = serde_json::to_string(&items).unwrap();
+    for s in &full.content.world.subjects {
+        assert!(!sent.contains(&s.id), "{} was sent", s.id);
+    }
+    assert!(!sent.contains("skipped"));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 #[test]
 fn builds_without_an_endpoint_or_key_never_queue() {
     let dir = temp_dir("nokey");

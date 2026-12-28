@@ -66,12 +66,15 @@ keep governing."""
 [[how_to_play]]
 heading = "Each turn"
 text = """
-A dilemma lands on your desk. Read what your ministers say for and against \
-each option, then choose. There is rarely a right answer: someone gets hurt \
-whichever way you go. You may sleep on some decisions, at a price, or spend \
-political capital (the pips at the top right) to soften one. When two \
-ministers disagree about the facts, you may say whom you believe: the truth \
-comes out later, and each minister's record shows on their card."""
+Each year opens with your budget, and in the first you may start one great \
+project. Then dilemmas land on your desk. Read what \
+your ministers say for and against each option, and choose. There is rarely a \
+right answer: someone gets hurt whichever way you go. You may sleep on some \
+decisions, at a price, or spend political capital (the pips at the top right) \
+to soften one. When two ministers disagree about the facts, say whom \
+you believe: the truth comes out later. On some evenings two \
+papers arrive: a minister settles the one you leave. A long crisis keeps \
+coming back: its folder on your desk (F) shows the cost so far."""
 
 [[how_to_play]]
 heading = "How you lose"

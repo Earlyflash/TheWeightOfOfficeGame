@@ -237,7 +237,10 @@ pub fn decision_graph(game: &Game) -> DecisionGraph {
         };
         let mut added = 0;
         for other in &d.options {
-            if Some(other.label.as_str()) == picks[i].map(|c| c.label.as_str()) {
+            // One your past kept from you was never a road at all.
+            if Some(other.label.as_str()) == picks[i].map(|c| c.label.as_str())
+                || !other.allows(st.background.as_deref())
+            {
                 continue;
             }
             let mut targets: Vec<&Dilemma> = Vec::new();
@@ -253,7 +256,7 @@ pub fn decision_graph(game: &Game) -> DecisionGraph {
                 if added >= MAX_UNSEEN_PER_DECISION {
                     break;
                 }
-                if st.seen.contains_key(&t.id) || !shown.insert(t.id.as_str()) {
+                if st.seen.contains_key(&t.id) || game.skips(t) || !shown.insert(t.id.as_str()) {
                     continue;
                 }
                 g.nodes.push(Node {

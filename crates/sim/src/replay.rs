@@ -14,9 +14,12 @@
 //! [`Game::to_replay`] returns `None` for it.
 
 use crate::content::Content;
+use crate::content::PollBy;
 use crate::game::{Game, GameError, PollError};
+use crate::inheritance::Inheritance;
 use crate::unlocks::Unlocks;
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeSet;
 use std::fmt;
 use std::sync::Arc;
 
@@ -41,12 +44,20 @@ pub enum Action {
         back: Option<String>,
     },
     /// Commissioned a poll of this tier.
-    Poll { tier: String },
+    Poll {
+        tier: String,
+        /// Broken down by region or wealth, for a price.
+        #[serde(default, skip_serializing_if = "PollBy::is_nation")]
+        by: PollBy,
+    },
     /// Put `dilemma` off ("Sleep on it").
     Defer { dilemma: String },
     /// Put `dilemma` to a cabinet vote (see [`crate::vote`]). Carrying the
     /// result out is the `Choose` that follows.
     Vote { dilemma: String },
+    /// Asked `advisor` to put their account of `dilemma` in writing (see
+    /// [`crate::accounts`]).
+    Write { dilemma: String, advisor: String },
     /// Made press move `action` towards `paper` (see [`crate::newsroom`]).
     Press { press_move: String, paper: String },
     /// Formed a government after a hung parliament.
@@ -69,11 +80,22 @@ pub enum Action {
     Swap { a: String, b: String },
     /// Moved `policy` to `level`, counted from 0 (see [`crate::policies`]).
     Policy { policy: String, level: usize },
+    /// Started, paused, resumed, cancelled or protected a great project (see
+    /// [`crate::projects`]).
+    Project {
+        change: crate::projects::ProjectMove,
+    },
+    /// Answered `question` in the chamber (see [`crate::questions`]). The id
+    /// is a check, as for `Choose`.
+    Answer {
+        question: String,
+        tone: crate::questions::Tone,
+    },
     /// After losing an election, chose to lead the opposition.
     LeadOpposition,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Replay {
     pub format: u32,
     pub content_version: String,
@@ -84,6 +106,17 @@ pub struct Replay {
     /// What was unlocked (see [`crate::unlocks`]); `None` = everything.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unlocks: Option<Unlocks>,
+    /// The career this one followed, if any (see [`crate::inheritance`]),
+    /// without its leader.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub inheritance: Option<Inheritance>,
+    /// What the player did before politics, if they picked anything (see
+    /// [`crate::background`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub background: Option<String>,
+    /// The subjects the game left out (see [`crate::subjects`]).
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub skipped: BTreeSet<String>,
     // The player's leader is left out on purpose: see `crate::leader`.
     pub actions: Vec<Action>,
 }
@@ -132,8 +165,14 @@ pub enum Step {
     Swapped(Box<crate::game::LogEntry>),
     /// The cabinet voted on the pending dilemma.
     Voted(Box<crate::vote::CabinetVote>),
+    /// A minister answered your request for something in writing.
+    Wrote(Box<crate::accounts::Note>),
     /// A policy moved to another level.
     PolicySet(Box<crate::game::LogEntry>),
+    /// Something was done about the great project.
+    ProjectMoved(Box<crate::game::LogEntry>),
+    /// Answered a question in the chamber.
+    Answered(Box<crate::questions::Answered>),
     /// Took up the offer to lead the opposition.
     Opposition,
 }
@@ -180,7 +219,18 @@ impl Replay {
                 current: content.version().to_string(),
             });
         }
-        Ok(Game::with_unlocks(content, self.seed, self.unlocks.clone()))
+        let content = crate::save::for_background(content, self.background.as_deref())
+            .ok_or_else(|| ReplayError::Corrupt("unknown background".into()))?;
+        let content = match content.skipped == self.skipped {
+            true => content,
+            false => Arc::new(content.skipping(&self.skipped)),
+        };
+        let unlocks = self.unlocks.clone();
+        match &self.inheritance {
+            None => Ok(Game::with_unlocks(content, self.seed, unlocks)),
+            Some(i) => Game::inheriting(content, self.seed, unlocks, i.clone())
+                .ok_or_else(|| ReplayError::Corrupt("a scenario can't inherit".into())),
+        }
     }
 
     /// Apply action `step` to `game`, which must have had actions
@@ -219,8 +269,14 @@ impl Replay {
                     .map(|v| Step::Voted(Box::new(v)))
                     .map_err(|e: GameError| diverged(e.to_string()))
             }
-            Action::Poll { tier } => game
-                .commission_poll(tier)
+            Action::Write { dilemma, advisor } => {
+                open(game, dilemma).map_err(diverged)?;
+                game.ask_in_writing(advisor)
+                    .map(|n| Step::Wrote(Box::new(n)))
+                    .map_err(|e| diverged(format!("in writing from `{advisor}`: {e}")))
+            }
+            Action::Poll { tier, by } => game
+                .commission_poll_by(tier, *by)
                 .map(|p| Step::Polled(Box::new(p)))
                 .map_err(|e: PollError| diverged(format!("poll `{tier}`: {e}"))),
             Action::Press { press_move, paper } => game
@@ -243,6 +299,22 @@ impl Replay {
                 .set_policy(policy, *level)
                 .map(|e| Step::PolicySet(Box::new(e)))
                 .map_err(|e| diverged(format!("policy `{policy}`: {e}"))),
+            Action::Project { change } => game
+                .move_project(change.clone())
+                .map(|e| Step::ProjectMoved(Box::new(e)))
+                .map_err(|e| diverged(format!("project: {e}"))),
+            Action::Answer { question, tone } => {
+                let asked = game.question().map(|q| q.def.id.clone());
+                if asked.as_ref() != Some(question) {
+                    let now = asked.unwrap_or_default();
+                    return Err(diverged(format!(
+                        "expected question `{question}`, the chamber is on `{now}`"
+                    )));
+                }
+                game.answer(*tone)
+                    .map(|a| Step::Answered(Box::new(a)))
+                    .map_err(|e| diverged(format!("question `{question}`: {e}")))
+            }
             Action::LeadOpposition => game
                 .lead_opposition()
                 .map(|()| Step::Opposition)
@@ -299,6 +371,9 @@ impl Game {
             seed: self.state.seed,
             scenario: self.state.scenario.clone(),
             unlocks: self.state.unlocks.clone(),
+            inheritance: self.state.inheritance.as_ref().map(Inheritance::anonymous),
+            background: self.state.background.clone(),
+            skipped: self.state.skipped.clone(),
             actions: self.state.actions.clone(),
         })
     }

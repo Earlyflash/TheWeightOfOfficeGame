@@ -3,7 +3,7 @@
 //! change — that is what lets the automated pipeline grow the game safely.
 
 use serde::{Deserialize, Serialize};
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt;
 use std::path::{Path, PathBuf};
 
@@ -536,6 +536,9 @@ pub struct World {
     /// Whether the policy levels are in play (see [`crate::policies`]).
     #[serde(default)]
     pub policies_enabled: bool,
+    /// Whether a great project is on offer (see [`crate::projects`]).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub projects_enabled: bool,
     pub game: GameConfig,
     #[serde(default)]
     pub stats: Vec<MeterDef>,
@@ -571,6 +574,10 @@ pub struct World {
     /// with (see [`crate::dossier`]). None = no handover file.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dossier: Option<crate::dossier::DossierConfig>,
+    /// What a finished career hands on to the next (see
+    /// [`crate::inheritance`]). None = every career starts afresh.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub inheritance: Option<crate::inheritance::InheritanceConfig>,
     /// Memos from your deputy after a summit (see [`Choice::away`]).
     #[serde(default, skip_serializing_if = "DeputyConfig::is_empty")]
     pub deputy: DeputyConfig,
@@ -580,12 +587,29 @@ pub struct World {
         skip_serializing_if = "crate::evenings::EveningsConfig::is_empty"
     )]
     pub evenings: crate::evenings::EveningsConfig,
+    /// The opposition's questions (see [`crate::questions`]), from
+    /// `question_time.toml`.
+    #[serde(
+        default,
+        skip_serializing_if = "crate::questions::QuestionTime::is_empty"
+    )]
+    pub question_time: crate::questions::QuestionTime,
     /// Political capital to spend on hard calls (see [`crate::capital`]).
     #[serde(default)]
     pub capital: crate::capital::CapitalConfig,
     /// Yearly policy levels and their drift (see [`crate::policies`]).
     #[serde(default)]
     pub policies: Vec<crate::policies::PolicyDef>,
+    /// Great projects to choose one of (see [`crate::projects`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub projects: Vec<crate::projects::ProjectDef>,
+    /// Situations that last several turns, from here and from the dilemma
+    /// files (see [`crate::crisis`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub crisis: Vec<crate::crisis::CrisisDef>,
+    /// What a player can choose never to meet (see [`crate::subjects`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub subjects: Vec<crate::subjects::SubjectDef>,
 }
 
 impl DeputyConfig {
@@ -829,6 +853,40 @@ pub struct PollConfig {
     pub stale_after: u32,
     /// Cheapest first. Empty = no polls in this world.
     pub tiers: Vec<PollTier>,
+    /// Ways to have a poll broken down further, each for a price on top of
+    /// the tier's own.
+    pub breakdowns: Vec<PollBreakdown>,
+}
+
+/// How a poll's sample is broken down. Every poll asks each voter type and
+/// about the vote; a breakdown adds a reading for each region or wealth band.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PollBy {
+    /// The national sample, by voter type only.
+    #[default]
+    Nation,
+    Region,
+    Wealth,
+}
+
+impl PollBy {
+    /// For leaving the ordinary case out of saves and replays.
+    pub fn is_nation(&self) -> bool {
+        *self == PollBy::Nation
+    }
+}
+
+/// `[[polls.breakdowns]]`: a finer sample you can ask any tier for.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct PollBreakdown {
+    pub by: PollBy,
+    pub name: String,
+    #[serde(default)]
+    pub description: String,
+    /// Applied on top of the tier's cost. Must cost something.
+    pub cost: Effects,
 }
 
 /// One kind of poll you can commission.
@@ -883,7 +941,7 @@ impl Default for PoliticsConfig {
     }
 }
 
-#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Requirements {
     #[serde(default)]
@@ -914,6 +972,23 @@ impl Requirements {
             && self.any_flags.is_empty()
             && self.min.is_empty()
             && self.max.is_empty()
+    }
+
+    /// Whether only a career in an inherited country can meet this (see
+    /// [`crate::inheritance`]).
+    pub fn needs_inheritance(&self) -> bool {
+        let inherited = |f: &String| f.starts_with(crate::inheritance::PREFIX);
+        self.flags.iter().any(inherited)
+            || (!self.any_flags.is_empty() && self.any_flags.iter().all(inherited))
+    }
+
+    /// Whether only a career with a great project can meet this (see
+    /// [`crate::projects`]). `flags` are those a project sets.
+    pub(crate) fn needs_project(&self, flags: &BTreeSet<String>) -> bool {
+        let set = |f: &String| flags.contains(f);
+        self.flags.iter().any(set)
+            || (!self.any_flags.is_empty() && self.any_flags.iter().all(set))
+            || self.min.get(crate::projects::STAGE).is_some_and(|v| *v > 0)
     }
 }
 
@@ -1007,6 +1082,13 @@ pub struct Choice {
     /// Option is hidden unless these hold.
     #[serde(default)]
     pub requires: Requirements,
+    /// Only for these backgrounds: background id -> the reason shown on the
+    /// option (see [`crate::background`]). Empty = open to everyone.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub open_to: BTreeMap<String, String>,
+    /// Shown, but not open, to these backgrounds: id -> the reason shown.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub closed_to: BTreeMap<String, String>,
     /// The left-leaning paper's headline on this option, instead of a
     /// `press.toml` template (see [`crate::press`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1039,10 +1121,17 @@ pub struct Choice {
     /// Political capital this option earns you (see [`crate::capital`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub capital: Option<crate::capital::CapitalGain>,
+    /// Takes this year's money from the great project under way (see
+    /// [`crate::projects`]). Only offered while there is some to take.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub raids_project: bool,
     /// On a dilemma with `briefings`: what this leads to, by the minister
     /// whose account turns out to be true.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub if_right: BTreeMap<String, crate::accounts::Reckoning>,
+    /// On a crisis's paper: what this does to it (see [`crate::crisis`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub crisis: Option<crate::crisis::CrisisMove>,
 }
 
 /// A campaign promise (`[dilemma.options.promise]`). Making it sets `flag`;
@@ -1079,6 +1168,10 @@ pub struct Dilemma {
     pub weight: u32,
     #[serde(default)]
     pub tags: Vec<String>,
+    /// The painful subjects its text, news or callbacks deal with, by id
+    /// (see [`crate::subjects`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub subjects: Vec<String>,
     /// If true (default) the dilemma fires at most once per game.
     #[serde(default = "yes")]
     pub once: bool,
@@ -1282,6 +1375,8 @@ struct DilemmaFile {
     unlock: Option<crate::unlocks::Key>,
     #[serde(default)]
     dilemma: Vec<Dilemma>,
+    #[serde(default)]
+    crisis: Vec<crate::crisis::CrisisDef>,
 }
 
 impl DilemmaFile {
@@ -1329,11 +1424,21 @@ pub struct Content {
     /// (see [`crate::voices`]). Text only, so not part of the version.
     pub voices: crate::voices::Voices,
     /// `leader.toml`: names, parties and portraits offered to the player
-    /// (see [`crate::leader`]). Text only, so not part of the version.
+    /// (see [`crate::leader`]). Text only, so not part of the version,
+    /// except for what the backgrounds change.
     pub leader_choices: crate::leader::LeaderChoices,
     /// The player's leader, once [`Content::with_leader`] has written them
     /// in. `None` = an unnamed one.
     pub leader: Option<crate::leader::Leader>,
+    /// Whether the last leader has been written in, for a career that
+    /// inherits their country (see [`Content::with_last_leader`]).
+    pub names_last_leader: bool,
+    /// What the player did before politics, by id (see
+    /// [`Content::with_background`]). `None` = nothing that matters.
+    pub background: Option<String>,
+    /// The subjects games on this content leave out, by id (see
+    /// [`Content::skipping`]).
+    pub skipped: BTreeSet<String>,
     /// The folder this content was loaded from (`None` for in-memory
     /// content). The validator checks referenced art exists under it.
     pub root: Option<PathBuf>,
@@ -1361,7 +1466,11 @@ impl Content {
     pub fn load_dir(dir: impl AsRef<Path>) -> Result<Self, ContentError> {
         let dir = dir.as_ref();
         let world_path = dir.join("world.toml");
-        let world: World = parse_file(&world_path)?;
+        let mut world: World = parse_file(&world_path)?;
+        let questions_path = dir.join("question_time.toml");
+        if questions_path.is_file() {
+            world.question_time = parse_file(&questions_path)?;
+        }
 
         let mut files = Vec::new();
         collect_toml(&dir.join("dilemmas"), &mut files).map_err(|e| ContentError {
@@ -1372,7 +1481,8 @@ impl Content {
 
         let mut dilemmas = Vec::new();
         for f in files {
-            let parsed: DilemmaFile = parse_file(&f)?;
+            let mut parsed: DilemmaFile = parse_file(&f)?;
+            world.crisis.append(&mut parsed.crisis);
             for mut d in parsed.into_dilemmas() {
                 d.source = f.clone();
                 dilemmas.push(d);
@@ -1408,6 +1518,7 @@ impl Content {
         let leader_path = dir.join("leader.toml");
         if leader_path.is_file() {
             content.leader_choices = parse_file(&leader_path)?;
+            content.refresh_version();
         }
         Ok(content)
     }
@@ -1467,6 +1578,9 @@ impl Content {
         out.voices = self.voices.clone();
         out.leader_choices = self.leader_choices.clone();
         out.leader = self.leader.clone();
+        out.names_last_leader = self.names_last_leader;
+        out.background = self.background.clone();
+        out.skipped = self.skipped.clone();
         out.root = self.root.clone();
         out.scenario = Some(sc.id);
         out.refresh_version();
@@ -1489,28 +1603,58 @@ impl Content {
         );
         // The papers' slants steer the newsroom, so they count too.
         if !self.press.paper.is_empty() {
-            let papers = serde_json::to_string(&self.press.paper).unwrap_or_default();
-            let mut hash = u64::from_str_radix(&self.version, 16).unwrap_or(0);
-            for b in papers.bytes() {
-                hash ^= u64::from(b);
-                hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
-            }
-            self.version = format!("{hash:016x}");
+            self.add_to_version(&serde_json::to_string(&self.press.paper).unwrap_or_default());
         }
+        // So does what each background changes, but not its words.
+        if !self.leader_choices.background.is_empty() {
+            let backgrounds = &self.leader_choices.background;
+            let rules: Vec<_> = (backgrounds.iter())
+                .map(|b| (&b.id, &b.start, &b.confidence))
+                .collect();
+            self.add_to_version(&serde_json::to_string(&rules).unwrap_or_default());
+        }
+    }
+
+    /// Fold `text` into the version.
+    fn add_to_version(&mut self, text: &str) {
+        let mut hash = u64::from_str_radix(&self.version, 16).unwrap_or(0);
+        for b in text.bytes() {
+            hash ^= u64::from(b);
+            hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+        }
+        self.version = format!("{hash:016x}");
+    }
+
+    /// This content with one more `dilemmas/*.toml` file's worth, for trying
+    /// out papers and crises that aren't in the game.
+    pub fn with_file(mut self, src: &str) -> Result<Self, ContentError> {
+        let mut parsed: DilemmaFile = toml::from_str(src).map_err(|e| ContentError {
+            file: "extra.toml".into(),
+            message: e.to_string(),
+        })?;
+        self.world.crisis.append(&mut parsed.crisis);
+        for d in parsed.into_dilemmas() {
+            let i = self.dilemmas.len();
+            self.dilemma_index.entry(d.id.clone()).or_insert(i);
+            self.dilemmas.push(d);
+        }
+        self.refresh_version();
+        Ok(self)
     }
 
     /// Build content from in-memory TOML strings (used by tests).
     pub fn from_strs(world: &str, dilemma_files: &[&str]) -> Result<Self, ContentError> {
-        let world: World = toml::from_str(world).map_err(|e| ContentError {
+        let mut world: World = toml::from_str(world).map_err(|e| ContentError {
             file: "world.toml".into(),
             message: e.to_string(),
         })?;
         let mut dilemmas = Vec::new();
         for (i, src) in dilemma_files.iter().enumerate() {
-            let parsed: DilemmaFile = toml::from_str(src).map_err(|e| ContentError {
+            let mut parsed: DilemmaFile = toml::from_str(src).map_err(|e| ContentError {
                 file: format!("inline-{i}.toml").into(),
                 message: e.to_string(),
             })?;
+            world.crisis.append(&mut parsed.crisis);
             dilemmas.extend(parsed.into_dilemmas());
         }
         Ok(Self::from_parts(world, dilemmas))
@@ -1549,6 +1693,9 @@ impl Content {
             voices: Default::default(),
             leader_choices: Default::default(),
             leader: None,
+            names_last_leader: false,
+            background: None,
+            skipped: BTreeSet::new(),
             root: None,
             dilemma_index,
             meter_index,

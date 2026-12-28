@@ -26,7 +26,7 @@ const STAGGER_SECS: f64 = 0.18;
 /// they were talking about.
 pub(crate) fn street_page(ui: &mut egui::Ui, game: &Game, r: &TurnReport, still: bool) {
     voices_column(ui, game, r, still);
-    if !crate::style::large_text() {
+    if !super::report::clues_apart(r) {
         overheard(ui, r);
     }
 }
@@ -135,7 +135,7 @@ fn quote_card(ui: &mut egui::Ui, game: &Game, v: &StreetVoice, lead: bool) {
                     ui.add_space(2.0);
                     ui.horizontal_wrapped(|ui| {
                         ui.label(
-                            RichText::new(format!("{}, {}, {}", l.name, l.job, l.place))
+                            RichText::new(l.who())
                                 .ty(Type::Caption)
                                 .italics()
                                 .color(palette().ink_faded),
@@ -177,7 +177,10 @@ fn citizen(ui: &mut egui::Ui, who: &str, faction: &str, mood: Mood, max_points: 
     let h = hash(who);
     let pick = |n: usize, shift: u32| ((h >> shift) as usize) % n;
     let skin = palette().skin[pick(palette().skin.len(), 0)];
-    let hair = palette().hair[pick(palette().hair.len(), 8)];
+    let hair = match faction {
+        "retirees" => palette().hair[4], // grey
+        _ => palette().hair[pick(palette().hair.len(), 8)],
+    };
     let military = faction == "military";
     let clothes = if military {
         palette().clothes[2]

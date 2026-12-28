@@ -13,8 +13,8 @@ stability = 60
 press = 52
 workers = 56
 business = 54
-rural = 54
-progressives = 56
+farmers = 54
+young = 56
 military = 58
 
 [confidence]

@@ -35,9 +35,8 @@ Between dilemmas, once a year, set a few sliders (tax rate, welfare,
 defence, infrastructure). Sliders feed per-turn drift, so policy creates the
 pressures that dilemmas then test.
 
-- **Status:** the sim half (#202, `[[policies]]` in `docs/CONTENT.md`) and the
-  screen (#203) are built and switched off; `leader --budget` plays with them
-  on. The rebalance that switches them on is #204.
+- **Status:** in the game since #204: the rules (#202, `[[policies]]` in
+  `docs/CONTENT.md`), the screen (#203) and the balance.
 - **Question:** does a systemic layer add depth or just friction?
 
 ## D — "The Cabinet Room" (throwaway prototype)

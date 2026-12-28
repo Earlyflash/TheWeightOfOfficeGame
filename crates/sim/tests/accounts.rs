@@ -23,6 +23,22 @@ wrong_effects = { press = -3 }
 wrong_text = "You trusted {minister}."
 clue_text = "You could have seen {clue}."
 
+[briefings.writing]
+cost = 2
+true_signs = 0.9
+false_signs = 0.15
+false_shading = 0.6
+false_most = 0.75
+signed_wrong_text = "{minister} signed it."
+leaked_effects = { press = -2 }
+leaked_text = "The note from {minister} is out."
+[briefings.writing.lines.hawk]
+signs = ["Hawk signs.", "Hawk signs twice."]
+hedges = ["Hawk hedges.", "Hawk hedges twice."]
+[briefings.writing.lines.dove]
+signs = ["Dove signs.", "Dove signs twice."]
+hedges = ["Dove hedges.", "Dove hedges twice."]
+
 [cabinet]
 resign_below = 5
 overruled = 0
@@ -292,6 +308,205 @@ fn the_validator_catches_broken_briefings() {
     let mute = WORLD.replace("text = \"You believe {minister}.\"", "");
     let issues = validate(&content_with(&mute, DILEMMAS));
     assert!(issues.iter().any(|i| i.message == "text is empty"));
+}
+
+/// `seed` with `ask` asked to put it in writing and `back` believed, played
+/// until the truth is out.
+fn play_written(c: &Arc<Content>, seed: u64, ask: &str, back: Option<&str>) -> Game {
+    let mut g = Game::new(Arc::clone(c), seed);
+    g.ask_in_writing(ask).unwrap();
+    g.back(back).unwrap();
+    g.choose(0).unwrap();
+    g.choose(1).unwrap();
+    g
+}
+
+/// Where the game's own random stream stands.
+fn dice(g: &Game) -> serde_json::Value {
+    let save: serde_json::Value = serde_json::from_str(&g.to_save().to_json()).unwrap();
+    save["state"]["rng"].clone()
+}
+
+fn first_conflict(g: &Game) -> &sim::Conflict {
+    &g.state.conflicts[0]
+}
+
+#[test]
+fn true_accounts_are_signed_far_more_often_than_false_ones() {
+    let signed_of_300 = |c: &Arc<Content>, truth: usize| {
+        let mut asked = 0;
+        let mut signed = 0;
+        for seed in 0.. {
+            let mut g = Game::new(Arc::clone(c), seed);
+            let note = g.ask_in_writing("hawk").unwrap();
+            assert_eq!(note, {
+                let mut again = Game::new(Arc::clone(c), seed);
+                again.ask_in_writing("hawk").unwrap()
+            });
+            let kind = if note.signed { "signs" } else { "hedges" };
+            assert!(note.text.contains(kind), "{note:?}");
+            if note.truth == truth {
+                asked += 1;
+                signed += usize::from(note.signed);
+            }
+            if asked == 300 {
+                break;
+            }
+        }
+        signed
+    };
+    let straight = content();
+    let shifty = content_with(
+        &WORLD.replace(
+            "id = \"hawk\"",
+            "id = \"hawk\"\nhonesty = 40\nagenda = \"plotter\"",
+        ),
+        DILEMMAS,
+    );
+    let right = signed_of_300(&straight, 0);
+    let wrong = signed_of_300(&straight, 1);
+    let plotter = signed_of_300(&shifty, 1);
+    assert!((250..290).contains(&right), "right: {right} of 300");
+    assert!((25..70).contains(&wrong), "wrong: {wrong} of 300");
+    assert!((160..230).contains(&plotter), "plotter: {plotter} of 300");
+}
+
+#[test]
+fn asking_costs_a_little_confidence_and_only_works_once() {
+    let mut g = Game::new(content(), 1);
+    assert!(g.can_ask_in_writing("hawk") && g.can_ask_in_writing("dove"));
+    assert_eq!(g.ask_in_writing("owl"), Err(GameError::CannotAskInWriting));
+    let before = g.state.confidence.clone();
+    let rng = dice(&g);
+    assert!(!rng.is_null());
+    let note = g.ask_in_writing("hawk").unwrap();
+    assert_eq!(g.note(), Some(&note));
+    assert_eq!(g.confidence("hawk"), before["hawk"] - 2);
+    assert_eq!(g.confidence("dove"), before["dove"]);
+    assert_eq!(dice(&g), rng, "its own dice");
+    let after = g.state.confidence.clone();
+    for who in WHO {
+        assert!(!g.can_ask_in_writing(who));
+        assert_eq!(g.ask_in_writing(who), Err(GameError::CannotAskInWriting));
+    }
+    assert_eq!(g.state.confidence, after);
+    // The next dilemma is a new question.
+    g.choose(1).unwrap();
+    assert_eq!(g.note(), None);
+    assert!(g.can_ask_in_writing("dove"));
+}
+
+#[test]
+fn a_signed_note_changes_the_news() {
+    let c = content();
+    let text = |g: &Game| {
+        let e = g.state.log.iter().find(|e| e.origin.is_some()).unwrap();
+        e.text.clone()
+    };
+    let mut seen = std::collections::BTreeSet::new();
+    for seed in 0..100 {
+        for back in [None, Some("hawk"), Some("dove")] {
+            let g = play_written(&c, seed, "hawk", back);
+            let k = first_conflict(&g);
+            let signed = k.note.as_ref().unwrap().signed;
+            let hawk_right = k.truth == 0;
+            let (press, ending) = match (back, hawk_right, signed) {
+                (None, ..) => (0, "minds."),
+                (Some("hawk"), true, _) => (2, "You were ready, thanks to Hawk."),
+                (Some("dove"), false, _) => (2, "You were ready, thanks to Dove."),
+                // Their name is on it: -3 halves to -2.
+                (Some("hawk"), false, true) => (-2, "Hawk signed it."),
+                (Some("hawk"), false, false) => (-3, "You trusted Hawk."),
+                (_, true, true) => (-5, "You trusted Dove. The note from Hawk is out."),
+                (_, true, false) => (-3, "You trusted Dove."),
+                _ => unreachable!(),
+            };
+            assert_eq!(g.value("press"), 50 + press, "{back:?} {k:?}");
+            assert!(text(&g).ends_with(ending), "{ending}: {}", text(&g));
+            seen.insert((back, hawk_right, signed));
+        }
+    }
+    assert_eq!(seen.len(), 12, "every case came up");
+}
+
+#[test]
+fn the_answer_stays_when_the_dilemma_is_put_off_or_loses_its_minister() {
+    let world = format!("{WORLD}\n[defer]\ncost = {{ press = -1 }}\nin_turns = 1\n");
+    let c = content_with(&world, &DILEMMAS.replace("once = false", "once = true"));
+    let mut g = Game::new(Arc::clone(&c), 4);
+    // The seat was empty when it reached the desk, so nothing was settled.
+    g.state.facts.clear();
+    let note = g.ask_in_writing("dove").unwrap();
+    g.defer().unwrap();
+    assert_eq!(g.state.current.as_deref(), Some("crowd"), "it came back");
+    assert_eq!(g.note(), Some(&note));
+    assert!(!g.can_ask_in_writing("hawk"), "still once per dilemma");
+    assert_eq!(g.state.facts["crowd"].truth, note.truth);
+    g.state.resigned.push("dove".into());
+    assert_eq!(g.note(), None);
+    g.state.resigned.clear();
+    g.choose(1).unwrap();
+    assert_eq!(first_conflict(&g).note, Some(note));
+    assert!(g.state.notes.is_empty());
+}
+
+#[test]
+fn replays_and_saves_keep_what_was_written() {
+    let c = content();
+    let mut g = Game::new(Arc::clone(&c), 9);
+    g.ask_in_writing("dove").unwrap();
+    let save = SaveGame::from_json(&g.to_save().to_json()).unwrap();
+    let mut loaded = Game::from_save(Arc::clone(&c), save).unwrap();
+    assert_eq!(loaded.note(), g.note());
+    for game in [&mut g, &mut loaded] {
+        game.back(Some("hawk")).unwrap();
+        for _ in 0..3 {
+            game.choose(1).unwrap();
+        }
+    }
+    let json = g.to_replay().unwrap().to_json();
+    let again = Replay::from_json(&json).unwrap().run(c).unwrap();
+    for other in [&again, &loaded] {
+        assert_eq!(other.state.conflicts, g.state.conflicts);
+        assert_eq!(other.state.values, g.state.values);
+        assert_eq!(other.state.confidence, g.state.confidence);
+    }
+}
+
+#[test]
+fn a_game_without_a_request_saves_nothing_about_it() {
+    // So saves and replays from before #624 read the same as new ones.
+    let mut g = Game::new(content(), 2);
+    g.choose(0).unwrap();
+    let save = g.to_save().to_json();
+    assert!(!save.contains("\"notes\"") && !save.contains("\"note\""));
+    assert!(!g.to_replay().unwrap().to_json().contains("\"write\""));
+}
+
+#[test]
+fn the_validator_catches_broken_writing() {
+    let from = |old: &str, new: &str| WORLD.replacen(old, new, 1);
+    for (world, want) in [
+        (from("lines.dove]", "lines.owl]"), "no lines for 'dove'"),
+        (from("lines.dove]", "lines.owl]"), "unknown advisor 'owl'"),
+        (from("[\"Hawk signs.\", ", "["), "lines.hawk.signs needs"),
+        (from("Hawk hedges.", ""), "a line of 0 characters"),
+        (from("Hawk hedges.", &"x".repeat(71)), "of 71 characters"),
+        (from("true_signs = 0.9", "true_signs = 0.5"), "less often"),
+        (from("true_signs = 0.9", "true_signs = 9"), "must be 0 to 1"),
+        (from("{minister} signed it", "Signed"), "signed_wrong_text"),
+        (from("{ press = -2 }", "{ press = 2 }"), "leaked_effects on"),
+        (
+            from("{ press = -2 }", "{ news = -2 }"),
+            "unknown meter 'news'",
+        ),
+    ] {
+        let issues = validate(&content_with(&world, DILEMMAS));
+        assert!(
+            issues.iter().any(|i| i.message.contains(want)),
+            "{want}: {issues:?}"
+        );
+    }
 }
 
 /// [`DILEMMAS`] with two clues for each account.

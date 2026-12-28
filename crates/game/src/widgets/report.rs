@@ -57,6 +57,10 @@ pub(crate) enum ReportPage {
     Resignation,
     Front,
     Memo,
+    /// The note from the minister who settled a paper you left (#568), and
+    /// from the second when you left two.
+    Note,
+    SecondNote,
     Papers,
     Inside,
     /// Cabinet corridors and any new appointment (#420: split from Inside
@@ -66,20 +70,24 @@ pub(crate) enum ReportPage {
     /// for it to fit under them.
     Appointment,
     /// The small items and the talk that have nothing to do with your
-    /// decision (#564), when large text leaves no room for them on the
-    /// papers' and the street's pages.
+    /// decision (#564), when large text or two papers' worth of them leaves
+    /// no room for them on the papers' and the street's pages.
     Elsewhere,
     Street,
 }
 
 /// The most ministers' lines that leave room for an appointment under them.
 const LINES_WITH_APPOINTMENT: usize = 4;
+/// The same in large text.
+const LINES_WITH_APPOINTMENT_LARGE: usize = 2;
 
 impl ReportPage {
-    pub(crate) const ALL: [ReportPage; 9] = [
+    pub(crate) const ALL: [ReportPage; 11] = [
         ReportPage::Resignation,
         ReportPage::Front,
         ReportPage::Memo,
+        ReportPage::Note,
+        ReportPage::SecondNote,
         ReportPage::Papers,
         ReportPage::Inside,
         ReportPage::Cabinet,
@@ -93,6 +101,8 @@ impl ReportPage {
             ReportPage::Resignation => "Resignation",
             ReportPage::Front => "Front page",
             ReportPage::Memo => "Your deputy",
+            ReportPage::Note => "The paper you left",
+            ReportPage::SecondNote => "The other paper you left",
             ReportPage::Papers => "The papers",
             ReportPage::Street => "The street",
             ReportPage::Elsewhere => "Elsewhere",
@@ -108,6 +118,8 @@ impl ReportPage {
             ReportPage::Resignation => "resignation",
             ReportPage::Front => "front",
             ReportPage::Memo => "memo",
+            ReportPage::Note => "note",
+            ReportPage::SecondNote => "note-2",
             ReportPage::Papers => "papers",
             ReportPage::Street => "street",
             ReportPage::Elsewhere => "elsewhere",
@@ -124,7 +136,7 @@ impl ReportPage {
     /// The pages this report has something to print on.
     pub(crate) fn shown(game: &Game, r: &TurnReport) -> Vec<ReportPage> {
         let inset = r.election.as_ref().is_some_and(|e| e.count.is_none());
-        let apart = crate::style::large_text();
+        let apart = clues_apart(r);
         let from = |s: ClueSource| !apart && r.clues.iter().any(|c| c.source == s);
         let papers = !r.papers.is_empty() || inset || from(ClueSource::Paper);
         let street = !game.street_voices(r).is_empty() || from(ClueSource::Street);
@@ -136,6 +148,8 @@ impl ReportPage {
                 ReportPage::Resignation => r.cabinet.iter().any(|c| c.resigned),
                 ReportPage::Front => true,
                 ReportPage::Memo => r.deputy.is_some(),
+                ReportPage::Note => !r.delegated.is_empty(),
+                ReportPage::SecondNote => r.delegated.len() > 1,
                 ReportPage::Papers => papers,
                 ReportPage::Street => street,
                 ReportPage::Elsewhere => apart && !r.clues.is_empty(),
@@ -147,9 +161,22 @@ impl ReportPage {
     }
 }
 
+/// Whether the small items and the talk have a page of their own: in large
+/// text, or when two papers wait on the desk and both have something to
+/// overhear (#566).
+pub(super) fn clues_apart(r: &TurnReport) -> bool {
+    let from = |s: ClueSource| r.clues.iter().filter(|c| c.source == s).count();
+    crate::style::large_text() || from(ClueSource::Paper) > 1 || from(ClueSource::Street) > 1
+}
+
 /// Whether the appointment has a page of its own.
 fn appointment_apart(r: &TurnReport) -> bool {
-    !r.appointments.is_empty() && r.cabinet.len() > LINES_WITH_APPOINTMENT
+    let most = if crate::style::large_text() {
+        LINES_WITH_APPOINTMENT_LARGE
+    } else {
+        LINES_WITH_APPOINTMENT
+    };
+    !r.appointments.is_empty() && r.cabinet.len() > most
 }
 
 /// Returns true when the player clicks Continue on the last page (or
@@ -266,12 +293,18 @@ fn page_body(
         ReportPage::Front => lead_story(ui, game, portraits, r, hidden),
         ReportPage::Memo => {
             if let Some(m) = &r.deputy {
-                deputy_memo(ui, game, m, hidden);
+                memo_page(ui, game, portraits, m, hidden);
+            }
+        }
+        ReportPage::Note | ReportPage::SecondNote => {
+            let n = usize::from(page == ReportPage::SecondNote);
+            if let Some(m) = r.delegated.get(n) {
+                memo_page(ui, game, portraits, m, hidden);
             }
         }
         ReportPage::Papers => {
             morning_papers(ui, r);
-            if !crate::style::large_text() {
+            if !clues_apart(r) {
                 other_news(ui, r);
             }
             if let Some(el) = &r.election
@@ -980,22 +1013,42 @@ fn quote_line(text: &str, stance: Stance, name: &str, role: &str) -> String {
     }
 }
 
-/// The note your deputy left on the desk after deciding while you were
-/// away: in their voice, then what they decided and what it did.
-fn deputy_memo(ui: &mut egui::Ui, game: &Game, m: &sim::DeputyMemo, hidden: bool) {
-    kicker(ui, &m.heading, palette().stamp);
-    ui.label(
-        RichText::new(format!("A note from {}", m.name))
-            .ty(Type::Heading)
-            .strong()
-            .color(palette().ink),
-    );
-    ui.add_space(6.0);
-    ui.label(
-        RichText::new(format!("“{}”", m.memo))
-            .ty(Type::Lead)
-            .italics(),
-    );
+/// Widest the portrait beside a minister's note gets.
+const MEMO_FACE: f32 = 64.0;
+
+/// The note on the desk from whoever decided for you, your deputy while you
+/// were away or the minister whose paper you left: in their voice, then what
+/// they decided and what it did.
+fn memo_page(
+    ui: &mut egui::Ui,
+    game: &Game,
+    portraits: &mut Portraits,
+    m: &sim::DeputyMemo,
+    hidden: bool,
+) {
+    let tight = tight(ui);
+    ui.horizontal_top(|ui| {
+        // Not after a resignation tonight: the seat has a new face.
+        if !tight && game.minister_name(&m.advisor) == m.name {
+            portraits.show(ui, &game.portrait_id(&m.advisor), &m.name, MEMO_FACE, false);
+            ui.add_space(6.0);
+        }
+        ui.vertical(|ui| {
+            kicker(ui, &m.heading, palette().stamp);
+            ui.label(
+                RichText::new(format!("A note from {}", m.name))
+                    .ty(Type::Heading)
+                    .strong()
+                    .color(palette().ink),
+            );
+            ui.add_space(6.0);
+            ui.label(
+                RichText::new(format!("“{}”", m.memo))
+                    .ty(if tight { Type::Body } else { Type::Lead })
+                    .italics(),
+            );
+        });
+    });
     ui.add_space(10.0);
     rule(ui, false);
     ui.add_space(4.0);
@@ -1207,34 +1260,67 @@ fn tally(ui: &mut egui::Ui, content: &Content, fx: &Effects, hidden: bool) {
     );
 }
 
-/// Echoes of earlier decisions and delayed consequences, as follow-ups, and
-/// anything else that happened this quarter, in brief.
+/// Whether what `add` sets would run off the page from here, measured out
+/// of sight.
+fn runs_off(ui: &mut egui::Ui, id: &str, add: impl FnOnce(&mut egui::Ui)) -> bool {
+    let at = ui.cursor().min;
+    let room = ui.clip_rect().bottom() - at.y - BELOW_PAGE;
+    let page = egui::Rect::from_min_size(at, Vec2::new(ui.available_width(), 10_000.0));
+    let mut probe = ui.new_child(
+        egui::UiBuilder::new()
+            .id_salt(id)
+            .max_rect(page)
+            .layout(egui::Layout::top_down(egui::Align::Min))
+            .invisible(),
+    );
+    add(&mut probe);
+    probe.min_rect().height() > room
+}
+
+/// The inside page's stories, set a size down on a busy evening that would
+/// run off the page.
 fn follow_ups(ui: &mut egui::Ui, game: &Game, r: &TurnReport, hidden: bool) {
+    let small = runs_off(ui, "stories-measure", |ui| {
+        stories(ui, game, r, hidden, false);
+    });
+    ui.scope(|ui| stories(ui, game, r, hidden, small));
+}
+
+/// Echoes of earlier decisions and delayed consequences, as follow-ups, and
+/// anything else that happened this quarter, in brief; `small` sets it all
+/// a size down.
+fn stories(ui: &mut egui::Ui, game: &Game, r: &TurnReport, hidden: bool, small: bool) {
     let content = &game.content;
     let (later, other): (Vec<_>, Vec<_>) = r.events.iter().partition(|e| e.origin.is_some());
     if r.callbacks.is_empty() && later.is_empty() && other.is_empty() {
         return;
     }
-    ui.add_space(12.0);
-    rule(ui, true);
+    let (story, aside, gap) = if small {
+        ui.spacing_mut().item_spacing.y = 1.0;
+        (Type::Small, Type::Caption, 3.0)
+    } else {
+        ui.add_space(12.0);
+        rule(ui, true);
+        (Type::Body, Type::Small, 6.0)
+    };
     for cb in &r.callbacks {
-        ui.add_space(6.0);
+        ui.add_space(gap);
         kicker(ui, "Follow-up", palette().stamp);
         ui.label(
             RichText::new(sentence(&cb.text))
-                .ty(Type::Body)
+                .ty(story)
                 .strong()
                 .color(palette().ink),
         );
         tally(ui, content, &cb.changes, hidden);
     }
     for e in later {
-        ui.add_space(6.0);
+        ui.add_space(gap);
         let Some(o) = &e.origin else { continue };
         kicker(ui, &format!("Follow-up: {}", o.title), palette().stamp);
         ui.label(
             RichText::new(sentence(&e.text))
-                .ty(Type::Body)
+                .ty(story)
                 .strong()
                 .color(palette().ink),
         );
@@ -1259,20 +1345,21 @@ fn follow_ups(ui: &mut egui::Ui, game: &Game, r: &TurnReport, hidden: bool) {
         tally(ui, content, &e.changes, hidden);
     }
     if !other.is_empty() {
-        ui.add_space(6.0);
+        ui.add_space(gap);
         kicker(ui, "In brief", palette().ink);
         for e in other {
             bullet(
                 ui,
-                RichText::new("•").ty(Type::Small),
-                RichText::new(&e.text).ty(Type::Small),
+                RichText::new("•").ty(aside),
+                RichText::new(&e.text).ty(aside),
             );
             tally(ui, content, &e.changes, hidden);
         }
     }
 }
 
-/// How the ministers took it, and anyone new at the table.
+/// How the ministers took it, and anyone new at the table, set a size down
+/// when so many have something to say that they would run off the page.
 fn cabinet_column(
     ui: &mut egui::Ui,
     game: &Game,
@@ -1280,13 +1367,30 @@ fn cabinet_column(
     r: &TurnReport,
     hidden: bool,
 ) {
+    let small = tight(ui)
+        || runs_off(ui, "cabinet-measure", |ui| {
+            cabinet_lines(ui, game, portraits, r, hidden, false);
+        });
+    ui.scope(|ui| cabinet_lines(ui, game, portraits, r, hidden, small));
+}
+
+fn cabinet_lines(
+    ui: &mut egui::Ui,
+    game: &Game,
+    portraits: &mut Portraits,
+    r: &TurnReport,
+    hidden: bool,
+    small: bool,
+) {
     if r.cabinet.is_empty() && r.appointments.is_empty() {
         return;
     }
     let content = &game.content;
-    let small = tight(ui);
     let set = |text: RichText| if small { text.ty(Type::Small) } else { text };
     page_rule(ui);
+    if small {
+        ui.spacing_mut().item_spacing.y = 2.0;
+    }
     kicker(ui, "Cabinet corridors", palette().ink);
     for (i, c) in r.cabinet.iter().enumerate() {
         let (_, role) = advisor_name(game, &c.advisor);
@@ -1683,6 +1787,8 @@ mod tests {
                 "resignation",
                 "front",
                 "memo",
+                "note",
+                "note-2",
                 "papers",
                 "inside",
                 "cabinet",
@@ -1696,7 +1802,7 @@ mod tests {
         assert_eq!(ReportPage::ALL[0], ReportPage::Resignation);
         assert_eq!(ReportPage::ALL[1], ReportPage::Front);
         // The street is the last page, after the news (#191).
-        assert_eq!(ReportPage::ALL[8], ReportPage::Street);
+        assert_eq!(ReportPage::ALL.last(), Some(&ReportPage::Street));
         assert_eq!(ReportPage::parse("back"), None);
     }
 
@@ -1721,6 +1827,26 @@ mod tests {
         assert!(appointment_apart(&r));
         r.appointments.clear();
         assert!(!appointment_apart(&r));
+    }
+
+    #[test]
+    fn two_papers_worth_of_talk_gets_its_own_page() {
+        let g = game(1);
+        let clue = |source| sim::Clue {
+            source,
+            text: "Talk.".into(),
+            by: String::new(),
+            noticed: "the talk".into(),
+        };
+        let mut r = TurnReport {
+            clues: vec![clue(ClueSource::Paper), clue(ClueSource::Street)],
+            ..Default::default()
+        };
+        assert!(!clues_apart(&r));
+        assert!(!ReportPage::shown(&g, &r).contains(&ReportPage::Elsewhere));
+        r.clues.push(clue(ClueSource::Street));
+        assert!(clues_apart(&r));
+        assert!(ReportPage::shown(&g, &r).contains(&ReportPage::Elsewhere));
     }
 
     #[test]

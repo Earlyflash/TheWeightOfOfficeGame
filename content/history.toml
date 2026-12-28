@@ -121,6 +121,38 @@ opposition = "Thirty-one people drowned, eleven of them children, because this g
 textbook = "A boat turned back under the {leader}'s border policy capsized, drowning thirty-one people. The disaster became a reference point in debates on migration for decades."
 
 [[fragment]]
+id = "dec_selm_vote_won"
+weight = 8
+requires = { flags = ["selm_vote_yes"], any_flags = ["selm_assembly", "selm_lot_council"] }
+biographer = "{They} let Selm vote, and when Selm voted yes {they} did not pretend to have misheard. Calder has stayed in one piece ever since, partly because it was asked."
+opposition = "{They} let a rich coast vote on whether to go on helping a poor north. Nobody asked the north."
+textbook = "Under the {leader}, the Selm coast voted by a narrow margin for an assembly of its own. It remained part of {country}."
+
+[[fragment]]
+id = "dec_selm_vote_lost"
+weight = 7
+requires = { any_flags = ["selm_stays", "selm_lot_council"], not_flags = ["selm_vote_yes"] }
+biographer = "{They} trusted Selm with the question, and Selm chose to stay as it was. {They} never called it a victory in front of anyone from the coast."
+opposition = "{They} split a town down the middle to find out that it wanted no change. The town is still finding out who voted which way."
+textbook = "The Selm coast was allowed a vote on having its own assembly and narrowly rejected it. The campaign divided the region for years."
+
+[[fragment]]
+id = "dec_selm_vote_refused"
+weight = 7
+requires = { flags = ["selm_vote_refused"] }
+biographer = "{They} refused Selm its vote because {they} had read the other petition, the one from the north. Few people remember that there were two."
+opposition = "Three hundred thousand people asked for a vote, and {they} read them somebody else's letter."
+textbook = "The {leader} refused the Selm coast a vote on self-rule. The question was raised again by almost every government that followed."
+
+[[fragment]]
+id = "dec_selm_harbour_deal"
+weight = 6
+requires = { flags = ["selm_home_powers"] }
+biographer = "Where others saw a crisis at Selm, {they} saw a harbour, and gave it to the people who worked there. There was no vote, and in the end there was no need of one."
+opposition = "{They} settled Selm over dinner with nine mayors, and sent the bill to two clinics in the north."
+textbook = "The {leader} avoided a vote on self-rule by handing the Selm coast control of its port and ferries, an arrangement that is still in force."
+
+[[fragment]]
 id = "dec_selm_martyr"
 weight = 9
 requires = { flags = ["selm_martyr"] }
@@ -151,6 +183,30 @@ requires = { flags = ["memoir_published", "memoir_sued"] }
 biographer = "The {leader} went to court to protect the confidence of the cabinet room when a former minister published Nobody Asked Me. {They} won the injunction and lost the headlines, and said afterwards that {they} would do it again."
 opposition = "Nobody Asked Me was the book this government tried to stop. A former minister wrote down what happened in cabinet; the {leader} sent lawyers."
 textbook = "The {leader}'s government sued a former minister over the memoir Nobody Asked Me, a case often cited in debates on cabinet confidentiality."
+
+[[fragment]]
+id = "dec_bank_saved"
+weight = 8
+requires = { flags = ["bank_saved"] }
+biographer = "For a year the run on Ostrand Bank could have taken the country with it. The {leader} stayed with it, paper after paper, until one Monday there was no queue."
+opposition = "They call Ostrand Bank a triumph. {They} spent a year and a fortune returning a bank to roughly where its own board had found it."
+textbook = "The government kept Ostrand Bank open through a year-long run. The bank survived, and most of the public money spent on it was recovered."
+
+[[fragment]]
+id = "dec_bank_failed"
+weight = 9
+requires = { flags = ["bank_failed"] }
+biographer = "Ostrand Bank fell in the end, and the {leader} never claimed otherwise. Those who were in the room say {they} looked for a way to save it until the last afternoon."
+opposition = "A year of warnings, and Ostrand Bank still ran dry on a Wednesday afternoon. {Their} government had managed to pay for the rescue and the ruin."
+textbook = "Ostrand Bank collapsed after a year of official support. Its failure stopped wages across the north and deepened the slump that followed."
+
+[[fragment]]
+id = "dec_bank_dropped"
+weight = 7
+requires = { flags = ["bank_dropped"] }
+biographer = "Closing Ostrand Bank was called weakness at the time. Few of the {leader}'s critics could say what they would have paid to keep it open, or for how long."
+opposition = "When Ostrand Bank needed a government, {they} looked at the bill and left. Two million savers learned about it from a notice on a door."
+textbook = "The government chose to close Ostrand Bank rather than go on supporting it. Economists still disagree about whether a longer rescue would have worked."
 
 [[fragment]]
 id = "dec_imf"
@@ -721,6 +777,209 @@ requires = { flags = ["figures_inquiry_held"] }
 biographer = "The {leader} let a judge go through the state's own arithmetic. It was slow and expensive, it embarrassed {their} friends, and {they} never said that {they} regretted it."
 opposition = "It took a judge to establish that the government could not count. The bill for finding out went, naturally, to the people who had been miscounted."
 textbook = "The figures inquiry examined how ministries had reported their results. Its report led, some years later, to a law on official statistics."
+
+# ── Private aims: did they stay true to who they were? ────────────────────
+#
+# One of three for each background in leader.toml: met, broken (a decision
+# went against it) or short (nothing did, but the country wasn't won over).
+# The three fit every ending between them and never overlap, and they weigh
+# more than any decision, so a leader with a past is always told
+# (crates/sim/tests/background.rs checks all of this).
+
+[[fragment]]
+id = "aim_union_met"
+weight = 20
+requires = { flags = ["was_union_organiser"], not_flags = ["army_selm"], min = { workers = 66 } }
+biographer = "The shipyards sent {them} into politics, and the shipyards never had cause to regret it. No soldier crossed a picket line in {their} time, and {their} old branch kept {their} chair for {them}."
+opposition = "{They} came from the unions and governed as if {they} had never left the hall. The unions were delighted. Other people live here too."
+textbook = "A former union organiser, the {leader} kept the trust of working people to the end and never used troops in a labour dispute."
+
+[[fragment]]
+id = "aim_union_broken"
+weight = 20
+requires = { flags = ["was_union_organiser", "army_selm"] }
+biographer = "{They} had once led strikes, and {they} sent soldiers to break one. {They} said the insulin had to come through. {They} never said it had been easy, and {they} never went back to the hall."
+opposition = "It takes a former organiser to know exactly where to put the soldiers. The dockers of Selm had thought of {them} as one of their own."
+textbook = "Historians often note that the {leader}, a former union organiser, was the one to send the army through a picket line at Selm."
+
+[[fragment]]
+id = "aim_union_short"
+weight = 20
+requires = { flags = ["was_union_organiser"], not_flags = ["army_selm"], max = { workers = 65 } }
+biographer = "{They} never sent a soldier to a picket line, as {they} had promised {themselves}. But the shipyards had hoped for more than that, and {they} knew it better than anybody."
+opposition = "The workers' friend left the workers unimpressed. {They} had spent years telling leaders what they were doing wrong, and then {they} did it."
+textbook = "The {leader} came from the union movement, but its members had cooled towards {them} by the end."
+
+[[fragment]]
+id = "aim_officer_met"
+weight = 20
+requires = { flags = ["was_army_officer"], not_flags = ["mobilised", "durmark_standoff"], min = { military = 50 } }
+biographer = "Twenty years in uniform had taught the {leader} what a war costs. {They} left the reserves at home and the army proud, and few leaders have managed both."
+opposition = "The barracks loved {them}, and why not? {They} never asked them to do anything dangerous, and {they} never stopped being one of them."
+textbook = "A former officer, the {leader} left office with the country off a war footing and the army loyal."
+
+[[fragment]]
+id = "aim_officer_broken"
+weight = 20
+requires = { flags = ["was_army_officer"], any_flags = ["mobilised", "durmark_standoff"] }
+biographer = "{They} knew what {they} {were} asking of the young men on those trains, because {they} had once been on one. {They} had hoped to leave the border quiet. It was not quiet when {they} left."
+opposition = "Give a soldier the country and you get a front line. It was still there when {they} went home."
+textbook = "The {leader}, a former army officer, left office with the country's forces still facing Durmark's across the border."
+
+[[fragment]]
+id = "aim_officer_short"
+weight = 20
+requires = { flags = ["was_army_officer"], not_flags = ["mobilised", "durmark_standoff"], max = { military = 49 } }
+biographer = "{They} kept the reserves at home, and paid for it in the mess halls where {they} had once been welcome. {They} thought it a fair price. It still hurt."
+opposition = "Even the army thought less of {them} by the end, and the army had known {them} for twenty years."
+textbook = "The {leader} left office with no war under way, but the army {they} had once served in no longer counted {them} as its own."
+
+[[fragment]]
+id = "aim_doctor_met"
+weight = 20
+requires = { flags = ["was_doctor"], not_flags = ["raske_unit", "figures_buried"], min = { retirees = 62 } }
+biographer = "Doctors swear to do no harm, and leaders can't. The {leader} came as near as the job allows: no place on a list was sold, no patient was hidden, and the old still trusted {their} word."
+opposition = "{They} never lost the bedside manner. Old people adored it. The rest of us noticed that we were still in the waiting room."
+textbook = "The {leader} had been a doctor, and kept the confidence of older voters. No scandal over patients was ever traced to {their} office."
+
+[[fragment]]
+id = "aim_doctor_broken"
+weight = 20
+requires = { flags = ["was_doctor"], any_flags = ["raske_unit", "figures_buried"] }
+biographer = "There were patients the {leader} let down, and {they} could have told you how many. On a ward {they} would have fought for each of them. From the palace {they} saw a number, and signed."
+opposition = "This was a doctor. {They} knew that there was a person on every line of that list, and {they} let it be fiddled with all the same."
+textbook = "The {leader}'s medical past made the scandal over hospital waiting lists harder to forgive than it might have been in another leader."
+
+[[fragment]]
+id = "aim_doctor_short"
+weight = 20
+requires = { flags = ["was_doctor"], not_flags = ["raske_unit", "figures_buried"], max = { retirees = 61 } }
+biographer = "{They} kept faith with the patients, every one of them. But a country is a harder patient, and the old people who had trusted {their} word came to want a second opinion."
+opposition = "Old people voted for a doctor and got a politician. They know the difference, having met a great many of both."
+textbook = "The {leader} had been a doctor, but the trust that older voters placed in {them} at the start had faded by the end."
+
+[[fragment]]
+id = "aim_boss_met"
+weight = 20
+requires = { flags = ["was_company_boss"], not_flags = ["imf_program"], min = { economy = 55 } }
+biographer = "The {leader} had built a company without a loan and meant to run a country the same way. The lenders were never sent for, and the economy {they} left behind could stand on its own feet."
+opposition = "{They} ran {country} like a company, and the figures were very good. Most of us turned out to be staff."
+textbook = "A former company head, the {leader} left a strong economy and never turned to international lenders."
+
+[[fragment]]
+id = "aim_boss_broken"
+weight = 20
+requires = { flags = ["was_company_boss", "imf_program"] }
+biographer = "In business {they} had never missed a payroll. {They} took the Fund's money so that {country} wouldn't miss one either, and signed without reading {their} own name."
+opposition = "We were promised somebody who could balance a set of books. The International Monetary Fund had to come and show {them} how."
+textbook = "The {leader} had promised to run the country as soundly as {their} old company, but needed a loan from the International Monetary Fund."
+
+[[fragment]]
+id = "aim_boss_short"
+weight = 20
+requires = { flags = ["was_company_boss"], not_flags = ["imf_program"], max = { economy = 54 } }
+biographer = "The {leader} never went to the lenders, and was proud of it. But {they} had hoped to leave the country richer, and {they} could read a balance sheet too well to pretend."
+opposition = "As a boss, {they} would have sacked a manager with these results."
+textbook = "The {leader} came from business and avoided foreign loans, but the economy did not flourish as {their} supporters had expected."
+
+# ── The great projects (#578): built, or given up. One left unfinished is
+# told by its own `unfinished` text in world.toml. ─────────────────────────
+
+[[fragment]]
+id = "project_fast_line_finished"
+weight = 14
+requires = { flags = ["project_fast_line_finished"] }
+biographer = "The mill towns got their railway, on time and in {their} own years. The first driver kept {their} photograph in the cab."
+opposition = "{They} built a railway. It is fast, we grant that. Ask four hundred farms in the Varn valley what it ran over."
+textbook = "The high-speed line from Harl to the north, the largest public work of the period, was completed under the {leader}."
+
+[[fragment]]
+id = "project_fast_line_cancelled"
+weight = 10
+requires = { flags = ["project_fast_line_cancelled"] }
+biographer = "{They} could not keep paying for the Northern Line, and said so. {They} never took the old road north again if {they} could help it."
+opposition = "An embankment, a bridge that goes nowhere, and a very good speech. That was the Northern Line."
+textbook = "The {leader} began a high-speed line to the north and cancelled it. The embankment is now a footpath."
+
+[[fragment]]
+id = "project_care_finished"
+weight = 14
+requires = { flags = ["project_care_finished"] }
+biographer = "Nobody in {country} grows old alone now, and few remember that it was once ordinary. That is what the {leader} did."
+opposition = "The care service works, and every employer in {country} pays for it, every month, for ever. {They} took the credit and left the levy."
+textbook = "The National Care Service, which gave free care at home to all who needed it, was founded and completed under the {leader}."
+
+[[fragment]]
+id = "project_care_cancelled"
+weight = 10
+requires = { flags = ["project_care_cancelled"] }
+biographer = "Ending the care service was the worst day of {their} time in office. {They} signed the letters to the families by hand."
+opposition = "{They} promised the old they would be looked after, and then sent them a phone number."
+textbook = "The {leader} founded a National Care Service, but it was wound up before it covered the whole country."
+
+[[fragment]]
+id = "project_clean_grid_finished"
+weight = 14
+requires = { flags = ["project_clean_grid_finished"] }
+biographer = "The last coal station closed on {their} watch. Children in Harl now draw the sky blue."
+opposition = "The lights stay on, and the hills are full of pylons. Nobody asked the hills."
+textbook = "{country} closed its last coal station under the {leader}, the first country in the region to do so."
+
+[[fragment]]
+id = "project_clean_grid_cancelled"
+weight = 10
+requires = { flags = ["project_clean_grid_cancelled"] }
+biographer = "{They} believed in the Clean Grid longer than the Treasury did, and it was the Treasury that had the money."
+opposition = "{They} promised clean power, and left a row of pylons with nothing on them."
+textbook = "The {leader} announced an end to coal power, but the programme was cancelled with the coal stations still open."
+
+[[fragment]]
+id = "project_homes_finished"
+weight = 14
+requires = { flags = ["project_homes_finished"] }
+biographer = "A hundred thousand front doors, and somebody behind each of them who had been on a list. {They} needed no other monument."
+opposition = "A hundred thousand boxes on what used to be fields. The tenants are pleased. The villages were not consulted."
+textbook = "A hundred thousand homes for rent were built under the {leader}, the largest housing programme in the history of {country}."
+
+[[fragment]]
+id = "project_homes_cancelled"
+weight = 10
+requires = { flags = ["project_homes_cancelled"] }
+biographer = "{They} had wanted a hundred thousand homes, and could count to the day {they} stopped how many families {they} had let down."
+opposition = "They sold the show home. That is all you need to know about the {leader} and housing."
+textbook = "The {leader} began a programme of a hundred thousand homes, which was cancelled before it was complete."
+
+[[fragment]]
+id = "project_deep_port_finished"
+weight = 14
+requires = { flags = ["project_deep_port_finished"] }
+biographer = "Kessel had been the end of the road for a hundred years. The {leader} made it the front door."
+opposition = "The ships came and the cranes left. {They} always did prefer the kind made of steel."
+textbook = "The deepwater port at Kessel, opened under the {leader}, made {country} a centre of trade. The marsh it replaced was lost."
+
+[[fragment]]
+id = "project_deep_port_cancelled"
+weight = 10
+requires = { flags = ["project_deep_port_cancelled"] }
+biographer = "The port at Kessel was the right idea in the wrong decade. {They} said that until the end."
+opposition = "{They} dug up a protected marsh, and then lost interest. The birds were not told."
+textbook = "The {leader} cancelled a deepwater port at Kessel after work had begun. The marsh did not recover."
+
+[[fragment]]
+id = "project_university_finished"
+weight = 14
+requires = { flags = ["project_university_finished"] }
+biographer = "Half the government that came a generation later had studied in the north, free. They still argue in the hall {they} opened."
+opposition = "A free university, paid for by people who never saw the inside of one. The professors speak highly of {them}."
+textbook = "The University of the North, free to all who passed its examination, awarded its first degrees under the {leader}."
+
+[[fragment]]
+id = "project_university_cancelled"
+weight = 10
+requires = { flags = ["project_university_cancelled"] }
+biographer = "{They} had to close the university {they} had opened. {They} kept the motto on {their} desk, and would not say why."
+opposition = "Students moved north for a promise, and were sent home with a form. An education of a kind."
+textbook = "The University of the North was founded by the {leader} and closed during the same government."
 
 # ── Verdicts: the state they left the country in (true values) ────────────
 

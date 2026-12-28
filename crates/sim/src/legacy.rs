@@ -188,15 +188,22 @@ pub fn legacy(game: &Game) -> Vec<Account> {
             let first = picked
                 .iter()
                 .position(|f| f.text(voice).contains("{leader}"));
+            let mut paragraphs: Vec<String> = picked
+                .iter()
+                .enumerate()
+                .map(|(i, f)| fill(f.text(voice), Some(i) != first))
+                .collect();
+            if let Some(told) = game.project_epitaph(voice) {
+                // Before the verdict, which has the last word.
+                let verdict = picked.last().is_some_and(|f| f.part == Part::Verdict);
+                let at = paragraphs.len() - usize::from(verdict);
+                paragraphs.insert(at, fill(&told, true));
+            }
             Account {
                 voice,
                 title: fill(&def.title, false),
                 byline: fill(&def.byline, false),
-                paragraphs: picked
-                    .iter()
-                    .enumerate()
-                    .map(|(i, f)| fill(f.text(voice), Some(i) != first))
-                    .collect(),
+                paragraphs,
             }
         })
         .collect()

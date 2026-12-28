@@ -1,9 +1,12 @@
 # World definition. Meter ids (stats + factions) are what dilemma effects
 # reference. See docs/CONTENT.md for the full schema.
 
-# The yearly policy levels ([[policies]] below) are built but switched off
-# until the game is rebalanced around them (#204).
-policies_enabled = false
+# The yearly budget ([[policies]] below, #77). `false` takes the budget room
+# out of the game.
+policies_enabled = true
+# The great projects ([[projects]] below, #578). `false` takes them out of
+# the game.
+projects_enabled = true
 
 [game]
 title = "The Weight of Office"
@@ -90,7 +93,7 @@ ending_text = "The first weeks on the opposition benches are behind you. What co
 id = "common_cause"
 name = "Common Cause"
 description = "The unions' party: wages, pensions and public services."
-appeal = { workers = 3.0, progressives = 1.0, rural = 0.5 }
+appeal = { workers = 3.0, young = 1.0, farmers = 0.5, retirees = 1.5 }
 partner_min = 53.0
 [election.parties.deal]
 ask = "A public-sector pay rise in the first budget, and a say on every wage bill."
@@ -102,7 +105,7 @@ why = { treasury = "The pay rise has to be paid for.", workers = "Public-sector 
 id = "enterprise"
 name = "Enterprise Party"
 description = "Low taxes, light rules and a strong currency."
-appeal = { business = 3.0, rural = 0.5 }
+appeal = { business = 3.0, farmers = 0.5, retirees = 0.5 }
 partner_min = 53.0
 [election.parties.deal]
 ask = "A cut in business rates, and the finance ministry's deputy post."
@@ -114,28 +117,28 @@ why = { business = "Every shopfront pays less in rates.", workers = "The unions 
 id = "country_league"
 name = "Country League"
 description = "Farmers, small towns, church and flag."
-appeal = { rural = 3.0, workers = 0.5 }
+appeal = { farmers = 3.0, workers = 0.5, retirees = 1.5 }
 appeal_traits = { tradition = 0.5 }
 partner_min = 51.0
 [election.parties.deal]
 ask = "Farm support written into law, and the rural bus fund doubled."
 text = "The Country League signs in a village hall in the Varn valley. The hill towns get their buses; the cities ask why their fares went up."
-effects = { treasury = -1, rural = 3, progressives = -2 }
-why = { treasury = "Farm support and buses cost money every year.", rural = "Farmers and small towns get what they voted for.", progressives = "Green groups see subsidies for the farms that pollute most." }
+effects = { treasury = -1, farmers = 3, young = -2 }
+why = { treasury = "Farm support and buses cost money every year.", farmers = "Farmers and small towns get what they voted for.", young = "Green groups see subsidies for the farms that pollute most." }
 
 [[election.parties]]
 id = "new_dawn"
 name = "New Dawn"
 description = "Young, green and in a hurry."
-appeal = { progressives = 3.0, workers = 0.5 }
+appeal = { young = 3.0, workers = 0.5 }
 appeal_traits = { environment = 0.5 }
 partner_min = 51.0
 [election.parties.deal]
 ask = "A date for closing the last coal plant, and a seat for their leader at the cabinet table."
 seat = "agriculture"   # Linnea Sarre takes the seat (see its successors)
 text = "New Dawn signs at a solar farm, live on every phone in Calder. The coal towns watch the closure date scroll across the bottom of the screen."
-effects = { stability = -2, progressives = 3, rural = -2 }
-why = { stability = "A fourth voice at the cabinet table makes every decision slower.", progressives = "The young and the green finally get a date.", rural = "Coal towns hear their jobs given an end date." }
+effects = { stability = -2, young = 3, farmers = -2 }
+why = { stability = "A fourth voice at the cabinet table makes every decision slower.", young = "The young and the green finally get a date.", farmers = "Coal towns hear their jobs given an end date." }
 
 # Where the voters live, for election night's results map. `voters` is how
 # many of each faction's voters live in the region, in the same units as the
@@ -148,7 +151,7 @@ why = { stability = "A fourth voice at the cabinet table makes every decision sl
 id = "capital"
 name = "The capital"
 key = "C"
-voters = { workers = 0.7, business = 1.1, progressives = 1.1 }
+voters = { workers = 0.55, business = 0.95, young = 0.95, retirees = 0.45 }
 stances = { environment = 0.2, tradition = -0.2 }
 wealth.workers = { low = 0.35, middle = 0.5, high = 0.15 }   # better paid here
 
@@ -156,28 +159,28 @@ wealth.workers = { low = 0.35, middle = 0.5, high = 0.15 }   # better paid here
 id = "selm_coast"
 name = "Selm and the coast"
 key = "S"
-voters = { workers = 1.1, business = 0.6, progressives = 0.5, rural = 0.3 }
+voters = { workers = 0.85, business = 0.5, young = 0.4, farmers = 0.25, retirees = 0.5 }
 stances = { prosperity = 0.2, environment = 0.1 }
 
 [[election.regions]]
 id = "varn_valley"
 name = "The Varn valley"
 key = "V"
-voters = { workers = 0.4, business = 0.1, progressives = 0.1, rural = 1.1 }
+voters = { workers = 0.3, business = 0.1, young = 0.05, farmers = 0.85, retirees = 0.4 }
 stances = { tradition = 0.3, environment = -0.2 }
 
 [[election.regions]]
 id = "north"
 name = "The northern mill towns"
 key = "N"
-voters = { workers = 0.9, business = 0.2, progressives = 0.3, rural = 0.3 }
+voters = { workers = 0.75, business = 0.15, young = 0.2, farmers = 0.25, retirees = 0.35 }
 stances = { fairness = 0.3, environment = -0.2 }
 
 [[election.regions]]
 id = "kessel"
 name = "The Kessel border"
 key = "K"
-voters = { workers = 0.2, business = 0.2, progressives = 0.2, rural = 0.6 }
+voters = { workers = 0.15, business = 0.2, young = 0.1, farmers = 0.45, retirees = 0.3 }
 stances = { security = 0.4 }
 
 # How ministers react to being heeded or overruled. Every dilemma comes with
@@ -288,9 +291,11 @@ faction_text = "You use up favours to soften the blow with {faction}."
 # The yearly budget (#77, crates/sim/src/policies.rs). Each policy stands at
 # one level, `start` when you take office (counted from 1), and may move once
 # per calendar year. A level's `drift` lands every `drift_every` turns.
-# Switched off by `policies_enabled` at the top of this file; the starting
-# levels drift nothing, so today's meters are the "as it stands" country.
-# The numbers are a first draft, to be balanced when it is switched on (#204).
+# Switched by `policies_enabled` at the top of this file. The starting levels
+# drift nothing, so leaving the budget alone costs nothing.
+# Every level lands every 4 turns, about once a year, so the numbers here are
+# what a year costs. A point of treasury costs about two points elsewhere:
+# cheaper than that, and raising money every year wins nearly every game (#204).
 
 [[policies]]
 id = "tax"
@@ -299,24 +304,26 @@ description = "What the state takes out of pay packets, tills and profits."
 start = 3
 [[policies.levels]]
 name = "Deep cuts"
-drift = { treasury = -1, business = 1 }
-why = { treasury = "The state gives up revenue every quarter.", business = "Firms keep more of what they earn." }
+drift_every = 4
+drift = { treasury = -3, business = 3, workers = 1 }
+why = { treasury = "The state gives up a slice of its income.", business = "Firms keep more of what they earn.", workers = "Pay packets stretch a little further." }
 [[policies.levels]]
 name = "Lower"
-drift_every = 2
-drift = { treasury = -1, business = 1 }
+drift_every = 4
+drift = { treasury = -1, business = 2 }
 why = { treasury = "Less tax comes in.", business = "Lower bills for every employer." }
 [[policies.levels]]
 name = "As they stand"
 [[policies.levels]]
 name = "Higher"
-drift_every = 2
-drift = { treasury = 1, business = -1 }
+drift_every = 4
+drift = { treasury = 1, business = -2 }
 why = { treasury = "More tax comes in.", business = "Employers pay more and hire less." }
 [[policies.levels]]
 name = "Steep"
-drift = { treasury = 1, business = -1 }
-why = { treasury = "The state takes a much bigger share.", business = "Investors look at offices in Durmark." }
+drift_every = 4
+drift = { treasury = 2, business = -4, workers = -1 }
+why = { treasury = "The state takes a much bigger share.", business = "Investors look at offices in Durmark.", workers = "Pay packets shrink too." }
 
 [[policies]]
 id = "welfare"
@@ -325,20 +332,21 @@ description = "Pensions, benefits and the clinics people wait in."
 start = 3
 [[policies.levels]]
 name = "Bare minimum"
-drift = { treasury = 1, workers = -1 }
-why = { treasury = "Benefit bills fall sharply.", workers = "Families lose support they had planned around." }
+drift_every = 4
+drift = { treasury = 2, workers = -3, retirees = -3 }
+why = { treasury = "Benefit bills fall sharply.", workers = "Families lose support they had planned around.", retirees = "Pensions fall behind the price of bread." }
 [[policies.levels]]
 name = "Tighter"
-drift_every = 2
-drift = { treasury = 1, workers = -1 }
-why = { treasury = "Stricter rules trim the benefit bill.", workers = "Claimants wait longer and get less." }
+drift_every = 4
+drift = { treasury = 1, workers = -1, retirees = -2 }
+why = { treasury = "Stricter rules trim the benefit bill.", workers = "Claimants wait longer and get less.", retirees = "Pensions rise by less than prices do." }
 [[policies.levels]]
 name = "As it stands"
 [[policies.levels]]
 name = "More generous"
-drift_every = 2
-drift = { treasury = -1, workers = 1 }
-why = { treasury = "Higher benefits have to be paid for.", workers = "Pensions and benefits go further." }
+drift_every = 4
+drift = { treasury = -2, workers = 2, retirees = 3 }
+why = { treasury = "Higher benefits have to be paid for.", workers = "Help comes sooner and goes further.", retirees = "Pensions rise faster than prices." }
 
 [[policies]]
 id = "defence"
@@ -347,21 +355,21 @@ description = "Soldiers, ships and the border posts."
 start = 2
 [[policies.levels]]
 name = "Slimmed down"
-drift_every = 3
-drift = { treasury = 1, military = -1 }
-why = { treasury = "Fewer units, smaller bills.", military = "Regiments are merged and officers retired early." }
+drift_every = 4
+drift = { treasury = 2, military = -4, farmers = -3 }
+why = { treasury = "Fewer units, smaller bills.", military = "Regiments are merged and officers retired early.", farmers = "Border villages lose the post and its custom." }
 [[policies.levels]]
 name = "As it stands"
 [[policies.levels]]
 name = "Reinforced"
-drift_every = 3
-drift = { treasury = -1, military = 1 }
-why = { treasury = "New equipment is paid for by the quarter.", military = "The kit arrives and the barracks get a roof." }
+drift_every = 4
+drift = { treasury = -1, military = 2, farmers = 1 }
+why = { treasury = "New equipment has to be paid for.", military = "The kit arrives and the barracks get a roof.", farmers = "Border villages sleep a little better." }
 [[policies.levels]]
 name = "Rearmament"
-drift_every = 2
-drift = { treasury = -1, military = 1, progressives = -1 }
-why = { treasury = "An army this size costs money every month.", military = "The generals have not been asked for a wish list in years.", progressives = "The young ask why tanks come before homes." }
+drift_every = 4
+drift = { treasury = -2, military = 4, stability = 2 }
+why = { treasury = "An army this size costs money every month.", military = "The generals finally get their wish list.", stability = "Nobody tests a border this well held." }
 
 [[policies]]
 id = "infrastructure"
@@ -370,21 +378,272 @@ description = "Roads, rails, pipes and power lines."
 start = 2
 [[policies.levels]]
 name = "Patch and mend"
-drift_every = 3
-drift = { treasury = 1, economy = -1 }
-why = { treasury = "Big repairs are put off.", economy = "Lorries queue at bridges with weight limits." }
+drift_every = 4
+drift = { treasury = 1, economy = -2, farmers = -1 }
+why = { treasury = "Big repairs are put off.", economy = "Lorries queue at bridges with weight limits.", farmers = "Village roads are last on the list." }
 [[policies.levels]]
 name = "As it stands"
 [[policies.levels]]
 name = "Rebuild"
-drift_every = 3
-drift = { treasury = -1, economy = 1 }
+drift_every = 4
+drift = { treasury = -1, economy = 2 }
 why = { treasury = "Every crew and crane is on the public bill.", economy = "Goods and people move faster." }
 [[policies.levels]]
 name = "Grand works"
-drift_every = 2
-drift = { treasury = -1, economy = 1, rural = -1 }
-why = { treasury = "Several big projects run at once.", economy = "New lines open up towns that work had left.", rural = "The new routes cut through farmland." }
+drift_every = 4
+drift = { treasury = -3, economy = 4, business = 2 }
+why = { treasury = "Several big projects run at once.", economy = "New lines open up towns that work had left.", business = "Contracts for every builder in Calder." }
+
+# ------------------------------------------------------- great projects ---
+# One national project you put your name to in the first year, or none (#577,
+# #578; rules in crates/sim/src/projects.rs, schema in docs/CONTENT.md). Each
+# year of work pays `cost` and builds a stage. A project has to lose some
+# voters in all, as well as win some. Their own papers are in
+# content/dilemmas/great_projects.toml.
+
+[[projects]]
+id = "fast_line"
+name = "The Northern Line"
+description = "A high-speed railway from Harl to the northern mill towns, straight across the farms of the Varn valley."
+cost = { treasury = -2, farmers = -2 }
+why = { treasury = "A year of tunnels, bridges and steel.", farmers = "Another strip of the Varn valley goes under track." }
+protect_cost = 3
+paused = { text = "The diggers stand in a row all year, under covers.", effects = { workers = -1, business = -2 }, why = { workers = "The crews are sent home.", business = "Builders who hired for the line have nothing to build." } }
+starved = { text = "Its money went elsewhere. A half-built bridge ends in the air.", effects = { workers = -2, business = -3, press = -1 }, why = { workers = "Wages stop in the middle of a job.", business = "The contractors' bills go unpaid.", press = "The bridge to nowhere is on every front page." } }
+cancelled = { text = "The Northern Line is cancelled. The embankment is left to the rabbits.", effects = { business = -5, workers = -3, press = -3 }, why = { business = "Firms that bought land along the route are ruined.", workers = "The north was promised a railway, and its jobs.", press = "All that money, and not one train." } }
+advice = [
+  { advisor = "labour", stance = "for", text = "The mill towns lost their mills. Put them an hour from Harl and they get a second chance." },
+  { advisor = "agriculture", stance = "against", text = "It goes through four hundred farms and stops at none of them. The valley gets the noise and somebody else gets the train." },
+]
+[[projects.stage]]
+name = "The route"
+text = "The route is fixed, down to the last hedge, and the first farms are bought."
+effects = { business = 3 }
+why = { business = "Builders fill their order books for years ahead." }
+[[projects.stage]]
+name = "Earthworks"
+text = "An embankment as long as the valley. You can see it from the air."
+effects = { workers = 3 }
+why = { workers = "Six thousand people have work on the line." }
+[[projects.stage]]
+name = "The Tarn tunnel"
+text = "Two crews who started nine kilometres apart shake hands under the hills."
+effects = { workers = 1, economy = 3 }
+why = { workers = "The mill towns can see it coming.", economy = "Orders for steel and stone reach every region." }
+[[projects.stage]]
+name = "Track and wire"
+text = "The rails reach the north, and a test train frightens the cows at two hundred and ninety."
+effects = { business = 3, economy = 3 }
+why = { business = "Offices open beside stations that aren't finished.", economy = "Firms move north ahead of the trains." }
+[[projects.stage]]
+name = "The first train"
+text = "The first train leaves Harl at 7:04 and is in the north before eight. People cry on the platform."
+effects = { economy = 5, workers = 5, business = 4, treasury = 7, standing = 2 }
+why = { economy = "The north is an hour from the capital.", workers = "Mill towns can reach work again.", business = "Two halves of the country can trade in a morning.", treasury = "The trains are full, and tickets pay.", standing = "Ministers from abroad ask for a ride." }
+[projects.unfinished]
+biographer = "The Northern Line was opened by {finisher}. The old men who dug it still called it the {leader}'s railway."
+opposition = "It fell to {finisher} to get a train to run on it. The {leader} had managed an embankment."
+textbook = "The high-speed line to the north, begun under the {leader}, was completed by {finisher}."
+
+[[projects]]
+id = "care"
+name = "The National Care Service"
+description = "Free care at home for everyone too old or ill to manage alone, paid for by a levy on every employer."
+cost = { treasury = -2, business = -2 }
+why = { treasury = "A year of wages for the carers.", business = "The care levy comes out of every payroll." }
+protect_cost = 3
+paused = { text = "No new centres open this year. The waiting list does not pause.", effects = { retirees = -3 }, why = { retirees = "Those who were next on the list still are." } }
+starved = { text = "Its money went elsewhere. Carers cut visits to fifteen minutes.", effects = { retirees = -4, workers = -2 }, why = { retirees = "A quarter of an hour is not enough to wash and eat.", workers = "Carers work unpaid to finish their rounds." } }
+cancelled = { text = "The National Care Service is wound up. Families get a letter and a phone number.", effects = { retirees = -7, workers = -3, press = -2 }, why = { retirees = "They had been promised they would not be a burden.", workers = "Daughters give up jobs to do the caring.", press = "Every paper finds a grandmother to photograph." } }
+advice = [
+  { advisor = "health", stance = "for", text = "A third of my beds hold people who are not ill. They are only old, and alone. Let me send them home." },
+  { advisor = "finance", stance = "against", text = "A railway is finished one day. This never is. You are signing a bill that grows with every birthday in Calder." },
+]
+[[projects.stage]]
+name = "The Care Act"
+text = "The Care Act passes at two in the morning, with pensioners watching from the gallery."
+effects = { retirees = 3 }
+why = { retirees = "It is the law now that nobody is left alone." }
+[[projects.stage]]
+name = "The first hundred centres"
+text = "A hundred care centres open, most of them in old shops."
+effects = { retirees = 2, workers = 4 }
+why = { retirees = "Somebody knocks at the door each morning.", workers = "Families get their evenings back." }
+[[projects.stage]]
+name = "Forty thousand carers"
+text = "Forty thousand carers finish their training. The uniform is green, after a long argument."
+effects = { workers = 4 }
+why = { workers = "A steady job, with a pension, in every town." }
+[[projects.stage]]
+name = "Everyone covered"
+text = "The last village joins the service. A woman of ninety-four gets the first visit, and complains about the tea."
+effects = { retirees = 6, workers = 4, stability = 4, economy = 3, treasury = 4 }
+why = { treasury = "Fewer hospital beds hold people who aren't ill.", retirees = "Growing old in Calder is less frightening.", workers = "Nobody has to choose between a job and a parent.", stability = "People trust a state that turns up.", economy = "Thousands who stayed home to care go back to work." }
+[projects.unfinished]
+biographer = "{finisher} finished the National Care Service. It was the {leader} who had said that nobody should grow old alone, and meant it."
+opposition = "The {leader} left half a care service and a whole bill. {finisher} had to pay for both."
+textbook = "The National Care Service, founded by the {leader}, reached the whole country under {finisher}."
+
+[[projects]]
+id = "clean_grid"
+name = "The Clean Grid"
+description = "Wind off the coast, pylons across the hills, and the last coal station in Calder closed for good."
+cost = { treasury = -2, farmers = -1 }
+why = { treasury = "A year of turbines, cable and pylons.", farmers = "Pylons go up on land nobody wanted to sell." }
+protect_cost = 3
+paused = { text = "Half the pylons have no wires. Birds like them.", effects = { young = -3 }, why = { young = "The coal is still burning, and they can count." } }
+starved = { text = "Its money went elsewhere. The turbines turn, joined to nothing.", effects = { young = -3, business = -2, press = -1 }, why = { young = "It was the one promise they believed.", business = "The turbine makers are not paid.", press = "A wind farm joined to nothing is an easy joke." } }
+cancelled = { text = "The Clean Grid is cancelled. The coal stations order for the winter.", effects = { young = -7, standing = -3, press = -2 }, why = { young = "They will be here when the bill for this arrives.", standing = "The neighbours had cut their own coal on your word.", press = "The papers print the speech you made at the start." } }
+advice = [
+  { advisor = "foreign", stance = "for", text = "Half our coal comes through Velorum. A country that makes its own power says no more easily." },
+  { advisor = "agriculture", stance = "against", text = "Calder's hills are to carry the wires so that Harl can feel clean. Nobody has offered to put a pylon in Harl." },
+]
+[[projects.stage]]
+name = "The sea licences"
+text = "Forty squares of sea are marked out for turbines. The fishing fleet marks them too, in red."
+effects = { young = 3 }
+why = { young = "Somebody has finally started." }
+[[projects.stage]]
+name = "The first turbines"
+text = "The first turbines go up off Selm, each taller than the cathedral."
+effects = { young = 2, standing = 3 }
+why = { young = "You can see them from the beach.", standing = "Other countries send people to look." }
+[[projects.stage]]
+name = "The long wires"
+text = "The wires cross the hills. Two villages get a sports hall for it, and one gets a court case."
+effects = { economy = 3, young = 2 }
+why = { economy = "Cable, steel and crews for every region.", young = "The wind gets as far as the cities." }
+[[projects.stage]]
+name = "The winter test"
+text = "In the coldest week of the year the lights stay on, and nobody notices."
+effects = { stability = 3, business = 3 }
+why = { stability = "The lights stayed on.", business = "Factories get a steady price for power." }
+[[projects.stage]]
+name = "The last coal station"
+text = "The last coal station goes cold at noon. The shift that ran it keeps the whistle."
+effects = { young = 6, economy = 4, treasury = 7, standing = 3 }
+why = { young = "It was done in their time, and not left to them.", economy = "Bills fall and stay down.", treasury = "Calder stops paying for imported coal.", standing = "The first country in the region to do it." }
+[projects.unfinished]
+biographer = "The last coal station closed under {finisher}. Everyone at the gate that day knew who had started the clock."
+opposition = "The {leader} left hills full of pylons and a sky full of coal smoke. {finisher} joined them up."
+textbook = "The move to clean power, launched by the {leader}, was completed under {finisher}."
+
+[[projects]]
+id = "homes"
+name = "A Hundred Thousand Homes"
+description = "New towns with homes to rent at prices a bus driver can pay, built on the green edges of the old ones."
+cost = { treasury = -2, retirees = -2 }
+why = { treasury = "A year of bricks, drains and wages.", retirees = "Another view they retired for is built on." }
+protect_cost = 3
+paused = { text = "The sites are fenced off for a year. Children find the gap in the fence.", effects = { workers = -2, young = -2 }, why = { workers = "The bricklayers are laid off.", young = "Another year in a childhood bedroom." } }
+starved = { text = "Its money went elsewhere. Four thousand homes wait for roofs through the winter.", effects = { workers = -3, young = -3 }, why = { workers = "The crews are sent home unpaid.", young = "Families had been given a date to move in." } }
+cancelled = { text = "The homes are cancelled. The show home is sold.", effects = { young = -5, workers = -4, press = -2 }, why = { young = "They had their names on a list.", workers = "Whole crews lose years of work.", press = "The papers count the families per brick." } }
+advice = [
+  { advisor = "labour", stance = "for", text = "My nurses sleep in their cars. You cannot staff a city that its workers can't afford to live in." },
+  { advisor = "agriculture", stance = "against", text = "Nobody asked the villages. They are to wake up one morning and find they are a suburb." },
+]
+[[projects.stage]]
+name = "Land and drains"
+text = "The state buys fields at the price of fields. The owners had hoped for more."
+effects = { young = 3 }
+why = { young = "There is a list, and you can put your name on it." }
+[[projects.stage]]
+name = "The first keys"
+text = "A bus driver from Harl gets the first key. She has you hold the baby while she opens the door."
+effects = { workers = 4, young = 3 }
+why = { workers = "Rents a wage can cover.", young = "Somebody they know has moved in." }
+[[projects.stage]]
+name = "Fifty thousand"
+text = "The fifty-thousandth home is handed over, along with a list of things wrong with the first."
+effects = { economy = 5, stability = 3 }
+why = { economy = "People can live where the jobs are.", stability = "Fewer families are one bad month from the street." }
+[[projects.stage]]
+name = "A hundred thousand"
+text = "The last home goes to a couple who met on the waiting list."
+effects = { workers = 5, young = 5, stability = 4, treasury = 5 }
+why = { workers = "Rents fall in every city.", young = "They can leave home.", stability = "People with a front door have something to lose.", treasury = "A hundred thousand rents come in each month." }
+[projects.unfinished]
+biographer = "{finisher} handed over the last of the hundred thousand homes. The street it stood in had already been named after the {leader}."
+opposition = "The {leader} left a great many drains. {finisher} built the houses on top."
+textbook = "The programme of a hundred thousand homes, begun by the {leader}, was completed by {finisher}."
+
+[[projects]]
+id = "deep_port"
+name = "The Deepwater Port"
+description = "A harbour at the mouth of the Kessel for the biggest ships afloat, dredged out of the marsh where the cranes winter."
+cost = { treasury = -2, young = -2 }
+why = { treasury = "A year of dredging, piles and concrete.", young = "Another piece of the marsh is gone, and its birds with it." }
+protect_cost = 3
+paused = { text = "The dredgers are paid off. The channel starts to fill with silt again.", effects = { business = -3 }, why = { business = "The shipping lines sign with Durmark for the year." } }
+starved = { text = "Its money went elsewhere. The harbour wall stops four hundred metres out.", effects = { business = -4, standing = -2 }, why = { business = "Contracts were signed for berths that don't exist.", standing = "Shipping lines tell each other about Calder." } }
+cancelled = { text = "The Deepwater Port is cancelled. The marsh does not come back.", effects = { business = -6, standing = -3, young = -2 }, why = { business = "Investors had built warehouses there.", standing = "The biggest shipping lines were counting on it.", young = "The birds went, and for nothing." } }
+advice = [
+  { advisor = "foreign", stance = "for", text = "Everything we sell abroad goes through somebody else's harbour. I would like to negotiate with our own behind me." },
+  { advisor = "justice", stance = "against", text = "The marsh is protected by a law this Assembly passed. I will be asked in court which laws you mean to keep." },
+]
+[[projects.stage]]
+name = "The survey ships"
+text = "Three survey ships map the river mouth. The land around it doubles in price by the weekend."
+effects = { business = 3 }
+why = { business = "Everyone wants a warehouse by the water." }
+[[projects.stage]]
+name = "The channel"
+text = "The channel is dug, eighteen metres deep. The cranes fly over it twice and go on south."
+effects = { economy = 3, workers = 4 }
+why = { economy = "The Kessel border has its first big employer.", workers = "Dredging pays better than anything near it." }
+[[projects.stage]]
+name = "The harbour wall"
+text = "The harbour wall holds through its first winter storm."
+effects = { standing = 3, business = 3 }
+why = { standing = "Shipping lines start to print Kessel on their maps.", business = "The first berths are sold before they are dry." }
+[[projects.stage]]
+name = "The first ship"
+text = "A ship as long as four football pitches ties up at Kessel. The band is on the wrong quay."
+effects = { economy = 5, business = 4, treasury = 6, standing = 2 }
+why = { economy = "Calder's goods sail straight to their buyers.", business = "Shipping costs fall by a third.", treasury = "Harbour dues come in with every tide.", standing = "The neighbours now ship through Calder." }
+[projects.unfinished]
+biographer = "The first great ship docked at Kessel under {finisher}. Its captain asked where the {leader} was."
+opposition = "The {leader} drowned a marsh and called it a port. {finisher} had to add the harbour."
+textbook = "The deepwater port at Kessel, planned and begun by the {leader}, opened under {finisher}."
+
+[[projects]]
+id = "university"
+name = "The University of the North"
+description = "A free national university in an empty mill, with a place for anyone who passes and no fees for anybody."
+cost = { treasury = -2, workers = -1 }
+why = { treasury = "A year of building, books and professors.", workers = "Taxes from people who left school at sixteen pay for it." }
+protect_cost = 2
+paused = { text = "No new students this year. The professors write letters to the papers.", effects = { young = -3 }, why = { young = "A whole school year is told to wait." } }
+starved = { text = "Its money went elsewhere. Lectures are held in coats.", effects = { young = -4, press = -1 }, why = { young = "Students share one book between nine.", press = "Professors have time to write, and do." } }
+cancelled = { text = "The University of the North is closed. Its students are offered places that charge fees.", effects = { young = -7, standing = -2, press = -2 }, why = { young = "They had moved north for it.", standing = "Its foreign professors go home and talk.", press = "Every editor in Harl has a child who had applied." } }
+advice = [
+  { advisor = "justice", stance = "for", text = "Where you are born still decides who judges you, treats you and governs you. This is how that stops." },
+  { advisor = "labour", stance = "against", text = "I have towns with no plumbers and you want to give them philosophers. Ask a welder whether her tax should pay for it." },
+]
+[[projects.stage]]
+name = "The charter"
+text = "The charter is signed in an empty mill. The motto takes longer than the money."
+effects = { young = 2, standing = 1 }
+why = { young = "A free place, if you can pass for it.", standing = "Old universities abroad send polite letters." }
+[[projects.stage]]
+name = "The first thousand"
+text = "The first thousand students arrive, most of them the first in their family."
+effects = { young = 3, economy = 2 }
+why = { young = "It is real, and somebody they know got in.", economy = "A mill town has tenants, cafés and queues again." }
+[[projects.stage]]
+name = "The laboratories"
+text = "The laboratories open where the looms were. Something is on fire by Thursday."
+effects = { business = 3, standing = 2 }
+why = { business = "Firms follow the laboratories north.", standing = "Researchers come home from abroad." }
+[[projects.stage]]
+name = "The first degrees"
+text = "The first degrees are handed out in the old weaving hall, with whole streets in the seats."
+effects = { young = 6, economy = 6, business = 4, standing = 3, treasury = 4 }
+why = { treasury = "Better wages in the north pay better taxes.", young = "Nobody asked them what their parents did.", economy = "The north makes things again, of a different kind.", business = "Engineers who don't have to be hired from Durmark.", standing = "Calder's name is on work read everywhere." }
+[projects.unfinished]
+biographer = "{finisher} handed out the first degrees in the north. In the third row was a woman with the {leader}'s letter in her bag."
+opposition = "The {leader} left the north a motto and a cold mill. It took {finisher} to put a university in it."
+textbook = "The University of the North, founded by the {leader}, awarded its first degrees under {finisher}."
 
 # ------------------------------------------------------------ briefings ---
 # "You only see the world through your ministers" (docs/DESIGN_PILLAR.md).
@@ -417,6 +676,98 @@ right_effects = { press = 2 }
 right_text = "You had believed {minister}, and were ready for it."
 wrong_effects = { press = -3 }
 wrong_text = "You had believed {minister}, and the papers want to know why."
+
+# "Put it in writing" (#624): once per disputed dilemma you may ask one of the
+# two to sign their account, for `cost` confidence. A true account is signed
+# with chance true_signs; a false one with false_signs plus false_shading
+# times how far that minister bends the truth (honesty, agenda, confidence),
+# at most false_most: about one in three for a typical minister. If you
+# believed a signed account that was wrong, signed_wrong_text replaces
+# wrong_text and its effects are halved. If you believed the other one and the
+# signed account was right, the note leaks. Two or more of each line per
+# department, at most 70 characters, and nothing about the facts themselves.
+[briefings.writing]
+cost = 2
+true_signs = 0.9
+false_signs = 0.15
+false_shading = 0.6
+false_most = 0.75
+signed_wrong_text = "You had believed {minister}, and it is that signature the papers want explained."
+leaked_effects = { press = -2 }
+leaked_text = "The signed note from {minister} that you set aside finds its way into the papers."
+
+[briefings.writing.lines.finance]
+signs = [
+  "Dated, initialled, and copied to the Treasury file.",
+  "There. I would sign it in front of the auditors.",
+]
+hedges = [
+  "On current information, and subject to the usual revisions.",
+  "I've put a range. The Treasury prefers a range.",
+]
+[briefings.writing.lines.interior]
+signs = [
+  "Signed. My officers will stand behind every word.",
+  "Here. Put it in the safe and quote me if you must.",
+]
+hedges = [
+  "It says 'assessed as likely'. That's as far as sources let me go.",
+  "Operational reasons. I've left the second page blank.",
+]
+[briefings.writing.lines.labour]
+signs = [
+  "Gladly. I've signed harder things on a picket line.",
+  "My name, today's date. Read it out to anyone you like.",
+]
+hedges = [
+  "I've written 'as reported to the department'. It's a fair wording.",
+  "Call it a summary. People tell us things, and things change.",
+]
+[briefings.writing.lines.foreign]
+signs = [
+  "Signed and sealed. You may show it to any ambassador.",
+  "Here it is, without a single 'however'.",
+]
+hedges = [
+  "I've called it a preliminary reading. Diplomacy likes the word.",
+  "Paragraph two reserves our position. Purely customary.",
+]
+[briefings.writing.lines.health]
+signs = [
+  "Signed, as I would sign a chart.",
+  "There you are. I'd give a patient's family the same page.",
+]
+hedges = [
+  "I've noted the margin of error. It is rather a wide one.",
+  "Pending further results, it says. One always waits for results.",
+]
+[briefings.writing.lines.agriculture]
+signs = [
+  "There. Signed on the bonnet of the car, but signed.",
+  "My hand on it, and now my name as well.",
+]
+hedges = [
+  "I've put 'weather permitting'. You learn to, in the regions.",
+  "It's what I was told at the market. I've written it that way.",
+]
+[briefings.writing.lines.justice]
+signs = [
+  "Signed and witnessed. It would stand up in court.",
+  "Here is my statement. I have struck nothing out.",
+]
+hedges = [
+  "Without prejudice, naturally. And subject to review.",
+  "You'll see 'it is understood that'. Understood by whom is a footnote.",
+]
+[briefings.writing.lines.chief_of_staff]
+signs = [
+  "Done, dated and filed. The duplicate is in your red box.",
+  "Signed. If I'm wrong, you'll know whose desk to clear.",
+]
+hedges = [
+  "I've kept it to a line. Paper has a way of travelling.",
+  "It says 'our present understanding'. I'd leave it at that.",
+]
 
 # --------------------------------------------------- statistics bureau ---
 # An independent office that publishes the true figures one quarter late
@@ -527,6 +878,46 @@ wrong = [
 # press that is structurally harsher on left-leaning governments: being
 # 'nice' slowly costs you Press. DESIGN EXPERIMENT — set press_bias_left = 0
 # to switch it off.
+# "The Calder you left": what a finished career hands on to the next one in
+# the same country. A carried decision sets inherited_<flag>, never the flag
+# itself, so `not_flags = ["inherited_..."]` keeps a settled question off the
+# desk. Rules and schema: docs/CONTENT.md ("Inherited countries").
+[inheritance]
+years = 4
+keep = 40   # percent of the way from normal to where each meter was left
+most = 6    # but never further than this from normal
+intro = "{years} years on, you take over a country that is still living with {last_leader}'s decisions."
+carry = [
+  { flag = "assisted_dying_law", kind = "law", text = "Terminally ill adults may end their own lives with two doctors' agreement." },
+  { flag = "conscription", kind = "law", text = "Eighteen-year-olds are still being called up for national service.", unless = ["call_up_ended"] },
+  { flag = "surveillance", kind = "law", text = "The security services may read encrypted messages without a warrant." },
+  { flag = "youth_ban", kind = "law", text = "Under-sixteens are banned from social media." },
+  { flag = "rent_controls", kind = "law", text = "Rents are still capped by law, and few new flats are going up." },
+  { flag = "public_homes", kind = "law", text = "The state is still building homes, a few thousand every year." },
+  { flag = "planning_deregulated", kind = "law", text = "Builders still need almost nobody's permission to build." },
+  { flag = "pension_age_raised", kind = "law", text = "The retirement age is 66, for everyone.", unless = ["pension_age_restored"] },
+  { flag = "pension_two_tier", kind = "law", text = "The retirement age is 66, or 63 after a life of manual work.", unless = ["pension_age_restored"] },
+  { flag = "water_nationalised", kind = "law", text = "Varn Water belongs to the state, debts and leaks included." },
+  { flag = "in_trade_bloc", kind = "law", text = "Calder is a member of the Northern Trade Bloc and lives by its rules." },
+  { flag = "velorum_built", kind = "law", text = "The Velorum works outside Dorn runs on the terms it was promised." },
+  { flag = "state_flood_cover", kind = "law", text = "The state insures the homes on the Varn floodplain that nobody else will." },
+  { flag = "oskel_dam", kind = "law", text = "The Oskel dam stands, with a drowned village behind it." },
+  { flag = "wetlands_restored", kind = "law", text = "The upper Varn runs through restored wetland, and no dam was built." },
+  { flag = "bank_public", kind = "law", text = "Ostrand Bank is a public bank, and every town hall wants a loan.", unless = ["bank_failed", "bank_dropped"] },
+  { flag = "imf_program", kind = "unfinished", text = "The International Monetary Fund's loan is not yet paid back." },
+  { flag = "state_of_exception", kind = "unfinished", text = "The emergency powers given to the police in Selm were never handed back.", unless = ["selm_powers_ended"] },
+  { flag = "farm_buyouts", kind = "unfinished", text = "Half the marsh farms have been bought out. The other half refuse to sell." },
+  { flag = "managed_retreat", kind = "unfinished", text = "Some families took the money and left the floodplain. Their neighbours stayed." },
+  { flag = "bank_failed", kind = "unfinished", text = "Savers who lost money in Ostrand Bank are still waiting for an answer.", unless = ["ostrand_savers_answered"] },
+]
+
+# What the Cabinet Secretary writes over the handover file, instead of the
+# `intro` in [dossier]. Even the civil service is split about the last leader.
+[inheritance.handover]
+served = "I put off retiring to see {last_leader} out. Half this building calls those years steady, the other half calls them slow. Now, the people round your table. I have been wrong about people before."
+voted_out = "The voters retired {last_leader} before I could retire myself. Some in this building wept, and some brought cake. Now, the people round your table. I have been wrong about people before."
+fell = "I meant to retire under {last_leader}, but that government went first. Some here call it brave, others say it never listened. Now, the people round your table. I have been wrong about people before."
+
 [politics]
 press_bias_left = 0.75
 press_bias_right = 0.0
@@ -560,6 +951,20 @@ name = "Private poll"
 description = "Large samples and focus groups in every region. Close to the truth, and priced like it."
 margin = 1.0
 cost = { treasury = -3 }
+
+# Any of them can be broken down further, for a price on top. Every poll
+# already asks each voter type, so the national poll stays the cheapest.
+[[polls.breakdowns]]
+by = "region"
+name = "Region"
+description = "The same poll with enough people asked in every region to tell them apart."
+cost = { treasury = -1 }
+
+[[polls.breakdowns]]
+by = "wealth"
+name = "Wealth"
+description = "The same poll, sorted by what people earn."
+cost = { treasury = -1 }
 
 # "Sleep on it": put a decision off for a while. You pay now for being seen
 # to dither, the quarter passes, and the paper comes back later with every
@@ -618,8 +1023,8 @@ juice = 20
 side = "left"
 headline = "Police shielded a killer to keep their informant"
 text = "A detective on the Varga case has talked. The widow is on the front page."
-effects = { progressives = -2, press = -2 }
-why = { progressives = "A murderer protected by the state, in print.", press = "The story runs for days." }
+effects = { young = -2, press = -2 }
+why = { young = "A murderer protected by the state, in print.", press = "The story runs for days." }
 set_flags = ["story_broke"]
 dilemma = "press_story_breaks"
 
@@ -629,8 +1034,8 @@ requires = { flags = ["dorn_coverup"], not_flags = ["dorn_exposed"] }
 juice = 25
 headline = "The report they buried: Dorn's water and the minister who knew"
 text = "Someone has sent the paper the 'preliminary' report, with your office's covering note."
-effects = { rural = -2, press = -3 }
-why = { rural = "Dorn's farmers read that their wells were known to be poisoned.", press = "A cover-up is the only story in town." }
+effects = { farmers = -2, press = -3 }
+why = { farmers = "Dorn's farmers read that their wells were known to be poisoned.", press = "A cover-up is the only story in town." }
 set_flags = ["story_broke"]
 dilemma = "press_story_breaks"
 
@@ -641,8 +1046,8 @@ juice = 15
 side = "left"
 headline = "Interior analysts searched the files of their own critics"
 text = "The paper has the search logs. Two of the names are its own journalists."
-effects = { progressives = -2, press = -2 }
-why = { progressives = "The powers they warned about, used as they warned.", press = "Journalists were on the list; the press takes it personally." }
+effects = { young = -2, press = -2 }
+why = { young = "The powers they warned about, used as they warned.", press = "Journalists were on the list; the press takes it personally." }
 set_flags = ["story_broke"]
 dilemma = "press_story_breaks"
 
@@ -673,9 +1078,9 @@ description = "Call it out in public. Your base rallies; the paper digs harder."
 text = "You name {paper} at a rally as 'the opposition's newsletter'. The crowd cheers."
 relation = -2
 effects = { press = -2 }
-if_left = { business = 2, rural = 1 }
-if_right = { workers = 2, progressives = 1 }
-why = { press = "Even rival papers close ranks when one is attacked.", business = "Business owners who think the left paper has it in for them cheer.", rural = "The countryside has never trusted a city paper.", workers = "Union members who think the right paper sneers at them cheer.", progressives = "A government standing up to a hostile owner." }
+if_left = { business = 2, farmers = 1 }
+if_right = { workers = 2, young = 1 }
+why = { press = "Even rival papers close ranks when one is attacked.", business = "Business owners who think the left paper has it in for them cheer.", farmers = "The countryside has never trusted a city paper.", workers = "Union members who think the right paper sneers at them cheer.", young = "A government standing up to a hostile owner." }
 set_flags = ["fought_press"]
 
 # ---------------------------------------------------------------- stats ---
@@ -757,7 +1162,7 @@ id = "workers"
 name = "Workers"
 description = "Unions, factory towns and the service economy."
 start = 54
-weight = 3.3
+weight = 2.6
 stances = { fairness = 0.6, prosperity = 0.3, security = 0.1 }
 wealth = { low = 0.5, middle = 0.45, high = 0.05 }
 per_turn = -1   # incumbency fatigue: -1 every 5 quarters
@@ -768,31 +1173,43 @@ id = "business"
 name = "Business"
 description = "Employers, investors and the chambers of commerce."
 start = 52
-weight = 2.2
+weight = 1.9
 stances = { prosperity = 0.8, fairness = -0.3, environment = -0.2 }
 wealth = { low = 0.05, middle = 0.45, high = 0.5 }
 per_turn = -1
 drift_every = 5
 
 [[factions]]
-id = "rural"
-name = "Rural Calder"
-description = "Farmers, small towns and the provinces."
+id = "farmers"
+name = "Farmers"
+description = "Farms, fishing boats and the villages that live off them."
 start = 52
-weight = 2.3
+weight = 1.8
 stances = { tradition = 0.6, security = 0.2, prosperity = 0.2 }
 wealth = { low = 0.45, middle = 0.45, high = 0.1 }
 per_turn = -1
 drift_every = 5
 
 [[factions]]
-id = "progressives"
-name = "Progressives"
-description = "Young, urban and impatient for change."
+id = "young"
+name = "Young people"
+description = "Students, renters and first-time voters, impatient for change."
 start = 54
-weight = 2.2
+weight = 1.7
 stances = { fairness = 0.6, environment = 0.7, tradition = -0.5 }
 wealth = { low = 0.35, middle = 0.5, high = 0.15 }
+per_turn = -1
+drift_every = 5
+
+# Mostly moved through your record: few decisions are about them alone.
+[[factions]]
+id = "retirees"
+name = "Retirees"
+description = "Pensioners in every town, who read the paper and always vote."
+start = 56
+weight = 2.0
+stances = { security = 0.5, tradition = 0.4, fairness = 0.3 }
+wealth = { low = 0.45, middle = 0.45, high = 0.1 }
 per_turn = -1
 drift_every = 5
 
@@ -1025,8 +1442,10 @@ name = "Dr. Oskar Lind"
 role = "Minister of Health"
 temperament = "cautious"   # as deputy (see [deputy])
 remit = "Hospitals, clinics and public health, and the largest payroll in government."
-cares = ["workers", "treasury", "progressives"]
+cares = ["workers", "treasury", "retirees"]
 honesty = 85
+briefs = ["retirees"]
+slant = "gloomy"   # sees pensioners on the wards, not at the bowls club
 resign_text = "Dr. Oskar Lind resigns and returns to the wards. 'I will not lend a doctor's name to decisions doctors would not make,' he tells the cameras."
 # Said when a warning of theirs comes true (cabinet.proven_right_confidence).
 proven_right = [
@@ -1071,11 +1490,11 @@ name = "Jonas Wilk"
 role = "Minister of Agriculture and the Regions"
 temperament = "ambitious"   # as deputy (see [deputy])
 remit = "Farming, fisheries, land and the regions outside the capital, from grants to flood defences."
-cares = ["rural", "economy"]
+cares = ["farmers", "economy"]
 honesty = 60
-briefs = ["rural"]
+briefs = ["farmers"]
 slant = "gloomy"   # pleads the farmers' case
-faction = "rural"
+faction = "farmers"
 resign_text = "Jonas Wilk leaves the cabinet and drives home to the provinces. By the weekend he is addressing farmers' rallies — against you."
 # Said when a warning of theirs comes true (cabinet.proven_right_confidence).
 proven_right = [
@@ -1129,10 +1548,10 @@ id = "justice"
 name = "Amara Vos"
 role = "Minister of Justice"
 temperament = "bold"   # as deputy (see [deputy])
-remit = "The courts, prisons and civil rights, and the law reforms the progressives watch most closely."
-cares = ["progressives", "stability"]
+remit = "The courts, prisons and civil rights, and the law reforms the young watch most closely."
+cares = ["young", "stability"]
 honesty = 80
-briefs = ["progressives"]
+briefs = ["young"]
 slant = "gloomy"   # warns of the activists' anger
 resign_text = "Amara Vos resigns, publishing her resignation letter in full. It uses the phrase 'the rule of law' eleven times."
 # Said when a warning of theirs comes true (cabinet.proven_right_confidence).
@@ -1230,16 +1649,59 @@ ambitious = "{title} had to be settled, so I settled it: {choice}. My department
 
 # Two papers, one evening (#567): some turns bring more than one paper, you
 # take one, and each of the others is decided by the minister who brought it.
-# Built but switched off until the desk can show it (#568). `chance` is per
-# paper that could be left to a minister; followups and election cards always
-# come alone, so about one turn in three has two.
+# `chance` is per paper that could be left to a minister; followups and
+# election cards always come alone, so about one turn in three has two.
+# `department_pays` and `forgiven` keep a second decision a turn from making
+# the game harder to win (#568): change them only with the balance report.
 [evenings]
-enabled = false
+enabled = true
 chance = 0.5
 third_chance = 0.15
+department_pays = 0.75
+forgiven = 0.5
+intro = "There is time for only one tonight. Whatever you leave is settled by the minister who brought it: their way, and mostly on their own department's budget. The rest of the cabinet will half blame you for it."
+paid = "Their own department met most of the cost."
 title = "While you read the other paper"
+[evenings.hints]
+cautious = "Settles things quietly and takes the path that upsets the fewest people."
+bold = "Would rather act tonight than hold another meeting."
+loyal = "Will do what they think you would do, judging by your record."
+ambitious = "Will see that their own department comes out of it well."
 [evenings.memos]
 cautious = "You had your hands full, so I settled {title} the quiet way: {choice}. It may not be what you would have chosen, but it should not come back to bite you."
 bold = "{title} wanted a decision, not another meeting, so it got one: {choice}. If there is noise in the morning, send it to my door."
 loyal = "I had to guess what you would want on {title}, and I guessed this: {choice}. Everything you have done so far told me so."
 ambitious = "{title} is dealt with: {choice}. You will find it suits my department. You did leave it to my department."
+
+# Subjects a player can choose never to meet (#625), in Options > Access.
+# `subjects` on a dilemma says which of them its text, news or callbacks deal
+# with (docs/CONTENT.md, "Painful subjects"). At most six: they share a page.
+[[subjects]]
+id = "child_death"
+name = "The death of a child"
+about = "Papers in which a child dies, or a parent has lost a son or daughter of any age."
+
+[[subjects]]
+id = "terminal_illness"
+name = "Assisted dying and illness"
+about = "Papers about assisted dying, and about patients who will die waiting for treatment."
+
+[[subjects]]
+id = "suicide_self_harm"
+name = "Suicide and self-harm"
+about = "Papers that mention either, or a death that may have been one."
+
+[[subjects]]
+id = "terror_attacks"
+name = "Terror attacks and bombings"
+about = "Papers about bombs, attacks on the public and hostages."
+
+[[subjects]]
+id = "police_violence"
+name = "Violence by police or soldiers"
+about = "Papers in which the state hurts or kills its own people, in the street or in a cell."
+
+[[subjects]]
+id = "epidemics"
+name = "Epidemics"
+about = "Papers about a deadly virus: lockdowns, full hospitals and vaccines."

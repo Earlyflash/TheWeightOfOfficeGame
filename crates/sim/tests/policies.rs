@@ -3,6 +3,7 @@
 //! at all with it off.
 
 use sim::balance::{self, Policy};
+use sim::content::Effects;
 use sim::validate::validate;
 use sim::{Content, Game, PolicyError, Replay, SaveGame};
 use std::sync::Arc;
@@ -131,6 +132,25 @@ fn a_level_drifts_the_meters_on_top_of_their_own_drift() {
     g.set_policy("welfare", 1).unwrap();
     turns(&mut g, 1);
     assert_eq!(meters(&g), (39, 64));
+}
+
+#[test]
+fn what_the_budget_did_is_logged_under_the_level_that_did_it() {
+    let mut g = game();
+    turns(&mut g, 1);
+    let at_work = |g: &Game| {
+        let mut log = g.state.log.iter();
+        log.rfind(|e| e.text.starts_with("Your budget")).cloned()
+    };
+    assert!(at_work(&g).is_none(), "the starting level moves nothing");
+    g.set_policy("tax", 0).unwrap();
+    turns(&mut g, 1);
+    let landed = at_work(&g).unwrap();
+    assert_eq!(landed.text, "Your budget at work: Taxes (Low).");
+    let changes = Effects::from([("treasury".into(), -2), ("town".into(), 1)]);
+    assert_eq!(landed.changes, changes);
+    let q = g.last_quarter("treasury").unwrap();
+    assert!(q.moves.contains(&(landed.text, -2)));
 }
 
 #[test]
@@ -302,16 +322,16 @@ fn switched_off_it_does_nothing() {
 }
 
 #[test]
-fn the_shipped_policies_are_valid_and_off() {
+fn the_shipped_policies_are_valid_and_on() {
     let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../content");
     let c = Content::load_dir(dir).unwrap();
-    assert!(!c.world.policies_enabled);
+    assert!(c.world.policies_enabled);
     let ids: Vec<&str> = c.world.policies.iter().map(|p| p.id.as_str()).collect();
     assert_eq!(ids, ["tax", "welfare", "defence", "infrastructure"]);
-    let on = c.clone().with_policies(true);
-    assert_ne!(on.version(), c.version());
+    let off = c.clone().with_policies(false);
+    assert_ne!(off.version(), c.version());
     // Taking office changes nothing: every starting level is neutral.
-    let g = Game::new(Arc::new(on), 1);
+    let g = Game::new(Arc::new(c), 1);
     assert!(g.policy_drift(24, &[]).is_empty());
 }
 

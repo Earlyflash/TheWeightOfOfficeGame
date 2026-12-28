@@ -76,7 +76,7 @@ threshold = 4.0           # % of the vote needed to win any seats
 id = "common_cause"
 name = "Common Cause"
 description = "Tooltip text"
-appeal = { workers = 3.0, progressives = 1.0 }  # who it draws when they don't vote for you
+appeal = { workers = 3.0, young = 1.0 }  # who it draws when they don't vote for you
 partner_min = 53.0        # joins your government if its factions' approval of you
                           # (weighted by appeal) is at least this; omit = never
 appeal_traits = { environment = 0.5 }  # optional: extra draw per point of a voter
@@ -504,6 +504,35 @@ two accounts from different ministers, an option missing an `if_right` entry
 or with the same effects for both, and briefings on campaign, speech or
 urgent dilemmas.
 
+#### In writing (`[briefings.writing]`)
+
+Once per disputed dilemma, before deciding, the player may ask one of the
+two ministers to put their account in writing (#624). The minister signs or
+hedges. It works on every dilemma with `[dilemma.briefings]`; nothing in the
+dilemma itself needs writing for it.
+
+```toml
+[briefings.writing]              # world.toml
+cost = 2                         # confidence the minister asked loses at once
+true_signs = 0.9                 # chance that a true account is signed
+false_signs = 0.15               # ...and a false one, by a perfectly straight minister
+false_shading = 0.6              # added per full step of shading (honesty, agenda, confidence)
+false_most = 0.75                # never more than this; must stay below true_signs
+signed_wrong_text = "..."        # you believed {minister}, who signed and was wrong:
+                                 #   replaces wrong_text, and wrong_effects are halved
+leaked_effects = { press = -2 }  # you believed the other one, and {minister}, who signed,
+leaked_text = "..."              #   was right: added to the news
+
+[briefings.writing.lines.finance]   # one table per advisor
+signs = ["...", "..."]           # at least two of each, 70 characters at most
+hedges = ["...", "..."]
+```
+
+Write the lines in the department's voice, never the person's (successors
+say them too), and about no particular fact, since any dilemma may use them.
+The answer is drawn from its own Rng, like the truth, so it never moves the
+game's random stream. It is kept if the dilemma is put off.
+
 #### Clues (`[[dilemma.briefings.accounts.clues]]`)
 
 Small things a watchful player could notice *before* deciding (#564). Which
@@ -571,6 +600,61 @@ agenda, notes of at most 120 characters, no placeholders but `{name}` and
 agenda): a sentence used only as a wrong note would give itself away to
 anyone who has played twice. Leave the whole block out for no file.
 
+### Inherited countries (`[inheritance]`)
+
+A finished career can hand its country on to a new one (#572):
+`Inheritance::of(&game)` takes what it left, `Game::inheriting` starts the
+next career from it. The last leader is history, never an opponent.
+
+```toml
+[inheritance]
+years = 4      # between the two careers
+keep = 40      # percent of the way from a meter's normal start to where it was left
+most = 6       # but no meter starts further than this from normal
+intro = "{years} years on, you take over a country..."   # opens the chronicle
+carry = [
+  { flag = "oskel_dam", kind = "law", text = "The Oskel dam stands, with a drowned village behind it." },
+  { flag = "bank_public", kind = "law", text = "...", unless = ["bank_failed"] },
+]
+```
+
+- `carry` lists the decisions that outlast a career, by the flag they set.
+  `kind` is `law` (still in force) or `unfinished`; `text` tells the next
+  leader how things stand; `unless` names flags that mean it was undone.
+  Every other flag is dropped, so no arc starts half-finished.
+- The new career starts with `inherited_<flag>`, never the flag itself, so
+  text about what *you* did can't fire and a normal game never sees it. Read
+  it like any flag: `not_flags = ["inherited_oskel_dam"]` keeps a settled
+  question off the desk, and a callback can bring it back up.
+- What a career inherited and didn't undo goes on to the one after it. An
+  option that undoes one sets a flag that the entry's `unless` names.
+- Every inherited career also has the flag `inherited_country`, for text about
+  the last leader in general.
+- **Naming them** (#574): `{last_leader}` is "President Hale", or "the last
+  President" when they had no name or share yours; `{Last_leader}` opens a
+  sentence; `{last_party}` is their party ("the {last_party}"). They work in
+  dilemmas, `press.toml`, `voices.toml` and this block, and only where an
+  `inherited_` flag is required, which the validator checks. Avoid pronouns
+  for them. Let some people miss them and some not.
+- Lines in `press.toml` and `voices.toml` can have a `requires` like a
+  dilemma's; one that holds puts them in the pool with the others.
+- `[inheritance.handover]` (`served`, `voted_out`, `fell`; at most 240
+  characters each) replaces the handover file's `intro`, by how the last
+  career ended.
+- `content/dilemmas/inherited.toml` holds the dilemmas only an heir meets.
+- Scenarios, shared seeds and the daily challenge never inherit. Saves and
+  replays keep the inheritance; replays leave the old leader's name out.
+- `polsim balance --chain` plays first careers, then reports how each bot does
+  after bad, average and good ones and after the worst and best twentieth.
+  `check.sh` holds the careful bot to its `balance.toml` targets in all five,
+  and judges dead content and dominant options there for the dilemmas that
+  need an inheritance (normal games leave those out).
+
+The validator wants carried flags that something sets, each once, a text of
+at most 120 characters, a `most` that keeps every meter clear of its fail
+line, and no option setting an `inherited_` flag. A carried flag that nothing
+reads is a dangling decision.
+
 ## `world.toml` — polls
 
 Polls give a noisy reading of every faction and of the vote, each within
@@ -589,7 +673,17 @@ description = "..."
 margin = 6.0          # readings are off by at most this, either way
 cost = {}             # meter changes when commissioned; never positive
 cooldown = 4          # turns before this tier can be used again (default 1)
+
+[[polls.breakdowns]]  # optional: a finer sample, offered for every tier
+by = "region"         # region | wealth, each at most once
+name = "Region"       # its tab on the phone
+description = "..."
+cost = { treasury = -1 }   # on top of the tier's; must cost something
 ```
+
+Every poll reads each voter type and the vote. A breakdown adds a reading
+for each region or wealth band, within the same margin, and never changes
+what the same poll says about the types.
 
 ## `world.toml` — the newsroom (the press as a player)
 
@@ -665,10 +759,10 @@ while the section is off.
 
 ## `world.toml`: policies (`[[policies]]`)
 
-Standing choices that feed the drift (`crates/sim/src/policies.rs`), step 1
-of the yearly budget room (#77). **Switched off** by `policies_enabled =
-false`, a top-level key that has to come before `[game]`: until it is `true`
-the policies are checked but do nothing.
+The yearly budget room (#77, `crates/sim/src/policies.rs`): standing choices
+that feed the drift. `policies_enabled`, a top-level key that has to come
+before `[game]`, switches it on; while it is `false` the policies are checked
+but do nothing.
 
 ```toml
 [[policies]]
@@ -678,21 +772,190 @@ description = "What the state takes."
 start = 3                 # the level you take office with, counted from 1
 [[policies.levels]]       # 3 to 5, lowest first
 name = "Lower"
-drift = { treasury = -1, business = 1 }  # optional; 1 to 5 points either way
-drift_every = 2           # ...applied every N turns (default 1)
+drift = { treasury = -1, business = 2 }  # optional; 1 to 5 points either way
+drift_every = 4           # ...applied every N turns (default 1)
 why = { treasury = "Less tax comes in.", business = "Lower bills." }
 ```
 
-Policy drift is added to the meters' own `per_turn`. `Game::set_policy` moves
+Policy drift lands after the meters' own `per_turn`, and is logged as "Your
+budget at work". The shipped levels all land every 4 turns, about once a year.
+Keep money dear: raising a point of treasury costs two points or more
+elsewhere, and spending one buys about two back at most. With an even trade
+the careful bot raises money every year and wins about 90% of games.
+`Game::set_policy` moves
 a policy between decisions, takes no turn, and works once per policy per
 calendar year (January to December on the game's calendar).
 `Game::policy_drift` gives the drift over the next turns, also for levels
 you are only considering, and `Game::budget_due` says when the year's budget
 is still to be set. The game shows it then, before the year's first paper
-(`crates/game/src/widgets/budget.rs`, #203); to see it while the switch is
-off, start the game with `--budget`. A level with drift must both help and hurt
+(`crates/game/src/widgets/budget.rs`, #203); screenshot runs leave the budget
+as it stands unless they pass `--budget`. A level with drift must both help and hurt
 something, and every drift needs a `why`. The balance bots set a budget only
 while the switch is on. Tests switch it on with `Content::with_policies`.
+
+## `question_time.toml`: the opposition's questions
+
+Question time (#208, `crates/sim/src/questions.rs`): every few turns, before
+the evening's paper, the biggest opposition party's leader asks `questions`
+questions in the chamber, and the player deflects, attacks or concedes each.
+It never falls on an evening with two papers, breaking news, a crisis, an
+election card or a new year's budget; it waits for the next quiet one.
+
+```toml
+enabled = true
+first_turn = 3
+every = 3          # turns between two question times, at least
+questions = 3
+again_after = 12   # turns before the same question may come back
+# title, intro ({rival} = the party asking), misled ({minister})
+
+[concede]          # and [deflect], [attack]
+name = "Concede"
+hint = "What it risks."
+[concede.fair]     # how it lands when the question was fair; [concede.unfair]
+text = "The chamber goes quiet."
+effects = { press = 2 }          # stats or factions, 1 to 5 either way
+why = { press = "Candour is news." }
+minister = -6      # confidence of the minister whose brief it is
+cabinet = 0        # ...and of every other minister
+cabinet_why = "{minister} heard it from the gallery."
+# [deflect.again]: instead, from the second time in one evening
+
+[warns]            # temperament -> the minister's note when it is fair
+[scoffs]           # ...and when it isn't
+[sketch]           # the papers' line: misfired, gave_away, dodged, candid, steady
+
+[[question]]
+id = "childhood_bedroom"
+topic = "Rents"
+minister = "justice"             # whose brief it is
+requires = { flags = ["..."] }   # when it may be asked (optional)
+weight = 4                       # default 1; more for what the player did
+text = "My daughter is thirty..."
+fair = { max = { young = 49 } }  # when it is a fair question; absent = always
+truth = "They were right. ..."
+untruth = "They were wrong. ..." # only with `fair`
+deflect = "..."                  # what you say, in each tone
+attack = "..."
+concede = "..."
+concede_flag = "conceded_rents"  # optional; something must read it
+```
+
+`fair` is judged on the true figures. The minister's note judges it on the
+figures they report, so a minister who shades their brief is wrong here too,
+and the player is told so afterwards. Texts are at most 210 characters.
+Draws have a random stream of their own. `Game::question` gives the question
+waiting, `Game::answer` answers it (no turn), `Game::sketch` the papers' line
+at the end. The careful balance bot sees the truth and concedes fair
+questions; keep its win rate about where it is with
+`Content::with_question_time(false)`. Screenshot runs stay away unless they
+pass `--questions [TONE,..]`.
+
+## `world.toml`: great projects (`[[projects]]`)
+
+One national project the player puts their name to in the first year, or none
+(#577, `crates/sim/src/projects.rs`). It needs feeding every year and only a
+second term finishes it. The six in the game (#578) are switched by the
+top-level `projects_enabled` (on since #578); while it is `false`, games play as if this
+didn't exist (`Content::with_projects` flips it in tests).
+
+```toml
+[[projects]]
+id = "canal"               # unique across meters, ministers, policies, dilemmas
+name = "The Long Canal"
+description = "Water from one coast to the other."
+cost = { treasury = -5 }   # each year of work; only takes
+why = { treasury = "Diggers want paying." }
+advice = [                 # ministers' views before you choose
+  { advisor = "labour", stance = "for", text = "..." },
+  { advisor = "agriculture", stance = "against", text = "..." },
+]
+protect_cost = 3           # political capital; 0 (the default) = it can't be protected
+paused = { text = "...", effects = { workers = -2 }, why = { workers = "..." } }
+starved = { text = "...", effects = { workers = -4 }, why = { workers = "..." } }
+cancelled = { text = "...", effects = { workers = -6 }, why = { workers = "..." } }
+
+[[projects.stage]]         # one a year, in order
+name = "Survey"
+text = "The route is pegged out."     # tells it in the chronicle
+effects = { workers = 1 }  # optional, except on the last stage
+why = { workers = "There is work." }
+
+[projects.unfinished]      # in the history books, if you left before it was done
+biographer = "{finisher} cut the ribbon on what the {leader} began."
+opposition = "..."
+textbook = "..."
+```
+
+- **When it is settled.** The turn a new calendar year begins settles the one
+  that ended. A funded year pays `cost` and builds the next stage. A paused
+  year pays nothing, builds nothing and lands `paused`. A funded year whose
+  money was raided, or whose bill would push a meter over its fail line, is
+  not billed: it builds nothing and lands `starved`. So the bill itself never
+  ends a game.
+- **How long.** One stage a year, so there must be more stages than a term has
+  years, and one fewer than the whole game has at most: with two three-year
+  terms, four or five. A scenario too short to finish it never offers it.
+- **Being asked.** From the third turn, still in the first year,
+  `Game::project_due` is true until the player starts one or declines them all.
+- **For and against.** At least one minister speaks for it and one against, and
+  added up over all its stages, bills included (`ProjectDef::in_all`), it must
+  win some voters and lose others.
+- **What the player can do** (`Game::move_project`, between decisions, no
+  turn): start one in the first calendar year, once a game; pause or resume,
+  one change a year; cancel, for good, which lands `cancelled` at once; and
+  protect the year's work for `protect_cost` political capital. A protected
+  year is built even if its money was raided or there is none; the bill is
+  still paid when it can be.
+- **Raiding it.** An option with `raids_project = true` takes the year's money.
+  It is offered only while there is some to take, its `effects` must gain
+  something, and what it costs is the starved year. A minister or deputy who
+  decides for the player may take it too.
+- **Reading it.** `project_stage` works like a meter in any `min` and `max`: the
+  stages built, 0 without a project or once it is cancelled. The sim sets the
+  flags `project_<id>` while it is under way, `project_<id>_finished` and
+  `project_<id>_cancelled`. Use them for history fragments about those endings.
+- **History books.** If you leave office with it under way and a stage or more
+  built, each account gains its `unfinished` paragraph before the verdict.
+  `{finisher}` is the party that takes over: the strongest opposition party
+  if you lost or fell, your own if you served to the end.
+
+`Game::project` gives the one under way and how it stands,
+`Game::can_move_project` says why something can't be done. The balance bots
+run a project when there are any, and `polsim balance` reports how often each
+was chosen, finished, cancelled or left unfinished.
+
+## Painful subjects (`[[subjects]]`, `subjects`)
+
+Some players have lived what the papers are about. In Options, Access,
+"Subjects to skip" lets them choose what their next new game leaves out, from
+a short list in `world.toml` (at most 6: they share a page):
+
+```toml
+[[subjects]]
+id = "child_death"
+name = "The death of a child"    # up to 36 characters
+about = "What it covers, for the player choosing."   # up to 160
+```
+
+Put `subjects = ["child_death"]` on every dilemma whose text, options,
+outcomes, delayed news or callbacks deal with one. Tag what is there, not only
+what the dilemma is about: a player who skips a subject should not meet it in
+the small print. A passing word doesn't need it.
+
+What a game does with a skipped subject:
+
+- A tagged dilemma is never drawn. As a `followup`, a newspaper story's
+  fallout or a scenario's `opens_with` it is dropped, and an ordinary paper
+  comes instead. So don't let a flag that only a tagged dilemma sets be the
+  only way to something every game needs.
+- A crisis passes over a tagged paper and settles after the stages that are
+  left. `subjects` on the `[[crisis]]` itself keeps the whole crisis away.
+- The end of the game doesn't count it as missed or name it.
+
+With nothing skipped, tags change nothing. `polsim balance --skip all` (or
+`--skip child_death,epidemics`) plays without them. The choice is kept in the
+save and the replay, and never sent anywhere (`docs/PRIVACY.md`).
 
 ## Breaking news (`urgent`)
 
@@ -798,15 +1061,23 @@ On some turns more than one paper reaches the desk and there is time for only
 one (`crates/sim/src/evenings.rs`, #567). You take one; each of the others is
 decided there and then by the minister who brought it (the dilemma's own
 `advisor`; your deputy if that seat has emptied), by their `temperament` as
-above. **Switched off** by `enabled = false` until the desk can show it
-(#568).
+above. The desk shows the papers side by side first, each with its title, the
+first sentence of its `text` and a hint at how its minister decides, so make
+that first sentence say what the paper is about (20 to 180 characters; a test
+checks). Opening one is final in the desktop game.
 
 ```toml
 [evenings]
-enabled = false
+enabled = true
 chance = 0.5           # that a paper a minister could decide brings another
 third_chance = 0.15    # that such an evening brings a third
+department_pays = 0.75 # share of a minister's treasury cost their budget meets
+forgiven = 0.5         # share of the cabinet's anger at it that you are spared
+intro = "There is time for only one tonight."  # over the papers to choose from
+paid = "Their own department met most of the cost."  # ends a note when it did
 title = "While you read the other paper"   # heading of the ministers' notes
+[evenings.hints]       # how such a minister decides; one per temperament
+cautious = "Settles things quietly."
 [evenings.memos]       # one per temperament in the cabinet
 cautious = "I settled {title} the quiet way: {choice}."
 ```
@@ -816,7 +1087,13 @@ alone: followups (and dilemmas you put off), campaign and speech cards,
 breaking news, dilemmas with an `away` option, those with no `advisor` or an
 empty seat, and the first dilemma of a game.
 
-Ministers' decisions land in full in the same quarter, after yours: effects,
+A second decision a turn would make the game much harder to win (the careful
+bot fell from 65% to 39%), so their department pays most of what a minister's
+decision costs the treasury (`department_pays`) and colleagues who mind it
+hold only part of it against you (`forgiven`). Change either, or `chance`,
+only with `polsim balance` beside you.
+
+The rest lands in full in the same quarter, after yours: effects,
 callbacks, flags, followups, delayed consequences and the cabinet's reaction.
 `Origin::by` names who took each one, and the log and later consequences say
 so. The report's `delegated` holds their notes. Sleeping on the open paper
@@ -829,8 +1106,87 @@ decision says which paper you took. The careful bots take the paper where the
 minister's pick looks worst to them, and `mean_delegated` in the balance
 report counts the rest. Tests switch it on with `Content::with_evenings`.
 
-The validator wants `chance` above 0 and up to 1, `third_chance` from 0 to 1,
-a `title`, and a memo for every temperament any minister or successor has.
+The validator wants `chance` above 0 and up to 1, `third_chance`,
+`department_pays` and `forgiven` from 0 to 1, an `intro`, a `title`, `paid`
+when departments pay anything, and a hint and a memo for every temperament any
+minister or successor has.
+
+## Long crises (`[[crisis]]`)
+
+A situation that stays on the desk for a year or more
+(`crates/sim/src/crisis.rs`, #569). It is an ordered set of four to six
+stages, each with its own paper, and a hidden `severity` from 0 to 100. Put
+the `[[crisis]]` in the `dilemmas/*.toml` file that holds its papers, or in
+`world.toml`. With none, games play as if this didn't exist.
+
+Its papers come on **extra turns**. You decide the turn's ordinary paper, then
+the crisis paper, and only then does the clock move, so elections, drift and
+delayed effects keep their dates. A crisis turn has the turn number and month
+of the paper before it.
+
+```toml
+[[crisis]]
+id = "bank_run"
+title = "The Bank That Can't Pay"
+advisor = "finance"        # the minister in charge
+requires = { min_turn = 4 }  # when it may start
+chance = 0.1               # each turn, once it may; at most once a game
+severity = 45              # where it starts, 1 to 99
+drift = 3                  # added every turn (default 0)
+every = 1                  # turns from one paper to the next (default 1)
+counts = "treasury"        # whose losses count as spent on it (the default)
+settles_below = 50         # after the last stage: won below this, else lost
+intro = "Queues form outside the bank."   # opens it in the chronicle
+push = [                   # added every turn that `requires` holds
+  { requires = { max = { treasury = 30 } }, severity = 4, why = "Nobody believes we can pay." },
+]
+won = { text = "...", effects = { economy = 4 }, set_flags = ["bank_saved"] }
+lost = { text = "...", effects = { economy = -8 }, set_flags = ["bank_failed"] }
+backed_out = { text = "...", set_flags = ["bank_dropped"] }
+
+[[crisis.stage]]           # four to six, in order
+name = "Rumours"
+dilemma = "bank_rumours"   # followup_only = true, deferrable = false, no requires
+```
+
+An option on one of its papers says what it does to the crisis:
+
+```toml
+crisis = { severity = -15 }      # better; positive is worse
+crisis = { back_out = true }     # ends it here
+```
+
+- **How it ends.** Severity 0 wins it and 100 loses it, but not before its
+  fourth paper is decided. After the last stage `settles_below` decides. An
+  option with `back_out` ends it at any stage. Its price is the option's own
+  `effects`, so the player sees it before choosing; `backed_out` can't have any.
+- **What you have spent.** `crisis_severity` and `crisis_spent` work like
+  meters in `min` and `max`, only on a crisis's own papers and in its `push`.
+  Use them in `callbacks` so a paper or its consequences bring up what you have
+  already sunk into it: `requires = { min = { crisis_spent = 15 } }`. Both read
+  0 once it is over, which a `delayed` effect may outlive.
+- **When it waits.** One crisis runs at a time, never from the first turn, and
+  only with room for every stage before the game ends. While an `away` option
+  has you abroad it waits, and your deputy never decides its papers.
+  They can't be slept on.
+
+While it runs, a folder on the desk shows its `title`, the current stage's
+`name` and which way it is heading, in the words of the minister in `advisor`
+(#570). Open, it lists each decision and its cost, and the minister gives the
+`why` of any `push` at work, so write a `why` they could say aloud. The
+severity itself is never shown. Keep `title` short (about 30 characters) so it
+fits the folder and the calendar. `leader --crisis` plays with a made-up
+crisis (`crates/game/fixtures/crisis.toml`) for screenshots.
+
+The first real one is the run on Ostrand Bank (`dilemmas/ostrand_bank.toml`).
+`polsim balance` reports in how many games each crisis came up and how it
+ended, and a test fails if one of its endings is never reached.
+
+`Game::crisis` gives the running one and how it stands, `Game::crisis_turn`
+says whether its paper is on the desk, and `state.crises` keeps every decision,
+its cost and the outcome.
+
+The validator checks all of this, and that some option backs out at a price.
 
 ## `world.toml` — sleep on it
 
@@ -909,6 +1265,7 @@ id = "port_strike"
 title = "The Docks Fall Silent"
 advisor = "labour"              # who briefs you (optional)
 tags = ["economy", "arc:selm"]
+subjects = ["police_violence"]  # painful subjects it deals with; see below
 image = "events/port_strike.png"  # optional picture; see `events/` below
 weight = 10                     # relative draw chance (default 10)
 once = true                     # default true; false = repeatable
@@ -1189,8 +1546,8 @@ shows the public finding out at once.
 ## `leader.toml`
 
 What "Your leader" offers before a new game (`sim::leader`): the player's
-name, their party's name and a portrait. Cosmetic only, so it isn't part of
-the content version. The first of each list is the default.
+name, their party's name and a portrait. Those are cosmetic, so they aren't
+part of the content version. The first of each list is the default.
 
 ```toml
 names = ["Rowan Hale", "Maren Keane"]        # at most 24 characters
@@ -1209,6 +1566,66 @@ autoplay) all of them read "the President", known as "they".
 The validator wants plain names within the limits, no repeats, the first
 party to match `world.toml`, no rival's name and art for every portrait.
 
+### Who you were before (`[[background]]`)
+
+What the player did before politics (`sim::background`). Unlike the rest of
+the file it changes how a game plays, so its numbers count towards the
+content version (its words don't).
+
+```toml
+[[background]]
+id = "doctor"                                  # sets the flag was_doctor
+name = "Doctor"                                # at most 20 characters
+story = "Before politics you ran a hospital ward. ..."  # at most 150
+aim = "Never sell a patient's place ..."       # private; at most 110
+start = { retirees = 6, press = -6 }           # meters, 1 to 8 either way
+confidence = { health = 10, chief_of_staff = -10 }  # ministers, 1 to 12
+```
+
+- `start` and `confidence` each add up to 0: no background is the easy one.
+  The story opens the chronicle; the picker adds who starts warmer and
+  cooler by itself.
+- "None" is always on offer and plays as if backgrounds didn't exist. Shared
+  seeds and the daily challenge always play it. Saves and replays keep the
+  pick.
+- `was_<id>` reads like any other flag, in `requires` and `callbacks`. Only a
+  background can set one.
+
+An option can depend on the background, with the reason shown on its slip
+(at most 90 characters):
+
+```toml
+[[dilemma.options]]
+label = "Ring the generals yourself"
+open_to = { army_officer = "You served with half of them." }
+
+[[dilemma.options]]
+label = "Close the hospital"
+closed_to = { doctor = "You trained there. You can't sign this." }
+```
+
+- `open_to`: only these backgrounds are offered it. Nobody else hears of it.
+- `closed_to`: these backgrounds see it under a padlock and can't take it.
+- Each background opens five options and closes one
+  (`crates/sim/tests/background.rs`), and none may be the noble one or the
+  villain. A special option is different, not better: a minister argues
+  against it and it has a real cost.
+- An open option adds a line to its slip. Breaking news (`urgent`) has no
+  room for one in large text, so don't give it any.
+- Not both on one option. Whoever the player was, and with "None", at least
+  two options without `requires` must stay open.
+
+**The private aim.** `aim` completes "Your private aim: ..." in the picker and
+in the chronicle's first line. Nobody in the game mentions it, but the
+history books judge it: `history.toml` has three `aim_*` fragments for each
+background, `met`, `broken` (a flag went against it) and `short` (none did,
+but the final meter is too low). Exactly one of the three must fit any
+finished game, and their weight puts them before every decision.
+
+Check them with `polsim balance --backgrounds`, which also says how often
+each aim is met, or play one with
+`polsim --background doctor play` or `leader --background doctor`.
+
 ## Validator checks (`polsim validate`)
 
 Errors: duplicate/invalid ids, unknown meters/advisors/followups, flags that
@@ -1221,9 +1638,10 @@ or has a cost without a `why`, a `[dilemma.deferred]` block on a dilemma with
 `deferrable = false`, an `unlock` naming a win nobody can have, honesty outside 0-100, a meter on two
 ministers' `briefs` or (once anyone briefs) on none, a dilemma `image` that
 isn't a PNG under `events/` or doesn't exist, an `away` option without
-`[deputy]` memos for every temperament in the cabinet.
+`[deputy]` memos for every temperament in the cabinet, a subject that
+`world.toml` doesn't list.
 
-Warnings: overlong text/labels, missing outcome text, unreachable followups,
+Warnings: a subject nothing is about, overlong text/labels, missing outcome text, unreachable followups,
 every option gated, **dangling decisions** (a flag set but never read — every
 remembered decision should matter later), **Pareto-dominated options** (one
 option is at least as good on every meter — not a real dilemma).
@@ -1236,7 +1654,9 @@ three people from the factions the decision moved most, angriest first
 fell by less than 4 is **worried**, and one that fell by 4 or more is
 **angry**. Lines take turns in an order drawn from the seed
 (`sim::rotation`), so nobody repeats themselves until that faction and mood's
-pool runs out, and picking never changes the game.
+pool runs out, and picking never changes the game. Of the lines whose turn it
+is, one whose `region` is where that faction moved most goes first, so spread
+each pool over the regions its voters live in.
 
 ```toml
 [[line]]                      # a pool line
@@ -1244,7 +1664,8 @@ faction = "workers"
 mood = "angry"                # pleased | worried | angry
 name = "Gerda"
 job = "shop steward"
-place = "Selm"
+place = "Selm"                # printed "Gerda, a shop steward in Selm"
+region = "selm_coast"         # optional: the [[election.regions]] it is in
 text = "We built this country with our backs."   # no quotation marks, <= 200 chars
 
 [[line]]                      # a dilemma line: replaces the pool

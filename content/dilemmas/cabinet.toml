@@ -56,7 +56,7 @@ effects = { business = -4, press = -3 }
 label = "Bring her back in: a binding fiscal rule"
 lean = 2
 outcome = "You give Moravec what she has wanted for two years: a legal cap on borrowing. She tells the morning programmes the government is 'serious again'."
-effects = { treasury = 3, business = 3, workers = -5, progressives = -2, fairness = -4 }
+effects = { treasury = 3, business = 3, workers = -5, retirees = -2, young = -2, fairness = -4 }
 confidence = { finance = 30 }
 clear_flags = ["disloyal_finance"]
 set_flags = ["fiscal_rule"]
@@ -65,7 +65,8 @@ fairness = "The rule protects the books before it protects anyone who needs them
 treasury = "Borrowing capped by law."
 business = "Predictable public finances."
 workers = "Every future pay rise now has to fit under her cap."
-progressives = "Austerity, written into statute."
+retirees = "Pensions have to fit under the cap like everything else."
+young = "Austerity, written into statute."
 [[dilemma.options.advice]]
 advisor = "finance"
 stance = "for"
@@ -142,12 +143,12 @@ text = "Since the party confidence vote, Brand knows you will pick a public figh
 label = "Order a leak inquiry"
 lean = 1
 outcome = "Security vetting officers start interviewing the dozen. Brand volunteers to go first."
-effects = { stability = 2, press = -4, progressives = -3 }
+effects = { stability = 2, press = -4, young = -3 }
 set_flags = ["leak_hunt"]
 [dilemma.options.why]
 stability = "Classified papers are meant to stay classified."
 press = "Journalists don't like leak hunts. They are usually the ones hunted."
-progressives = "Spies turned on the cabinet room."
+young = "Spies turned on the cabinet room."
 [[dilemma.options.advice]]
 advisor = "interior"
 stance = "for"
@@ -160,7 +161,7 @@ text = "An inquiry that can seize journalists' records will. I'd want a judge si
 in_turns = 3
 chance = 0.4
 text = "The leak inquiry finds nothing on Brand. It does, however, seize a reporter's phone records, and the reporter finds out."
-effects = { press = -6, progressives = -3 }
+effects = { press = -6, young = -3 }
 
 [[dilemma.options]]
 label = "Give him the budget he wanted"
@@ -232,7 +233,7 @@ text = "Ashby's challengers counted on the unions in the leadership contest, and
 label = "Give the unions a seat at the budget table"
 lean = -2
 outcome = "Union leaders will sit in on budget talks. Halloran calls it 'a government remembering itself'."
-effects = { workers = 6, business = -6, treasury = -3 }
+effects = { workers = 5, business = -7, treasury = -4 }
 confidence = { labour = 15 }
 clear_flags = ["disloyal_labour"]
 set_flags = ["union_seat"]
@@ -253,7 +254,7 @@ text = "A veto over the budget for whoever shouts loudest. Every bond auction wi
 label = "Promise a pay review, nothing more"
 lean = -1
 outcome = "You announce an independent review of public-sector pay, reporting in a year. Halloran calls it 'a start', which from her is nearly a compliment."
-effects = { workers = 3, treasury = -4, business = -1 }
+effects = { workers = 5, treasury = -3, business = -1 }
 confidence = { labour = 15 }
 [dilemma.options.why]
 workers = "Something on the table, at last."
@@ -318,12 +319,12 @@ text = "You sent Ruth Halvard to prosecutors over Ledger. The opposition now ask
 label = "Let her take the blame"
 lean = 0
 outcome = "Vos stands at the podium and says the words. She keeps her job, on paper, but she has spent the trust she built with you, and everyone knows it."
-effects = { press = 4, progressives = -2 }
+effects = { press = 4, young = -2 }
 clear_flags = ["loyal_justice"]
 set_flags = ["vos_took_fall"]
 [dilemma.options.why]
 press = "A name, an apology, a story that ends."
-progressives = "A justice minister admitting she leaned on prosecutors."
+young = "A justice minister admitting she leaned on prosecutors."
 [[dilemma.options.advice]]
 advisor = "justice"
 stance = "for"
@@ -336,18 +337,18 @@ text = "If she carries this for you, she owns a piece of you. Ministers collect 
 in_turns = 3
 chance = 0.3
 text = "A reporter works out that Vos was abroad the week the call was made. The question now is who she was covering for."
-effects = { press = -8, progressives = -3 }
+effects = { press = -8, young = -3 }
 
 [[dilemma.options]]
 label = "Take responsibility yourself"
 lean = 0
 outcome = "You tell Parliament the call came from your office, so it is on you. It is a bad day, and an honest one."
-effects = { press = -4, stability = -1, progressives = 2 }
+effects = { press = -4, stability = -1, young = 2 }
 confidence = { justice = 5 }
 [dilemma.options.why]
 press = "'Leader admits pressure on prosecutors.'"
 stability = "Doubt reaches the top office."
-progressives = "Rare honesty."
+young = "Rare honesty."
 [[dilemma.options.advice]]
 advisor = "foreign"
 stance = "for"
@@ -361,9 +362,9 @@ text = "You only get to fall on your sword so many times. Let my ministry absorb
 label = "Make prosecutors fully independent"
 lean = -1
 outcome = "You put the prosecution service beyond the reach of any minister, yours included. The story moves from the call to the reform."
-effects = { progressives = 4, stability = -2, military = -2 }
+effects = { young = 4, stability = -2, military = -2 }
 [dilemma.options.why]
-progressives = "Fixing the system, not just the scandal."
+young = "Fixing the system, not just the scandal."
 stability = "A prosecution service that answers to no one."
 military = "The security services fear prosecutors with no brake."
 [[dilemma.options.advice]]
@@ -403,13 +404,13 @@ text = "With Aldo Fenn gone, nobody in your office saw this coming. Fenn would h
 label = "Fund the winter plan he wants"
 lean = -2
 outcome = "You find the money for two thousand extra winter beds. Lind thanks you on the steps of a children's hospital and, for the first time in months, means it."
-effects = { treasury = -5, progressives = 3, workers = 2, stability = 1 }
+effects = { treasury = -5, young = 3, workers = 2, stability = 1 }
 confidence = { health = 30, finance = -10 }
 clear_flags = ["disloyal_health"]
 set_flags = ["winter_plan"]
 [dilemma.options.why]
 treasury = "Two thousand beds, staffed, for four months."
-progressives = "A government that listened to the doctors."
+young = "A government that listened to the doctors."
 workers = "Nurses get the overtime they were promised."
 stability = "No winter-crisis headlines, for now."
 [[dilemma.options.advice]]
@@ -424,17 +425,17 @@ text = "A minister signs a letter and gets his budget. Every department head wil
 in_turns = 3
 chance = 0.35
 text = "Because of the winter plan, Lind's beds open, and the nurses to staff them are poached from care homes. Three homes close a wing."
-effects = { rural = -3, progressives = -1 }
+effects = { farmers = -3, young = -1 }
 
 [[dilemma.options]]
 label = "Sack him"
 lean = 1
 outcome = "Lind is out by the evening news. He goes straight back to his old hospital and gives his first interview in scrubs."
-effects = { press = 2, progressives = -4, workers = -2 }
+effects = { press = 2, young = -4, workers = -2 }
 confidence = { health = -100 }
 [dilemma.options.why]
 press = "No minister campaigns against their own government."
-progressives = "A doctor sacked for warning about the wards."
+young = "A doctor sacked for warning about the wards."
 workers = "Health unions take it personally."
 [[dilemma.options.advice]]
 advisor = "chief_of_staff"
@@ -454,12 +455,12 @@ effects = { stability = -2, workers = -2 }
 label = "Publish every ward's waiting times"
 lean = 1
 outcome = "You publish waiting times for every ward in Calder, best to worst. The debate moves from 'collapse' to which hospitals are badly run, which is not quite where Lind wanted it."
-effects = { press = 3, stability = -2, rural = -2 }
+effects = { press = 3, stability = -2, farmers = -2 }
 confidence = { health = -10 }
 [dilemma.options.why]
 press = "Data, not slogans: the papers love a league table."
 stability = "Some of the worst wards are genuinely frightening."
-rural = "The small country hospitals sit at the bottom of the table."
+farmers = "The small country hospitals sit at the bottom of the table."
 [[dilemma.options.advice]]
 advisor = "interior"
 stance = "for"
@@ -472,7 +473,7 @@ text = "A league table sends every patient who can travel to the top ten hospita
 in_turns = 3
 chance = 0.3
 text = "Because the ward tables were published, two rural hospitals lose their consultants to city trusts. Neither can recruit replacements."
-effects = { rural = -3, workers = -1 }
+effects = { farmers = -3, workers = -1 }
 
 # ----------------------------------------------------------------------
 
@@ -525,12 +526,12 @@ effects = { press = -5, stability = -2 }
 label = "Bring him back with a seat in cabinet"
 lean = 0
 outcome = "Fenn becomes Minister without Portfolio and keeps the office next to yours. Ashby's signature count stops at fifty-eight."
-effects = { press = -2, progressives = -2, stability = 2, fairness = -2 }
+effects = { press = -2, young = -2, stability = 2, fairness = -2 }
 confidence = { chief_of_staff = 30 }
 clear_flags = ["disloyal_chief_of_staff"]
 [dilemma.options.why]
 press = "'Rewarded for disloyalty.'"
-progressives = "Another unelected fixer with a ministerial car."
+young = "Another unelected fixer with a ministerial car."
 stability = "The challenge loses its man on the inside."
 fairness = "Plotting against his boss earned him a ministry."
 [[dilemma.options.advice]]

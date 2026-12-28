@@ -24,14 +24,14 @@ text = "You sacked Wilk over a villa. The papers are asking whether the rule is 
 label = "Sack her and pause the treaty"
 lean = 0
 outcome = "Castell clears her office the same evening. The treaty goes into a drawer, and Durmark's shipping lobby goes to the newspapers."
-effects = { standing = -6, economy = -3, press = 5, progressives = 3 }
+effects = { standing = -6, economy = -3, press = 5, young = 3 }
 set_flags = ["castell_sacked"]
 confidence = { foreign = -100 }
 [dilemma.options.why]
 standing = "Two years of talks stop dead, and Durmark takes it personally."
 economy = "Exporters had priced in cheaper freight."
 press = "Swift and clean. The papers approve."
-progressives = "One rule for everyone."
+young = "One rule for everyone."
 [[dilemma.options.advice]]
 advisor = "foreign"
 stance = "against"
@@ -45,10 +45,10 @@ text = "The declaration rules are not optional. If she didn't know, she should h
 label = "Make the shares go into a blind trust; she finishes the deal"
 lean = 1
 outcome = "The stake goes into a blind trust and Castell signs the treaty on time. Nobody can quite say what a blind trust is for, once everyone has seen what's in it."
-effects = { press = -4, progressives = -3, economy = 4, business = 3 }
+effects = { press = -4, young = -3, economy = 4, business = 3 }
 [dilemma.options.why]
 press = "'A blind trust, after the fact.'"
-progressives = "The treaty still makes her husband richer."
+young = "The treaty still makes her husband richer."
 economy = "Cheaper freight from the spring."
 business = "Exporters get the deal they lobbied for."
 [[dilemma.options.advice]]
@@ -63,20 +63,20 @@ text = "A trust set up once the story broke fixes nothing. The conflict happened
 in_turns = 5
 chance = 0.45
 text = "Halvard Lines posts record profits and thanks 'the Calder treaty' by name in its annual report."
-effects = { press = -5, progressives = -3 }
+effects = { press = -5, young = -3 }
 
 [[dilemma.options]]
 label = "Stand by her: the treaty is good for Calder"
 lean = 1
 outcome = "You tell Parliament that Castell has your full confidence. She thanks you privately, and asks for one more favour: that nobody looks at her phone."
-effects = { press = -6, progressives = -4, economy = 3 }
+effects = { press = -6, young = -4, economy = 3 }
 set_flags = ["backed_castell"]
 confidence = { foreign = 15 }
 followup = "castell_messages"
 followup_in = 3
 [dilemma.options.why]
 press = "You've put your name on a story that isn't finished."
-progressives = "A minister protected from her own rules."
+young = "A minister protected from her own rules."
 economy = "The treaty goes through on time."
 [[dilemma.options.advice]]
 advisor = "foreign"
@@ -145,10 +145,10 @@ text = "Text messages to my own husband. If I go for that, nobody in this cabine
 label = "Refer it to the prosecutors and let them decide"
 lean = -1
 outcome = "The file goes to the prosecutors. Castell stays in post while they read it, and so does the story."
-effects = { progressives = 4, press = -2, stability = -3 }
+effects = { young = 4, press = -2, stability = -3 }
 confidence = { foreign = -20, justice = 8 }
 [dilemma.options.why]
-progressives = "The law applies to ministers too."
+young = "The law applies to ministers too."
 press = "A minister under criminal investigation, still in office."
 stability = "Months of uncertainty at the top of government."
 [[dilemma.options.advice]]
@@ -169,11 +169,11 @@ effects = { press = -3, stability = -2 }
 label = "Ride it out: it's a family's private messages"
 lean = 1
 outcome = "You call the leak a crime and the story a smear. Castell stays. So does the question."
-effects = { press = -9, progressives = -6, standing = 2 }
+effects = { press = -9, young = -6, standing = 2 }
 confidence = { foreign = 10, justice = -10 }
 [dilemma.options.why]
 press = "You've now defended her twice."
-progressives = "Insider dealing, waved through."
+young = "Insider dealing, waved through."
 standing = "Durmark is relieved its treaty partner hasn't changed."
 [[dilemma.options.advice]]
 advisor = "foreign"
@@ -187,4 +187,4 @@ text = "Then I'd ask you to accept that I won't defend this in Parliament."
 in_turns = 3
 chance = 0.5
 text = "A second batch of messages appears. In one, Castell tells her husband: 'Buy before Thursday.'"
-effects = { press = -8, progressives = -4, stability = -3 }
+effects = { press = -8, young = -4, stability = -3 }

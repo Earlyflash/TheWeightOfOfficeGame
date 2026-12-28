@@ -8,24 +8,58 @@ advisor = "health"
 requires = { min_turn = 3 }
 weight = 14
 tags = ["health", "arc:fever"]
+subjects = ["epidemics"]
 text = """
 A respiratory virus is spreading in the eastern provinces. Hospitals there are at capacity. Oskar Lind wants a two-week national lockdown starting tomorrow. Ines Moravec says two weeks will become two months, and that a lockdown kills too — just more slowly, and off camera.
 """
+
+# Two accounts of how deadly the fever is: see docs/CONTENT.md, "Conflicting briefings".
+[dilemma.briefings]
+in_turns = 3
+[[dilemma.briefings.accounts]]
+advisor = "health"
+text = "It kills one in fifty of those who catch it, and it does not only take the old. I have seen the ward lists."
+truth = "The count is in: the fever killed one in fifty of those who caught it, many of them under forty."
+[[dilemma.briefings.accounts.clues]]
+source = "paper"
+text = "The eastern provinces have ordered new ledgers for births, marriages and deaths. The old ones usually last until spring."
+noticed = "the eastern registry offices running out of pages"
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "I've been asked for eleven this week, and three of them short. I'm not a man who counts, as a rule."
+by = "Matthis, joiner, the eastern provinces"
+noticed = "the joiner in the east with eleven orders in a week"
+[[dilemma.briefings.accounts]]
+advisor = "finance"
+text = "Ten times as many have had it as the wards know of, and most took it for a cold. It is no worse than a flu winter."
+truth = "The count is in: for each patient in a ward, a hundred had shrugged it off. It killed no more than a flu winter."
+[[dilemma.briefings.accounts.clues]]
+source = "paper"
+text = "Chemists in the east report record sales of throat sweets and handkerchiefs. Sales of everything else are normal."
+noticed = "the record sales of throat sweets in the east"
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "Whole shift had it at the mill, me included. Three days of soup and back on the Thursday."
+by = "Rena, spinner, the eastern line"
+noticed = "the mill shift that was back at work by Thursday"
 
 [[dilemma.options]]
 label = "National lockdown, starting tomorrow"
 lean = -2
 outcome = "The streets empty overnight. The hospitals hold. The shops do not."
-effects = { economy = -8, treasury = -5, business = -6, stability = 2, progressives = 2, security = 3, prosperity = -2 }
+effects = { economy = -8, treasury = -5, business = -6, stability = 2, young = 2, security = 3, prosperity = -2 }
 set_flags = ["fever_lockdown"]
 [dilemma.options.why]
 economy = "Two months of a frozen economy."
 treasury = "Furlough payments for a million workers."
 business = "Small firms go under by the thousand."
 stability = "A country that pulled together."
-progressives = "Science-led government."
+young = "Science-led government."
 security = "You shut the country down before the wards overflowed."
 prosperity = "You closed the shops first and counted the cost later."
+[dilemma.options.if_right]
+health = { text = "Shutting the country early saved tens of thousands of lives, and people know it.", effects = { stability = 9, press = 6, workers = 4, retirees = 5, standing = 5 } }
+finance = { text = "You closed a whole country for a bad cold.", effects = { press = -4, business = -2, economy = -2 } }
 [[dilemma.options.advice]]
 advisor = "health"
 stance = "for"
@@ -38,17 +72,20 @@ text = "Lockdowns kill too: bankruptcies, missed cancer screenings, despair. The
 in_turns = 3
 chance = 0.6
 text = "A report finds child mental-health referrals doubled during the lockdown. School results have collapsed in the poorest districts."
-effects = { workers = -3, progressives = -2 }
+effects = { workers = -3, young = -2 }
 
 [[dilemma.options]]
 label = "Restrictions in the east only"
 lean = 0
 outcome = "Checkpoints go up on the eastern highways. Most people go around them."
-effects = { economy = -2, rural = -4, fairness = -2 }
+effects = { economy = -2, farmers = -4, fairness = -2 }
 [dilemma.options.why]
 economy = "Some disruption, contained."
-rural = "The east feels sacrificed for the capital."
+farmers = "The east feels sacrificed for the capital."
 fairness = "The east was locked in while the capital stayed out late."
+[dilemma.options.if_right]
+health = { text = "Half the east is in mourning, and the rest of the country was barely warned.", effects = { stability = -4, farmers = -3, press = -2 } }
+finance = { text = "The east asks why it alone was shut in for so little.", effects = { farmers = -2, press = -1 } }
 [[dilemma.options.advice]]
 advisor = "agriculture"
 stance = "against"
@@ -68,13 +105,16 @@ set_flags = ["fever_wave"]
 label = "Keep everything open; protect the vulnerable"
 lean = 2
 outcome = "Care homes are sealed. Everything else stays open. The economy barely notices — for now."
-effects = { business = 5, economy = 2, progressives = -4, prosperity = 2, security = -3 }
+effects = { business = 5, economy = 2, young = -4, prosperity = 2, security = -3 }
 [dilemma.options.why]
 business = "Open for business."
 economy = "No lost output."
-progressives = "Gambling with lives."
+young = "Gambling with lives."
 prosperity = "You kept the country at work."
 security = "You were warned about the hospitals and left the doors open."
+[dilemma.options.if_right]
+health = { text = "You left the doors open to something that killed the young as well as the old.", effects = { stability = -10, press = -7, young = -5, workers = -4, retirees = -4 } }
+finance = { text = "You held your nerve, and the shops, schools and wages are all still there.", effects = { economy = 2, stability = 2, workers = 2 } }
 [[dilemma.options.advice]]
 advisor = "finance"
 stance = "for"
@@ -86,21 +126,24 @@ text = "This isn't a bad flu. In three weeks you'll have the pictures of the cor
 [[dilemma.options.delayed]]
 in_turns = 2
 chance = 0.8
-text = "Hospitals overflow. Field morgues appear on the evening news."
-effects = { stability = -8, progressives = -6, workers = -4, press = -6, fairness = -2 }
+text = "Everyone seems to catch it at once. Hospital corridors fill with trolleys, and half the buses have nobody to drive them."
+effects = { stability = -4, young = -3, workers = -3, press = -3, fairness = -2 }
 set_flags = ["fever_wave"]
 
 [[dilemma.options]]
 label = "Close the Durmark border"
 lean = 2
 outcome = "Border crossings shut. Durmark protests. The virus, already inside, does not notice."
-effects = { standing = -5, rural = 3, military = 3, economy = -3, security = 2 }
+effects = { standing = -5, farmers = 2, military = 3, economy = -3, security = 2 }
 [dilemma.options.why]
 standing = "Durmark and the bloc protest unilateral closure."
-rural = "Feels like doing something."
+farmers = "Feels like doing something."
 military = "The army controls the crossings."
 economy = "Cross-border trade halts."
 security = "You guarded the crossings, whatever the doctors said."
+[dilemma.options.if_right]
+health = { text = "The border was shut on something already inside, and weeks were lost.", effects = { stability = -5, press = -4 } }
+finance = { text = "You stopped the trade with Durmark over a bad winter's coughing.", effects = { economy = -2, standing = -1 } }
 [[dilemma.options.advice]]
 advisor = "interior"
 stance = "for"
@@ -120,6 +163,39 @@ text = "Cases keep rising despite the closed border. The fever spreads through t
 effects = { stability = -5, press = -4, security = -2 }
 set_flags = ["fever_wave"]
 
+[[dilemma.options]]
+label = "Ask people to stay in, doctor to patient"
+open_to = { doctor = "People will take this from someone who has worked a ward." }
+headline_left = "The doctor will see you all now"
+headline_right = "No orders, just a doctor asking"
+lean = -1
+outcome = "You go on air in a cardigan and explain how a fever moves through a house. No law, no police, no closed shops. Most people stay in. The ones who don't have usually got a shift to go to."
+effects = { economy = -4, business = -3, treasury = -2, stability = 2, workers = -3, security = 1 }
+[dilemma.options.why]
+economy = "Half the country stays at home, and the other half has no customers."
+business = "Shops are open, empty, and not entitled to any help."
+treasury = "Sick pay for those who asked for it."
+stability = "People like being asked."
+workers = "Staying in is free advice for those who can afford it."
+security = "Some of the spread was slowed."
+[dilemma.options.if_right]
+health = { text = "You were gentle with a thing that killed one in fifty, and doctors ask why you of all people were.", effects = { stability = -5, press = -4, retirees = -3 } }
+finance = { text = "You kept your voice down, and it turned out to be the right volume.", effects = { press = 4, stability = 2, business = 2 } }
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "for"
+text = "No fines, no soldiers, nobody to sue us. And you do have the voice for it."
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "against"
+text = "You know better than anyone what patients do with advice. They nod, and then they go to work."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.6
+text = "The fever went where people couldn't stay in: the mills, the kitchens, the buses. By now it is everywhere else too."
+effects = { workers = -3, stability = -3, press = -2 }
+set_flags = ["fever_wave"]
+
 # ----------------------------------------------------------------------
 
 [[dilemma]]
@@ -131,6 +207,7 @@ advisor = "health"
 requires = { flags = ["fever_wave"] }
 weight = 45
 tags = ["health", "arc:fever"]
+subjects = ["epidemics"]
 text = """
 St. Aurel's hospital has forty ventilators and ninety patients who need one. The doctors are asking the government — asking you — for guidance on who gets them. Whatever you decide will be applied in every hospital in Calder by tonight.
 """
@@ -139,10 +216,11 @@ St. Aurel's hospital has forty ventilators and ninety patients who need one. The
 label = "Prioritise by chance of survival"
 lean = 0
 outcome = "Doctors score every patient. The old and the frail score lowest. Families are told."
-effects = { stability = -3, rural = -4, press = -3, tradition = -2 }
+effects = { stability = -3, retirees = -4, farmers = -1, press = -3, tradition = -2 }
 [dilemma.options.why]
 stability = "A system, at least — but a brutal one."
-rural = "The provinces are older; their grandparents are on the wrong side of the line."
+retirees = "They can do the sum. They are on the wrong side of the line."
+farmers = "The villages are older than the capital, and score worse."
 press = "'Death panels', says one front page."
 tradition = "Grandparents were sent to the back of the queue."
 [[dilemma.options.advice]]
@@ -158,11 +236,11 @@ text = "It's an age cut-off in all but name. That's discrimination with a medica
 label = "First come, first served"
 lean = 0
 outcome = "The ventilators go to whoever arrives first. Doctors watch younger patients die waiting."
-effects = { stability = -5, progressives = -3, fairness = 2 }
+effects = { stability = -5, young = -3, fairness = 2 }
 confidence = { health = -10 }
 [dilemma.options.why]
 stability = "More deaths overall, and everybody can see it."
-progressives = "Fairness that kills more people."
+young = "Fairness that kills more people."
 fairness = "Nobody's life was marked down on a chart."
 [[dilemma.options.advice]]
 advisor = "justice"
@@ -177,10 +255,11 @@ text = "You're asking my doctors to let a 30-year-old die so an 85-year-old keep
 label = "Frontline workers first"
 lean = -1
 outcome = "Nurses, doctors and carers go to the front of the queue. Many of them would have survived without it."
-effects = { workers = 4, stability = -2, press = -4, security = 2 }
+effects = { workers = 4, stability = -2, retirees = -2, press = -4, security = 2 }
 [dilemma.options.why]
 workers = "The people who kept the country alive, protected."
 stability = "Some see it as fair, others as a privileged list."
+retirees = "Those who retired from the same wards are told to wait behind those who still work there."
 press = "'Why are some lives worth more?'"
 security = "You kept the people who run the wards on their feet."
 [[dilemma.options.advice]]
@@ -221,10 +300,10 @@ text = "Emergency powers have limits. This is on the far side of them."
 label = "Refuse to decide; leave it to the doctors"
 lean = 1
 outcome = "Every hospital makes its own rules. Some save more people than others. Nobody knows which until the inquiry."
-effects = { press = -6, stability = -3, rural = 2, fairness = -2 }
+effects = { press = -6, stability = -3, retirees = 2, fairness = -2 }
 confidence = { health = -12 }
 [dilemma.options.why]
-rural = "No government-imposed age line for the provinces' elderly."
+retirees = "At least the government hasn't drawn an age line."
 press = "'President washes hands of life-and-death choices.'"
 stability = "A lottery depending on which hospital you reach."
 fairness = "Your chances depended on which hospital was nearest."
@@ -246,22 +325,56 @@ advisor = "health"
 requires = { flags = ["fever_wave"], min_turn = 8 }
 weight = 25
 tags = ["health", "rights", "arc:fever"]
+subjects = ["epidemics"]
 text = """
 A vaccine for the fever has arrived. It's safe and effective, but uptake in the provinces is under 40%, and the fever is still killing people there. Lind wants to require it for teachers, care workers and anyone entering a hospital.
 """
+
+# Two accounts of why so few are vaccinated: see docs/CONTENT.md, "Conflicting briefings".
+[dilemma.briefings]
+in_turns = 2
+[[dilemma.briefings.accounts]]
+advisor = "health"
+text = "The doses are there. I've seen them stacked in the surgeries. People are refusing them."
+truth = "A survey of the provinces finds surgeries full of vaccine, and neighbours talking each other out of it."
+[[dilemma.briefings.accounts.clues]]
+source = "paper"
+text = "A herbalist in the eastern provinces has opened three new shops. She says it is all down to her ginger."
+noticed = "the herbalist with three new shops in the east"
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "The doctor gave me tea, a biscuit and an hour of his time. He's lonely, I think. Lovely man."
+by = "Matthis, joiner, the eastern provinces"
+noticed = "the doctor in the east with an hour to spare"
+[[dilemma.briefings.accounts]]
+advisor = "agriculture"
+text = "Nobody I know has refused it. The nearest clinic is forty miles off, and going costs a day's pay."
+truth = "A survey of the provinces finds whole valleys that wanted the vaccine and had no way to reach it."
+[[dilemma.briefings.accounts.clues]]
+source = "paper"
+text = "The bus to the eastern hospital now runs only on Tuesdays. The company says that few people have complained."
+noticed = "the hospital bus that only ran on Tuesdays"
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "Eleven of us went to town on one hay cart. It was shut when we got there. Still, a nice day out."
+by = "Matthis, joiner, the eastern provinces"
+noticed = "the eleven on a hay cart who came too late"
 
 [[dilemma.options]]
 label = "Mandate it for frontline workers"
 lean = -1
 outcome = "Care workers must be vaccinated or redeployed. Eight percent quit instead."
-effects = { stability = 3, rural = -6, workers = -3, progressives = 3, security = 3, tradition = -2 }
+effects = { stability = 3, farmers = -6, workers = -3, young = 3, security = 3, tradition = -2 }
 [dilemma.options.why]
 stability = "Deaths fall sharply."
-rural = "The state forcing needles into arms."
+farmers = "The state forcing needles into arms."
 workers = "Care workers lose their jobs over it."
-progressives = "Following the science."
+young = "Following the science."
 security = "You put the patients' safety ahead of the staff's choice."
 tradition = "The provinces were told what to do with their own arms."
+[dilemma.options.if_right]
+health = { text = "Once the carers had taken it, their neighbours began to follow.", effects = { stability = 4, press = 3, workers = 2 } }
+agriculture = { text = "You sacked carers who wanted the vaccine and couldn't get to it.", effects = { workers = -4, farmers = -3, press = -3 } }
 [[dilemma.options.advice]]
 advisor = "health"
 stance = "for"
@@ -281,6 +394,9 @@ treasury = "A voucher for every unvaccinated adult."
 stability = "Uptake rises without coercion."
 press = "'Paying people to do the right thing.'"
 fairness = "The people who came forward first got nothing for it."
+[dilemma.options.if_right]
+health = { text = "People took the money, and told their neighbours that it proved something was wrong.", effects = { press = -3, stability = -3 } }
+agriculture = { text = "A hundred crowns paid for the fare and the lost wages, and that was all it took.", effects = { stability = 4, farmers = 4, workers = 2 } }
 [[dilemma.options.advice]]
 advisor = "finance"
 stance = "against"
@@ -294,12 +410,15 @@ text = "Carrots work better than sticks, and nobody marches against a voucher."
 label = "Keep it voluntary"
 lean = 2
 outcome = "Vaccination stays a choice. In the eastern provinces, the fever stays too."
-effects = { rural = 3, stability = -4, tradition = 2, security = -2 }
+effects = { farmers = 3, stability = -4, tradition = 2, security = -2 }
 [dilemma.options.why]
-rural = "Their freedom respected."
+farmers = "Their freedom respected."
 stability = "The fever keeps burning through unvaccinated towns."
 tradition = "You left the choice to families, as the provinces asked."
 security = "You had a way to stop the fever and made it optional."
+[dilemma.options.if_right]
+health = { text = "The rumours have travelled faster than the fever.", effects = { stability = -4, press = -2 } }
+agriculture = { text = "Villages have clubbed together to hire a van, and are proud that nobody made them.", effects = { stability = 3, farmers = 3 } }
 [[dilemma.options.advice]]
 advisor = "agriculture"
 stance = "for"
@@ -312,4 +431,4 @@ text = "People will die of 'voluntary'."
 in_turns = 3
 chance = 0.5
 text = "A fever outbreak in an eastern care home kills twenty-two residents. None of the staff were vaccinated."
-effects = { stability = -4, press = -5, rural = -2, security = -2 }
+effects = { stability = -4, press = -5, farmers = -2, security = -2 }

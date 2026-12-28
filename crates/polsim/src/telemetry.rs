@@ -825,7 +825,7 @@ fn replay_game(
     let mut seconds: Vec<(String, f64)> = Vec::new();
     // Time spent before calling a cabinet vote belongs to the decision that
     // carries it out.
-    let mut before_vote = 0.0;
+    let mut before_choice = 0.0;
     for (step, action) in replay.actions.iter().enumerate() {
         let term = game.term();
         if let Action::Choose {
@@ -840,10 +840,10 @@ fn replay_game(
             && let Some(s) = timings.get(step)
             && *s > 0.0
         {
-            seconds.push((dilemma.clone(), *s + std::mem::take(&mut before_vote)));
+            seconds.push((dilemma.clone(), *s + std::mem::take(&mut before_choice)));
         }
-        if let Action::Vote { .. } = action {
-            before_vote = timings.get(step).copied().unwrap_or(0.0);
+        if let Action::Vote { .. } | Action::Write { .. } = action {
+            before_choice += timings.get(step).copied().unwrap_or(0.0);
         }
         replay.apply(&mut game, step).map_err(|_| "diverged")?;
     }

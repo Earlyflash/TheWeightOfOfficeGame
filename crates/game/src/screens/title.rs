@@ -3,6 +3,7 @@
 //! "Take the oath" leads to "Choose your start", where the player picks a
 //! starting scenario by how hard it is, and on to "Your leader" (`leader.rs`).
 
+use super::Past;
 use super::careers::{CareersChoice, CareersState, Next};
 use super::seeds::SeedsChoice;
 use super::title_scene;
@@ -124,6 +125,10 @@ impl LeaderApp {
 
         if self.title.leader.open {
             self.leader_screen(ui, &c, scene_time, shot);
+            return;
+        }
+        if self.title.inherit.open {
+            self.inherit_screen(ui, &c, scene_time, shot);
             return;
         }
         if self.title.choosing {
@@ -321,7 +326,7 @@ impl LeaderApp {
             let ctx = ui.ctx().clone();
             let escape = self.options.listening.is_none()
                 && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::Escape));
-            if self.options_window(&ctx) || escape {
+            if self.options_window(&ctx) || (escape && self.options.leave()) {
                 self.title.options = false;
                 self.title.focus = position(&items, MenuItem::Options);
             }
@@ -402,7 +407,7 @@ impl LeaderApp {
 impl LeaderApp {
     /// Towards a new game: straight on while a save slot is free, or by way
     /// of the Careers card to choose which career makes room.
-    fn begin(&mut self, next: Next) {
+    pub(super) fn begin(&mut self, next: Next) {
         self.title.slot = None;
         if self.careers.first_empty().is_some() {
             self.go_on(next);
@@ -414,7 +419,9 @@ impl LeaderApp {
     /// The screens before a new game, once it has a slot to go in.
     fn go_on(&mut self, next: Next) {
         self.title.pick = None;
+        self.title.inherit.past = None;
         match next {
+            Next::Country(past) => self.open_inheritance(*past),
             Next::Seed(pick) => self.play_seed(pick),
             Next::Office => match &self.content {
                 Some(c) if !c.scenarios.is_empty() => self.title.choosing = true,
@@ -430,20 +437,34 @@ impl LeaderApp {
         // Easiest first; ties keep the content's order.
         let mut shown: Vec<usize> = (0..c.scenarios.len()).collect();
         shown.sort_by_key(|&i| c.scenarios[i].difficulty);
-        let mut at = shown
-            .iter()
-            .position(|&i| i == self.title.scenario)
-            .unwrap_or(0);
-        let entries: Vec<Start> = shown.iter().map(|&i| self.start(c, i)).collect();
+        // Last of all, the country the player's last career left (#573).
+        let past = Past::last(c, &self.profile);
+        let old = past.as_ref().map(|p| old_country(c, p));
+        let mut at = match old {
+            Some(_) if self.title.inherit.picked => shown.len(),
+            _ => (shown.iter())
+                .position(|&i| i == self.title.scenario)
+                .unwrap_or(0),
+        };
+        let mut entries: Vec<Start> = shown.iter().map(|&i| self.start(c, i)).collect();
+        entries.extend(old.as_ref().map(|sc| Start {
+            sc,
+            record: None,
+            locked_by: None,
+            rewards: Default::default(),
+            old: true,
+        }));
+        let count = entries.len();
+        let row = start_row_height(count);
 
         let (mut begin, mut back) = (false, false);
         let keys = keys::bindings(ui.ctx());
         ui.input(|i| {
             if keys.pressed(i, Action::Down) {
-                at = (at + 1) % shown.len();
+                at = (at + 1) % count;
             }
             if keys.pressed(i, Action::Up) {
-                at = (at + shown.len() - 1) % shown.len();
+                at = (at + count - 1) % count;
             }
             begin |= keys.pressed(i, Action::Confirm);
             back |= i.key_pressed(Key::Escape) || i.key_pressed(Key::Backspace);
@@ -460,7 +481,10 @@ impl LeaderApp {
 
                 let width = 940.0_f32.min(screen.width() - 32.0);
                 let left = screen.center().x - width / 2.0;
-                let top = screen.top() + (screen.height() * 0.04).max(16.0);
+                // Large text needs every line of the height.
+                let large = crate::style::large_text();
+                let (over, gap) = if large { (0.0, 4.0) } else { (0.04, 12.0) };
+                let top = screen.top() + (screen.height() * over).max(16.0);
                 let panel = egui::Rect::from_min_size(pos2(left, top), vec2(width, 10.0));
                 ui.scope_builder(egui::UiBuilder::new().max_rect(panel), |ui| {
                     let card = panel_frame().show(ui, |ui| {
@@ -468,7 +492,7 @@ impl LeaderApp {
                         // Full-width and centred, like every other menu card (#414).
                         ui.vertical_centered(|ui| plaque(ui, "CHOOSE YOUR START"));
                         ui.label(RichText::new(HOW_HARD).color(palette().parchment));
-                        ui.add_space(12.0);
+                        ui.add_space(gap);
                         let full = ui.available_width();
                         ui.horizontal_top(|ui| {
                             ui.spacing_mut().item_spacing.x = START_GAP;
@@ -476,7 +500,7 @@ impl LeaderApp {
                                 ui.set_width(START_LIST);
                                 ui.spacing_mut().item_spacing.y = 6.0;
                                 for (n, e) in entries.iter().enumerate() {
-                                    let r = start_row(ui, e, at == n, t);
+                                    let r = start_row(ui, e, row, at == n, t);
                                     if r.clicked() {
                                         at = n;
                                     }
@@ -485,7 +509,7 @@ impl LeaderApp {
                             });
                             start_detail(ui, c, &entries, at, full - START_LIST - START_GAP);
                         });
-                        ui.add_space(12.0);
+                        ui.add_space(gap);
                         ui.horizontal(|ui| {
                             // Side by side under the cards: no slide, so the
                             // pair keeps to the cards' edges (#461).
@@ -493,9 +517,12 @@ impl LeaderApp {
                             back |= menu_button(ui, "Back", w, false, false, t).clicked();
                             ui.add_space(4.0);
                             let open = entries.get(at).is_none_or(|e| e.locked_by.is_none());
+                            let next = match entries.get(at) {
+                                Some(e) if e.old => "Next: what you inherit",
+                                _ => "Next: your leader",
+                            };
                             ui.add_enabled_ui(open, |ui| {
-                                begin |= menu_button(ui, "Next: your leader", w, open, false, t)
-                                    .clicked();
+                                begin |= menu_button(ui, next, w, open, false, t).clicked();
                             });
                         });
                         ui.label(
@@ -512,6 +539,8 @@ impl LeaderApp {
                             .ty(Type::Caption)
                             .color(palette().muted),
                         );
+                        let notice = RichText::new(SUBJECTS).ty(Type::Caption);
+                        ui.label(notice.color(palette().parchment));
                     });
                     // No scroll area here, so tell the UI walk if it spills.
                     let bottom = card.response.rect.bottom();
@@ -520,7 +549,10 @@ impl LeaderApp {
             });
 
         let open = entries.get(at).is_none_or(|e| e.locked_by.is_none());
-        self.title.scenario = shown.get(at).copied().unwrap_or(0);
+        // The old country isn't a scenario: the one picked before it stays.
+        let picked = shown.get(at).copied();
+        self.title.scenario = picked.unwrap_or(self.title.scenario);
+        self.title.inherit.picked = picked.is_none();
         if shot {
             return;
         }
@@ -528,7 +560,10 @@ impl LeaderApp {
             self.title.choosing = false;
         } else if begin && open {
             self.title.choosing = false;
-            self.open_leader();
+            match past.filter(|_| picked.is_none()) {
+                Some(past) => self.open_inheritance(past),
+                None => self.open_leader(),
+            }
         }
     }
 
@@ -544,7 +579,26 @@ impl LeaderApp {
                 let scenario = sc.id.clone();
                 c.rewards(&sim::unlocks::Key { scenario, at })
             }),
+            old: false,
         }
+    }
+}
+
+/// The country a finished career left, worded like the starts it is listed
+/// with.
+fn old_country(c: &sim::Content, past: &Past) -> sim::Scenario {
+    let years = c.world.inheritance.as_ref().map_or(0, |cfg| cfg.years);
+    let years = super::inherit::count(years);
+    let who = super::inherit::who_led(c, &past.left);
+    sim::Scenario {
+        name: super::OLD_COUNTRY.into(),
+        description: format!(
+            "Return to Calder {years} years after your last career ended. Its laws still \
+             stand, its unfinished business is still unfinished, and a new leader has to \
+             live with both.\n\nLast in office: {who}. {}",
+            past.remembered(c)
+        ),
+        ..Default::default()
     }
 }
 
@@ -593,6 +647,9 @@ pub(super) fn panel_frame() -> Pixel {
 /// One line even in the widest text: the details below need the height.
 const HOW_HARD: &str =
     "This sets the money, the mood and the cabinet you inherit, never the rules.";
+/// What the game is about, and that it can be left out (#625).
+const SUBJECTS: &str =
+    "This game deals with grief, violence and illness. You can skip subjects in Options.";
 /// "Choose your start": the list's width, and the gap to the details.
 const START_LIST: f32 = 400.0;
 const START_GAP: f32 = 16.0;
@@ -605,6 +662,9 @@ struct Start<'a> {
     locked_by: Option<&'a str>,
     /// What meeting its goal adds to later games, and what gold adds (#444).
     rewards: [Vec<sim::Reward>; 2],
+    /// Not a scenario but the country your last career left (#573), which
+    /// has no difficulty of its own.
+    old: bool,
 }
 
 /// One line or paragraph of the details: the space above it, a mark to set
@@ -671,6 +731,10 @@ impl Start<'_> {
             Some(q) => format!("{q} quarters"),
             None => format!("up to {terms} terms"),
         };
+        let about = match self.old {
+            true => format!("As your last career left it, {length}"),
+            false => format!("{}, {length}", sc.difficulty.label()),
+        };
         let mut out = vec![
             line(
                 0.0,
@@ -678,12 +742,7 @@ impl Start<'_> {
                     .ty(Type::Heading)
                     .color(pal.parchment),
             ),
-            line(
-                4.0,
-                RichText::new(format!("{}, {length}", sc.difficulty.label()))
-                    .ty(Type::Small)
-                    .color(pal.muted),
-            ),
+            line(4.0, RichText::new(about).ty(Type::Small).color(pal.muted)),
             line(
                 8.0,
                 RichText::new(&sc.description)
@@ -786,7 +845,7 @@ fn start_detail(ui: &mut egui::Ui, c: &sim::Content, entries: &[Start], at: usiz
         y
     };
     let tallest = entries.iter().map(|e| lay(ui, e, None)).fold(0.0, f32::max);
-    let rows = entries.len() as f32 * (START_ROW + 6.0) - 6.0;
+    let rows = entries.len() as f32 * (start_row_height(entries.len()) + 6.0) - 6.0;
     let height = (tallest + 2.0 * PAD).max(rows);
     let (rect, _) = ui.allocate_exact_size(vec2(width, height), Sense::hover());
     let look = crate::style::menu_look(crate::style::Menu::Rest);
@@ -803,21 +862,30 @@ fn start_detail(ui: &mut egui::Ui, c: &sim::Content, entries: &[Start], at: usiz
 }
 
 const START_ROW: f32 = 44.0;
+/// How many rows of that height the smallest window has room for; more
+/// share the same room.
+const START_ROWS: f32 = 8.0;
+
+fn start_row_height(rows: usize) -> f32 {
+    (((START_ROW + 6.0) * START_ROWS / rows as f32).floor() - 6.0).min(START_ROW)
+}
 
 /// One starting scenario in the list: its name, a difficulty badge ("HARD"
 /// with three pips) and a padlock or the medal won there.
-fn start_row(ui: &mut egui::Ui, e: &Start, focused: bool, t: f32) -> egui::Response {
+fn start_row(ui: &mut egui::Ui, e: &Start, height: f32, focused: bool, t: f32) -> egui::Response {
     let sc = e.sc;
     let pad = 14.0;
-    let (rect, resp) =
-        ui.allocate_exact_size(vec2(ui.available_width(), START_ROW), Sense::click());
+    let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::click());
     let state = match (e.locked_by, e.record) {
         (Some(_), _) => "locked",
         (None, Some(r)) => r.best.label(),
         (None, None) => "not beaten",
     };
     resp.widget_info(|| {
-        let label = format!("{}, {}, {state}", sc.name, sc.difficulty.label());
+        let label = match e.old {
+            true => sc.name.clone(),
+            false => format!("{}, {}, {state}", sc.name, sc.difficulty.label()),
+        };
         egui::WidgetInfo::selected(egui::Role::Button, true, focused, label)
     });
     let on = focused || resp.hovered();
@@ -872,6 +940,10 @@ fn start_row(ui: &mut egui::Ui, e: &Start, focused: bool, t: f32) -> egui::Respo
         let side = icons::ICON as f32 * px;
         let min = pos2(rect.right() - pad - side, mid - side / 2.0);
         icons::paint_icon(p, icon, color, min, px, ppp);
+    }
+
+    if e.old {
+        return resp;
     }
 
     // Badge: "HARD ■■■", right-aligned beside it.

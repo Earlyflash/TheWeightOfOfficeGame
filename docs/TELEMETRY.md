@@ -527,7 +527,9 @@ fails if `docs/PRIVACY.md` doesn't name every type, key and file kind.
 
 ### Files
 
-- `replay`: `Game::to_replay()` as JSON.
+- `replay`: `Game::to_replay()` as JSON. A game that leaves out painful
+  subjects (#625) sends no `replay` or `timing`, and no replay with a crash:
+  the replay would say which subjects the player skips.
 - `timing`: seconds spent on each of the replay's actions, one number per
   action, to 0.1 s. The clock runs only while a game screen shows, the
   window is focused and the pause menu is shut, and stops at 900.

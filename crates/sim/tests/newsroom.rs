@@ -92,6 +92,9 @@ fn stories_run_once_and_queue_their_fallout() {
         assert_eq!(ids.len(), n, "seed {seed}: a story ran twice");
         if let Some(first) = g.state.stories.first() {
             assert!(g.state.flags.contains("story_broke"));
+            if g.is_over() && first.turn == g.state.turn {
+                continue; // The government fell the morning it ran.
+            }
             assert!(
                 g.state
                     .seen

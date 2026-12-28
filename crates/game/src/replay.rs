@@ -53,7 +53,10 @@ impl LeaderApp {
                     | Step::Reshuffled(_)
                     | Step::Swapped(_)
                     | Step::Voted(_)
+                    | Step::Wrote(_)
                     | Step::PolicySet(_)
+                    | Step::ProjectMoved(_)
+                    | Step::Answered(_)
                     | Step::Opposition,
                 ) => {}
                 Err(e) => {

@@ -26,16 +26,32 @@ text = "The engineers point out, without quite looking at you, that levee mainte
 requires = { flags = ["durmark_channel"] }
 text = "Mira Castell mentions that the back channel to Durmark is still open, and Durmark controls the reservoirs upstream."
 
+[[dilemma.callbacks]]
+requires = { flags = ["inherited_state_flood_cover"] }
+text = "The state insures every home in the river's path, a promise from {last_leader}'s time. The Treasury has started to add them up."
+
+[[dilemma.callbacks]]
+requires = { flags = ["inherited_managed_retreat"] }
+text = "The lowest streets are half empty: {last_leader} paid those families to move away. The neighbours who stayed are carrying their beds upstairs."
+
+[[dilemma.callbacks]]
+requires = { flags = ["inherited_wetlands_restored"] }
+text = "The marshes {last_leader} restored upstream have soaked up two days of rain. They are full now."
+
+[[dilemma.callbacks]]
+requires = { flags = ["inherited_oskel_dam"] }
+text = "The Oskel dam was built to stop this. It is full to the brim, and its engineers are letting water out to save the wall."
+
 [[dilemma.options]]
 label = "Open the sluices onto the farmland"
 lean = 0
 outcome = "The water spreads across eleven thousand hectares of spring wheat. Harl stays dry. The farmers watch their year float away."
-effects = { rural = -6, treasury = -2, workers = 4, stability = 2 }
+effects = { farmers = -6, treasury = -2, workers = 4, stability = 2 }
 set_flags = ["varn_flood", "flooded_farms"]
 followup = "flood_insurance"
 followup_in = 3
 [dilemma.options.why]
-rural = "The valley is drowned on purpose, to save a town."
+farmers = "The valley is drowned on purpose, to save a town."
 treasury = "Emergency compensation for ruined crops."
 workers = "Harl's mills and homes are spared."
 stability = "A decision, made in time."
@@ -51,13 +67,13 @@ text = "Fields recover. Towns full of water kill people. Open the sluices."
 in_turns = 3
 chance = 0.6
 text = "The floodwater has left a crust of silt and diesel across the valley. Half the farms can't plant this year either."
-effects = { rural = -2, economy = -2 }
+effects = { farmers = -2, economy = -2 }
 
 [[dilemma.options]]
 label = "Evacuate Harl and protect the farms"
 lean = 1
 outcome = "Buses take thirty thousand people to school halls across the province. The Varn walks into Harl's high street at four in the morning."
-effects = { workers = -5, stability = -4, treasury = -3, rural = 5 }
+effects = { workers = -5, stability = -4, treasury = -3, farmers = 5 }
 set_flags = ["varn_flood", "flooded_town"]
 followup = "flood_insurance"
 followup_in = 3
@@ -65,7 +81,7 @@ followup_in = 3
 workers = "Harl's mill workers lose their homes and their jobs in one night."
 stability = "Thirty thousand displaced people in gymnasiums."
 treasury = "Evacuation, shelter and cleanup."
-rural = "The valley farms are spared."
+farmers = "The valley farms are spared."
 [[dilemma.options.advice]]
 advisor = "labour"
 stance = "against"
@@ -84,7 +100,7 @@ effects = { press = -4, stability = -2 }
 label = "Send the army to raise the levees"
 lean = 1
 outcome = "Soldiers and volunteers fill sandbags through the night. The levees are a metre higher by dawn. The river is still rising."
-effects = { treasury = -3, military = 3, press = 2, rural = 1 }
+effects = { treasury = -3, military = 3, press = 2, farmers = 1 }
 set_flags = ["varn_flood"]
 followup = "flood_insurance"
 followup_in = 3
@@ -92,7 +108,7 @@ followup_in = 3
 treasury = "Deployment, sandbags and pumps."
 military = "The army is the hero of the evening news."
 press = "Pictures of the nation pulling together."
-rural = "Nobody's fields are chosen to drown."
+farmers = "Nobody's fields are chosen to drown."
 [[dilemma.options.advice]]
 advisor = "finance"
 stance = "against"
@@ -105,7 +121,7 @@ text = "Nobody gets told their home was chosen to drown. That's worth a lot."
 in_turns = 1
 chance = 0.4
 text = "The levee above Harl gives way at a weak joint. The town and the farms flood together, with no warning to either."
-effects = { stability = -5, press = -5, rural = -2, workers = -2 }
+effects = { stability = -5, press = -5, farmers = -2, workers = -2 }
 set_flags = ["flooded_town", "flooded_farms"]
 [[dilemma.options.callbacks]]
 requires = { flags = ["cut_services"] }
@@ -135,7 +151,7 @@ text = "Their dams, our river. One phone call could save both the town and the f
 [[dilemma.options.callbacks]]
 requires = { flags = ["durmark_channel"] }
 text = "The back channel works. Durmark closes its sluices within the hour, and the Varn crests just below the levees."
-effects = { stability = 5, rural = 3, workers = 2 }
+effects = { stability = 5, farmers = 3, workers = 2 }
 [[dilemma.options.callbacks]]
 requires = { flags = ["durmark_standoff"] }
 text = "Durmark's water ministry says it will 'study the request'. By morning the Varn is in Harl's high street."
@@ -146,7 +162,7 @@ in_turns = 1
 chance = 0.4
 requires = { not_flags = ["durmark_channel"] }
 text = "Durmark's release reduction came too late and too small. The Varn spills across the valley farms."
-effects = { rural = -4 }
+effects = { farmers = -4 }
 set_flags = ["flooded_farms"]
 
 # ----------------------------------------------------------------------
@@ -158,6 +174,7 @@ advisor = "finance"
 followup_only = true
 weight = 10
 tags = ["environment", "economy", "arc:flood"]
+requires = { not_flags = ["inherited_state_flood_cover", "inherited_managed_retreat"] }
 text = """
 The Varn has gone down. The insurers have looked at the valley and decided it can no longer be insured: renewals are being refused across the floodplain, and the banks will not lend on homes without cover. Ines Moravec wants to know who carries the risk now.
 """
@@ -174,18 +191,51 @@ text = "Half the refused policies are on estates built since you loosened the pl
 requires = { flags = ["flooded_town"] }
 text = "Harl's mayor sends photographs of the high street. Every shop has a 'closed' sign and a skip outside."
 
+# Two accounts of why the Varn floods: see docs/CONTENT.md, "Conflicting briefings".
+[dilemma.briefings]
+in_turns = 3
+[[dilemma.briefings.accounts]]
+advisor = "agriculture"
+text = "The river has silted up. Dredge it once and it won't do this again for a hundred years."
+truth = "Engineers measure the Varn and find two metres of silt. Once it is dredged, the valley should stay dry for decades."
+[[dilemma.briefings.accounts.clues]]
+source = "paper"
+text = "Barges that used the Varn for years have begun to run aground. Their owners blame heavier cargoes."
+noticed = "the barges running aground on the Varn"
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "I can stand up in the middle of the river. My grandad used to dive off there. He was shorter, though."
+by = "Griet, ferrywoman, the Varn"
+noticed = "the ferrywoman who could stand up in midstream"
+[[dilemma.briefings.accounts]]
+advisor = "interior"
+text = "The silt is nothing. The hills above have been drained, and this will happen every few years."
+truth = "Engineers measure the Varn and find its bed clear. Water now comes off the drained hills twice as fast."
+[[dilemma.briefings.accounts.clues]]
+source = "paper"
+text = "A hill farm above the Varn has won a medal for its new ditches. The judges had never seen a field so dry."
+noticed = "the medal for new ditches above the Varn"
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "It used to be two days from rain on the hills to water at my landing. Now it's teatime. Maybe I'm just slower."
+by = "Griet, ferrywoman, the Varn"
+noticed = "the river that rose by teatime"
+
 [[dilemma.options]]
 label = "A state flood reinsurance scheme"
 lean = -2
 outcome = "The state backs every flood policy in Calder, paid for by a levy on all home insurance. Premiums in the valley fall by two thirds."
-effects = { treasury = -5, business = -2, rural = 4, workers = 3, fairness = 4 }
+effects = { treasury = -5, business = -2, farmers = 4, workers = 3, fairness = 4 }
 set_flags = ["state_flood_cover"]
 [dilemma.options.why]
 treasury = "The state becomes the insurer of last resort."
 business = "A levy on every policy in the country."
-rural = "Valley homes and farms can be insured again."
+farmers = "Valley homes and farms can be insured again."
 workers = "Families keep their homes and their mortgages."
 fairness = "The whole country shares the valley's risk."
+[dilemma.options.if_right]
+agriculture = { text = "With the river dredged, the state has hardly had a claim to pay.", effects = { treasury = 6, farmers = 2, economy = 2 } }
+interior = { text = "The claims will keep coming, and the state has promised to pay every one.", effects = { treasury = -6, press = -2 } }
 [[dilemma.options.advice]]
 advisor = "finance"
 stance = "against"
@@ -198,7 +248,7 @@ text = "Nobody chose where their grandparents built. Don't let the market evict 
 in_turns = 4
 chance = 0.6
 text = "With cheap cover guaranteed, developers have applications in for two thousand new homes on the Varn floodplain."
-effects = { treasury = -2, progressives = -2 }
+effects = { treasury = -2, young = -2 }
 [[dilemma.options.callbacks]]
 requires = { flags = ["flooded_town"] }
 text = "The scheme is backdated to cover Harl. The first year's claims are enormous."
@@ -208,14 +258,17 @@ effects = { treasury = -2, workers = 2 }
 label = "Let the market price the risk"
 lean = 2
 outcome = "Cover is available in the valley, at a price. A typical premium in Harl is now more than the mortgage."
-effects = { business = 5, treasury = 1, rural = -4, workers = -3, fairness = -4 }
+effects = { business = 5, treasury = 1, farmers = -4, workers = -3, fairness = -4 }
 set_flags = ["flood_priced"]
 [dilemma.options.why]
 business = "Insurers and banks keep pricing their own risk."
 treasury = "No new liabilities for the state."
-rural = "Valley farms become uninsurable in practice."
+farmers = "Valley farms become uninsurable in practice."
 workers = "Harl's homeowners are trapped in houses nobody will buy."
 fairness = "The people who can least afford cover pay the most for it."
+[dilemma.options.if_right]
+agriculture = { text = "Families paid a ruinous price for a danger that a dredger could take away.", effects = { farmers = -4, press = -4 } }
+interior = { text = "The price told the truth, and people have stopped building by the river.", effects = { economy = 3, stability = 3, press = 2 } }
 [[dilemma.options.advice]]
 advisor = "agriculture"
 stance = "against"
@@ -228,21 +281,24 @@ text = "The price is the warning. If we hide it, people keep building where the 
 in_turns = 3
 chance = 0.5
 text = "House prices in the Varn valley have fallen by forty percent. Local banks are sitting on mortgages worth more than the homes."
-effects = { economy = -3, rural = -2 }
+effects = { economy = -3, farmers = -2 }
 
 [[dilemma.options]]
 label = "Pay people to leave the floodplain"
 lean = -1
 outcome = "The state offers to buy any home on the floodplain at its pre-flood value. The river gets its valley back, one family at a time."
-effects = { treasury = -4, rural = -3, progressives = 5, stability = -2, environment = 4, tradition = -3 }
+effects = { treasury = -4, farmers = -3, young = 5, stability = -2, environment = 4, tradition = -3 }
 set_flags = ["managed_retreat"]
 [dilemma.options.why]
 treasury = "Buying out homes and farms at pre-flood prices."
-rural = "Villages that have stood for centuries begin to empty."
-progressives = "Finally, adaptation instead of denial."
+farmers = "Villages that have stood for centuries begin to empty."
+young = "Finally, adaptation instead of denial."
 stability = "Communities split between those who take the money and those who stay."
 environment = "The river gets its floodplain back."
 tradition = "Villages older than the republic are bought out."
+[dilemma.options.if_right]
+agriculture = { text = "You emptied a valley that only needed a dredger.", effects = { farmers = -4, press = -4, retirees = -2 } }
+interior = { text = "Every family that moved is one fewer to lift off a roof.", effects = { stability = 4, press = 4, economy = 1 } }
 [[dilemma.options.advice]]
 advisor = "interior"
 stance = "against"
@@ -255,7 +311,31 @@ text = "Every flood brings sewage into homes and mould into children's lungs. Mo
 in_turns = 4
 chance = 0.6
 text = "The bought-out fields have gone back to marsh. When the autumn rains come, the Varn spreads into them and stops short of Harl."
-effects = { stability = 3, rural = 1 }
+effects = { stability = 3, farmers = 1 }
+
+[[dilemma.options]]
+label = "Pay for it from the great project"
+raids_project = true
+headline_left = "Flooded homes first, grand plans later"
+headline_right = "One promise broken to pay for another"
+lean = 0
+outcome = "A year of the great project's money goes into a fund for flooded homes. The first cheque goes to a woman who has dried the same carpet three times."
+effects = { farmers = 3, workers = 2, business = -1 }
+[dilemma.options.why]
+farmers = "The river villages can insure a barn again."
+workers = "Families in the low streets get a cheque."
+business = "Contractors on the great project lose a year of work."
+[dilemma.options.if_right]
+agriculture = { text = "Once the river is dredged, the flood fund is hardly touched, and pays for the dredging.", effects = { farmers = 2, stability = 1 } }
+interior = { text = "The fund is empty after the second flood. It was only ever a year of money.", effects = { farmers = -3, press = -1 } }
+[[dilemma.options.advice]]
+advisor = "agriculture"
+stance = "for"
+text = "The river doesn't care what you are building. Look after the people who live beside it."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "One year of money, for a river that floods every other year. Then what do we raid?"
 
 # ----------------------------------------------------------------------
 
@@ -263,7 +343,7 @@ effects = { stability = 3, rural = 1 }
 id = "varn_dam"
 title = "The Dam at Oskel"
 advisor = "agriculture"
-requires = { flags = ["varn_flood"], min_turn = 10 }
+requires = { flags = ["varn_flood"], min_turn = 10, not_flags = ["inherited_oskel_dam", "inherited_wetlands_restored"] }
 weight = 30
 tags = ["environment", "economy", "arc:flood"]
 text = """
@@ -282,14 +362,14 @@ text = "The valley's insurers say they would cover homes again if the dam were b
 label = "Build the dam"
 lean = 1
 outcome = "Bailiffs cut the chains on the church door. In two years Oskel will be forty metres under water, and the Varn will never flood Harl again."
-effects = { treasury = -5, economy = 5, stability = 3, rural = -3, progressives = -4, workers = 3, prosperity = 4, tradition = -4 }
+effects = { treasury = -5, economy = 5, stability = 3, farmers = -3, young = -4, workers = 3, prosperity = 4, tradition = -4 }
 set_flags = ["oskel_dam"]
 [dilemma.options.why]
 treasury = "The biggest infrastructure project in a generation."
 economy = "Cheap power and a safe valley."
 stability = "No more floods."
-rural = "A village erased for the convenience of the towns."
-progressives = "A river killed and a community evicted."
+farmers = "A village erased for the convenience of the towns."
+young = "A river killed and a community evicted."
 workers = "Three years of construction work for the valley towns."
 prosperity = "You chose to build, whoever was in the way."
 tradition = "A church that has stood since 1340 goes under water."
@@ -305,7 +385,7 @@ text = "It pays for itself in power sales within twenty years and ends the flood
 in_turns = 5
 chance = 0.5
 text = "Below the new dam, the Varn runs low and warm. The salmon run has collapsed and the delta fisheries are asking for compensation."
-effects = { rural = -2, treasury = -2 }
+effects = { farmers = -2, treasury = -2 }
 [[dilemma.options.callbacks]]
 requires = { flags = ["owe_durmark"] }
 text = "Durmark calls in the favour from the flood: it wants a share of the dam's power at a 'neighbourly' price."
@@ -319,12 +399,12 @@ effects = { treasury = 3 }
 label = "Refuse the dam and restore the wetlands"
 lean = -1
 outcome = "The church bells ring in Oskel. Upstream, the state starts buying riverside fields to let the Varn spread when it floods."
-effects = { treasury = -2, rural = 2, progressives = 4, economy = -2, environment = 5, tradition = 3 }
+effects = { treasury = -2, farmers = 2, young = 4, economy = -2, environment = 5, tradition = 3 }
 set_flags = ["wetlands_restored"]
 [dilemma.options.why]
 treasury = "Buying land to give back to the river."
-rural = "Oskel survives."
-progressives = "Working with the river, not against it."
+farmers = "Oskel survives."
+young = "Working with the river, not against it."
 economy = "No cheap power; floods will still cost money."
 environment = "You gave the river room instead of walling it in."
 tradition = "Oskel and its church stay where they are."
@@ -359,36 +439,69 @@ effects = { stability = 3 }
 id = "nitrogen_ruling"
 title = "Poison in the Marsh"
 advisor = "justice"
-requires = { min_turn = 5 }
+requires = { min_turn = 5, not_flags = ["inherited_farm_buyouts"] }
 weight = 10
 tags = ["environment", "rural", "arc:nature"]
 text = """
-The High Court rules that fertiliser runoff from the lower Varn farms is choking the Ostra marshes, a protected breeding ground. Until the runoff falls, no new building permits within twenty kilometres: nine thousand planned homes are frozen. Amara Vos says the state must answer the court, and the farmers are watching how.
+The High Court rules that fertiliser from the lower Varn farms is choking the Ostra marshes, a protected breeding ground. Until the runoff falls, nothing may be built nearby, and nine thousand planned homes are frozen.
 """
 
 [[dilemma.callbacks]]
 requires = { flags = ["flooded_farms"] }
-text = "Jonas Wilk reminds the cabinet that these are the same valley farms you flooded to save Harl. 'Now you want their land as well?'"
+text = "Wilk: 'You flooded these farms to save Harl. Now you want their land too?'"
 
 [[dilemma.callbacks]]
 requires = { flags = ["wetlands_restored"] }
-text = "The ecologists point out that the wetlands you restored upstream are already cleaning part of the river. It is not enough on its own."
+text = "The wetlands you restored are cleaning the river, but not fast enough."
+
+# Two accounts of what is choking the marsh: see docs/CONTENT.md, "Conflicting briefings".
+[dilemma.briefings]
+in_turns = 5
+[[dilemma.briefings.accounts]]
+advisor = "agriculture"
+text = "Half of that muck isn't ours. The town of Ostra has a sewer running into the marsh that no map shows."
+truth = "Divers find an unmapped sewer under the Ostra marsh. Half of the pollution was the town's, not the farms'."
+[[dilemma.briefings.accounts.clues]]
+source = "paper"
+text = "Ostra's town map of its sewers has a blank corner. The council says that a clerk once spilled some ink."
+noticed = "the blank corner on Ostra's sewer map"
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "I won't let the dog swim off the town steps. Up by the farms he's fine. He's a fussy dog, mind."
+by = "Femke, eel catcher, the Ostra marsh"
+noticed = "the dog that wouldn't swim by the town steps"
+[[dilemma.briefings.accounts]]
+advisor = "health"
+text = "My laboratory has tested that water forty times. It is fertiliser, and all of it comes off the farms."
+truth = "Tests on every ditch in the lower Varn agree: the Ostra marsh is choked by fertiliser, and by nothing else."
+[[dilemma.briefings.accounts.clues]]
+source = "paper"
+text = "The farm shops of the lower Varn have sold out of fertiliser twice since spring. They say the price was very good."
+noticed = "the fertiliser that sold out twice on the lower Varn"
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "The weed's thickest where the ditches come in. My father rowed through there. It gets more sun these days, maybe."
+by = "Femke, eel catcher, the Ostra marsh"
+noticed = "the weed that was thickest by the ditches"
 
 [[dilemma.options]]
 label = "Compulsory buyouts of the worst farms"
 lean = -1
 outcome = "The state serves purchase orders on three hundred farms nearest the marsh. The permits unfreeze within a year. In the valley, families start counting how many generations they've been on the land."
-effects = { treasury = -6, rural = -6, progressives = 6, economy = 5, environment = 5, tradition = -3 }
+effects = { treasury = -6, farmers = -6, young = 6, economy = 5, environment = 5, tradition = -3 }
 set_flags = ["farm_buyouts"]
 followup = "tractors_in_the_capital"
 followup_in = 2
 [dilemma.options.why]
 treasury = "Market price, plus a premium, for three hundred farms."
-rural = "The state is taking family land by order."
-progressives = "Calder obeys its own nature law."
+farmers = "The state is taking family land by order."
+young = "Calder obeys its own nature law."
 economy = "The frozen housebuilding can restart."
 environment = "You put a protected marsh before three hundred farms."
 tradition = "Land held for generations is taken by order."
+[dilemma.options.if_right]
+agriculture = { text = "You took three hundred farms for a mess that was half the town's.", effects = { farmers = -4, press = -5, stability = -3 } }
+health = { text = "The ditches run clear, and the birds are back on the marsh.", effects = { economy = 2, press = 3, standing = 2 } }
 [[dilemma.options.advice]]
 advisor = "agriculture"
 stance = "against"
@@ -401,19 +514,22 @@ text = "It answers the court, it's lawful, and it's quick. Anything else and we'
 in_turns = 4
 chance = 0.5
 text = "A third of the bought-out land has been sold on to a developer for holiday homes. The farmers' leaders hold up the deeds on the evening news."
-effects = { rural = -2, press = -3 }
+effects = { farmers = -2, press = -3 }
 
 [[dilemma.options]]
 label = "Voluntary buyouts and cleaner farming"
 lean = 0
 outcome = "Grants for feed additives, buffer strips and any farmer who wants to sell. A few dozen take the money. The permits stay frozen while the runoff is measured."
-effects = { treasury = -3, economy = -2, rural = 3, progressives = 2, environment = 2 }
+effects = { treasury = -3, economy = -2, farmers = 3, young = 2, environment = 2 }
 [dilemma.options.why]
 treasury = "Grants for new equipment and the farms that do sell."
 economy = "Nine thousand homes stay frozen for now."
-rural = "Nobody is forced off their land."
-progressives = "Something is being done for the marsh, slowly."
+farmers = "Nobody is forced off their land."
+young = "Something is being done for the marsh, slowly."
 environment = "A start on cleaning up the marsh."
+[dilemma.options.if_right]
+agriculture = { text = "The farms had done their share. The town mends its sewer, and the homes can be built.", effects = { economy = 5, press = 3, farmers = 2 } }
+health = { text = "A few dozen willing farms were never going to be enough.", effects = { economy = -2, press = -2, young = -2 } }
 [[dilemma.options.advice]]
 advisor = "finance"
 stance = "against"
@@ -426,23 +542,26 @@ text = "Give farmers the tools and the choice and most of them will meet you hal
 in_turns = 4
 chance = 0.5
 text = "The High Court finds the voluntary scheme too slow and orders compulsory measures on the worst farms. Now it looks forced on you."
-effects = { press = -3, rural = -3 }
+effects = { press = -3, farmers = -3 }
 set_flags = ["farm_buyouts"]
 
 [[dilemma.options]]
 label = "Change the law and lift the protection"
 lean = 2
 outcome = "Parliament redraws the Ostra reserve to a third of its size. The permits unfreeze and the farms carry on. The Northern Nature Convention writes to ask what Calder thinks it is doing."
-effects = { progressives = -6, standing = -3, rural = 5, business = 4, economy = 3, environment = -6, prosperity = 3 }
+effects = { young = -6, standing = -3, farmers = 5, business = 4, economy = 3, environment = -6, prosperity = 3 }
 set_flags = ["nature_law_cut"]
 [dilemma.options.why]
-progressives = "You rewrote the law because you lost in court."
+young = "You rewrote the law because you lost in court."
 standing = "Calder breaks a nature treaty it signed."
-rural = "The farms are left alone."
+farmers = "The farms are left alone."
 business = "Developers get their permits back."
 economy = "Housebuilding restarts."
 environment = "Two thirds of a nature reserve is gone."
 prosperity = "You cleared the way for building."
+[dilemma.options.if_right]
+agriculture = { text = "You tore up a nature law when you could have sent for a plumber.", effects = { press = -4, standing = -3, young = -2 } }
+health = { text = "The homes are going up and the farms are still farming, though the marsh is not a marsh.", effects = { economy = 3, workers = 2 } }
 [[dilemma.options.advice]]
 advisor = "justice"
 stance = "against"
@@ -455,19 +574,22 @@ text = "We signed the Convention. Breaking it over cow manure makes us look like
 in_turns = 3
 chance = 0.6
 text = "A green algal bloom covers the Ostra marsh in July. The fish die in their thousands and the coast smells of it for a month."
-effects = { progressives = -3, press = -2 }
+effects = { young = -3, press = -2 }
 
 [[dilemma.options]]
 label = "Keep the freeze and leave the farms alone"
 lean = 1
 outcome = "You accept the freeze rather than move against the farms. The cranes on the lower Varn go quiet, and nine thousand families stay on the housing list."
-effects = { workers = -4, business = -2, rural = 6, tradition = 3, prosperity = -3 }
+effects = { workers = -4, business = -2, farmers = 6, tradition = 3, prosperity = -3 }
 [dilemma.options.why]
 workers = "Nine thousand homes, and the building jobs, don't happen."
 business = "Developers sit on land they can't use."
-rural = "The farms come first."
+farmers = "The farms come first."
 tradition = "You left the old farms alone."
 prosperity = "Building stops and the state lets it."
+[dilemma.options.if_right]
+agriculture = { text = "The town mends its sewer, the court lifts the freeze, and no farm was touched.", effects = { economy = 4, workers = 4, press = 3 } }
+health = { text = "Nothing was done, and the marsh is worse than when the court ruled.", effects = { press = -3, young = -3, economy = -2 } }
 [[dilemma.options.advice]]
 advisor = "labour"
 stance = "against"
@@ -483,7 +605,7 @@ effects = { treasury = -3 }
 [[dilemma.options.callbacks]]
 requires = { flags = ["public_homes"] }
 text = "Two thousand of the frozen homes are your own public housing programme."
-effects = { progressives = -2 }
+effects = { young = -2 }
 [[dilemma.options.delayed]]
 in_turns = 3
 chance = 0.6
@@ -510,16 +632,24 @@ text = "A fifth and sixth day. A lorry driver has rammed a tractor at the easter
 requires = { flags = ["partner_country_league"] }
 text = "The Country League, your coalition partner, says its members are on those tractors, and it will not vote to clear them."
 
+[[dilemma.callbacks]]
+requires = { flags = ["project_fast_line"] }
+text = "Some of the tractors have come from the route of the Northern Line. Their drivers have brought pieces of their hedges."
+
+[[dilemma.callbacks]]
+requires = { flags = ["conceded_villages"] }
+text = "One tractor carries your own words from question time on a banner: 'We've treated them as if they weren't.'"
+
 [[dilemma.options]]
 label = "Concede: slow the buyouts and pay more"
 lean = 1
 outcome = "Buyouts are spread over ten years at a higher price. The tractors go home with horns blaring. The marsh will have to wait."
-effects = { rural = 7, treasury = -4, progressives = -5, environment = -3 }
+effects = { farmers = 7, treasury = -4, young = -5, environment = -3 }
 set_flags = ["farm_deal"]
 [dilemma.options.why]
-rural = "The farmers win."
+farmers = "The farmers win."
 treasury = "A higher price for every farm."
-progressives = "The marsh pays for the government's nerve."
+young = "The marsh pays for the government's nerve."
 environment = "The marsh came second to a blockade."
 [[dilemma.options.advice]]
 advisor = "finance"
@@ -532,7 +662,7 @@ text = "They're not criminals, they're scared. Give them time and a fair price."
 [[dilemma.options.callbacks]]
 requires = { flags = ["partner_country_league"] }
 text = "The Country League takes the credit for the deal."
-effects = { rural = 2 }
+effects = { farmers = 2 }
 [[dilemma.options.delayed]]
 in_turns = 3
 chance = 0.5
@@ -542,22 +672,22 @@ effects = { treasury = -2, press = -2 }
 in_turns = 2
 chance = 0.4
 text = "Edda Varg registers the Furrow as a party anyway. 'A deal can be taken back,' she says. 'A seat in parliament can't.'"
-effects = { rural = -1 }
+effects = { farmers = -1 }
 set_flags = ["furrow_rising"]
 
 [[dilemma.options]]
 label = "Hold firm and wait them out"
 lean = 0
 outcome = "You say the court's ruling stands and the buyouts go on. On the ninth day the tractors leave. The Furrow's leader, Edda Varg, tells the crowd they will be back at the ballot box."
-effects = { stability = -3, workers = -2, rural = -4, progressives = 3, environment = 3 }
+effects = { stability = -3, workers = -2, farmers = -4, young = 3, environment = 3 }
 set_flags = ["furrow_rising"]
 followup = "furrow_offer"
 followup_in = 3
 [dilemma.options.why]
 stability = "Nine days of a blockaded capital."
 workers = "Commuters and shop staff can't get to work."
-rural = "The farmers go home with nothing."
-progressives = "The government kept its word to the marsh."
+farmers = "The farmers go home with nothing."
+young = "The government kept its word to the marsh."
 environment = "The marsh ruling outlasted the blockade."
 [[dilemma.options.advice]]
 advisor = "interior"
@@ -572,14 +702,14 @@ text = "The ruling isn't ours to trade. Let them protest; that's their right, an
 label = "Send the police to clear the roads"
 lean = 2
 outcome = "Riot police tow the tractors away at dawn. The roads open by noon. The photographs of farmers being dragged from their cabs go round every village in Calder."
-effects = { stability = 2, business = 3, rural = -7, press = -3, security = 3 }
+effects = { stability = 2, business = 3, farmers = -7, press = -3, security = 3 }
 set_flags = ["furrow_rising"]
 followup = "furrow_offer"
 followup_in = 3
 [dilemma.options.why]
 stability = "The capital moves again."
 business = "Deliveries get through."
-rural = "Farmers dragged from their own tractors."
+farmers = "Farmers dragged from their own tractors."
 press = "The pictures are ugly."
 security = "You showed that a blockade gets cleared."
 [[dilemma.options.advice]]
@@ -598,7 +728,7 @@ effects = { press = -2 }
 in_turns = 2
 chance = 0.4
 text = "A farmer hurt in the clearance loses the use of his arm. The Furrow puts him on every poster."
-effects = { rural = -2, press = -2 }
+effects = { farmers = -2, press = -2 }
 
 # ----------------------------------------------------------------------
 
@@ -621,10 +751,10 @@ text = "The Country League warns that a pact with the Furrow means a fight over 
 label = "Take the pact and halt the buyouts"
 lean = 2
 outcome = "The buyouts stop. The Furrow stands down in twelve seats. The marsh campaigners say they have learned what a court ruling is worth."
-effects = { rural = 7, progressives = -7, standing = -2, environment = -5, tradition = 3 }
+effects = { farmers = 7, young = -7, standing = -2, environment = -5, tradition = 3 }
 [dilemma.options.why]
-rural = "The countryside's new party is on your side."
-progressives = "Nature traded for seats."
+farmers = "The countryside's new party is on your side."
+young = "Nature traded for seats."
 standing = "Calder misses its own court's deadline and its treaty."
 environment = "A marsh was the price of twelve seats."
 tradition = "You sided with the valley's old way of life."
@@ -646,11 +776,11 @@ effects = { press = -3 }
 label = "Refuse and fight them in the regions"
 lean = 0
 outcome = "You turn the offer down and tour the valley farms yourself. Some doors are shut in your face. Some aren't."
-effects = { rural = -4, press = 3, progressives = 3, environment = 3 }
+effects = { farmers = -4, press = 3, young = 3, environment = 3 }
 [dilemma.options.why]
-rural = "The Furrow campaigns against you in every market town."
+farmers = "The Furrow campaigns against you in every market town."
 press = "The papers like a leader who won't be bought."
-progressives = "The marsh ruling holds."
+young = "The marsh ruling holds."
 environment = "You kept your word to the marsh when it cost you seats."
 [[dilemma.options.advice]]
 advisor = "chief_of_staff"
@@ -664,17 +794,17 @@ text = "A party that exists to break one court order is not a partner. Beat them
 in_turns = 3
 chance = 0.4
 text = "The Furrow wins a by-election in the lower Varn on a protest vote."
-effects = { rural = -2, stability = -1 }
+effects = { farmers = -2, stability = -1 }
 
 [[dilemma.options]]
 label = "Outbid them with a fund for the valley"
 lean = -1
 outcome = "A transition fund for the lower Varn: pensions for farmers who retire, money for those who switch to cleaner farming. The Furrow calls it a bribe; some of its voters take it anyway."
-effects = { treasury = -6, rural = 4, progressives = 1, fairness = 3 }
+effects = { treasury = -6, farmers = 4, young = 1, fairness = 3 }
 [dilemma.options.why]
 treasury = "A ten-year fund for the valley."
-rural = "Farmers who sell or switch are looked after."
-progressives = "The marsh still gets cleaned."
+farmers = "Farmers who sell or switch are looked after."
+young = "The marsh still gets cleaned."
 fairness = "Nobody is left to pay for the clean-up alone."
 [[dilemma.options.advice]]
 advisor = "finance"
@@ -687,7 +817,7 @@ text = "This is what the farmers needed from the start: a way out that isn't a b
 [[dilemma.options.callbacks]]
 requires = { flags = ["farm_deal"] }
 text = "The farmers who took your higher price last time ask why the latecomers get a pension on top."
-effects = { rural = -2 }
+effects = { farmers = -2 }
 
 # ======================================================================
 # ARC: The dry years. The other half of the climate story on the Varn:
@@ -741,13 +871,13 @@ text = "Varn Water, still living on the state's loan, says it cannot afford to f
 label = "Ban industrial and garden use in the capital"
 lean = 0
 outcome = "Car washes, golf courses and two breweries shut their taps. Hosepipe wardens patrol the suburbs, and the reservoirs hold."
-effects = { business = -4, stability = -2, rural = 3, progressives = 2, fairness = 3 }
+effects = { business = -4, stability = -2, farmers = 3, young = 2, fairness = 3 }
 set_flags = ["water_crisis", "capital_water_ban"]
 [dilemma.options.why]
 business = "Factories and hotels in the capital lose their water."
 stability = "Neighbours reporting each other's lawns."
-rural = "The farms keep their share for once."
-progressives = "Everyone in the city shares the cost."
+farmers = "The farms keep their share for once."
+young = "Everyone in the city shares the cost."
 fairness = "The golf courses went dry before the kitchens did."
 [[dilemma.options.advice]]
 advisor = "finance"
@@ -767,13 +897,13 @@ effects = { economy = -2, workers = -1 }
 label = "Meter every home and price heavy use steeply"
 lean = 1
 outcome = "The first litres stay cheap. Above that the price climbs fast. Swimming pools empty across the capital's richer suburbs."
-effects = { treasury = 2, workers = -4, business = 2, progressives = 1, environment = 3, fairness = -3 }
+effects = { treasury = 2, workers = -4, business = 2, young = 1, environment = 3, fairness = -3 }
 set_flags = ["water_crisis", "water_metered"]
 [dilemma.options.why]
 treasury = "Water charges now cover the cost of the network."
 workers = "Large families in old flats with leaky pipes pay the most."
 business = "A price signal instead of a ban."
-progressives = "Waste finally costs something."
+young = "Waste finally costs something."
 environment = "Water is treated as something that runs out."
 fairness = "Those with money can still buy their way out of the drought."
 [[dilemma.options.advice]]
@@ -802,13 +932,13 @@ effects = { workers = 1, stability = 1 }
 label = "Build an emergency desalination plant"
 lean = 0
 outcome = "A plant on the coast at Selm will turn seawater into drinking water within a year. It will use as much power as a small city."
-effects = { treasury = -6, stability = 3, workers = 2, progressives = -2, environment = -3, prosperity = 2 }
+effects = { treasury = -6, stability = 3, workers = 2, young = -2, environment = -3, prosperity = 2 }
 set_flags = ["water_crisis", "desal_plant"]
 [dilemma.options.why]
 treasury = "The most expensive water Calder has ever drunk."
 stability = "Nobody has to go without."
 workers = "Construction jobs, and no bans."
-progressives = "Burning gas to make water, in a climate crisis."
+young = "Burning gas to make water, in a climate crisis."
 environment = "More gas burned to get through a hotter summer."
 prosperity = "You built your way out of the shortage."
 [[dilemma.options.advice]]
@@ -823,7 +953,7 @@ text = "A ribbon to cut and no rationing. I can sell that."
 in_turns = 3
 chance = 0.5
 text = "Fishermen at Selm say the brine pumped back into the bay has killed the oyster beds."
-effects = { rural = -2, press = -2 }
+effects = { farmers = -2, press = -2 }
 
 [[dilemma.options]]
 label = "Buy water from Durmark's reservoirs"
@@ -886,10 +1016,10 @@ text = "The desalination plant at Selm is still a building site. It will not hel
 label = "Farms keep their full share"
 lean = 1
 outcome = "The harvest goes in. Factories along the Varn cut a shift each, and households get a hosepipe ban."
-effects = { rural = 6, economy = -2, workers = -3, business = -2, tradition = 3, prosperity = -2 }
+effects = { farmers = 6, economy = -2, workers = -3, business = -2, tradition = 3, prosperity = -2 }
 set_flags = ["water_to_farms"]
 [dilemma.options.why]
-rural = "A harvest in a dry year."
+farmers = "A harvest in a dry year."
 economy = "Factories running below capacity."
 workers = "Lost shifts and lost overtime."
 business = "Industry is told to wait its turn."
@@ -913,12 +1043,12 @@ effects = { stability = -2, workers = -1 }
 label = "Industry keeps its share"
 lean = 2
 outcome = "The factories run full shifts. Across the valley, farmers plough in seed they can't water."
-effects = { economy = 4, business = 4, rural = -7, prosperity = 4, tradition = -3 }
+effects = { economy = 4, business = 4, farmers = -7, prosperity = 4, tradition = -3 }
 set_flags = ["water_to_industry"]
 [dilemma.options.why]
 economy = "Production and exports hold up."
 business = "The state keeps its word to investors."
-rural = "A second failed harvest in three years."
+farmers = "A second failed harvest in three years."
 prosperity = "You put production first."
 tradition = "Fields farmed for centuries were left to dry."
 [[dilemma.options.advice]]
@@ -933,23 +1063,23 @@ text = "Industry pays the wages and the taxes. Agriculture is four percent of th
 in_turns = 2
 chance = 0.6
 text = "Brush fires spread across the abandoned fields of the dry valley. Two villages are evacuated."
-effects = { rural = -2, stability = -2 }
+effects = { farmers = -2, stability = -2 }
 [[dilemma.options.callbacks]]
 requires = { flags = ["velorum_built"] }
 text = "Velorum gets its water. The Dorn farmers whose wells have dropped ten metres since it opened are furious."
-effects = { rural = -2, progressives = -2, business = 2 }
+effects = { farmers = -2, young = -2, business = 2 }
 
 [[dilemma.options]]
 label = "Households first; farms and industry share the cut"
 lean = -1
 outcome = "Every home gets its water. Farms and factories split a smaller allocation and both say they've been sacrificed."
-effects = { workers = 3, progressives = 2, stability = 2, rural = -4, business = -3, economy = -2, fairness = 4 }
+effects = { workers = 3, young = 2, stability = 2, farmers = -4, business = -3, economy = -2, fairness = 4 }
 set_flags = ["water_to_homes"]
 [dilemma.options.why]
 workers = "No hosepipe bans for families."
-progressives = "Drinking water before profit."
+young = "Drinking water before profit."
 stability = "Taps keep running across the country."
-rural = "Half a harvest."
+farmers = "Half a harvest."
 business = "Every plant on the Varn cuts production."
 economy = "A dry year with nobody at full capacity."
 fairness = "Every home was treated the same, and profit came second."
@@ -1015,14 +1145,18 @@ text = "No bank will lend to Calder's water firms for new reservoirs since Varn 
 text = "Another summer came and went without a plan. The reservoirs closed the season lower than ever, and Dr. Lind has stopped returning the Treasury's calls."
 escalate = 2.0
 
+[[dilemma.callbacks]]
+requires = { flags = ["project_clean_grid"] }
+text = "The Clean Grid deals with the smoke. It does nothing about the heat that is already here."
+
 [[dilemma.options]]
 label = "A carbon levy and a water-recycling law"
 lean = -2
 outcome = "Fuel and power carry a carbon levy from January, and every new building must recycle its grey water. The scientists applaud. The hauliers block a motorway."
-effects = { treasury = 2, progressives = 5, business = -5, workers = -2, environment = 6, prosperity = -3 }
+effects = { treasury = 2, young = 5, business = -5, workers = -2, environment = 6, prosperity = -3 }
 [dilemma.options.why]
 treasury = "Levy revenue, before any rebates."
-progressives = "Calder finally acts on the cause, not just the symptoms."
+young = "Calder finally acts on the cause, not just the symptoms."
 business = "Higher energy costs and new building rules."
 workers = "Petrol and heating bills rise."
 environment = "You went after the cause."
@@ -1039,7 +1173,7 @@ text = "Every other plan treats the symptoms. This one treats the disease."
 in_turns = 3
 chance = 0.5
 text = "Hauliers and farmers' co-ops drive tractors and lorries into the capital in protest at the fuel levy."
-effects = { stability = -2, rural = -2 }
+effects = { stability = -2, farmers = -2 }
 [[dilemma.options.callbacks]]
 requires = { flags = ["desal_plant"] }
 text = "The levy lands hardest on the desalination plant at Selm, which burns gas around the clock."
@@ -1049,12 +1183,12 @@ effects = { treasury = -2 }
 label = "Adapt only: firebreaks, cooling centres, hardy crops"
 lean = 1
 outcome = "The state funds firebreaks, cooling centres and drought-hardy seed. Nobody's bills go up. The report's authors call it 'buying umbrellas for a rising sea'."
-effects = { treasury = -4, rural = 4, stability = 2, progressives = -4, environment = -3 }
+effects = { treasury = -4, farmers = 4, stability = 2, young = -4, environment = -3 }
 [dilemma.options.why]
 treasury = "Grants for seed, firebreaks and cooling centres."
-rural = "Help for the farms, without new taxes."
+farmers = "Help for the farms, without new taxes."
 stability = "Practical measures people can see."
-progressives = "Coping with the heat instead of cutting emissions."
+young = "Coping with the heat instead of cutting emissions."
 environment = "You left the cause alone."
 [[dilemma.options.advice]]
 advisor = "health"
@@ -1068,18 +1202,18 @@ text = "Calder is half a percent of the world's emissions. Our farmers need seed
 in_turns = 4
 chance = 0.5
 text = "A wildfire in the dry hills above the Varn burns for nine days. The firebreaks held at the villages, but not at the forest."
-effects = { rural = -2, stability = -1 }
+effects = { farmers = -2, stability = -1 }
 
 [[dilemma.options]]
 label = "Dam a second valley for a new reservoir"
 lean = 0
 outcome = "Surveyors start work on a reservoir in the Lesk valley, enough to see the capital through five dry summers. The Lesk farmers start a campaign."
-effects = { treasury = -5, economy = 3, workers = 2, rural = -3, prosperity = 3, environment = -3 }
+effects = { treasury = -5, economy = 3, workers = 2, farmers = -3, prosperity = 3, environment = -3 }
 [dilemma.options.why]
 treasury = "A second great reservoir."
 economy = "Water security for industry and the capital."
 workers = "Construction jobs for a decade."
-rural = "Another valley drowned for the cities."
+farmers = "Another valley drowned for the cities."
 prosperity = "You built for the next fifty years."
 environment = "A second valley goes under water."
 [[dilemma.options.advice]]
@@ -1097,8 +1231,8 @@ effects = { treasury = 2 }
 [[dilemma.options.callbacks]]
 requires = { flags = ["wetlands_restored"] }
 text = "The groups who cheered the restored wetlands feel betrayed by a new dam."
-effects = { progressives = -3 }
+effects = { young = -3 }
 [[dilemma.options.callbacks]]
 requires = { flags = ["nature_law_cut"] }
 text = "The Lesk farmers point out that you shrank the Ostra reserve to suit farmers. They ask why their valley is different."
-effects = { rural = -2 }
+effects = { farmers = -2 }

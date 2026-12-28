@@ -20,7 +20,7 @@ use eframe::egui::{self, RichText};
 use std::sync::Arc;
 
 impl LeaderApp {
-    pub(crate) fn game_screen(&mut self, ui: &mut egui::Ui, keys: Keys) {
+    pub(crate) fn game_screen(&mut self, ui: &mut egui::Ui, mut keys: Keys) {
         let Some(game) = self.game.as_mut() else {
             return;
         };
@@ -59,6 +59,17 @@ impl LeaderApp {
             }
             return;
         }
+        // The crisis folder (#570) opens and shuts from the keyboard, and
+        // while it is open the keys don't reach the paper under it.
+        let on_file = matches!(self.screen, Screen::Playing) && game.crisis().is_some();
+        if !on_file {
+            self.view.crisis = false;
+        } else if self.view.crisis {
+            self.view.crisis = !keys.crisis && !keys.confirm;
+            keys = Keys::default();
+        } else if keys.crisis {
+            self.view.crisis = true;
+        }
         let content = Arc::clone(&game.content);
         let cfg = &content.world.game;
 
@@ -84,6 +95,10 @@ impl LeaderApp {
             // on the previous frame (#299).
             let right_id = egui::Id::unique("top-bar-right-width");
             let measured: Option<TopBarWidths> = crate::memory::sitting(ui.ctx()).get(right_id);
+            let narrow_id = egui::Id::unique("top-bar-two-rows");
+            let was_narrow = crate::memory::sitting(ui.ctx())
+                .get(narrow_id)
+                .unwrap_or(false);
             let full_width = ui.available_width();
             let view = &mut self.view;
             let mut open_menu = false;
@@ -226,6 +241,12 @@ impl LeaderApp {
             };
             let narrow = ui
                 .horizontal(|ui| {
+                    // As tall as the right-hand group from the start, or
+                    // the title and date centre on a shorter row and sit
+                    // above it (#591). On two rows they need no more room.
+                    if !was_narrow {
+                        ui.set_min_height(crate::widgets::SWING.y);
+                    }
                     ui.label(
                         RichText::new(&cfg.title)
                             .ty(Type::Label)
@@ -254,6 +275,10 @@ impl LeaderApp {
                     layout == TopBar::TwoRows
                 })
                 .inner;
+            if narrow != was_narrow {
+                crate::memory::sitting(ui.ctx()).set(narrow_id, narrow);
+                ui.ctx().request_repaint();
+            }
             if narrow {
                 ui.add_space(4.0);
                 ui.horizontal(|ui| draw_right(ui, false));
@@ -276,12 +301,7 @@ impl LeaderApp {
         let view = View {
             // Countdowns stop while the game is paused, the phone is up or
             // you are leafing through the in-tray.
-            paused: self.pause.open
-                || self.view.phone
-                || self.view.tray
-                || self.view.ministries
-                || self.view.bulletin
-                || self.view.handover,
+            paused: self.pause.open || self.view.window_open(),
             ..self.view
         };
         let mut meters = egui::Panel::left("meters");
@@ -310,6 +330,7 @@ impl LeaderApp {
         match ask {
             Some(MetersAsk::Phone) => self.view.phone = !self.view.phone,
             Some(MetersAsk::Bulletin) => self.view.bulletin = !self.view.bulletin,
+            Some(MetersAsk::Moods) => self.view.moods = !self.view.moods,
             None => {}
         }
 
@@ -333,10 +354,14 @@ impl LeaderApp {
         let handover = &mut self.handover;
         let mut next: Option<Screen> = None;
         let mut play_next: Option<String> = None;
+        let mut old_country = false;
         let mut appointed = false;
         let mut voted = false;
         let mut backed = false;
+        let mut wrote = false;
         let mut budgeted = false;
+        let mut opened = false;
+        let mut answered = false;
         let mut phone = egui::Rect::NOTHING;
         let mut tray = egui::Rect::NOTHING;
         let mut desk_top = f32::INFINITY;
@@ -388,6 +413,8 @@ impl LeaderApp {
                 tray = desk.tray;
                 desk_top = desk.top;
             }
+            // The crisis folder stays away while the red box is still open.
+            let mut on_desk = on_file && game.forming_government().is_none();
             let main = egui::ScrollArea::vertical().show_fit(ui, "main panel", |ui| {
                 ui.add_space(if view.compact { 2.0 } else { 10.0 });
                 match &mut self.screen {
@@ -409,16 +436,50 @@ impl LeaderApp {
                                 keys != Keys::default() || any_key(ui.ctx()),
                                 view.still,
                                 view.reduced_motion,
-                            ) => {}
+                            ) =>
+                    {
+                        on_desk = false;
+                    }
                     // The first box holds the notes on your ministers (#446).
                     Screen::Playing if handover.due(game) => {
                         crate::widgets::handover_card(ui, game, portraits, keys.confirm, handover);
                     }
                     // The year's budget comes before its first paper (#203).
                     Screen::Playing if crate::widgets::budget_open(ui.ctx(), game) => {
-                        let signed = crate::widgets::budget_card(ui, game, view, keys);
-                        for (id, level) in signed.unwrap_or_default() {
-                            budgeted |= game.set_policy(&id, level).is_ok();
+                        if let Some(signed) = crate::widgets::budget_card(ui, game, view, keys) {
+                            for (id, level) in signed.levels {
+                                budgeted |= game.set_policy(&id, level).is_ok();
+                            }
+                            if let Some(mv) = signed.project {
+                                budgeted |= game.move_project(mv).is_ok();
+                            }
+                        }
+                    }
+                    // Once a career, the great projects (#578).
+                    Screen::Playing if crate::widgets::projects_open(ui.ctx(), game) => {
+                        let answer = crate::widgets::project_card(ui, game, portraits, view, keys);
+                        if let Some(mv) = answer {
+                            budgeted |= game.move_project(mv).is_ok();
+                        }
+                    }
+                    // The opposition's questions, before the paper (#208).
+                    Screen::Playing if crate::widgets::questions_open(ui.ctx(), game) => {
+                        *shown_turn = game.state.turn;
+                        let tone = crate::widgets::question_card(ui, game, portraits, view, keys);
+                        if let Some(Ok(a)) = tone.map(|t| game.answer(t)) {
+                            crate::widgets::question_answered(ui.ctx(), a);
+                            answered = true;
+                        }
+                    }
+                    // More papers than time: open one of them first (#568).
+                    Screen::Playing if crate::widgets::evening_open(ui.ctx(), game) => {
+                        *shown_turn = game.state.turn;
+                        let open = crate::widgets::evening_card(ui, game, portraits, view, keys);
+                        if let Some(id) = open
+                            && game.open_paper(&id).is_ok()
+                        {
+                            crate::widgets::close_evening(ui.ctx(), game);
+                            opened = true;
                         }
                     }
                     Screen::Playing => {
@@ -441,6 +502,11 @@ impl LeaderApp {
                                 // Free to change until you decide.
                                 Decision::Back(who) => {
                                     backed = game.back(who.as_deref()).is_ok();
+                                    None
+                                }
+                                // Their answer goes in their bubble.
+                                Decision::Write(who) => {
+                                    wrote = game.ask_in_writing(&who).is_ok();
                                     None
                                 }
                                 // The paper stays on the desk, showing how
@@ -490,6 +556,7 @@ impl LeaderApp {
                     }
                     Screen::Over => match game_over_card(ui, game, portraits, seen) {
                         OverChoice::Scenario(id) => play_next = Some(id),
+                        OverChoice::Country => old_country = true,
                         OverChoice::Opposition if game.lead_opposition().is_ok() => {
                             next = Some(Screen::Playing);
                         }
@@ -502,7 +569,13 @@ impl LeaderApp {
             });
             // The cabinet's portraits grow into whatever height is left (#193).
             let spare = main.inner_rect.height() - main.content_size.y;
-            crate::widgets::note_spare(ui.ctx(), spare);
+            // They leave room for the crisis folder below the paper (#570).
+            let room = if on_desk {
+                crate::widgets::folder_room(ui, game)
+            } else {
+                0.0
+            };
+            crate::widgets::note_spare(ui.ctx(), spare - room);
             // Registered after the card so it wins where the card's edge
             // overlaps the handset; only the part you can see matters.
             if phone.is_positive() {
@@ -535,6 +608,24 @@ impl LeaderApp {
                     self.view.tray = !self.view.tray;
                 }
             }
+            if on_desk {
+                let paper = main.inner_rect.top() + main.content_size.y;
+                let mut across = main.inner_rect.x_range();
+                if phone.is_positive() {
+                    across.min = phone.right();
+                    across.max = tray.left();
+                }
+                let place = crate::widgets::FolderPlace {
+                    paper: paper.min(main.inner_rect.bottom()),
+                    desk: if view.classic { 0.0 } else { desk_top },
+                    bottom: ui.clip_rect().bottom(),
+                    across,
+                    centre: main.inner_rect.center().x,
+                };
+                if crate::widgets::crisis_folder(ui, game, place) {
+                    self.view.crisis = !self.view.crisis;
+                }
+            }
         });
         // Without the desk (classic layout) the window opens by the meters.
         let anchor = if phone.is_positive() {
@@ -552,7 +643,7 @@ impl LeaderApp {
         let mut asked = None;
         let mut pressed = None;
         let mut sacked = None;
-        egui::Window::new("The phone")
+        let window = egui::Window::new("The phone")
             .open(&mut open)
             .collapsible(false)
             .resizable(false)
@@ -561,15 +652,26 @@ impl LeaderApp {
             .default_pos(anchor)
             .constrain_to(below_bar)
             .show(ui.ctx(), |ui| {
-                asked = polls_section(ui, game);
-                // Between dilemmas only: a move is made before the decision.
-                if matches!(self.screen, Screen::Playing) {
-                    ui.separator();
-                    pressed = press_section(ui, game);
-                    ui.separator();
-                    sacked = reshuffle_section(ui, game);
-                }
+                // Two columns, so a poll's results never push the rest of
+                // the window off a short screen.
+                ui.horizontal_top(|ui| {
+                    ui.vertical(|ui| {
+                        ui.set_width(POLLS_COLUMN);
+                        asked = polls_section(ui, game);
+                    });
+                    // Between dilemmas only: a move is made before the decision.
+                    if matches!(self.screen, Screen::Playing) {
+                        ui.separator();
+                        ui.vertical(|ui| {
+                            ui.set_width(PHONE_COLUMN);
+                            pressed = press_section(ui, game);
+                            ui.separator();
+                            sacked = reshuffle_section(ui, game);
+                        });
+                    }
+                });
             });
+        note_window("phone window", window, below_bar);
         self.view.phone = open;
 
         // The in-tray: what you put off, and when it lands on the desk again.
@@ -601,6 +703,31 @@ impl LeaderApp {
                 crate::widgets::bulletin_section(ui, game, self.view.briefed);
             });
         self.view.bulletin = open;
+        // The voters' mood by region (#234), beside the ring it opens from.
+        let mut open = self.view.moods;
+        let window = egui::Window::new("The mood of the country")
+            .open(&mut open)
+            .collapsible(false)
+            .resizable(false)
+            .default_pos(column.response.rect.right_center() + egui::vec2(8.0, 0.0))
+            .constrain_to(below_bar)
+            .show(ui.ctx(), |ui| {
+                let (hidden, briefed) = (self.view.hidden_stats, self.view.briefed);
+                crate::widgets::mood_grid(ui, game, hidden, briefed);
+            });
+        note_window("mood window", window, below_bar);
+        self.view.moods = open;
+        // The running crisis (#570), opened from its folder on the desk.
+        let mut open = self.view.crisis;
+        egui::Window::new("The crisis folder")
+            .open(&mut open)
+            .collapsible(false)
+            .resizable(false)
+            .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
+            .show(ui.ctx(), |ui| {
+                crate::widgets::crisis_section(ui, game, &mut self.portraits, view.hidden_stats);
+            });
+        self.view.crisis = open;
         // The Ministries overview (#97), opened from a name card.
         if crate::widgets::take_ministries_request(ui.ctx()) {
             self.view.ministries = true;
@@ -639,18 +766,31 @@ impl LeaderApp {
                     });
             });
         self.view.handover = open;
-        // Polls and cabinet votes take no turn; save straight away so a
+        // Polls, votes and signed notes take no turn; save straight away so a
         // reload can't reroll or undo them.
-        let polled = asked.is_some_and(|tier| game.commission_poll(&tier).is_ok());
+        let polled = asked.is_some_and(|(tier, by)| game.commission_poll_by(&tier, by).is_ok());
         let moved = pressed.is_some_and(|(m, p)| game.press_move(&m, &p).is_ok());
         let reshuffled = sacked.is_some_and(|ask| match ask {
             ReshuffleAsk::Sack(id, pick) => game.reshuffle_to(&id, Some(pick)).is_ok(),
             ReshuffleAsk::Swap(a, b) => game.swap(&a, &b).is_ok(),
         });
-        if (polled || moved || reshuffled || appointed || voted || backed || budgeted)
+        if (polled
+            || moved
+            || reshuffled
+            || appointed
+            || voted
+            || backed
+            || wrote
+            || budgeted
+            || opened
+            || answered)
             && next.is_none()
         {
             self.autosave();
+        }
+        if old_country {
+            self.return_to_country();
+            return;
         }
         if let Some(id) = play_next {
             self.play_scenario(&id);
@@ -665,6 +805,14 @@ impl LeaderApp {
                 self.refresh_careers();
             }
         }
+    }
+}
+
+/// Tells the UI walk when a window is too tall for the `room` it opens in: a
+/// window is cut off rather than scrolled, so no scroll area reports it.
+fn note_window<R>(name: &'static str, window: Option<egui::InnerResponse<R>>, room: egui::Rect) {
+    if let Some(w) = window {
+        crate::fit::note(name, w.response.rect.height() - room.height());
     }
 }
 
@@ -702,9 +850,11 @@ fn after_turn(shown: u32, game: &sim::Game) -> Screen {
     }
 }
 
-/// Names the paper on the desk, so the red box opens once for each.
+/// Names the paper on the desk, so the red box opens once for each. An
+/// evening's papers come out of it together.
 fn paper_id(game: &sim::Game) -> egui::Id {
-    let id = game.current_dilemma().map(|d| d.id.as_str()).unwrap_or("");
+    let papers = game.papers();
+    let id = papers.first().map_or("", |d| d.id.as_str());
     egui::Id::unique(("red_box", game.state.turn, id))
 }
 
@@ -723,6 +873,10 @@ fn plural_turns(label: &str, n: u32) -> String {
     if n == 1 { word } else { format!("{word}s") }
 }
 
+/// Widths of the phone window's two columns: the pollsters, with room for
+/// the ways to break a poll down side by side, then the press and reshuffle.
+const POLLS_COLUMN: f32 = 384.0;
+const PHONE_COLUMN: f32 = 312.0;
 /// Below this width (in points) the top bar takes two rows.
 const TOP_BAR_ONE_ROW: f32 = 1200.0;
 /// Below this desk height, in points, the dilemma paper uses its packed

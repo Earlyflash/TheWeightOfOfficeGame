@@ -6,6 +6,7 @@ id = "port_strike"
 title = "The Docks Fall Silent"
 advisor = "labour"
 tags = ["economy", "labour", "arc:selm"]
+subjects = ["police_violence"]
 weight = 14
 text = """
 Forty thousand dockworkers have walked out over automated cranes at the Port of Selm. Cargo is piling up, pharmacies are rationing imported insulin, and the union says it will hold out all winter. The operators say the cranes are the only way Selm survives against foreign ports.
@@ -43,6 +44,14 @@ source = "street"
 text = "Never sold so much this early in the year. Every cellar on Dock Street is full, and they paid in cash."
 by = "Piet, coal merchant, Selm"
 noticed = "the full coal cellars on Dock Street"
+
+[[dilemma.callbacks]]
+requires = { flags = ["selm_stays"], not_flags = ["project_deep_port"] }
+text = "Half of these dockers voted to run their own port. This is the other way to ask."
+
+[[dilemma.callbacks]]
+requires = { flags = ["project_deep_port"] }
+text = "The dockers ask what your new port at Kessel will leave for Selm."
 
 [[dilemma.options]]
 label = "Meet the union's demands"
@@ -175,6 +184,39 @@ text = "With pharmacies empty, the Interior Ministry sends army trucks to run in
 effects = { stability = -5, workers = -5, press = -5 }
 set_flags = ["selm_martyr"]
 
+[[dilemma.options]]
+label = "Bargain it yourself in the union hall"
+open_to = { union_organiser = "You ran strikes in this hall. They still keep your chair." }
+headline_left = "Back in the hall: a leader sits down with Selm"
+headline_right = "Whose side of the table was that? Operators cry foul"
+lean = -1
+outcome = "It takes eleven hours and most of the biscuits. The cranes start in the spring, no docker is sacked for five years, and Selm gets a training college. The operators sign last, and don't shake hands."
+effects = { treasury = -5, workers = 4, business = -7, economy = 2, fairness = 2, prosperity = 1 }
+set_flags = ["selm_deal"]
+[dilemma.options.why]
+treasury = "The state pays for the training college, and for wages until it opens."
+workers = "You came in person, and you came back with something."
+business = "The operators found a former organiser in the chair meant for a referee."
+economy = "The cranes are working by the spring."
+fairness = "Nobody lost a job, and nobody was starved into signing."
+prosperity = "Selm got its new cranes after all."
+[dilemma.options.if_right]
+finance = { text = "You knew that hall well, and still missed that the strike was three weeks from folding.", effects = { business = -3, press = -2 } }
+labour = { text = "They could have held until spring. They signed because it was you.", effects = { stability = 3, press = 2 } }
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "for"
+text = "They'll shout at you for an hour because you left. Then they'll listen, because you came back."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "The operators need a referee. You'd be walking in wearing the other team's scarf."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.5
+text = "The dockers expected more from one of their own. Someone has turned your old chair in the union hall to face the wall."
+effects = { workers = -4, stability = -2 }
+
 # ----------------------------------------------------------------------
 
 [[dilemma]]
@@ -260,6 +302,10 @@ text = """
 The rail unions have given notice of an indefinite strike. Their demand is simple: the same job guarantees you gave the Selm dockers. Their leader holds up a newspaper with your photograph at Selm. 'Fair is fair,' he says.
 """
 
+[[dilemma.callbacks]]
+requires = { flags = ["conceded_pay"] }
+text = "'The work was worth more than we paid for it.' You said it at question time, and the union has printed it on the placards."
+
 [[dilemma.options]]
 label = "Give them the same guarantee"
 lean = -2
@@ -329,6 +375,7 @@ advisor = "justice"
 requires = { flags = ["selm_martyr"] }
 weight = 25
 tags = ["labour", "military", "justice", "arc:selm"]
+subjects = ["child_death", "police_violence"]
 text = """
 Ana Varga, whose son was killed by an army truck at the Selm picket line, has been sitting outside the presidential palace for nine days. She wants the driver — a 20-year-old conscript — charged with manslaughter, and she wants you to apologise in person.
 """
@@ -337,10 +384,10 @@ Ana Varga, whose son was killed by an army truck at the Selm picket line, has be
 label = "Charge the driver and apologise"
 lean = -1
 outcome = "You meet Ana Varga on the palace steps. The conscript is charged the same day. In the barracks, officers take down your portrait."
-effects = { workers = 8, progressives = 5, military = -12, press = 4, fairness = 4, security = -2 }
+effects = { workers = 8, young = 5, military = -12, press = 4, fairness = 4, security = -2 }
 [dilemma.options.why]
 workers = "You admitted the state killed one of theirs."
-progressives = "Accountability, at last."
+young = "Accountability, at last."
 military = "You sacrificed a conscript who was following your orders."
 press = "The apology is the image of the year."
 fairness = "The law reached a man in uniform, and so did the blame."
@@ -399,12 +446,12 @@ text = "She asked for justice, not money. This will be read as an insult, becaus
 label = "Have the police clear the vigil"
 lean = 2
 outcome = "Ana Varga is carried away from the palace gates at 4am. Someone films it."
-effects = { stability = 3, press = -12, workers = -10, progressives = -8, military = 4, security = 2, fairness = -5 }
+effects = { stability = 3, press = -12, workers = -10, young = -8, military = 4, security = 2, fairness = -5 }
 [dilemma.options.why]
 stability = "The square is clear."
 press = "The footage of a grieving mother being carried away runs worldwide."
 workers = "First her son, now her."
-progressives = "An authoritarian reflex, laid bare."
+young = "An authoritarian reflex, laid bare."
 military = "No conscript goes on trial."
 security = "You kept the palace gates clear, whoever was sitting there."
 fairness = "A mother asked for justice and was carried off in the dark."
@@ -447,15 +494,27 @@ text = "These are the same nurses who were applauded from balconies during the l
 [dilemma.deferred]
 text = "While you waited, the nurses walked out for a week. Operations were cancelled by the thousand, and the union says the next stoppage will be open-ended."
 
+[[dilemma.callbacks]]
+requires = { flags = ["selm_assembly"] }
+text = "Selm's new assembly has already offered its own nurses more."
+
+[[dilemma.callbacks]]
+requires = { flags = ["selm_lot_council"] }
+text = "The sixty at Selm settled their quarrel round a kettle. The union asks for a kettle."
+
+[[dilemma.callbacks]]
+requires = { flags = ["project_care"] }
+text = "The new care centres pay better than the wards."
+
 [[dilemma.options]]
 label = "Pay what they ask"
 lean = -2
 outcome = "The strike is called off. In the finance ministry, the lights burn late."
-effects = { treasury = -10, workers = 6, progressives = 4, fairness = 4, prosperity = -2 }
+effects = { treasury = -10, workers = 6, young = 4, fairness = 4, prosperity = -2 }
 [dilemma.options.why]
 treasury = "A 9% rise for sixty thousand staff."
 workers = "A public-sector win everyone can get behind."
-progressives = "Public services valued, at last."
+young = "Public services valued, at last."
 fairness = "The people on the wards were paid what they said they were worth."
 prosperity = "The money went on wages, not on growth."
 [[dilemma.options.advice]]
@@ -492,16 +551,16 @@ text = "A review means two more years of nurses leaving."
 in_turns = 4
 chance = 0.6
 text = "Hospitals report a wave of resignations: nurses leaving for Durmark's private clinics."
-effects = { stability = -3, progressives = -3 }
+effects = { stability = -3, young = -3 }
 
 [[dilemma.options]]
 label = "Hold firm and ban strikes in emergency care"
 lean = 2
 outcome = "Emergency wards are declared essential services. The nurses strike everywhere else."
-effects = { workers = -9, progressives = -6, stability = -3, business = 3, treasury = 2, fairness = -4, prosperity = 2 }
+effects = { workers = -9, young = -6, stability = -3, business = 3, treasury = 2, fairness = -4, prosperity = 2 }
 [dilemma.options.why]
 workers = "Banning nurses from striking is a red line for every union."
-progressives = "Bullying the people who held the country together."
+young = "Bullying the people who held the country together."
 stability = "Postponed operations by the thousand."
 business = "A government that doesn't fold."
 treasury = "The pay bill stays where it is."
@@ -519,3 +578,24 @@ text = "You'll unite every union in Calder against us. Even the ones who hate ea
 advisor = "health"
 stance = "against"
 text = "You can't legislate nurses into staying."
+
+[[dilemma.options]]
+label = "Pay them from the project"
+raids_project = true
+headline_left = "Nurses before monuments"
+headline_right = "Big plans raided to buy off a ballot"
+lean = -1
+outcome = "The nurses get most of what they asked for. The great project gets a letter that begins with the word 'regrettably'."
+effects = { workers = 4, retirees = 1, treasury = -1 }
+[dilemma.options.why]
+workers = "Nurses are paid from money that was already there."
+retirees = "The wards stay open through the winter."
+treasury = "The rise is still there next year, and the raided money isn't."
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "for"
+text = "I have never seen a monument change a dressing."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "That pays for one year. Nurses, I'm told, expect to be paid in the second one as well."

@@ -37,6 +37,8 @@ pub(crate) enum Decision {
     Vote,
     /// Believe this minister's account of the facts, or nobody's (#210).
     Back(Option<String>),
+    /// Ask this minister to put their account in writing (#624).
+    Write(String),
     /// An urgent dilemma's countdown ran out: events decide.
     TimeOut,
 }
@@ -75,6 +77,8 @@ pub(crate) fn dilemma_card(
     // A narrow packed desk files the title on the tab instead (#173).
     let tab = if view.compact && view.narrow {
         format!("No. {} · {}", game.state.turn + 1, d.title)
+    } else if let Some(tab) = super::crisis::paper_tab(game) {
+        tab
     } else {
         format!("CABINET PAPER · No. {}", game.state.turn + 1)
     };
@@ -99,10 +103,17 @@ pub(crate) fn dilemma_card(
         let short = ui.ctx().content_rect().height() < SHORT_WINDOW;
         let crowded = short && large_text() && game.briefing().len() > 4;
         let recalled = if crowded { Type::Caption } else { Type::Small };
+        // So does a long briefing at the widest line spacing, squeezed
+        // between the side panel and an open chronicle (#565).
+        let squeezed = short
+            && crate::style::line_spacing() == crate::style::LineSpacing::Wide
+            && ui.available_width() < SQUEEZED_BELOW
+            && wordy(game);
+        let told = if squeezed { Type::Small } else { Type::Body };
         let briefing = |ui: &mut egui::Ui| {
             for (i, para) in paragraphs(game.briefing()).iter().enumerate() {
                 if i == 0 {
-                    ui.label(RichText::new(para).ty(Type::Body));
+                    ui.label(RichText::new(para).ty(told));
                 } else {
                     ui.add_space(4.0);
                     ui.label(
@@ -174,10 +185,14 @@ pub(crate) fn dilemma_card(
             view.compact,
         );
         ui.add_space(gap);
-        if let Some(who) = super::accounts::accounts_row(ui, game, keys, view.compact) {
-            picked = Some(Decision::Back(who));
+        if let Some(d) = super::accounts::accounts_row(ui, game, keys, view.compact) {
+            picked = Some(d);
         }
         option_list(ui, game, portraits, &options, view, &mut selected);
+        // Nobody speaks for an option while the minister answers.
+        if let Some(Decision::Write(_)) = picked {
+            selected = None;
+        }
         if let Some(v) = vote {
             selected = Some(v.option);
         }
@@ -240,10 +255,43 @@ fn long_memory(game: &Game) -> bool {
     game.briefing().len() > if large_text() { 2 } else { 3 }
 }
 
-/// Whether a short desk has to pack this paper tighter: it recalls a lot, or
-/// in large text it has the row for whose account you believe (#210).
+/// A briefing this long (characters) runs to five lines in large text, which
+/// a list of four options leaves no room for on a short desk.
+const LONG_BRIEFING: usize = 340;
+/// A paper narrower than this has the chronicle open beside it.
+const SQUEEZED_BELOW: f32 = 800.0;
+
+/// How many slips the paper holds, the ones closed to you included.
+fn slips(game: &Game) -> usize {
+    game.available_options().len() + game.closed_options().len()
+}
+
+/// Whether the briefing is long and so is the list of options (#565).
+fn wordy(game: &Game) -> bool {
+    slips(game) > 3 && (game.briefing().first()).is_some_and(|t| t.chars().count() > LONG_BRIEFING)
+}
+
+/// Whether a long list of options ends with raiding your great project (#578).
+fn raided(game: &Game) -> bool {
+    let options = game.available_options();
+    slips(game) > 3 && options.iter().any(|(_, o)| o.raids_project)
+}
+
+/// Whether a slip has a line about who you were before politics: an option
+/// your past opens, or one it closes (#576).
+fn past_shown(game: &Game) -> bool {
+    let options = game.available_options();
+    !game.closed_options().is_empty() || options.iter().any(|(_, c)| game.open_because(c).is_some())
+}
+
+/// Whether a short desk has to pack this paper tighter: it recalls a lot, a
+/// full list of options has a line about your past, or in large text it has
+/// the row for whose account you believe (#210), a long briefing over a long
+/// list of options, or an offer to raid your great project at the end of one.
 pub(crate) fn full_paper(game: &Game) -> bool {
-    long_memory(game) || (large_text() && !game.accounts().is_empty())
+    long_memory(game)
+        || (past_shown(game) && slips(game) > if large_text() { 3 } else { 4 })
+        || (large_text() && (!game.accounts().is_empty() || wordy(game) || raided(game)))
 }
 
 /// The briefing and the lines that recall your past, two or more of those
@@ -271,7 +319,18 @@ pub(crate) fn select_option(ctx: &egui::Context, game: &Game, index: usize) {
 /// Whether the option slips lie two abreast: a long memory in large text
 /// leaves no height for a long list (#488).
 fn two_abreast(game: &Game, view: View) -> bool {
-    view.compact && large_text() && long_memory(game) && game.available_options().len() > 3
+    view.compact && large_text() && long_memory(game) && slips(game) > 3
+}
+
+/// The space above and below the words on a slip. In large text a packed
+/// list with a line about your past gives up a little on every slip, which
+/// pays for that line (#576).
+fn slip_pad(game: &Game, view: View) -> i8 {
+    match view.compact {
+        false => 6,
+        true if large_text() && past_shown(game) => 2,
+        true => 3,
+    }
 }
 
 /// Whether the Capital button goes up beside Decide on the folder's tab. On
@@ -310,11 +369,20 @@ fn option_list(
     ui.scope(|ui| {
         // The packed layout sets the slips closer together (#343).
         if view.compact {
-            ui.spacing_mut().item_spacing.y = 4.0;
+            // A line about your past is paid for between the slips too.
+            let tight = slip_pad(game, view) < 3;
+            ui.spacing_mut().item_spacing.y = if tight { 0.0 } else { 4.0 };
         }
         let abreast = if two_abreast(game, view) { 2 } else { 1 };
+        let closed = game.closed_options();
+        let count = options.len() + closed.len();
         let mut slip = |ui: &mut egui::Ui, n: usize| {
-            let (i, c) = options[n];
+            // What your past closes comes last, without a number.
+            let Some(&(i, c)) = options.get(n) else {
+                let (c, reason) = closed[n - options.len()];
+                closed_row(ui, game, (c, reason), view);
+                return;
+            };
             let on = *selected == Some(i);
             if option_row(ui, game, portraits, (i, c), n + 1, view, on) {
                 *selected = Some(i);
@@ -325,13 +393,13 @@ fn option_list(
             // Each column stacks on its own, so a slip whose label or
             // estimates wrap leaves no gap beside it (#550).
             ui.columns(abreast, |cols| {
-                for n in 0..options.len() {
+                for n in 0..count {
                     slip(&mut cols[n % abreast], n);
                 }
             });
             return;
         }
-        for n in 0..options.len() {
+        for n in 0..count {
             slip(ui, n);
             if !view.compact {
                 ui.add_space(6.0);
@@ -397,15 +465,23 @@ fn room_lines<'a>(
         .collect()
 }
 
-/// A minister's account of the facts, in their own bubble.
+/// A minister's account of the facts, in their own bubble, with what they
+/// said if you asked for it in writing.
 fn account<'a>(game: &'a Game, a: &'a sim::Account) -> Line<'a> {
     let (name, role) = advisor_name(game, &a.advisor);
+    let note = game
+        .note()
+        .filter(|n| game.accounts()[n.account].advisor == a.advisor);
+    let text = match note {
+        Some(n) => format!("“{}”\nIn writing: “{}”", a.text, n.text),
+        None => format!("“{}”", a.text),
+    };
     Line {
         advisor: &a.advisor,
         header: name.to_string(),
         role: role.to_string(),
         stance: None,
-        text: format!("“{}”", a.text),
+        text,
         color: palette().accent,
         ballot: false,
     }
@@ -696,13 +772,20 @@ fn option_row(
     let on_tab = capital_on_tab(ui, game, view);
     let estimates = |ui: &mut egui::Ui| {
         let ink = (palette().ink_good, palette().ink_bad);
-        changes_row_in(
-            ui,
-            content,
-            &game.option_effects_with(c, spend),
-            view.hidden_stats,
-            ink,
-        );
+        let fx = game.option_effects_with(c, spend);
+        if !c.raids_project {
+            changes_row_in(ui, content, &fx, view.hidden_stats, ink);
+            return;
+        }
+        // It takes the great project's money (#578): the cost is the year.
+        ui.horizontal(|ui| {
+            ui.label(
+                RichText::new("Project loses a year")
+                    .ty(Type::Caption)
+                    .color(ink.1),
+            );
+            changes_row_in(ui, content, &fx, view.hidden_stats, ink);
+        });
     };
     let stamp_word = match vote {
         Some(v) if v.tied => "CARRIED BY LOT",
@@ -710,14 +793,17 @@ fn option_row(
         None => "CHOSEN",
     };
     let mut squeezed = false;
+    let pad = slip_pad(game, view);
     let frame = Pixel::new(Kind::Paper)
         .fill(paper)
         .outline(stroke)
         .margin(egui::Margin {
             left: STUB as i8 + 8,
             right: 10,
-            top: if view.compact { 3 } else { 6 },
-            bottom: if view.compact { 3 } else { 6 },
+            top: pad,
+            // Tight slips lose a pixel more below the words, where the
+            // letters leave some air anyway.
+            bottom: if pad < 3 { pad - 1 } else { pad },
         })
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -832,6 +918,13 @@ fn option_row(
                         line(ui, inline);
                     });
                     super::danger::sink_line(ui, game, c, spend, palette().ink_bad);
+                    // Picking a slip can push its estimates off the label's
+                    // line. In a tight list they take over the line about
+                    // your past, so the paper keeps its height (#576).
+                    let crowded = selected && pad < 3 && view.estimates && !inline;
+                    if let Some(reason) = game.open_because(c).filter(|_| !crowded) {
+                        past_line(ui, reason);
+                    }
                     if view.estimates && !inline {
                         estimates(ui);
                     }
@@ -839,7 +932,12 @@ fn option_row(
             });
         })
         .response;
-    tear_off_stub(ui.painter(), frame.rect, number, selected && squeezed);
+    let mark = if selected && squeezed {
+        Stub::Icon(Icon::Tick, palette().stamp)
+    } else {
+        Stub::Number(number)
+    };
+    tear_off_stub(ui.painter(), frame.rect, mark);
     let resp = ui.interact(frame.rect, frame.id.with("click"), egui::Sense::click());
     if resp.hovered() && !selected {
         ui.painter().rect_stroke(
@@ -857,6 +955,40 @@ fn option_row(
         super::capital::capital_menu(ui, game, (index, c), rect, view.estimates);
     }
     clicked
+}
+
+/// The line on a slip that says what your past has to do with it (#575).
+fn past_line(ui: &mut egui::Ui, reason: &str) {
+    ui.label(
+        RichText::new(reason)
+            .ty(Type::Caption)
+            .italics()
+            .color(palette().ink),
+    );
+}
+
+/// The slip of an option your past closes to you (#575): what it was, why
+/// it isn't yours to take, and a padlock where its number would be.
+fn closed_row(ui: &mut egui::Ui, game: &Game, (c, reason): (&Choice, &str), view: View) {
+    let pad = slip_pad(game, view);
+    let slip = Pixel::new(Kind::Paper)
+        .fill(palette().manila)
+        .outline(palette().outline)
+        .margin(egui::Margin {
+            left: STUB as i8 + 8,
+            right: 10,
+            top: pad,
+            bottom: pad,
+        })
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.spacing_mut().item_spacing.y = 2.0;
+            ui.label(RichText::new(&c.label).ty(Type::Label).color(palette().ink));
+            past_line(ui, reason);
+        })
+        .response;
+    let lock = Stub::Icon(Icon::Locked, palette().ink);
+    tear_off_stub(ui.painter(), slip.rect, lock);
 }
 
 /// Where [`folder`] keeps the free wall beside its tab, for the frame it
@@ -894,9 +1026,16 @@ pub(super) fn text_width(ui: &egui::Ui, text: &str) -> f32 {
         .x
 }
 
-/// The slip's stub, cut off by a perforated line: its number, or a tick in
-/// stamp ink when it is chosen and has no room for the stamp.
-fn tear_off_stub(painter: &egui::Painter, slip: Rect, number: usize, ticked: bool) {
+/// What a slip's stub shows: its number, a tick in stamp ink when it is
+/// chosen and has no room for the stamp, or a padlock when it is closed.
+#[derive(Clone, Copy)]
+enum Stub {
+    Number(usize),
+    Icon(Icon, egui::Color32),
+}
+
+/// The slip's stub, cut off by a perforated line.
+fn tear_off_stub(painter: &egui::Painter, slip: Rect, mark: Stub) {
     let x = slip.min.x + STUB;
     let mut y = slip.min.y + 3.0;
     while y < slip.max.y - 3.0 {
@@ -908,13 +1047,16 @@ fn tear_off_stub(painter: &egui::Painter, slip: Rect, number: usize, ticked: boo
         y += 6.0;
     }
     let centre = Pos2::new(slip.min.x + STUB / 2.0, slip.center().y);
-    if ticked {
-        let ppp = painter.ctx().pixels_per_point();
-        let px = icon_px(16.0, ppp);
-        let at = centre - Vec2::splat(ICON as f32 * px / 2.0);
-        paint_icon(painter, Icon::Tick, palette().stamp, at, px, ppp);
-        return;
-    }
+    let number = match mark {
+        Stub::Number(n) => n,
+        Stub::Icon(icon, ink) => {
+            let ppp = painter.ctx().pixels_per_point();
+            let px = icon_px(16.0, ppp);
+            let at = centre - Vec2::splat(ICON as f32 * px / 2.0);
+            paint_icon(painter, icon, ink, at, px, ppp);
+            return;
+        }
+    };
     painter.text(
         centre,
         Align2::CENTER_CENTER,

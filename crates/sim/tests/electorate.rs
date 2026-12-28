@@ -2,7 +2,7 @@
 
 use sim::electorate::{RECORD_START, TRAITS};
 use sim::validate::{Severity, validate};
-use sim::{Content, Game, SaveGame, TurnReport};
+use sim::{Content, Game, PollBy, SaveGame, TurnReport};
 use std::sync::Arc;
 
 const WORLD: &str = r#"
@@ -510,4 +510,65 @@ fn the_shipped_military_is_an_institution() {
     let m = c.meter("military").unwrap();
     assert!(!m.votes() && m.fail_below.is_some());
     assert!(c.groups().iter().all(|g| g.faction != "military"));
+}
+
+/// A poll can be broken down by region or wealth, for a price: every reading
+/// holds the truth, and the national part says what it would have said.
+#[test]
+fn a_poll_can_be_broken_down_for_a_price() {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content");
+    let c = Arc::new(Content::load_dir(dir).unwrap());
+    for seed in 0..40 {
+        let game = || {
+            let mut g = Game::new(Arc::clone(&c), seed);
+            g.state.records.insert("tradition".into(), 80);
+            g.state.records.insert("fairness".into(), 25);
+            g
+        };
+        let national = game().commission_poll("standard").unwrap();
+        assert!(national.cells.is_empty());
+        for (by, cells) in [(PollBy::Region, 5), (PollBy::Wealth, 3)] {
+            let mut g = game();
+            let truth = g.approval_by(by);
+            let poll = g.commission_poll_by("standard", by).unwrap();
+            assert_eq!(poll.factions, national.factions);
+            assert_eq!(poll.vote, national.vote);
+            assert_eq!(poll.cells.len(), cells);
+            for (id, t) in truth {
+                let r = poll.cells[&id];
+                assert!(r.low <= t && t <= r.high, "{id}: {r:?} vs {t}");
+            }
+            assert_eq!(poll.cost["treasury"], national.cost["treasury"] - 1);
+        }
+    }
+    // Replays remember the breakdown.
+    let mut g = Game::new(Arc::clone(&c), 5);
+    g.commission_poll_by("private", PollBy::Wealth).unwrap();
+    let action = g.state.actions.last().unwrap();
+    let json = serde_json::to_string(action).unwrap();
+    assert_eq!(&serde_json::from_str::<sim::Action>(&json).unwrap(), action);
+}
+
+#[test]
+fn a_breakdown_must_cost_and_have_something_to_break_down() {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content");
+    let mut c = Content::load_dir(dir).unwrap();
+    let errors = |c: &Content| -> Vec<String> {
+        (validate(c).into_iter())
+            .filter(|i| i.severity == Severity::Error)
+            .map(|i| i.message)
+            .collect()
+    };
+    assert_eq!(errors(&c), Vec::<String>::new());
+    c.world.polls.breakdowns[0].cost.clear();
+    c.world.polls.breakdowns[1].by = PollBy::Nation;
+    c.voices.line[0].region = Some("atlantis".into());
+    let all = errors(&c).join("\n");
+    for want in [
+        "cost more than the national",
+        "national already",
+        "unknown region",
+    ] {
+        assert!(all.contains(want), "{want}: {all}");
+    }
 }

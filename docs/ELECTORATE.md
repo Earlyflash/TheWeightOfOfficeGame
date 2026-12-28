@@ -5,10 +5,10 @@ Status: **agreed**. Paul settled the two open questions on 5 Dec (see
 
 ## The problem
 
-Calder's voters are five flat factions (workers, business, rural,
-progressives, military) with a weight each. They mix three different things:
-an occupation (workers, business), a place (rural) and a set of values
-(progressives). That makes them hard to extend: there is no way to say "the
+Before this work, Calder's voters were five flat factions (workers, business,
+rural, progressives, military) with a weight each. They mixed three different
+things: an occupation (workers, business), a place (rural) and a set of values
+(progressives). That made them hard to extend: there was no way to say "the
 young in the capital" or "poorer pensioners in the mill towns", and no way
 for a decision to land differently in the north and the south.
 
@@ -146,7 +146,7 @@ election-loss share (the tightest limit today).
 
 ## Build steps
 
-Each is one Idea issue and one PR. Steps 1 to 3 are built
+Each is one Idea issue and one PR. All six are built
 (`crates/sim/src/electorate.rs`, `crates/sim/src/election.rs`).
 
 1. **Groups and trait records in sim** (#229). Schema (`stances`, wealth bands,
@@ -162,10 +162,17 @@ Each is one Idea issue and one PR. Steps 1 to 3 are built
    adding trait effects where a decision is about values, not one group.
    Depends on 2.
 5. **New types: farmers, young, retirees** (#233). The rename plus retirees, with
-   voices and party appeal. Depends on 2.
+   voices and party appeal. Depends on 2. As built, retirees are 20% of the
+   vote, taken from the four other types with every region keeping its size;
+   the Health Minister speaks for them; and only decisions plainly about
+   pensioners (the pension age, heating, triage) move them directly. The
+   `rural` dilemma tag stays: it names a theme, not a voter type.
 6. **See the electorate** (#234). Polls by type, region and band; mood grid on
    State of the Nation; voices name their group. Depends on 2; pairs with
-   #71.
+   #71. As built, every poll already reads the types, and `[[polls.breakdowns]]`
+   adds regions or wealth bands for a price. The grid opens from "Your voters"
+   and uses the ministers' mood badges. A speaker comes from the region where
+   their type moved most, when a line from there is due.
 
 ## Decisions
 

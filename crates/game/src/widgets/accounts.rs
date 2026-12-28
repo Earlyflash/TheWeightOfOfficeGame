@@ -1,7 +1,9 @@
 //! Conflicting briefings (#210): the row under the cabinet room where you
-//! say whose account of the facts you believe, and the small squares that
-//! show how often each minister's accounts have held up.
+//! say whose account of the facts you believe or ask for one of them in
+//! writing (#624), and the small squares that show how often each minister's accounts have held up.
 
+use super::dilemma::Decision;
+use super::icons::{ICON, Icon, icon_px, paint_icon};
 use crate::keys::Keys;
 use crate::pad::{Prompt, prompt};
 use crate::style::palette;
@@ -80,19 +82,35 @@ fn next(game: &Game) -> Option<String> {
     accounts.get(at).map(|a| a.advisor.clone())
 }
 
-/// The row: "Whose word do you take?" and a button for each minister.
-/// Returns the new choice (`Some(None)` = nobody) when it changes.
+/// The button that asks for an account in writing: words, or a pen where the
+/// row has no room for them.
+const ASK: &str = "In writing?";
+/// Side of the pen, in points.
+const PEN: f32 = 16.0;
+
+/// Whose account the in-writing key asks for: the one you believe.
+fn asked_by_key(game: &Game, keys: Keys) -> Option<String> {
+    let id = game.backing().filter(|_| keys.write)?;
+    game.can_ask_in_writing(id).then(|| id.to_string())
+}
+
+/// The row: "Whose word do you take?", then each minister with a button to
+/// believe them and one to ask for it in writing, or how they answered.
+/// Returns what the player did, if anything.
 pub(super) fn accounts_row(
     ui: &mut egui::Ui,
     game: &Game,
     keys: Keys,
     compact: bool,
-) -> Option<Option<String>> {
+) -> Option<Decision> {
     let accounts = game.accounts();
     if accounts.is_empty() {
         return None;
     }
-    let mut picked = keys.back.then(|| next(game));
+    let mut picked = keys.back.then(|| Decision::Back(next(game)));
+    if let Some(id) = asked_by_key(game, keys) {
+        picked = Some(Decision::Write(id));
+    }
     ui.horizontal(|ui| {
         ui.spacing_mut().button_padding.y = if compact { 2.0 } else { 5.0 };
         // As tall as the buttons, so the words sit on their middle.
@@ -101,11 +119,11 @@ pub(super) fn accounts_row(
             "Whose word do you take? ({})",
             prompt(ui.ctx(), Prompt::Believe)
         );
+        let words = in_words(ui, game, &ask);
         ui.label(RichText::new(ask).ty(Type::Small).color(palette().muted));
         for a in accounts {
             let on = game.backing() == Some(a.advisor.as_str());
-            let role = game.content.advisor(&a.advisor).map_or("", |d| &d.role);
-            let text = RichText::new(super::ministry::card_name(role)).ty(Type::Label);
+            let text = RichText::new(department(game, a)).ty(Type::Label);
             let (text, fill, edge) = if on {
                 (text.color(palette().ink), palette().gold, palette().gold)
             } else {
@@ -129,10 +147,96 @@ pub(super) fn accounts_row(
                 a.text
             );
             if ui.add(button).on_hover_text(tip).clicked() {
-                picked = Some((!on).then(|| a.advisor.clone()));
+                picked = Some(Decision::Back((!on).then(|| a.advisor.clone())));
             }
             marks(ui, game, &a.advisor);
+            if game.can_ask_in_writing(&a.advisor) && ask_button(ui, game, a, words) {
+                picked = Some(Decision::Write(a.advisor.clone()));
+            }
+            answer(ui, game, a);
         }
     });
     picked
+}
+
+fn department(game: &Game, a: &sim::Account) -> String {
+    let role = game.content.advisor(&a.advisor).map_or("", |d| &d.role);
+    super::ministry::card_name(role)
+}
+
+/// Whether the row has room for [`ASK`] in words after `ask` and the
+/// ministers' own buttons.
+fn in_words(ui: &egui::Ui, game: &Game, ask: &str) -> bool {
+    let space = ui.spacing().item_spacing.x;
+    let pad = 2.0 * ui.spacing().button_padding.x + space;
+    let label = ui
+        .painter()
+        .layout_no_wrap(ask.to_string(), Type::Small.font(), palette().muted)
+        .size()
+        .x;
+    let each = |a: &sim::Account| {
+        let own = super::dilemma::text_width(ui, &department(game, a)) + pad;
+        let record = marks_width(game, &a.advisor) + 6.0 + space;
+        own + record + super::dilemma::text_width(ui, ASK) + pad
+    };
+    label + space + game.accounts().iter().map(each).sum::<f32>() <= ui.available_width()
+}
+
+/// The button that asks `a`'s minister to put it in writing.
+fn ask_button(ui: &mut egui::Ui, game: &Game, a: &sim::Account, words: bool) -> bool {
+    let tip = format!(
+        "Ask {} to put it in writing. ({}, once you have picked them.)\n\nA minister \
+         who is right nearly always signs. One who isn't usually finds some \
+         caveats, but not always. A signature counts when the truth comes out.\n\n\
+         Nobody likes being asked: it costs {} of their confidence in you, and \
+         you may ask only one of the two, once.",
+        game.minister_name(&a.advisor),
+        prompt(ui.ctx(), Prompt::Write),
+        game.content.world.briefings.writing.cost,
+    );
+    let edge = Stroke::new(1.5, palette().muted.gamma_multiply(0.7));
+    if words {
+        let text = RichText::new(ASK).ty(Type::Label).color(palette().accent);
+        let button = egui::Button::new(text)
+            .fill(egui::Color32::TRANSPARENT)
+            .stroke(edge);
+        return ui.add(button).on_hover_text(tip).clicked();
+    }
+    let ppp = ui.ctx().pixels_per_point();
+    let px = icon_px(PEN, ppp);
+    let height = Type::Label.size() + 2.0 * ui.spacing().button_padding.y + 3.0;
+    let button = crate::style::button("")
+        .fill(egui::Color32::TRANSPARENT)
+        .stroke(edge)
+        .min_size(Vec2::new(ICON as f32 * px + 10.0, height));
+    let resp = ui.add(button);
+    let at = resp.rect.center() - Vec2::splat(ICON as f32 * px / 2.0);
+    paint_icon(ui.painter(), Icon::Pen, palette().accent, at, px, ppp);
+    resp.on_hover_text(tip).clicked()
+}
+
+/// How `a`'s minister answered, if you asked them: signed (a tick) or hedged
+/// (a question of wording, so no cross: a hedge proves nothing).
+fn answer(ui: &mut egui::Ui, game: &Game, a: &sim::Account) {
+    let Some(note) = game
+        .note()
+        .filter(|n| game.accounts()[n.account].advisor == a.advisor)
+    else {
+        return;
+    };
+    let (icon, word, color) = if note.signed {
+        (Icon::Tick, "Signed", palette().good)
+    } else {
+        (Icon::Pen, "Hedged", palette().accent)
+    };
+    let ppp = ui.ctx().pixels_per_point();
+    let px = icon_px(PEN, ppp);
+    let side = ICON as f32 * px;
+    let (rect, _) = ui.allocate_exact_size(Vec2::splat(side), egui::Sense::hover());
+    paint_icon(ui.painter(), icon, color, rect.min, px, ppp);
+    ui.label(RichText::new(word).ty(Type::Small).color(color))
+        .on_hover_text(format!(
+            "In writing, from {}: “{}”",
+            note.minister, note.text
+        ));
 }

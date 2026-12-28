@@ -2,7 +2,8 @@
 //! change: errors block merging, warnings are surfaced in the PR.
 
 use crate::content::{
-    Content, Delayed, Difficulty, GoalTarget, MeterDef, Requirements, Scenario, Stance, UnlockAt,
+    Content, Delayed, Difficulty, GoalTarget, MeterDef, PollBy, Requirements, Scenario, Stance,
+    UnlockAt,
 };
 use crate::electorate::TRAITS;
 use serde::Serialize;
@@ -247,6 +248,7 @@ pub fn validate(c: &Content) -> Vec<Issue> {
         .chain(TRAITS.iter().map(|(id, _)| (*id, "trait")))
         .chain(c.world.advisors.iter().map(|a| (a.id.as_str(), "advisor")))
         .chain(c.world.policies.iter().map(|p| (p.id.as_str(), "policy")))
+        .chain(c.world.projects.iter().map(|p| (p.id.as_str(), "project")))
         .chain(c.dilemmas.iter().map(|d| (d.id.as_str(), "dilemma")));
     for (id, kind) in all_ids {
         if !is_ident(id) {
@@ -339,6 +341,12 @@ pub fn validate(c: &Content) -> Vec<Issue> {
         err(at, message);
     }
     for (at, message) in crate::policies::check(c) {
+        err(at, message);
+    }
+    for (at, message) in crate::questions::check(c) {
+        err(at, message);
+    }
+    for (at, message) in crate::projects::check(c) {
         err(at, message);
     }
     let cab = &c.world.cabinet;
@@ -646,6 +654,38 @@ pub fn validate(c: &Content) -> Vec<Issue> {
         }
         prev = Some((t.margin, price));
     }
+    // A breakdown costs extra, so the national poll stays the cheapest.
+    for (i, b) in polls.breakdowns.iter().enumerate() {
+        let loc = format!("poll breakdown '{}'", b.name);
+        if b.name.trim().is_empty() {
+            err(loc.clone(), "name is empty".into());
+        }
+        if polls.breakdowns[..i].iter().any(|x| x.by == b.by) {
+            err(loc.clone(), "each `by` may be listed once".into());
+        }
+        let nothing_to_split = match b.by {
+            PollBy::Nation => Some("every poll is national already"),
+            PollBy::Region if c.world.election.regions.is_empty() => Some("there are no regions"),
+            PollBy::Wealth if c.world.electorate.wealth.is_empty() => {
+                Some("there are no wealth bands")
+            }
+            _ => None,
+        };
+        if let Some(why) = nothing_to_split {
+            err(loc.clone(), why.into());
+        }
+        for (k, v) in &b.cost {
+            if c.meter(k).is_none() {
+                err(loc.clone(), format!("cost on unknown meter '{k}'"));
+            }
+            if *v > 0 {
+                err(loc.clone(), format!("cost on '{k}' must not be positive"));
+            }
+        }
+        if b.cost.values().all(|v| *v >= 0) {
+            err(loc, "must cost more than the national poll".into());
+        }
+    }
     // "Sleep on it": waiting must cost something and never pay.
     let df = &c.world.defer;
     if df.in_turns > 0 {
@@ -899,19 +939,61 @@ pub fn validate(c: &Content) -> Vec<Issue> {
             }
         }
     }
+    for q in &c.world.question_time.question {
+        note_reads(&q.requires);
+        note_reads(&q.fair);
+    }
+    settable.extend(crate::questions::flags(c).cloned());
     for st in &c.world.newsroom.story {
         note_reads(&st.requires);
         settable.extend(st.set_flags.iter().cloned());
     }
+    for x in c.crises() {
+        note_reads(&x.requires);
+        x.push.iter().for_each(|p| note_reads(&p.requires));
+        for end in [&x.won, &x.lost, &x.backed_out] {
+            settable.extend(end.set_flags.iter().cloned());
+        }
+    }
     for m in &c.world.newsroom.moves {
         settable.extend(m.set_flags.iter().cloned());
     }
+    let papers = c.press.template.iter().chain(&c.press.opening);
+    papers.for_each(|t| note_reads(&t.requires));
+    c.voices.line.iter().for_each(|l| note_reads(&l.requires));
     read.extend(
         c.dilemmas
             .iter()
             .flat_map(|d| d.options.iter())
             .flat_map(|o| o.breaks.iter().cloned()),
     );
+    if let Some(i) = &c.world.inheritance {
+        // What undoes an inherited decision matters to the next career.
+        read.extend(i.carry.iter().flat_map(|d| d.unless.iter().cloned()));
+    }
+    crate::inheritance::check(c, &settable, &mut |m| err("[inheritance]".into(), m));
+    if let Some(i) = &c.world.inheritance {
+        settable.extend(
+            i.carry
+                .iter()
+                .map(|d| crate::inheritance::inherited(&d.flag)),
+        );
+        settable.insert(crate::inheritance::COUNTRY.into());
+    }
+    for f in crate::projects::flags(c) {
+        if !settable.insert(f.clone()) {
+            err(
+                format!("flag '{f}'"),
+                "only the project it is named after sets it".into(),
+            );
+        }
+    }
+    crate::background::check(c, &settable, &mut err);
+    for (loc, m) in crate::subjects::check(c) {
+        err(loc, m);
+    }
+    let backgrounds = &c.leader_choices.background;
+    settable.extend(backgrounds.iter().map(|b| crate::background::flag(&b.id)));
     check_scenarios(c, &read, &settable, &mut err);
     let settable_ref: BTreeSet<&str> = settable.iter().map(String::as_str).collect();
     let settable = settable_ref;
@@ -937,16 +1019,47 @@ pub fn validate(c: &Content) -> Vec<Issue> {
         .chain(cab.leaks.pairs.iter().map(|p| p.dilemma.as_str()))
         .chain((cab.leaks.overruled > 0).then_some(cab.leaks.caught.as_str()))
         .collect();
+    let crisis_papers = crate::crisis::papers(c);
     let referenced: BTreeSet<&str> = c
         .dilemmas
         .iter()
         .flat_map(|d| d.options.iter())
         .filter_map(|o| o.followup.as_deref())
         .chain(summoned.iter().copied())
+        .chain(crisis_papers.iter().copied())
         .collect();
     check_newsroom(c, &settable, &mut err);
+    let papers = [
+        ("template", &c.press.template),
+        ("opening", &c.press.opening),
+    ];
+    for (kind, list) in papers {
+        for (i, t) in list.iter().enumerate() {
+            let loc = format!("press {kind} {}", i + 1);
+            check_reqs(c, &t.requires, &settable, &loc, &mut err);
+        }
+    }
+    for (i, l) in c.voices.line.iter().enumerate() {
+        let loc = format!("voices line {} ({})", i + 1, l.name);
+        check_reqs(c, &l.requires, &settable, &loc, &mut err);
+    }
+    for q in &c.world.question_time.question {
+        let loc = format!("question time '{}'", q.id);
+        check_reqs(c, &q.requires, &settable, &loc, &mut err);
+        check_reqs(c, &q.fair, &settable, &loc, &mut err);
+    }
     check_leaks(c, &settable, &read, &mut err);
     check_bureau(c, &settable, &mut err);
+    for (loc, m) in crate::crisis::check(c) {
+        err(loc, m);
+    }
+    for x in c.crises() {
+        let loc = format!("crisis '{}'", x.id);
+        check_reqs(c, &x.requires, &settable, &loc, &mut err);
+        for p in &x.push {
+            check_reqs_in(c, &p.requires, &settable, &loc, true, &mut err);
+        }
+    }
 
     let mut warnings = Vec::new();
     let mut warn = |loc: String, msg: String| {
@@ -960,7 +1073,15 @@ pub fn validate(c: &Content) -> Vec<Issue> {
     // Decisions nothing ever remembers.
     for f in &settable {
         // The sim sets these for every minister; content needn't read all.
-        let sim_set = ["resigned_", "sacked_", "disloyal_", "loyal_", "partner_"];
+        let sim_set = [
+            "resigned_",
+            "sacked_",
+            "disloyal_",
+            "loyal_",
+            "partner_",
+            "was_",
+            "project_",
+        ];
         let known = *f == crate::vote::RULE_BY_CABINET // for the history books
             || *f == crate::leaks::TOLERATED // the sim reads these two
             || *f == crate::leaks::TRAP_SPRUNG
@@ -975,8 +1096,14 @@ pub fn validate(c: &Content) -> Vec<Issue> {
         }
     }
 
+    for id in crate::subjects::unused(c) {
+        let loc = format!("subject '{id}'");
+        warn(loc, "no dilemma or crisis is about it".into());
+    }
+
     let mut promise_flags: BTreeSet<&str> = BTreeSet::new();
     for d in &c.dilemmas {
+        let in_crisis = crisis_papers.contains(d.id.as_str());
         let loc = format!("dilemma '{}' ({})", d.id, d.source.display());
         if d.title.trim().is_empty() || d.text.trim().is_empty() {
             err(loc.clone(), "title and text are required".into());
@@ -1033,9 +1160,9 @@ pub fn validate(c: &Content) -> Vec<Issue> {
                 "followup_only but no option leads here (unreachable)".into(),
             );
         }
-        check_reqs(c, &d.requires, &settable, &loc, &mut err);
+        check_reqs_in(c, &d.requires, &settable, &loc, in_crisis, &mut err);
         for cb in &d.callbacks {
-            check_reqs(c, &cb.requires, &settable, &loc, &mut err);
+            check_reqs_in(c, &cb.requires, &settable, &loc, in_crisis, &mut err);
             if cb.text.trim().is_empty() {
                 err(loc.clone(), "briefing callback needs text".into());
             }
@@ -1053,12 +1180,15 @@ pub fn validate(c: &Content) -> Vec<Issue> {
             }
         }
 
-        if !d.options.is_empty() && d.options.iter().all(|o| !o.requires.is_empty()) {
+        let gated = |o: &crate::content::Choice| !o.requires.is_empty() || o.raids_project;
+        if !d.options.is_empty() && d.options.iter().all(gated) {
             warn(
                 loc.clone(),
                 "every option has requirements; at least one should always be available".into(),
             );
         }
+
+        crate::background::check_options(c, d, &loc, &mut err);
 
         let advisors_heard: BTreeSet<&str> = d
             .options
@@ -1149,7 +1279,7 @@ pub fn validate(c: &Content) -> Vec<Issue> {
 
             let mut all_delayed: Vec<&Delayed> = o.delayed.iter().collect();
             for cb in &o.callbacks {
-                check_reqs(c, &cb.requires, &settable, &oloc, &mut err);
+                check_reqs_in(c, &cb.requires, &settable, &oloc, in_crisis, &mut err);
                 if cb.requires.is_empty() {
                     err(
                         oloc.clone(),
@@ -1188,7 +1318,7 @@ pub fn validate(c: &Content) -> Vec<Issue> {
                         "delayed effect has no text; the player won't know why".into(),
                     );
                 }
-                check_reqs(c, &dl.requires, &settable, &oloc, &mut err);
+                check_reqs_in(c, &dl.requires, &settable, &oloc, in_crisis, &mut err);
                 for k in dl.effects.keys() {
                     if c.meter(k).is_none() {
                         err(
@@ -1219,7 +1349,7 @@ pub fn validate(c: &Content) -> Vec<Issue> {
                     err(oloc.clone(), "followup to itself".into());
                 }
             }
-            check_reqs(c, &o.requires, &settable, &oloc, &mut err);
+            check_reqs_in(c, &o.requires, &settable, &oloc, in_crisis, &mut err);
             if let Some(p) = &o.promise {
                 if !d.campaign {
                     err(
@@ -1270,7 +1400,8 @@ pub fn validate(c: &Content) -> Vec<Issue> {
             }
 
             // No free lunches: some cost must exist, now, later or via the past.
-            let has_cost = o.effects.values().any(|v| *v < 0)
+            let has_cost = o.raids_project
+                || o.effects.values().any(|v| *v < 0)
                 || all_delayed
                     .iter()
                     .any(|d| d.effects.values().any(|v| *v < 0))
@@ -1318,6 +1449,8 @@ pub fn pareto_dominated(c: &Content, d: &crate::content::Dilemma) -> Vec<(usize,
             && o.set_flags.is_empty()
             && o.clear_flags.is_empty()
             && o.followup.is_none()
+            && o.crisis.is_none()
+            && !o.raids_project
             && o.requires.is_empty()
             && o.callbacks.is_empty()
             && o.promise.is_none()
@@ -1350,8 +1483,23 @@ fn check_reqs(
     loc: &str,
     err: &mut impl FnMut(String, String),
 ) {
+    check_reqs_in(c, r, settable, loc, false, err);
+}
+
+/// [`check_reqs`]; `in_crisis` = they are only read while a crisis runs, so
+/// they may ask how it stands.
+fn check_reqs_in(
+    c: &Content,
+    r: &Requirements,
+    settable: &BTreeSet<&str>,
+    loc: &str,
+    in_crisis: bool,
+    err: &mut impl FnMut(String, String),
+) {
     for k in r.min.keys().chain(r.max.keys()) {
-        if c.meter(k).is_none() {
+        let known = in_crisis && crate::crisis::KEYS.contains(&k.as_str())
+            || k == crate::projects::STAGE && !c.world.projects.is_empty();
+        if c.meter(k).is_none() && !known {
             err(
                 loc.to_string(),
                 format!("requirement on unknown meter '{k}'"),
@@ -1762,6 +1910,7 @@ fn check_press(c: &Content, err: &mut impl FnMut(String, String)) {
             let ok = p
                 .template
                 .iter()
+                .filter(|t| t.requires.is_empty())
                 .any(|t| t.tone == tone && (t.side == Side::Any || t.side == paper.side()));
             if !ok {
                 err(loc.clone(), format!("no {tone:?} template for its side"));
@@ -1769,6 +1918,7 @@ fn check_press(c: &Content, err: &mut impl FnMut(String, String)) {
             let has_opening = |side: Side| {
                 p.opening
                     .iter()
+                    .filter(|t| t.requires.is_empty())
                     .any(|t| !t.secret && t.tone == tone && t.side == side)
             };
             if !p.opening.is_empty() && !has_opening(paper.side()) {
@@ -1783,6 +1933,7 @@ fn check_press(c: &Content, err: &mut impl FnMut(String, String)) {
         let has_secret = p
             .opening
             .iter()
+            .filter(|t| t.requires.is_empty())
             .any(|t| t.secret && t.tone == Tone::Neutral && t.side == paper.side());
         if any_secret && !p.opening.is_empty() && !has_secret {
             err(
@@ -1830,7 +1981,8 @@ fn check_press(c: &Content, err: &mut impl FnMut(String, String)) {
         while let Some(start) = rest.find('{') {
             let end = rest[start..].find('}').map(|e| start + e + 1);
             let tag = end.map(|e| &rest[start..e]).unwrap_or(&rest[start..]);
-            if !PLACEHOLDERS.contains(&tag) {
+            let last = crate::inheritance::LAST_WORDS.contains(&tag);
+            if !last && !PLACEHOLDERS.contains(&tag) {
                 err(loc.clone(), format!("unknown placeholder '{tag}'"));
             }
             rest = &rest[end.unwrap_or(rest.len())..];
@@ -1949,6 +2101,11 @@ fn check_voices(c: &Content, err: &mut impl FnMut(String, String)) {
         if c.world.factions.iter().all(|f| f.id != l.faction) {
             err(loc.clone(), format!("unknown faction '{}'", l.faction));
         }
+        if let Some(r) = &l.region
+            && c.world.election.regions.iter().all(|x| x.id != *r)
+        {
+            err(loc.clone(), format!("unknown region '{r}'"));
+        }
         for (field, v) in [
             ("name", &l.name),
             ("job", &l.job),
@@ -1993,6 +2150,7 @@ fn check_voices(c: &Content, err: &mut impl FnMut(String, String)) {
         for m in Mood::ALL {
             let has = lines
                 .iter()
+                .filter(|l| l.requires.is_empty())
                 .any(|l| l.dilemma.is_none() && l.faction == f.id && l.mood == Some(m));
             if !has {
                 err(

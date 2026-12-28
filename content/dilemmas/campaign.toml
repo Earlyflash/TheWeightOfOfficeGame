@@ -26,19 +26,19 @@ headline_left = "A pledge for the comfortable, paid for by the clinics"
 headline_right = "Read the manifesto: not one new tax"
 lean = 2
 outcome = "Your candidates say it on every doorstep: not one new tax. Business leaders cheer. Your finance minister quietly redraws three years of plans."
-effects = { business = 4, rural = 2, progressives = -2 }
+effects = { business = 4, farmers = 2, young = -2 }
 [dilemma.options.why]
 business = "Employers and investors get the certainty they asked for."
-rural = "Small towns hear their fuel and land left alone."
-progressives = "They hear schools and climate plans left unfunded."
+farmers = "Small towns hear their fuel and land left alone."
+young = "They hear schools and climate plans left unfunded."
 [dilemma.options.promise]
 flag = "promise_no_tax"
 name = "No new taxes"
 text = "You promised no new taxes. Business and the provinces remember the pledge; the opposition prints it on a poster beside your new tax."
-effects = { business = -6, rural = -3, press = -4 }
+effects = { business = -6, farmers = -3, press = -4 }
 [dilemma.options.promise.why]
 business = "The one promise they voted for, broken."
-rural = "The provinces feel lied to."
+farmers = "The provinces feel lied to."
 press = "Every paper runs the manifesto page next to the budget."
 [[dilemma.options.advice]]
 advisor = "finance"
@@ -60,19 +60,19 @@ headline_left = "A promise to the people who built Calder"
 headline_right = "Pension pledge mortgages the young to buy the grey vote"
 lean = -1
 outcome = "You promise that no pensioner will lose a single crown and that the retirement age stays where it is. The pensioners' clubs applaud; the young do the arithmetic."
-effects = { workers = 3, rural = 2, business = -2 }
+effects = { workers = 2, retirees = 4, business = -2 }
 [dilemma.options.why]
 workers = "A retirement they planned for, guaranteed."
-rural = "The provinces are older, and they vote."
+retirees = "Not one crown lost, and they always vote."
 business = "Employers expect the bill to land on payroll."
 [dilemma.options.promise]
 flag = "promise_pensions"
 name = "Hands off pensions"
 text = "You promised to leave pensions alone. Pensioners' groups march on parliament with the manifesto on placards."
-effects = { workers = -6, rural = -3, press = -3 }
+effects = { workers = -4, retirees = -6, press = -3 }
 [dilemma.options.promise.why]
 workers = "They were told their retirement was safe."
-rural = "Older voters feel cheated."
+retirees = "They voted for one line of the manifesto, and you crossed it out."
 press = "The manifesto page writes the headline for them."
 [[dilemma.options.advice]]
 advisor = "finance"
@@ -94,18 +94,18 @@ headline_left = "Schools and hospitals off the chopping block"
 headline_right = "A blank cheque for the state, signed in an election week"
 lean = -2
 outcome = "Every school, clinic and library stays open: that is the promise. Teachers' unions endorse you; the employers' federation publishes a costing that ends in a question mark."
-effects = { workers = 2, progressives = 3, business = -3 }
+effects = { workers = 2, young = 3, business = -3 }
 [dilemma.options.why]
 workers = "Public-sector jobs feel safe."
-progressives = "A government that defends the state."
+young = "A government that defends the state."
 business = "They see higher taxes coming to pay for it."
 [dilemma.options.promise]
 flag = "promise_services"
 name = "No cuts to public services"
 text = "You promised no cuts to public services. Teachers and nurses hold up the manifesto outside every closed library."
-effects = { progressives = -5, workers = -4, press = -3 }
+effects = { young = -5, workers = -4, press = -3 }
 [dilemma.options.promise.why]
-progressives = "The promise that won them, broken."
+young = "The promise that won them, broken."
 workers = "Public-sector workers feel betrayed."
 press = "The manifesto page, reprinted."
 [[dilemma.options.advice]]

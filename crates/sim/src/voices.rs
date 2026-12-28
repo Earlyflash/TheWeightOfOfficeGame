@@ -6,10 +6,12 @@
 //! optional lines for one dilemma (or one option of it) that take the
 //! pool's place. Lines take turns in an order drawn from the game's seed
 //! (see [`crate::rotation`]), so nobody repeats themselves until their pool
-//! runs out. Picking never touches the game's random stream, and the same
+//! runs out. Of those whose turn it is, whoever lives where the faction moved
+//! most goes first (see [`crate::electorate`]). Picking never touches the game's random stream, and the same
 //! game always hears the same voices.
 
-use crate::content::Content;
+use crate::content::{Content, Requirements};
+use crate::electorate::{RECORD_START, TRAITS};
 use crate::game::{Game, TurnReport};
 use crate::rotation::Aired;
 use serde::{Deserialize, Serialize};
@@ -64,8 +66,35 @@ pub struct Line {
     pub job: String,
     /// Where they live, e.g. "Selm".
     pub place: String,
+    /// The region (`[[election.regions]]`) that place is in. Of the lines
+    /// whose turn it is, one from where the faction moved most speaks first.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub region: Option<String>,
+    /// Said only while this holds, e.g. about a last leader (`inherited_`
+    /// flags, see [`crate::inheritance`]).
+    #[serde(default, skip_serializing_if = "Requirements::is_empty")]
+    pub requires: Requirements,
     /// What they said, without quotation marks.
     pub text: String,
+}
+
+impl Line {
+    /// Who is speaking, as a paper would put it: "Mara, a docker in Selm".
+    pub fn who(&self) -> String {
+        let job = self.job.to_lowercase();
+        let hard_u = ["uni", "use"].iter().any(|u| job.starts_with(u));
+        let article = if job.starts_with(['a', 'e', 'i', 'o', 'u']) && !hard_u {
+            "an"
+        } else {
+            "a"
+        };
+        let at = if self.place.ends_with("border") {
+            "on"
+        } else {
+            "in"
+        };
+        format!("{}, {article} {} {at} {}", self.name, self.job, self.place)
+    }
 }
 
 /// `voices.toml`.
@@ -123,10 +152,11 @@ impl Game {
             None
         } else {
             // Not one a minister took on the same evening.
-            self.state.history.iter().rev().find(|o| o.by.is_none())
+            let mine = self.state.history.iter().rev().find(|o| o.by.is_none());
+            mine.map(|o| (o.dilemma.clone(), o.choice.clone()))
         };
-        let mut moved: Vec<(usize, &str, i32)> = self
-            .content
+        let (content, now) = (std::sync::Arc::clone(&self.content), self.records());
+        let mut moved: Vec<(usize, &str, i32)> = content
             .world
             .factions
             .iter()
@@ -138,17 +168,29 @@ impl Game {
             .collect();
         moved.sort_by_key(|&(i, _, d)| (std::cmp::Reverse(d.abs()), d, i));
         moved.truncate(MAX_VOICES);
-        r.voices = moved
+        let since = TRAITS.map(|(t, _)| {
+            let before = self.state.street_records.get(t);
+            before.copied().unwrap_or(RECORD_START)
+        });
+        let speakers: Vec<(&str, i32, Vec<&str>)> = moved
             .into_iter()
-            .filter_map(|(_, faction, delta)| {
-                let line = pick(
-                    &self.content,
-                    decision.map(|o| (o.dilemma.as_str(), o.choice.as_str())),
-                    faction,
-                    Mood::of(delta),
+            .map(|(_, f, delta)| (f, delta, content.most_moved_regions(f, &since, &now, delta)))
+            .collect();
+        r.voices = speakers
+            .into_iter()
+            .filter_map(|(faction, delta, regions)| {
+                let decision = decision.as_ref().map(|(d, c)| (d.as_str(), c.as_str()));
+                let mut lines = candidates(&content, decision, faction, Mood::of(delta));
+                lines.retain(|&i| self.meets(&content.voices.line[i].requires));
+                let line = speaker(
+                    &content,
+                    &lines,
+                    &regions,
                     self.state.seed,
+                    &self.state.street_heard,
                     &mut self.state.aired,
                 )?;
+                self.state.street_heard.push(line);
                 Some(Heard {
                     faction: faction.to_string(),
                     delta,
@@ -156,20 +198,19 @@ impl Game {
                 })
             })
             .collect();
+        self.state.street_records.clone_from(&self.state.records);
     }
 }
 
-/// A line (by index) for `faction` in `mood`: the decision's own lines if it
-/// has any for this faction (an option's lines before the dilemma's), else
-/// the pool.
-fn pick(
+/// The lines (by index) `faction` may say in `mood`: the decision's own lines
+/// if it has any for this faction (an option's lines before the dilemma's),
+/// else the pool.
+fn candidates(
     content: &Content,
     decision: Option<(&str, &str)>,
     faction: &str,
     mood: Mood,
-    seed: u64,
-    aired: &mut Aired,
-) -> Option<usize> {
+) -> Vec<usize> {
     let lines = |tied: &dyn Fn(&Line) -> bool| -> Vec<usize> {
         content
             .voices
@@ -191,7 +232,28 @@ fn pick(
     if candidates.is_empty() {
         candidates = lines(&|l| l.dilemma.is_none());
     }
-    aired.next(seed, "voice", &candidates, &[])
+    candidates
+}
+
+/// Who of `lines` speaks: of those least heard so far, one from the earliest
+/// of `regions`, unless they were among the last half of `lines` to be
+/// `heard`.
+fn speaker(
+    content: &Content,
+    lines: &[usize],
+    regions: &[&str],
+    seed: u64,
+    heard: &[usize],
+    aired: &mut Aired,
+) -> Option<usize> {
+    let recent: Vec<usize> = (heard.iter().rev().filter(|i| lines.contains(i)))
+        .take(lines.len() / 2)
+        .copied()
+        .collect();
+    aired.next_by(seed, "voice", lines, &recent, |i| {
+        let home = content.voices.line[i].region.as_deref();
+        (regions.iter().position(|r| Some(*r) == home)).unwrap_or(regions.len())
+    })
 }
 
 #[cfg(test)]
@@ -245,7 +307,7 @@ mod tests {
     }
 
     #[test]
-    fn no_street_line_comes_back_until_its_pool_runs_out() {
+    fn street_lines_take_turns_and_never_come_back_soon() {
         let content = content();
         let lines = &content.voices.line;
         for seed in 0..60 {
@@ -272,17 +334,67 @@ mod tests {
                         .filter(|l| {
                             l.dilemma.is_none() && l.faction == v.faction && l.mood == Some(mood)
                         })
+                        .filter(|l| g.meets(&l.requires))
                         .count();
                     let heard = heard.entry((v.faction.clone(), mood)).or_default();
                     assert!(
-                        !heard.iter().rev().take(pool - 1).any(|&x| x == v.line),
+                        !heard.iter().rev().take(pool / 2).any(|&x| x == v.line),
                         "seed {seed}: line {} again after {heard:?}",
                         v.line
                     );
+                    // Nobody speaks twice more than anyone else.
+                    let round = heard.len() / pool;
+                    let times = heard.iter().filter(|&&x| x == v.line).count();
+                    assert!(times <= round, "seed {seed}: {} after {heard:?}", v.line);
                     heard.push(v.line);
                 }
             }
         }
+    }
+
+    #[test]
+    fn everyone_has_a_byline_that_reads() {
+        let mut l = content().voices.line[0].clone();
+        assert_eq!(l.who(), "Mara, a docker in Selm");
+        (l.job, l.place) = ("army wife".into(), "the Kessel border".into());
+        assert_eq!(l.who(), "Mara, an army wife on the Kessel border");
+        l.job = "university porter".into();
+        assert_eq!(l.who(), "Mara, a university porter on the Kessel border");
+    }
+
+    /// Moving your record on tradition lands hardest in the Varn valley, so
+    /// that is where the farmer who speaks lives.
+    #[test]
+    fn the_speaker_lives_where_the_faction_moved_most() {
+        let content = content();
+        let mut g = Game::new(content.clone(), 3);
+        let start = g.records();
+        assert!(
+            content
+                .most_moved_regions("farmers", &start, &g.records(), -1)
+                .is_empty()
+        );
+        g.state.records.insert("tradition".into(), 30);
+        let down = content.most_moved_regions("farmers", &start, &g.records(), -1);
+        assert_eq!(down[0], "varn_valley");
+        // Good news for them would have been loudest at the other end.
+        let up = content.most_moved_regions("farmers", &start, &g.records(), 1);
+        assert_eq!(up.last(), Some(&"varn_valley"));
+        let mut aired = Aired::default();
+        for seed in 0..20 {
+            for f in ["workers", "retirees"] {
+                let regions = ["north", "capital"];
+                let mut aired = Aired::default();
+                let lines = candidates(&content, None, f, Mood::Pleased);
+                let i = speaker(&content, &lines, &regions, seed, &[], &mut aired);
+                let line = &content.voices.line[i.expect("a line")];
+                assert_eq!(line.region.as_deref(), Some("north"), "{f}");
+            }
+        }
+        // Nobody from there: anyone will do.
+        let lines = candidates(&content, None, "military", Mood::Angry);
+        let i = speaker(&content, &lines, &["selm_coast"], 1, &[], &mut aired);
+        assert!(i.is_some());
     }
 
     #[test]
@@ -298,13 +410,16 @@ mod tests {
             name: "Mara".into(),
             job: "docker".into(),
             place: "Selm".into(),
+            region: None,
+            requires: Requirements::default(),
             text: text.into(),
         };
         c.voices.line.push(line(None, "any option"));
         c.voices.line.push(line(Some(&label), "this option"));
         let mut aired = Aired::default();
         let mut hear = |decision, mood| {
-            let i = pick(&c, decision, "workers", mood, 1, &mut aired).unwrap();
+            let lines = candidates(&c, decision, "workers", mood);
+            let i = speaker(&c, &lines, &[], 1, &[], &mut aired).unwrap();
             &c.voices.line[i]
         };
         let got = hear(Some((&d, &label)), Mood::Angry);

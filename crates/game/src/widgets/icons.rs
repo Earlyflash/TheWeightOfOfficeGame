@@ -42,6 +42,8 @@ pub(crate) enum Icon {
     /// A scenario still to be unlocked, and one just opened.
     Locked,
     Unlocked,
+    /// A pen: ask for something in writing.
+    Pen,
 }
 
 /// The medal for a scenario result: silver for met, gold with a star for
@@ -55,7 +57,7 @@ pub(crate) fn medal(result: sim::ScenarioResult) -> (Icon, Color32) {
 
 impl Icon {
     #[cfg(test)]
-    pub(crate) const ALL: [Icon; 16] = [
+    pub(crate) const ALL: [Icon; 17] = [
         Icon::Up,
         Icon::Down,
         Icon::Level,
@@ -72,6 +74,7 @@ impl Icon {
         Icon::MedalStar,
         Icon::Locked,
         Icon::Unlocked,
+        Icon::Pen,
     ];
 
     fn grid(self) -> &'static Grid {
@@ -92,6 +95,7 @@ impl Icon {
             Icon::MedalStar => &MEDAL_STAR,
             Icon::Locked => &LOCKED,
             Icon::Unlocked => &UNLOCKED,
+            Icon::Pen => &PEN,
         }
     }
 }
@@ -148,6 +152,9 @@ const LOCKED: Grid = [
 const UNLOCKED: Grid = [
     "..####..", ".#....#.", ".#......", "oooooooo", "o######o", "o##oo##o", "o######o", "oooooooo",
 ];
+const PEN: Grid = [
+    ".....oo.", "....o##o", "...o###o", "..o###o.", ".o###o..", "o###o...", "o##o....", "ooo.....",
+];
 
 /// Marks too small for the 8x8 sheet, for charts with little room such as
 /// the term's timeline: `#` pixels take the caller's colour.
@@ -156,6 +163,8 @@ pub(crate) type Mark = &'static [&'static str];
 pub(crate) const MARK_DIAMOND: Mark = &["..#..", ".###.", "#####", ".###.", "..#.."];
 /// A minister who left.
 pub(crate) const MARK_CROSS: Mark = &["#...#", ".#.#.", "..#..", ".#.#.", "#...#"];
+/// A turn of a long crisis: a warning flag.
+pub(crate) const MARK_CRISIS: Mark = &["###..", "#####", "###..", "#....", "#...."];
 /// The latest point on a trend line.
 pub(crate) const MARK_POINT: Mark = &[".##.", "####", "####", ".##."];
 /// A section that is folded shut, and one that is open. The open one also
@@ -491,6 +500,7 @@ mod tests {
         for mark in [
             MARK_DIAMOND,
             MARK_CROSS,
+            MARK_CRISIS,
             MARK_POINT,
             MARK_SHUT,
             MARK_OPEN,

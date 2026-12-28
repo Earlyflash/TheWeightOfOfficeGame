@@ -203,12 +203,9 @@ fn tip(ui: &mut egui::Ui, game: &Game, m: &MeterDef, hidden: bool) {
         line(ui, *d, what);
     }
     if q.unexplained != 0 {
-        let budget = game.policy_drift(QUARTERS as u32, &[]).contains_key(&m.id);
-        let why = match (m.per_turn != 0, budget) {
-            (true, true) => "steady drift and your budget",
-            (true, false) => "steady drift",
-            (false, true) => "your budget",
-            (false, false) => "held at the edge of the scale",
+        let why = match m.per_turn != 0 {
+            true => "steady drift",
+            false => "held at the edge of the scale",
         };
         line(ui, q.unexplained, why);
     }

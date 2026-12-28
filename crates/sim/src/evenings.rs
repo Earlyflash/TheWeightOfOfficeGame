@@ -2,15 +2,19 @@
 //! your desk, and there is time for only one. You take it, and each of the
 //! others is decided by the minister who brought it, by their temperament
 //! (as your deputy decides while you are away, see [`Game::deputy_pick`]).
-//! What they decide lands in full, the same evening. Content is
+//! What they decide lands the same evening, in full but for the part of the
+//! bill their own department pays (`department_pays`). Content is
 //! `[evenings]` in `world.toml`; the whole mechanic is off unless its
 //! `enabled = true`.
 
-use crate::content::{Content, Dilemma, Temperament};
-use crate::game::{DeputyMemo, Game, GameError, TurnReport};
+use crate::content::{Choice, Content, Dilemma, Effects, Temperament};
+use crate::game::{CabinetReaction, DeputyMemo, Game, GameError, TurnReport};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
+
+/// The meter a department's own budget can spare.
+const TREASURY: &str = "treasury";
 
 /// `[evenings]` in `world.toml`.
 #[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
@@ -23,6 +27,20 @@ pub struct EveningsConfig {
     pub chance: f32,
     /// Chance (0-1) that such an evening brings a third.
     pub third_chance: f32,
+    /// Share (0-1) of what a minister's decision costs the treasury that
+    /// their own department's budget pays.
+    pub department_pays: f32,
+    /// Share (0-1) of the confidence a minister's decision costs you with
+    /// the rest of the cabinet that they forgive, as it wasn't your call.
+    pub forgiven: f32,
+    /// What to tell the player who has to choose between papers.
+    pub intro: String,
+    /// temperament -> how such a minister decides, as a hint beside the
+    /// paper they brought. It never names an option.
+    pub hints: BTreeMap<String, String>,
+    /// Added to the outcome of a minister's decision when their department
+    /// paid part of the bill.
+    pub paid: String,
     /// Heading of the ministers' notes on what they decided.
     pub title: String,
     /// temperament -> note text, in the minister's voice. `{title}` is the
@@ -46,6 +64,15 @@ pub(crate) enum Decider<'a> {
     Minister(&'a str),
 }
 
+/// A loss with `share` of it taken off; gains stay as they are.
+fn soften(v: i32, share: f32) -> i32 {
+    if v < 0 {
+        (v as f32 * (1.0 - share)).round() as i32
+    } else {
+        v
+    }
+}
+
 impl Content {
     /// This content with evenings of two papers switched on or off, whatever
     /// `world.toml` says. It gets its own [`Content::version`], so saves
@@ -58,6 +85,27 @@ impl Content {
 }
 
 impl Dilemma {
+    /// The first sentence of the text: what the paper is about, in one line.
+    pub fn gist(&self) -> &str {
+        let text = self.text.trim();
+        let mut from = 0;
+        while let Some(at) = text[from..].find(['.', '!', '?']) {
+            let stop = from + at;
+            // The closing quote belongs to the sentence.
+            let end = stop + 1;
+            let end = text[end..]
+                .find(|c| !matches!(c, '\'' | '"' | '’' | '”'))
+                .map_or(text.len(), |n| end + n);
+            let word = text[..stop].rsplit(char::is_whitespace).next();
+            let title = matches!(word, Some("Dr" | "Mr" | "Mrs" | "Ms" | "St"));
+            if !title && text[end..].chars().next().is_none_or(char::is_whitespace) {
+                return &text[..end];
+            }
+            from = end;
+        }
+        text
+    }
+
     /// Whether a minister may decide this in your place: it has a minister,
     /// it isn't an election card, breaking news or a followup, and no option
     /// sends you abroad.
@@ -72,6 +120,11 @@ impl Dilemma {
 }
 
 impl Game {
+    /// Decisions you took yourself, not your deputy or a minister.
+    pub fn decisions_taken(&self) -> usize {
+        self.state.history.iter().filter(|o| !o.deputy).count()
+    }
+
     /// Every paper on your desk, in the order they arrived: usually one.
     /// With more, you take the open one ([`Self::current_dilemma`]) and
     /// ministers decide the rest; [`Self::open_paper`] opens another.
@@ -114,6 +167,38 @@ impl Game {
             .map(|a| a.id.as_str())
             .find(|id| d.advisor.as_deref() == Some(*id) && self.in_cabinet(id))
             .or_else(|| self.deputy(None))
+    }
+
+    /// What option `c` of the pending dilemma would do if its minister took
+    /// it on an evening like this: in full, except that their department
+    /// pays its share of the cost to the treasury.
+    pub fn delegated_effects(&self, c: &Choice) -> Effects {
+        let mut fx = self.option_effects(c);
+        let theirs = self.content.world.evenings.department_pays;
+        if let Some(cost) = fx.get_mut(TREASURY) {
+            *cost = soften(*cost, theirs);
+        }
+        fx.retain(|_, v| *v != 0);
+        fx
+    }
+
+    /// How the cabinet takes option `option` of the pending dilemma when a
+    /// minister decided it: as for yours, with part of the anger forgiven.
+    pub(crate) fn delegated_cabinet(&self, d: &Dilemma, option: usize) -> BTreeMap<String, i32> {
+        let mut deltas = self.cabinet_deltas(d, option);
+        for v in deltas.values_mut() {
+            *v = soften(*v, self.content.world.evenings.forgiven);
+        }
+        deltas
+    }
+
+    /// What to say about how `d` will be decided if you leave it to its
+    /// minister: a hint at their temperament.
+    pub fn delegate_hint(&self, d: &Dilemma) -> &str {
+        self.decides(d)
+            .map(|seat| self.temperament(seat).as_str())
+            .and_then(|t| self.content.world.evenings.hints.get(t))
+            .map_or("", |h| h.trim())
     }
 
     /// `first` has just been drawn as the turn's dilemma. Perhaps others
@@ -209,6 +294,10 @@ impl Game {
         let d = self.current_dilemma()?;
         let title = d.title.clone();
         let choice = d.options[option].label.clone();
+        let picked = &d.options[option];
+        let bill = |fx: &Effects| fx.get(TREASURY).copied().unwrap_or(0);
+        let paid = matches!(by, Decider::Minister(_))
+            && bill(&self.delegated_effects(picked)) > bill(&self.option_effects(picked));
         let temperament = self.temperament(seat);
         let name = self.minister_name(seat).to_string();
         let r = match by {
@@ -230,7 +319,7 @@ impl Game {
         }
         report.changes.retain(|_, v| *v != 0);
         report.callbacks.extend(r.callbacks);
-        report.cabinet.extend(r.cabinet);
+        add_reactions(&mut report.cabinet, r.cabinet);
         report.appointments.extend(r.appointments);
         report.events.extend(r.events);
         report.delegated.extend(r.delegated);
@@ -240,6 +329,18 @@ impl Game {
         if r.ending.is_some() {
             report.ending = r.ending;
         }
+        let (mut outcome, mut consequences) = (r.outcome, r.consequences);
+        if paid {
+            // After what it cost, or after the story if they met all of it.
+            let bill = consequences.iter_mut().find(|c| c.meter == TREASURY);
+            let last = bill.map_or(&mut outcome, |c| &mut c.why);
+            let told = last.trim().trim_end_matches('.');
+            let paid = self.content.world.evenings.paid.trim();
+            *last = match told {
+                "" => paid.to_string(),
+                _ => format!("{told}. {paid}"),
+            };
+        }
         Some(DeputyMemo {
             advisor: seat.to_string(),
             name,
@@ -248,11 +349,29 @@ impl Game {
             dilemma: title,
             choice,
             memo,
-            outcome: r.outcome,
+            outcome,
             changes: r.changes,
-            consequences: r.consequences,
+            consequences,
         })
     }
+}
+
+/// The cabinet's reactions to one more decision the same evening. A minister
+/// who minds both says so once, for the two together.
+fn add_reactions(all: &mut Vec<CabinetReaction>, more: Vec<CabinetReaction>) {
+    for r in more {
+        let earlier = all
+            .iter_mut()
+            .find(|e| e.advisor == r.advisor && !e.resigned);
+        match earlier {
+            Some(e) => {
+                e.delta += r.delta;
+                e.resigned = r.resigned;
+            }
+            None => all.push(r),
+        }
+    }
+    all.retain(|e| e.resigned || e.delta != 0);
 }
 
 /// What is wrong with the notes ministers leave after deciding for you: a
@@ -275,8 +394,17 @@ pub(crate) fn check_memos(
     if title.trim().is_empty() {
         out.push("ministers can decide for you, so this needs a title".into());
     }
-    let used: BTreeSet<Temperament> = c
-        .world
+    for t in temperaments(c) {
+        if memos.get(t.as_str()).is_none_or(|m| m.trim().is_empty()) {
+            out.push(format!("no memo for temperament '{}'", t.as_str()));
+        }
+    }
+    out
+}
+
+/// Every temperament a minister has, or a successor could bring.
+pub(crate) fn temperaments(c: &Content) -> BTreeSet<Temperament> {
+    c.world
         .advisors
         .iter()
         .flat_map(|a| {
@@ -285,13 +413,7 @@ pub(crate) fn check_memos(
                 .map(|s| s.temperament.unwrap_or(a.temperament))
                 .chain([a.temperament])
         })
-        .collect();
-    for t in used {
-        if memos.get(t.as_str()).is_none_or(|m| m.trim().is_empty()) {
-            out.push(format!("no memo for temperament '{}'", t.as_str()));
-        }
-    }
-    out
+        .collect()
 }
 
 /// Everything wrong with `[evenings]`. Checked even while it is switched
@@ -302,17 +424,40 @@ pub(crate) fn check(c: &Content) -> Vec<String> {
         return Vec::new();
     }
     let mut out = check_memos(c, &cfg.title, &cfg.memos, true);
+    for t in temperaments(c) {
+        if cfg
+            .hints
+            .get(t.as_str())
+            .is_none_or(|h| h.trim().is_empty())
+        {
+            out.push(format!("no hint for temperament '{}'", t.as_str()));
+        }
+    }
+    for k in cfg.hints.keys() {
+        if !Temperament::ALL.iter().any(|t| t.as_str() == k) {
+            out.push(format!("hint for unknown temperament '{k}'"));
+        }
+    }
+    if cfg.intro.trim().is_empty() {
+        out.push("needs an intro".into());
+    }
+    if cfg.department_pays > 0.0 && cfg.paid.trim().is_empty() {
+        out.push("departments pay part of the bill, so this needs a 'paid' line".into());
+    }
     if !(cfg.chance > 0.0 && cfg.chance <= 1.0) {
         out.push(format!(
             "chance is {}; it must be above 0, up to 1",
             cfg.chance
         ));
     }
-    if !(0.0..=1.0).contains(&cfg.third_chance) {
-        out.push(format!(
-            "third_chance is {}; it must be 0 to 1",
-            cfg.third_chance
-        ));
+    for (name, v) in [
+        ("third_chance", cfg.third_chance),
+        ("department_pays", cfg.department_pays),
+        ("forgiven", cfg.forgiven),
+    ] {
+        if !(0.0..=1.0).contains(&v) {
+            out.push(format!("{name} is {v}; it must be 0 to 1"));
+        }
     }
     if c.dilemmas.iter().filter(|d| d.delegable()).count() < 2 {
         out.push("needs at least two dilemmas a minister could decide".into());

@@ -8,8 +8,8 @@ use crate::style::palette;
 use crate::style::{Type, TypeExt};
 use crate::widgets::icons::{self, Icon};
 use crate::widgets::{
-    BIG_BUTTON, big_button, card, changes_row_in, decision_map, handover_verdict, history_books,
-    run_chart, section, truth_page, when,
+    BIG_BUTTON, card, changes_row_in, decision_map, handover_verdict, history_books, run_chart,
+    section, truth_page, when,
 };
 use eframe::egui::{self, RichText};
 use sim::{Ending, Game, ScenarioResult};
@@ -103,6 +103,8 @@ pub(crate) enum OverChoice {
     Title,
     /// Lead the opposition after a lost election (#205).
     Opposition,
+    /// A new career in the country this one left, years later (#573).
+    Country,
     /// Start the scenario (id) this game unlocked (#442).
     Scenario(String),
 }
@@ -144,9 +146,10 @@ pub(crate) fn game_over_card(
             .opposition
             .as_ref()
             .filter(|_| game.can_lead_opposition());
-        // In large text there is only room for it on hover.
+        // In large text, or under the comparison with your other games,
+        // there is only room for it on hover.
         let pitch = offer
-            .filter(|_| !crate::style::large_text())
+            .filter(|_| !crate::style::large_text() && page != OverPage::Record)
             .map(|o| RichText::new(o.offer.trim()).ty(Type::Body));
         match page {
             OverPage::Verdict => {
@@ -167,27 +170,76 @@ pub(crate) fn game_over_card(
             ui.add_space(4.0);
         }
         let enter = crate::pad::prompt(ui.ctx(), crate::pad::Prompt::Confirm);
-        // Side by side, so the card fits at 150% in the largest text.
-        ui.horizontal(|ui| {
-            if let Some(o) = offer
-                && big_button(ui, "Lead the opposition")
-                    .on_hover_text(o.offer.trim())
-                    .clicked()
-            {
-                choice = OverChoice::Opposition;
-            }
-            if big_button(ui, &format!("Return to title ({enter})")).clicked() {
-                choice = OverChoice::Title;
-            }
-            let next = news.and_then(|n| game.content.scenario_def(n.unlocked.first()?));
-            if let Some(sc) = next
-                && big_button(ui, &format!("Play {}", sc.name)).clicked()
-            {
-                choice = OverChoice::Scenario(sc.id.clone());
-            }
-        });
+        let country = super::Past::of(game).is_some();
+        let next = news.and_then(|n| game.content.scenario_def(n.unlocked.first()?));
+        // A third button leaves no room for the longer labels.
+        let short =
+            usize::from(offer.is_some()) + usize::from(country) + usize::from(next.is_some()) > 1;
+        let mut ways = Vec::new();
+        if let Some(o) = offer {
+            let label = "Lead the opposition".to_string();
+            ways.push((label, o.offer.trim().to_string(), OverChoice::Opposition));
+        }
+        let (label, tip) = match short {
+            true => ("Return to title".into(), enter.to_string()),
+            false => (format!("Return to title ({enter})"), String::new()),
+        };
+        ways.push((label, tip, OverChoice::Title));
+        if country {
+            let long = "Return to Calder, years later";
+            let (label, tip) = match short {
+                true => ("Return to Calder", "Years later, as a new leader"),
+                false => (long, "As a new leader"),
+            };
+            ways.push((label.into(), tip.into(), OverChoice::Country));
+        }
+        if let Some(sc) = next {
+            let label = format!("Play {}", sc.name);
+            ways.push((label, String::new(), OverChoice::Scenario(sc.id.clone())));
+        }
+        if let Some(way) = ways_on(ui, ways) {
+            choice = way;
+        }
     });
     choice
+}
+
+/// The buttons under every page: label, tip and what each is for. Side by
+/// side, so the card fits at 150% in the largest text, and sharing out the
+/// whole row, except for a button on its own.
+fn ways_on(ui: &mut egui::Ui, ways: Vec<(String, String, OverChoice)>) -> Option<OverChoice> {
+    let gap = ui.spacing().item_spacing.x;
+    let count = ways.len() as f32;
+    let labels: Vec<f32> = (ways.iter())
+        .map(|w| crate::style::button_group_width(ui, &[&w.0]))
+        .collect();
+    let spare = ui.available_width() - labels.iter().sum::<f32>() - gap * (count - 1.0);
+    // The longest labels trim the space inside the buttons a little.
+    let pad = ui.spacing().button_padding.x;
+    let trim = (-spare / (2.0 * count)).clamp(0.0, pad / 2.0);
+    // Off the side of the card is as bad as off the bottom.
+    crate::fit::note("game over buttons", -spare - 2.0 * count * trim);
+    let mut chosen = None;
+    ui.horizontal(|ui| {
+        ui.spacing_mut().button_padding.x -= trim;
+        for ((label, tip, way), w) in ways.into_iter().zip(labels) {
+            let mut button = egui::Button::new(RichText::new(label).ty(Type::Label))
+                .wrap_mode(egui::TextWrapMode::Extend);
+            let width = match count {
+                1.0 => 260.0,
+                _ => w - 2.0 * trim + (spare / count).max(0.0),
+            };
+            button = button.min_size(egui::vec2(width, BIG_BUTTON));
+            let mut resp = ui.add(button);
+            if !tip.is_empty() {
+                resp = resp.on_hover_text(tip);
+            }
+            if resp.clicked() {
+                chosen = Some(way);
+            }
+        }
+    });
+    chosen
 }
 
 /// How much of the window the card needs under its page: the offer to lead
@@ -301,8 +353,15 @@ fn verdict(ui: &mut egui::Ui, game: &Game, body: &str, news: Option<&News>) {
     ui.label(RichText::new(body).ty(Type::Body));
     if let Some(news) = news {
         ui.add_space(6.0);
+        // A gold result fills the card, so large text leaves no room to
+        // print these any larger.
+        let size = match crate::style::line_spacing() {
+            crate::style::LineSpacing::Wide => Type::Small,
+            _ if crate::style::large_text() => Type::Body,
+            _ => Type::Lead,
+        };
         let best = format!("New best: {}", news.best.label());
-        icons::icon_label(ui, icons::medal(news.best), RichText::new(best), Type::Lead);
+        icons::icon_label(ui, icons::medal(news.best), RichText::new(best), size);
         // One line for them all, so two unlocks still fit at the largest text.
         let names: Vec<String> = (news.unlocked.iter())
             .filter_map(|id| Some(game.content.scenario_def(id)?.name.clone()))
@@ -311,7 +370,7 @@ fn verdict(ui: &mut egui::Ui, game: &Game, body: &str, news: Option<&News>) {
         if !names.is_empty() {
             let open = (Icon::Unlocked, palette().good);
             let text = format!("Unlocked: {}", names.join(", "));
-            icons::icon_label(ui, open, RichText::new(text), Type::Lead);
+            icons::icon_label(ui, open, RichText::new(text), size);
         }
     }
     goal_result(ui, game);
@@ -397,6 +456,10 @@ fn seed_and_score(ui: &mut egui::Ui, game: &Game, profile: &Profile) {
         let best = best.map_or(String::new(), |n| format!(". Your best: {n}"));
         body(ui, format!("Daily challenge, {day}{best}"));
     }
+    if game.skips_subjects() {
+        let why = "Some subjects skipped, so this seed did not deal you its usual papers.";
+        body(ui, why.into());
+    }
 
     ui.add_space(12.0);
     section(ui, "THE SEED");
@@ -420,6 +483,12 @@ fn seed_and_score(ui: &mut egui::Ui, game: &Game, profile: &Profile) {
             ui.ctx().request_repaint_after_secs(2.0);
         }
     });
+    // An inherited country isn't in the seed.
+    if game.state.inheritance.is_some() {
+        let why = "It won't replay this game: you began in the country an earlier career left.";
+        body(ui, why.into());
+        return;
+    }
     let start = game.content.active_scenario();
     let start = start.map_or(String::new(), |s| format!(", with \"{}\"", s.name));
     body(
@@ -559,7 +628,7 @@ fn defining(ui: &mut egui::Ui, game: &Game) {
             RichText::new(format!(
                 "{}  {} — {}",
                 when(game, o.turn),
-                o.title,
+                o.cause(),
                 o.choice
             ))
             .ty(Type::Body),
@@ -645,7 +714,7 @@ fn politics(ui: &mut egui::Ui, game: &Game) {
                     RichText::new(format!(
                         "{}  {} — {}",
                         when(game, o.turn),
-                        o.title,
+                        o.cause(),
                         o.choice
                     ))
                     .ty(Type::Caption),

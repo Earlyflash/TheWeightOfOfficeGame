@@ -105,6 +105,10 @@ impl Career {
         let start = g.content.active_scenario().map_or(String::new(), |s| {
             format!(" · {} ({})", s.name, s.difficulty.label())
         });
+        let start = match g.state.inheritance {
+            Some(_) => format!(" · {}", crate::screens::OLD_COUNTRY),
+            None => start,
+        };
         let who = named.map_or(String::new(), |_| {
             format!("{} · ", g.content.leader_address())
         });
@@ -116,7 +120,7 @@ impl Career {
                 format!("{} · {}", world.election.party, g.date_label()),
                 format!("{term}{start}"),
             ],
-            summary: format!("{who}{term} · {} decisions taken", g.state.history.len()),
+            summary: format!("{who}{term} · {} decisions taken", g.decisions_taken()),
         }
     }
 }
@@ -209,6 +213,7 @@ impl LeaderApp {
                 // A new game begun and backed out of leaves nothing behind.
                 self.title.slot = None;
                 self.title.pick = None;
+                self.title.inherit.past = None;
                 self.telemetry.use_slot(slot);
                 self.telemetry.game_resumed(&g);
                 self.put_in_play(g);
