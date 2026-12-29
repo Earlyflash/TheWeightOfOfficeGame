@@ -53,8 +53,10 @@ const BYLINE: &str = "By our political correspondent";
 /// Continue. Each page shows only when there is something on it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum ReportPage {
-    /// A minister's resignation letter (#381), before any of the news.
-    Resignation,
+    /// A minister's resignation letter (#381), before any of the news. Each
+    /// letter has a page of its own, counted from 0 in the order they went,
+    /// so several in one turn still fit the window (#644).
+    Resignation(usize),
     Front,
     Memo,
     /// The note from the minister who settled a paper you left (#568), and
@@ -81,9 +83,29 @@ const LINES_WITH_APPOINTMENT: usize = 4;
 /// The same in large text.
 const LINES_WITH_APPOINTMENT_LARGE: usize = 2;
 
+/// What `--report-page` calls each letter's page. One for every seat at the
+/// table, in case the whole cabinet walks out at once.
+const LETTERS: [&str; 8] = [
+    "resignation",
+    "resignation-2",
+    "resignation-3",
+    "resignation-4",
+    "resignation-5",
+    "resignation-6",
+    "resignation-7",
+    "resignation-8",
+];
+
 impl ReportPage {
-    pub(crate) const ALL: [ReportPage; 11] = [
-        ReportPage::Resignation,
+    pub(crate) const ALL: [ReportPage; 18] = [
+        ReportPage::Resignation(0),
+        ReportPage::Resignation(1),
+        ReportPage::Resignation(2),
+        ReportPage::Resignation(3),
+        ReportPage::Resignation(4),
+        ReportPage::Resignation(5),
+        ReportPage::Resignation(6),
+        ReportPage::Resignation(7),
         ReportPage::Front,
         ReportPage::Memo,
         ReportPage::Note,
@@ -98,7 +120,7 @@ impl ReportPage {
 
     fn label(self) -> &'static str {
         match self {
-            ReportPage::Resignation => "Resignation",
+            ReportPage::Resignation(_) => "Resignation",
             ReportPage::Front => "Front page",
             ReportPage::Memo => "Your deputy",
             ReportPage::Note => "The paper you left",
@@ -115,7 +137,7 @@ impl ReportPage {
     /// What `--report-page` calls it, for screenshots.
     pub(crate) fn name(self) -> &'static str {
         match self {
-            ReportPage::Resignation => "resignation",
+            ReportPage::Resignation(n) => LETTERS[n],
             ReportPage::Front => "front",
             ReportPage::Memo => "memo",
             ReportPage::Note => "note",
@@ -142,10 +164,11 @@ impl ReportPage {
         let street = !game.street_voices(r).is_empty() || from(ClueSource::Street);
         let inside = !r.callbacks.is_empty() || !r.events.is_empty();
         let cabinet = !r.cabinet.is_empty() || !r.appointments.is_empty();
+        let letters = r.cabinet.iter().filter(|c| c.resigned).count();
         Self::ALL
             .into_iter()
             .filter(|p| match p {
-                ReportPage::Resignation => r.cabinet.iter().any(|c| c.resigned),
+                ReportPage::Resignation(n) => *n < letters,
                 ReportPage::Front => true,
                 ReportPage::Memo => r.deputy.is_some(),
                 ReportPage::Note => !r.delegated.is_empty(),
@@ -287,8 +310,8 @@ fn page_body(
         ui.add_space(6.0);
     }
     match page {
-        ReportPage::Resignation => {
-            super::resignation::letter_page(ui, game, portraits, r);
+        ReportPage::Resignation(n) => {
+            super::resignation::letter_page(ui, game, portraits, r, n);
         }
         ReportPage::Front => lead_story(ui, game, portraits, r, hidden),
         ReportPage::Memo => {
@@ -1782,9 +1805,14 @@ mod tests {
 
     #[test]
     fn report_pages_parse_and_keep_their_order() {
-        for (i, p) in ReportPage::ALL.iter().enumerate() {
+        let (letters, news) = ReportPage::ALL.split_at(LETTERS.len());
+        // Every resignation comes before any of the news (#381).
+        for (n, p) in letters.iter().enumerate() {
+            assert_eq!(*p, ReportPage::Resignation(n));
+            assert_eq!(ReportPage::parse(LETTERS[n]), Some(*p));
+        }
+        for (i, p) in news.iter().enumerate() {
             let name = [
-                "resignation",
                 "front",
                 "memo",
                 "note",
@@ -1798,12 +1826,37 @@ mod tests {
             ][i];
             assert_eq!(ReportPage::parse(name), Some(*p));
         }
-        // A resignation comes before any of the news (#381).
-        assert_eq!(ReportPage::ALL[0], ReportPage::Resignation);
-        assert_eq!(ReportPage::ALL[1], ReportPage::Front);
+        assert_eq!(news[0], ReportPage::Front);
         // The street is the last page, after the news (#191).
         assert_eq!(ReportPage::ALL.last(), Some(&ReportPage::Street));
         assert_eq!(ReportPage::parse("back"), None);
+    }
+
+    #[test]
+    fn every_minister_who_goes_gets_a_page_for_their_letter() {
+        let g = game(1);
+        let seats = g.content.world.advisors.len();
+        assert!(seats <= LETTERS.len(), "{seats} seats need as many pages");
+        let gone = |advisor: &str, resigned| sim::game::CabinetReaction {
+            advisor: advisor.into(),
+            delta: -9,
+            resigned,
+        };
+        let r = TurnReport {
+            cabinet: vec![
+                gone("finance", true),
+                gone("labour", false),
+                gone("interior", true),
+            ],
+            ..Default::default()
+        };
+        let pages = ReportPage::shown(&g, &r);
+        let first = [
+            ReportPage::Resignation(0),
+            ReportPage::Resignation(1),
+            ReportPage::Front,
+        ];
+        assert_eq!(pages[..3], first);
     }
 
     #[test]
