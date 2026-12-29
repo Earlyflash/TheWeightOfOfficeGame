@@ -1,0 +1,72 @@
+{
+  "format": 1,
+  "content_version": "2d038aa35c60abaa",
+  "seed": 3,
+  "actions": [
+    {
+      "action": "choose",
+      "dilemma": "budget_review",
+      "option": 3
+    },
+    {
+      "action": "choose",
+      "dilemma": "housing_crisis",
+      "option": 2
+    },
+    {
+      "action": "choose",
+      "dilemma": "durmark_ultimatum",
+      "option": 2
+    },
+    {
+      "action": "choose",
+      "dilemma": "hostage_aid_worker",
+      "option": 0
+    },
+    {
+      "action": "choose",
+      "dilemma": "pension_age",
+      "option": 3
+    },
+    {
+      "action": "choose",
+      "dilemma": "last_dose",
+      "option": 2
+    },
+    {
+      "action": "choose",
+      "dilemma": "port_strike",
+      "option": 1
+    },
+    {
+      "action": "choose",
+      "dilemma": "press_story_breaks",
+      "option": 2
+    },
+    {
+      "action": "choose",
+      "dilemma": "ostrand_first_queue",
+      "option": 0
+    },
+    {
+      "action": "choose",
+      "dilemma": "ransom_note",
+      "option": 2
+    },
+    {
+      "action": "choose",
+      "dilemma": "ostrand_second_letter",
+      "option": 3
+    },
+    {
+      "action": "choose",
+      "dilemma": "nurses_pay",
+      "option": 0
+    },
+    {
+      "action": "choose",
+      "dilemma": "port_strike_return",
+      "option": 1
+    }
+  ]
+}

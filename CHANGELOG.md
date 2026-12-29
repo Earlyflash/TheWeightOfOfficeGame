@@ -15,6 +15,447 @@ the issue tracker, so they link their pull request where there was one.
 
 ## [Unreleased]
 
+## [0.0.8] - 2026-12-29
+
+### Added
+
+- Ask for it in writing: when two ministers disagree about the facts, you can
+  ask one of them to sign their account. A minister who is right nearly
+  always signs; one who isn't usually finds some caveats, but not always. It
+  costs a little of their confidence, and a signed note changes the news when
+  the truth comes out. Click "In writing?" beside a minister, or press N (left
+  trigger on a pad) for the one you believe. ([#624](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/624))
+- Who you were before politics now shows on your desk. Each background opens
+  five options nobody else is offered and closes one that others can take:
+  a former officer can ring Durmark's general directly, and a former doctor
+  can't sign away the hospitals. ([#576](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/576))
+- Each background has a private aim, shown when you pick it. At the end the
+  biographer, the opposition paper and the school textbook each say whether
+  you stayed true to it. ([#576](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/576))
+- The budget room: each new year opens with the budget. Set taxes, welfare,
+  defence and infrastructure, and see what the year ahead adds up to before
+  you sign. Raising money costs you goodwill, spending it buys some back, and
+  leaving everything as it stands is free. ([#202](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/202), [#203](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/203), [#204](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/204))
+- Each page of the calendar between turns now makes a short paper sound as it
+  turns. It follows the sound effects volume. ([#390](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/390))
+- Your leader: before a new game, name your leader and your party, and pick
+  pronouns, an age and one of eight portraits. The papers, resignation
+  letters, election night, coalition talks and the history books all use
+  them. It changes words and pictures only, never how the game plays. ([#103](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/103))
+- Compare your games. The Record page at the end of a game can now set it
+  beside your last few: bars for the vote, time in office, lean or any
+  meter, and two games' votes on one chart. "Your record" has the same on
+  its new Compare tab. It counts games finished from this version on. ([#82](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/82))
+- Ready for the first long crisis: while one runs, a folder pinned to your
+  desk tells you its stage and which way the minister in charge says it is
+  going. Open it (F, or Select on a controller) for what you decided at each
+  stage and what it has cost. The calendar and the Chronicle flag its turns.
+  ([#570](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/570))
+- The first long crisis: Ostrand Bank, Calder's second-largest lender, runs
+  short of money, and the question comes back to your desk for up to a year.
+  Guarantee it, take it over, find it a buyer or let it go. What you commit
+  early makes the later choices harder, and walking away always looks weak,
+  even when it is wise. The history books remember how it ended. ([#571](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/571))
+- `polsim balance` reports how each long crisis ended and how many decisions a
+  career holds. ([#571](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/571))
+- Four new scenarios with goals: win a snap election with one year to do it,
+  mind the shop as a caretaker nobody voted for, get through a general
+  strike with workers and employers both still speaking to you, and hold the
+  border while the country next door falls apart. Each opens with a decision
+  you won't see in any other game, and what you choose comes back later.
+  Beat "After the crash" and "A fragile coalition" to start unlocking
+  them. ([#443](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/443))
+- Great projects: early in a career you may put your name to one of six, from
+  a high-speed line to a national care service, or to none. It has to be paid
+  for every year and takes longer than a term, so only a leader who is
+  re-elected sees it finished. Pause, protect or cancel it on each year's
+  budget. ([#577](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/577), [#578](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/578))
+- Every project has a crisis of its own, some decisions let you raid its money,
+  and the history books remember what you built, gave up or left to somebody
+  else. ([#578](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/578))
+- The handover file: a new game's first red box holds the outgoing Cabinet
+  Secretary's notes on your ministers, one line each about whether to trust
+  their figures or their motives. About three in four are right. Hover over a
+  minister to see their note, or open the file again from the Ministries
+  window. ([#446](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/446))
+- When the game is over, "The truth" shows which of those notes were right,
+  beside how honest each minister was and what they really wanted. ([#446](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/446))
+- When two ministers disagree about the facts, small items in the morning
+  papers and talk on the street now point to who is right, before you
+  decide. Which one is true changes from game to game, and nothing tells you
+  what is a clue until the truth comes out. ([#564](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/564))
+- Twelve more dilemmas have two ministers who disagree about the facts, with
+  clues in the papers and on the street: Varn Water's debts, the housing
+  shortage, the full prisons, the teachers' strike, the winter bills, the room
+  on Kade Street, the marsh, the flood insurance, the vaccine, Kanal Nord, the
+  Harbour Rise shootings and the pension age. That makes twenty-five, so you
+  will meet several in every career, and what you learned last time may be
+  wrong this time. ([#566](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/566))
+- The history books now remember far more of what you did: the donor's
+  money (found out or not), the broadcaster you silenced, the votes of
+  conscience, the ransom, Marshal Thale and the ministers you kept or let
+  go, each told by all three historians. ([#449](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/449))
+- The Calder you left: when a career ends you can return to the same country
+  four years later as a new leader. Its laws still stand, its treasury is
+  partly as you left it and its unfinished business is waiting. It's on the
+  game-over card and on "Choose your start", with a page that shows what you
+  take over, and "Your record" joins up careers that followed one another.
+  ([#572](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/572), [#573](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/573))
+- Choose who you were before politics: union organiser, army officer, doctor
+  or company boss. Some voters and ministers start warmer to you and others
+  cooler. Pick "None" to play as before. ([#575](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/575))
+- Leaks: overrule a minister too often and somebody at the cabinet table may
+  start briefing The Calder Courier. You aren't told who. Sack a suspect and
+  hope, set a trap with a different false detail for each, or let it go and
+  watch the leaks spread. ([#211](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/211))
+- A new three-part story about false figures: a hospital clerk shows you that
+  eleven thousand patients were counted as treated when they weren't. Sack the
+  minister, own up, fix it quietly or bury it; a second ministry and a public
+  inquiry follow, and what you buried can still come out. ([#356](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/356))
+- Ministers can now disagree about the facts. On the Selm docks, Kessel Pass
+  and Liberty Square dilemmas two of them tell you different things, and only
+  one is right. Believe one of them, or neither, before you decide: the truth
+  comes out later and changes what your decision led to. ([#210](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/210))
+- Track records: small squares on a minister's name card, and in the
+  Ministries window, show how often their accounts proved right. ([#210](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/210))
+- The mood of the country: click "By region" beside "Your voters" to see how
+  each kind of voter feels in each region. ([#234](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/234))
+- Polls can be broken down by region or by wealth, for a little more from the
+  Treasury. ([#234](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/234))
+- Fifteen new voices from the street. ([#234](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/234))
+- Nine more dilemmas have two ministers who disagree about the facts, with
+  clues in the papers and on the street: Velorum's factory, the trade bloc,
+  the refugee boats, the fever, the arms sale, the Midsummer plot, the station
+  cameras, the dry summer and the Tarn bridge. The best answer now depends on
+  who is right, and that changes from game to game. ([#565](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/565))
+- Music for three more moments: a bright fanfare when you win an election or
+  serve every term, a prowling piece when a scandal lands on your desk, and a
+  wary back-and-forth while you negotiate a coalition.
+  ([#471](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/471))
+- When you take over a country an earlier leader left behind, their decisions
+  come back to you: the dam that was built has cracked, a deal has come due,
+  savers are still waiting for their money. Eight new dilemmas, and new
+  briefings on ten old ones. ([#574](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/574))
+- The papers, people in the street and the handover file talk about the last
+  leader by name. Some miss them, and some don't. ([#574](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/574))
+- Political capital: win elections, stay popular and keep your promises to
+  bank it, then spend it on a hard call to halve what it costs you with your
+  ministers or with the voters it hurts most. The pips are in the top bar;
+  press Capital on the option you have picked, or X. ([#81](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/81))
+- "Put it to cabinet": once a term, let your ministers vote on an ordinary
+  dilemma. Each votes for the option they argue for, or the one that suits
+  their department, you must carry out whatever wins, and nobody loses confidence for being overruled. The press
+  will ask whether you can decide anything, and the history books notice if
+  you make a habit of it. The button sits beside Decide (C on the keyboard, Y
+  on a gamepad, and you can change the key in Options). ([#447](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/447))
+- Question time: a few times a year the leader of the opposition asks you
+  three questions in the chamber, and you deflect, attack or concede. Hit back
+  at a fair question and the papers will say so; give one away and the minister
+  responsible will remember it. Your ministers pass you notes, and they aren't
+  always right. ([#208](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/208))
+- The website shows the SHA-256 checksum beside each download, so you can
+  check it arrived whole. ([#287](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/287))
+- A broken release can be withdrawn: its page warns you off it, and the
+  download button goes back to the last good version. ([#287](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/287))
+- Three save slots. Keep up to three careers side by side: "Careers" on the
+  title menu lists each one with its leader, party, date and start, to resume
+  or delete. "Continue" goes back to the one you played last, and a new game
+  asks before replacing a career when all three slots are taken. ([#357](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/357))
+- Scenarios can have a goal and a clock. "After the crash" now gives you
+  eight quarters to get the economy back on its feet, and "A fragile
+  coalition" asks you to reach the election and win it. The game-over card
+  says whether you met the goal, missed it or earned gold, and why. ([#441](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/441))
+- Scenarios now form a ladder: meet the goal in "After the crash" to unlock
+  "A fragile coalition". Your best result in each scenario is kept between
+  games, with a silver medal for meeting the goal and a starred gold one for
+  gold. When a win opens a new scenario, the game-over card says so and
+  takes you straight into it with the same leader. ([#442](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/442))
+- Beating a scenario now adds something to every later game. "The caretaker"
+  brings a new candidate for the Interior, gold in "After the crash" brings one
+  for Foreign Affairs, and "The border" opens a four-part story about a grave
+  above Kessel. "Choose your start" shows what each one unlocks, and the end
+  of a game says what you have won. ([#444](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/444))
+- The Selm coast asks to run its own affairs. A new four-part story: a sum
+  painted on a harbour wall, a vote you can allow, soften, trade away or
+  refuse, a letter from a mother in the north, and the morning after. How you
+  treated the docks sways the count, later budgets and strikes remember how it
+  ended, and the history books tell it four ways. ([#626](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/626))
+- Daily challenge: one country a day, the same for everyone, with your best
+  score for the day kept. Find it under "Daily challenge, seeds" on the title
+  menu. ([#83](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/83))
+- Play any seed by typing it in. The game-over card has a Score page with
+  the seed, a button to copy it, and one number to beat: the terms you
+  served times your final share of the vote. ([#83](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/83))
+- Subjects to skip: in Options, under Access, choose subjects you would rather
+  not meet, such as the death of a child or epidemics, and your next new game
+  leaves them out. Your choice is never sent to us. ([#625](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/625))
+- The Calder Statistics Bureau publishes the true treasury and economy
+  figures, a quarter late. Click the dated slip beside "The nation" to read
+  them. With "Ministers brief the numbers" on, it names any minister whose
+  figure was off. ([#241](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/241))
+- Two new dilemmas about who controls the figures: hold back a bad one before
+  an election, leave the bureau alone, or replace its chief and live with
+  numbers nobody believes. ([#241](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/241))
+- Five parliaments for the title screen: the Old Assembly you know, plus the
+  River Hall and its clock tower, the Spire Palace, the Glass Forum and the
+  High Senate. The game picks one each time you start it, or choose your
+  favourite under Options, Video, "Title building". ([#199](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/199))
+- Two papers, one evening: about one turn in three, more than one paper
+  reaches your desk and there is time for only one. The minister who brought
+  the other settles it their own way, mostly on their department's budget, and
+  leaves you a note about what they did. ([#567](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/567), [#568](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/568))
+- Voiced narration: a voice reads each paper and what came of your decision,
+  with its own volume under Options, Audio. The voice files come with the
+  Windows and Linux downloads, which are about 33 MB bigger for it. In a copy
+  built from source, `scripts/gen-voice.sh` makes them. ([#76](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/76), [#555](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/555))
+- Retirees are now a voter type: one voter in five, spread across every
+  region. They judge you mostly on security, tradition and fairness, the Health
+  Minister speaks for them, and pensions, heating bills and hospital triage
+  move them directly. ([#233](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/233))
+- "Your record" on the title menu remembers every game you finish. Endings
+  shows the ways a term in office can finish, with the ones you haven't
+  reached as "???". Dilemmas lists every dilemma you have met and how often
+  you chose each option; the rest give away only their storyline. Career
+  adds up your games, wins, average lean, best vote and the minister who
+  walks out on you most. It counts games finished from this version on.
+  ([#80](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/80))
+
+### Changed
+
+- "The Annual Budget" is now "A Hole in the Budget": the row over the money
+  that ran out, not the yearly plan. ([#204](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/204))
+- New music, written not to grate. The title, your desk, a crisis, the
+  Courier, election night and the end of a run each have their own piece,
+  with its own key, pace and instruments.
+  ([#389](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/389))
+- The music no longer loops: it composes new passages as it plays, with quiet
+  rests between them, and fades from one piece to the next.
+  ([#389](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/389))
+- The music is quieter, and its default volume is 50 instead of 70.
+  ([#389](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/389))
+- Elections now count voters by who they are, where they live and what they
+  earn, and election night tells you which two groups' votes moved most since
+  last time. New Dawn picks up more of the voters who care about the
+  environment, and the Country League more of those who care about tradition.
+  ([#230](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/230))
+- Accepting every one of Velorum's factory conditions costs you slightly more
+  with progressives. ([#356](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/356))
+- The Military no longer votes. It keeps its mood, its minister and its coup,
+  and its share of the vote goes to the people who live alongside it. Polls no
+  longer cover it, and political capital can't soften a blow to it. ([#231](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/231))
+- Four dilemmas are rebalanced to match: the dry summer, the refugee doctors,
+  the marriage bill and the hospital cyberattack. ([#231](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/231))
+- Voices from the street say who is speaking ("Mara, a docker in Selm"), and
+  come first from the region where your decision moved people most. ([#234](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/234))
+- If you keep the country open during the fever, crowded hospitals no longer
+  always mean a disaster: how bad it gets depends on how deadly the fever is
+  this time. ([#565](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/565))
+- The papers and the people in the street no longer repeat themselves: no
+  article opening or street quote comes back until every other one that fits
+  has had its turn. Each paper also has five new openings for decisions it
+  can't make up its mind about. ([#482](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/482))
+- Election night's swing dial is pixel art, like the dials on your desk,
+  and no longer shows faint seams across its coloured band.
+  ([#183](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/183))
+- The danger warning triangle, the marks and ballot box on the term's
+  timeline, and the dots on the Road page are pixel icons too, crisp at
+  every zoom level.
+  ([#183](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/183))
+- The "Your voters" ring, the seats of parliament on election night, the
+  lamps on the cabinet room wall, the end point of each trend line, the
+  Chronicle's spiral binding and the arrows on folding sections and drop-down
+  lists are pixel art, matching the dials and icons around them.
+  ([#183](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/183))
+- A few options that take a stand now earn political capital, and some of
+  their rivals are a little less generous. ([#81](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/81))
+- Forty Ventilators: putting frontline workers first now upsets retirees, so
+  it is less of an automatic answer. ([#208](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/208))
+- On "Form a government", the "Refuse every deal" button now has the same
+  pixel look and width as the buttons above it. ([#495](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/495))
+- The game you have in progress moves into slot 1 the first time you start
+  this version. ([#357](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/357))
+- "Choose your start" is now a list beside the details of the scenario you
+  pick: its goal, how long you have, what gold takes and your best result.
+  ([#442](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/442))
+- "Cabinet corridors" gives each minister one line an evening, even when you
+  and a colleague both decided something. ([#568](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/568))
+- How you handle the kidnapped nurse, the donor's daughter, the informant, the
+  last dose and the assisted dying law now shapes whether voters see you as
+  fair, firm or traditional. So does what you do about Fenn's plotting. ([#232](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/232))
+- Ransoms, fake videos, fraud algorithms and children online now shape whether
+  voters see you as firm, fair or a keeper of tradition. ([#232](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/232))
+- Ordering the platforms to pull a fake video is a harder sell, and answering
+  it with evidence an easier one. ([#232](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/232))
+- Budgets, pensions, housing and the water company now shape whether voters
+  see you as fair, good for growth or neither, on top of who gains and loses
+  on the day. ([#232](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/232))
+- Decisions about rivers, farms, water and the climate now shape what voters
+  think you stand for, such as nature, growth or tradition. That moves
+  everyone who cares about it, not only the groups the decision touches, and
+  the report says why. ([#232](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/232))
+- How you handle the refugee boats, the trade bloc, the arms sale, Durmark's gas
+  and national service now shapes whether voters see you as fair, firm,
+  traditional or good for growth. ([#232](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/232))
+- How you handle the fever, the forty ventilators and the vaccine now shapes
+  whether voters see you as safe, fair, traditional or good for growth. ([#232](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/232))
+- How you handle the teachers' strike, the winter heating bills, the station
+  cameras and the overdose room now shapes whether voters see you as fair,
+  safe, traditional, green or good for growth. ([#232](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/232))
+- How you treat Velorum and the town of Dorn now shapes whether voters see
+  you as a friend of growth, of fairness or of clean water, and so does giving
+  the finance minister her borrowing cap. ([#232](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/232))
+- Owning up to a bad front page is a better bet than it was, and burying it
+  under another story a worse one. ([#232](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/232))
+- How you deal with full prisons, and with what a released man does next, now
+  shapes whether voters see you as firm or fair. ([#232](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/232))
+- How you handle the dock strike, the rail strike, the nurses' pay claim and
+  Emil Varga's mother now shapes whether voters see you as fair, firm or good
+  for growth. ([#232](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/232))
+- What you do about Osric Venn's money and his waterfront now shapes whether
+  voters see you as fair, traditional or good for growth. ([#232](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/232))
+- How you handle the lost patrol, the Marshal's letters and the names on the
+  wall now shapes whether voters see you as fair or traditional. ([#232](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/232))
+- How you handle the Calder Post convictions and the people behind them now
+  shapes whether voters see you as fair or traditional. ([#232](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/232))
+- The opening crises of Snap election, The caretaker, Strike winter and The
+  border now shape whether voters see you as fair, firm, traditional or good
+  for growth. ([#232](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/232))
+- How you answer a bomb plot, a border clash or a gang massacre now shapes
+  whether voters see you as strong on security, and whether they see you as
+  fair. ([#232](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/232))
+- Ministers' scandals, protests, marriage law and the dry summer now shape
+  whether voters see you as fair, firm or a keeper of tradition. ([#232](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/232))
+- Licensing refugee doctors is a closer call: the one-year exam now wins you
+  a name for fairness, and skipping it looks careless. ([#232](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/232))
+- "Rural Calder" is now Farmers and "Progressives" is now Young people, so the
+  voters you see are workers, business, farmers, the young and retirees. Past
+  games you compare keep their numbers. ([#233](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/233))
+- Pensioners now react to pension and heating decisions themselves, instead of
+  workers and the countryside reacting for them. ([#233](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/233))
+
+### Fixed
+
+- The ministers' faces on the option cards now line up at the right edge,
+  whether an option has a minister for it, against it or both.
+  ([#459](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/459))
+- On "Choose your start", the Back and Begin your term buttons now line up
+  with the edges of the start cards above them and with each other.
+  ([#461](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/461))
+- Bullet points that run onto a second line now line up under their first
+  word, on "What we collect", the Courier's inside page and the decision map.
+  ([#460](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/460))
+- The Cabinet confidence list names every minister the same way, with the
+  same short department as the name cards on the desk. ([#505](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/505))
+- Forming a government and the election-night speech fit the window without
+  scrolling when you play with the dyslexia-friendly font or wider line
+  spacing, even with two coalition partners. ([#488](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/488))
+- The election-result and Chronicle headings now match the other panel
+  headings, and the charts and maps have square corners like everything else.
+  ([#278](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/278))
+- The fold in the Calder Courier's front page no longer runs across the print
+  like a stray line. It used to strike through the byline when the headline
+  took two lines; now it shows only as a crease at the paper's edges.
+  ([#452](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/452))
+- With the dyslexia-friendly font, wide line spacing and 150% zoom, a crowded
+  cabinet paper now fits the window without scrolling: options set side by
+  side close up instead of leaving gaps. ([#550](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/550))
+- The longest dilemmas on "Your record" fit their panel at the widest text
+  setting. ([#623](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/623))
+- Previous and Next on the Dilemmas tab of "Your record" now look like the
+  buttons on the other title-screen cards, and grey out on the first and last
+  page instead of going round to the other end. ([#515](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/515))
+- Election night plays in full in every game. In a second game without
+  closing the window, the first election used to jump straight to the result.
+  ([#475](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/475))
+- After a hung parliament, Form a government and the election-night speech fit
+  the window: every button is on screen without scrolling.
+  ([#480](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/480))
+- A second game without closing the window starts fresh. The calendar flips
+  its pages again, breaking news gives you the full countdown, and the
+  coalition card opens with no partners picked from the game before. ([#500](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/500))
+- When two papers wait on the desk, the evening's gossip about both gets a
+  page of its own in the Courier instead of running off the street page. ([#566](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/566))
+- The privacy page fits again in the widest text spacing. ([#566](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/566))
+- The History page at the end of a game no longer runs off the window with
+  the dyslexia-friendly font or wide line spacing. A long account now turns
+  over pages with Previous and Next. ([#519](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/519))
+- After a lost election, "Lead the opposition" and "Return to title" sit side
+  by side, so the last page fits the window in the dyslexia-friendly font at
+  150%. ([#211](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/211))
+- Opening Faction approval or Cabinet confidence shows every faction or
+  minister at once, without scrolling. One list is open at a time, and the
+  dials and the voter ring fold to one line each while it is. ([#481](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/481))
+- The words inside the approval and confidence bars are no longer cut off. ([#481](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/481))
+- The game no longer prints leftover "DBG slack=…" debug lines to the terminal
+  while the cabinet is on screen.
+  ([#472](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/472))
+- The title and date in the top bar now sit on the same line as your party
+  and the re-election chance, instead of a few pixels above them. ([#591](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/591))
+- When a minister warns that a meter is about to run out, the left panel no
+  longer needs scrolling: on a shorter window the dials fold to one line each
+  to make room for the warning. ([#528](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/528))
+- The phone window no longer runs off the top of a small screen once a poll is
+  in: the pollsters now sit beside the press office and the reshuffle. ([#234](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/234))
+- The game-over card fits at 150% zoom when you compare games, and after a
+  gold result with the widest text spacing. ([#565](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/565))
+- In large text on a small window, a long paper with four options no longer
+  runs off the bottom of the desk. ([#565](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/565))
+- The nation panel's text no longer touches its gold frame: headings, the
+  voter legend and the last lines sit a few pixels clear of it at every size.
+  ([#458](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/458))
+- A second game in the same sitting starts clean: no option already picked,
+  the red box opens, the street voices fade in, the meters don't jump from
+  the last game's figures, and the phone and Ministries windows are shut.
+  ([#503](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/503))
+- The Courier opens on its front page after you sign a coalition deal, and in
+  a second game, instead of on the last page you left it at.
+  ([#479](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/479))
+- The paper before an election, the top bar and the count no longer give the
+  result away before election night does.
+  ([#479](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/479))
+- The first-game guide says where to find the Chronicle now, and your
+  ministers call you President, as everyone else does.
+  ([#479](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/479))
+- The calendar's "Click or press Space to go on" has room under the months.
+  ([#479](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/479))
+- The paper after a hung parliament leads on the deal you struck, not on your
+  last decision before the vote.
+  ([#479](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/479))
+- The Courier no longer prints two full stops after a quoted press line, as in
+  "'The campaign that forgot to campaign.'.".
+  ([#453](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/453))
+- The "What we collect" privacy pages fit the window without scrolling at
+  every text size and spacing, on the first-run card too, and a long table no
+  longer repeats its headings partway down a page. ([#521](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/521))
+- Secret choices stay secret: when you pay a ransom quietly or bury a report,
+  the next morning's papers lead on what the public can see, and the Courier
+  keeps the rest "For your eyes only" until somebody talks. ([#483](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/483))
+- The Courier's cabinet page no longer runs off the bottom of the window when
+  five or more ministers react to a decision that also brings in a new one:
+  the appointment gets a page of its own. ([#241](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/241))
+- A switched-off menu button now looks the same everywhere: Continue on
+  "Before you start" and Previous and Next on "What we collect" fade whole,
+  as they already did on "Choose your start", instead of only their words
+  turning grey. ([#523](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/523))
+- On Careers, a slot whose save can't be continued fades too, with the reason
+  still easy to read. ([#523](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/523))
+- With a career saved, the title menu's button for starting another now says
+  "New game", so its label no longer runs up against the button's edge. ([#514](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/514))
+- With hidden stats on, "Too close to call" in the top bar is always gold.
+  It used to be green or red, which gave away which way the vote was leaning.
+  ([#506](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/506))
+- The left panel no longer needs scrolling when a group of voters has turned
+  hostile, and long entries fit the chronicle in large text. ([#568](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/568))
+- The Calder Courier fits the screen again at 150% zoom with the dyslexic
+  font and relaxed or wide line spacing, so its page buttons are never below
+  the fold. The page number moves up into the band under the masthead there.
+  ([#289](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/289))
+- Testers: the nightly UI walk's election screenshots (the election paper,
+  election night and the result) now always land on the first general
+  election, using the new `--to-election` flag, instead of drifting to an
+  ordinary paper when new content changes the autoplayed path.
+  ([#415](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/415))
+
 ## [0.0.7] - 2026-12-22
 
 ### Added

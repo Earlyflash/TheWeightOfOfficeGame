@@ -38,12 +38,13 @@ flowchart LR
   waterfront_vote(["The Waterfront Vote"])
   the_photograph["The Photograph"]
   donor_register["Following the Money"]
-  budget_review["The Annual Budget"]
+  budget_review["A Hole in the Budget"]
   central_bank["The Governor's Warning"]
   imf_loan["Terms and Conditions"]
   pension_age["Living Longer"]
   housing_crisis["Nowhere to Live"]
   water_company["Varn Water Runs Dry"]
+  late_figures["The Late Figures"]
   varn_flood["The River at Varn"]
   flood_insurance(["Who Pays?"])
   varn_dam["The Dam at Oskel"]
@@ -53,6 +54,9 @@ flowchart LR
   third_dry_year["The Third Dry Year"]
   water_allocation["Who Gets the Water?"]
   climate_plan["A Plan for a Hotter Calder"]
+  ward_figures["The Ward Figures"]
+  second_spreadsheet(["The Second Spreadsheet"])
+  figures_inquiry(["The Inquiry"])
   refugee_boats["Boats on the Horizon"]
   camp_fire["Fire at Port Arn"]
   coastguard_trial["Captain Rell"]
@@ -62,6 +66,13 @@ flowchart LR
   arms_deal["An Awkward Customer"]
   durmark_gas["An Offer From Durmark"]
   national_service["Eighteen"]
+  line_farmhouse["The Last Farmhouse"]
+  care_night_shift["The Night Shift"]
+  grid_cheap_turbines["The Cheap Turbines"]
+  homes_cladding["What the Walls Are Made Of"]
+  port_marsh_birds["The Last Pair"]
+  university_gift["A Name Above the Door"]
+  works_ribbon["A Ribbon to Cut"]
   fever["A New Fever"]
   triage["Forty Ventilators"]
   vaccine_mandate["The Vaccine"]
@@ -73,6 +84,14 @@ flowchart LR
   dorn_water["The Children of Dorn"]
   dorn_inquiry["They Knew"]
   velorum_bailout["Velorum Wants More"]
+  oskel_crack["The Crack at Oskel"]
+  ostrand_savers["Still Waiting at the Counter"]
+  velorum_clause["Clause Nineteen"]
+  conscript_death["Hut Fourteen"]
+  powers_never_returned["The Powers Nobody Handed Back"]
+  one_shift_too_many["Eleven Months Short"]
+  voice_from_before["The Voice From Before"]
+  portrait_on_the_stairs["The Portrait on the Stairs"]
   prisons_full["No Room at Harl"]
   the_released_man["The Released Man"]
   port_strike["The Docks Fall Silent"]
@@ -80,6 +99,11 @@ flowchart LR
   rail_strike["The Same Deal"]
   selm_memorial["Emil Varga's Mother"]
   nurses_pay["The Nurses' Ballot"]
+  leak_pay_figure(["The Number in the Courier"])
+  leak_detention_plan(["Page One, Paragraph Two"])
+  leak_clinics(["Twelve Red Dots"])
+  leak_ambassador_joke(["What You Said About Durmark"])
+  leak_caught(["The One Who Told"])
   memoir_book_deal["The Book Deal"]
   the_memoir["The Memoir"]
   press_story_breaks(["The Story Breaks"])
@@ -87,10 +111,24 @@ flowchart LR
   press_leak_traced["The Source"]
   press_smells_blood["The Press Smells Blood"]
   press_drumbeat["The Drumbeat"]
+  bureau_two_counts["Two Counts of One Country"]
   opposition_first_budget(["The Other Side of the Chamber"])
+  ostrand_first_queue(["The First Queue"])
+  ostrand_second_letter(["The Second Letter"])
+  ostrand_who_goes_short(["Who Goes Short"])
+  ostrand_one_crown(["One Crown"])
+  ostrand_monday(["Monday Morning"])
   ledger_convictions["The Ledger Convictions"]
   ledger_inquiry(["Who Knew About Ledger"])
   sacked_minister_talks["Out of Cabinet, Into the Studio"]
+  snap_promises(["Sixty Thousand Letters"])
+  snap_debate(["The Only Debate"])
+  caretaker_contract(["Only Keep the Lights On"])
+  caretaker_judge(["Four Against Four"])
+  general_strike(["Everything Stops"])
+  strike_sackings(["Dismissed by Text"])
+  border_exodus(["The Road From Ostrel"])
+  border_deserters(["Men Without Badges"])
   bombing_plot["Midsummer"]
   whistleblower["The Analyst"]
   border_incident["Shots at Kessel Pass"]
@@ -99,6 +137,10 @@ flowchart LR
   durmark_provocation["The Border Posts Move"]
   gang_emergency["Harbour Rise"]
   exception_renewal["Ninety Days Are Up"]
+  selm_sums["What the Port Pays For"]
+  selm_date(["A Date for the Vote"])
+  selm_last_week(["The Last Week"])
+  selm_morning_after(["The Morning After"])
   minister_scandal["The Minister's Villa"]
   inquiry_report(["The Inquiry Reports"])
   wilk_memoir["The Tell-All"]
@@ -110,6 +152,10 @@ flowchart LR
   election_speech["The Election-Night Speech"]
   speech_played_back(["Your Words, Played Back"])
   strait_summit["The Strait Summit"]
+  pass_war_grave["Eleven Pairs of Boots"]
+  pass_war_letters(["The Tin in the Snow"])
+  pass_war_marshal(["The Last Parade"])
+  pass_war_names(["Names on the Wall"])
   arms_deal -.->|arms_to_regime| refugee_boats
   assisted_dying -.->|assisted_dying_law| assisted_dying_review
   assisted_dying -.->|free_vote_split| assisted_dying_review
@@ -121,10 +167,19 @@ flowchart LR
   bombing_plot -.->|surveillance| protest_capital
   bombing_plot -.->|surveillance| ransom_note
   bombing_plot -.->|surveillance| under_16_ban
+  border_exodus -->|Build camps on the far side| border_deserters
+  border_exodus -->|Let in families, turn back men| border_deserters
+  border_exodus -->|Open the crossing| border_deserters
+  border_exodus -->|Wait until other countries take a share| border_deserters
+  border_exodus -.->|border_families_only| border_deserters
+  border_exodus -.->|border_far_camps| border_deserters
+  border_exodus -.->|border_opened| border_deserters
+  border_exodus -.->|border_shared| border_deserters
   border_incident -.->|durmark_appeased| durmark_provocation
   border_incident -.->|durmark_appeased| national_service
   border_incident -.->|durmark_appeased| who_did_it
   border_incident -.->|durmark_channel| durmark_gas
+  border_incident -.->|durmark_channel| selm_sums
   border_incident -.->|durmark_channel| third_dry_year
   border_incident -.->|durmark_channel| varn_flood
   border_incident -.->|durmark_channel| who_did_it
@@ -132,12 +187,23 @@ flowchart LR
   border_incident -.->|mobilised| gang_emergency
   border_incident -.->|mobilised| national_service
   budget_review -.->|cut_services| bridge_collapse
+  budget_review -.->|cut_services| care_night_shift
   budget_review -.->|cut_services| donor_daughter
   budget_review -.->|cut_services| varn_flood
+  caretaker_contract -->|Ask the opposition to sign too| caretaker_judge
+  caretaker_contract -->|Extend it for one year| caretaker_judge
+  caretaker_contract -->|Leave it to the next government| caretaker_judge
+  caretaker_contract -->|Sign for twenty years| caretaker_judge
+  caretaker_contract -.->|caretaker_agreed| caretaker_judge
+  caretaker_contract -.->|caretaker_declined| caretaker_judge
+  caretaker_contract -.->|caretaker_extended| caretaker_judge
+  caretaker_contract -.->|caretaker_signed| caretaker_judge
   castell_shares -->|Stand by her: the treaty is good for Calder| castell_messages
   castell_shares -.->|backed_castell| winter_bill
   castell_shares -.->|castell_sacked| trade_bloc
   central_bank -.->|leaned_on_bank| budget_review
+  central_bank -.->|leaned_on_bank| late_figures
+  central_bank -.->|leaned_on_bank| ostrand_first_queue
   confidence_vote -.->|coalition| election_speech
   confidence_vote -.->|coalition| opposition_first_budget
   confidence_vote -.->|coalition| partner_demands
@@ -156,6 +222,7 @@ flowchart LR
   donor_envelope -.->|refused_donor| the_photograph
   dorn_water -.->|dorn_coverup| donor_register
   dorn_water -.->|dorn_coverup| ledger_inquiry
+  dorn_water -.->|dorn_coverup| port_marsh_birds
   dorn_water -.->|dorn_coverup| velorum_bailout
   dorn_water -.->|dorn_exposed| dorn_inquiry
   drought -.->|drought_compensated| third_dry_year
@@ -195,7 +262,10 @@ flowchart LR
   fever -.->|fever_wave| last_dose
   fever -.->|fever_wave| triage
   fever -.->|fever_wave| vaccine_mandate
+  figures_inquiry -.->|figures_inquiry_held| late_figures
+  figures_inquiry -.->|figures_leaked| second_spreadsheet
   finance_briefing -.->|fiscal_rule| budget_review
+  finance_briefing -.->|fiscal_rule| late_figures
   finance_briefing -.->|fiscal_rule| lind_open_letter
   finance_briefing -.->|fiscal_rule| water_company
   finance_briefing -.->|party_vote| fenn_files
@@ -209,6 +279,14 @@ flowchart LR
   gang_emergency -.->|gang_truce| prisons_full
   gang_emergency -.->|state_of_exception| exception_renewal
   gang_emergency -.->|state_of_exception| prisons_full
+  general_strike -->|Let them strike until they stop| strike_sackings
+  general_strike -->|Lock both sides in a room| strike_sackings
+  general_strike -->|Order essential workers back| strike_sackings
+  general_strike -->|Tie wages to prices for a year| strike_sackings
+  general_strike -.->|strike_council| strike_sackings
+  general_strike -.->|strike_indexed| strike_sackings
+  general_strike -.->|strike_ordered_back| strike_sackings
+  general_strike -.->|strike_waited_out| strike_sackings
   hostage_aid_worker -.->|ransom_paid| informant_murder
   housing_crisis -.->|planning_deregulated| donor_envelope
   housing_crisis -.->|planning_deregulated| flood_insurance
@@ -225,6 +303,67 @@ flowchart LR
   interior_leak -.->|leak_hunt| fenn_files
   interior_leak -.->|leak_hunt| labour_rally
   labour_rally -.->|union_seat| budget_review
+  late_figures -.->|bureau_captured| bureau_two_counts
+  late_figures -.->|bureau_captured| figures_inquiry
+  late_figures -.->|bureau_captured| ward_figures
+  late_figures -.->|bureau_held| figures_inquiry
+  leak_ambassador_joke -.->|leak_hunt_won| leak_clinics
+  leak_ambassador_joke -.->|leak_hunt_won| leak_detention_plan
+  leak_ambassador_joke -.->|leak_hunt_won| leak_pay_figure
+  leak_ambassador_joke -.->|leak_tolerated| leak_clinics
+  leak_ambassador_joke -.->|leak_tolerated| leak_detention_plan
+  leak_ambassador_joke -.->|leak_tolerated| leak_pay_figure
+  leak_ambassador_joke -.->|leak_trap_sprung| leak_caught
+  leak_ambassador_joke -.->|leak_wrong_sacking| leak_clinics
+  leak_ambassador_joke -.->|leak_wrong_sacking| leak_detention_plan
+  leak_ambassador_joke -.->|leak_wrong_sacking| leak_pay_figure
+  leak_ambassador_joke -.->|leaker_caught_chief_of_staff| fenn_files
+  leak_ambassador_joke -.->|leaker_caught_chief_of_staff| leak_caught
+  leak_ambassador_joke -.->|leaker_caught_foreign| leak_caught
+  leak_caught -.->|leaker_kept| leak_ambassador_joke
+  leak_caught -.->|leaker_kept| leak_clinics
+  leak_caught -.->|leaker_kept| leak_detention_plan
+  leak_caught -.->|leaker_kept| leak_pay_figure
+  leak_clinics -.->|leak_hunt_won| leak_ambassador_joke
+  leak_clinics -.->|leak_hunt_won| leak_detention_plan
+  leak_clinics -.->|leak_hunt_won| leak_pay_figure
+  leak_clinics -.->|leak_tolerated| leak_ambassador_joke
+  leak_clinics -.->|leak_tolerated| leak_detention_plan
+  leak_clinics -.->|leak_tolerated| leak_pay_figure
+  leak_clinics -.->|leak_trap_sprung| leak_caught
+  leak_clinics -.->|leak_wrong_sacking| leak_ambassador_joke
+  leak_clinics -.->|leak_wrong_sacking| leak_detention_plan
+  leak_clinics -.->|leak_wrong_sacking| leak_pay_figure
+  leak_clinics -.->|leaker_caught_agriculture| leak_caught
+  leak_clinics -.->|leaker_caught_health| leak_caught
+  leak_clinics -.->|leaker_caught_health| lind_open_letter
+  leak_detention_plan -.->|leak_hunt_won| leak_ambassador_joke
+  leak_detention_plan -.->|leak_hunt_won| leak_clinics
+  leak_detention_plan -.->|leak_hunt_won| leak_pay_figure
+  leak_detention_plan -.->|leak_tolerated| leak_ambassador_joke
+  leak_detention_plan -.->|leak_tolerated| leak_clinics
+  leak_detention_plan -.->|leak_tolerated| leak_pay_figure
+  leak_detention_plan -.->|leak_trap_sprung| leak_caught
+  leak_detention_plan -.->|leak_wrong_sacking| leak_ambassador_joke
+  leak_detention_plan -.->|leak_wrong_sacking| leak_clinics
+  leak_detention_plan -.->|leak_wrong_sacking| leak_pay_figure
+  leak_detention_plan -.->|leaker_caught_interior| interior_leak
+  leak_detention_plan -.->|leaker_caught_interior| leak_caught
+  leak_detention_plan -.->|leaker_caught_justice| leak_caught
+  leak_pay_figure -.->|leak_hunt_won| leak_ambassador_joke
+  leak_pay_figure -.->|leak_hunt_won| leak_clinics
+  leak_pay_figure -.->|leak_hunt_won| leak_detention_plan
+  leak_pay_figure -.->|leak_tolerated| leak_ambassador_joke
+  leak_pay_figure -.->|leak_tolerated| leak_clinics
+  leak_pay_figure -.->|leak_tolerated| leak_detention_plan
+  leak_pay_figure -.->|leak_trap_sprung| leak_caught
+  leak_pay_figure -.->|leak_wrong_sacking| leak_ambassador_joke
+  leak_pay_figure -.->|leak_wrong_sacking| leak_clinics
+  leak_pay_figure -.->|leak_wrong_sacking| leak_detention_plan
+  leak_pay_figure -.->|leaker_caught_finance| finance_briefing
+  leak_pay_figure -.->|leaker_caught_finance| leak_caught
+  leak_pay_figure -.->|leaker_caught_labour| labour_rally
+  leak_pay_figure -.->|leaker_caught_labour| leak_caught
   ledger_convictions -->|Pay compensation now, appeals later| ledger_inquiry
   ledger_convictions -->|Quash every conviction by law| ledger_inquiry
   ledger_convictions -->|Speed up the appeals, case by case| ledger_inquiry
@@ -248,22 +387,55 @@ flowchart LR
   nitrogen_ruling -->|Compulsory buyouts of the worst farms| tractors_in_the_capital
   nitrogen_ruling -.->|farm_buyouts| tractors_in_the_capital
   nitrogen_ruling -.->|nature_law_cut| climate_plan
+  ostrand_first_queue -.->|bank_guaranteed| ostrand_second_letter
+  ostrand_first_queue -.->|bank_guaranteed| ostrand_who_goes_short
+  ostrand_first_queue -.->|bank_quiet_loan| ostrand_second_letter
+  ostrand_first_queue ==>|The Run on Ostrand Bank| ostrand_second_letter
+  ostrand_one_crown -.->|bank_public| ostrand_monday
+  ostrand_one_crown -.->|bank_sold_abroad| ostrand_monday
+  ostrand_one_crown ==>|The Run on Ostrand Bank| ostrand_monday
+  ostrand_second_letter -.->|bank_nationalised| ostrand_one_crown
+  ostrand_second_letter ==>|The Run on Ostrand Bank| ostrand_who_goes_short
+  ostrand_who_goes_short ==>|The Run on Ostrand Bank| ostrand_one_crown
   partner_demands -.->|coalition_strained| partner_veto
   partner_demands -.->|partner_appeased| partner_veto
   partner_veto -->|Pass it with opposition votes| confidence_vote
   partner_veto -.->|coalition_broken| confidence_vote
+  pass_war_grave -->|Bury them with full honours, quickly| pass_war_letters
+  pass_war_grave -->|Let the army investigate itself| pass_war_letters
+  pass_war_grave -->|Stop the road and open the grave| pass_war_letters
+  pass_war_grave -.->|grave_army| pass_war_letters
+  pass_war_grave -.->|grave_opened| pass_war_letters
+  pass_war_grave -.->|grave_reburied| pass_war_letters
+  pass_war_letters -->|Publish every letter| pass_war_marshal
+  pass_war_letters -->|Seal the letters until he dies| pass_war_marshal
+  pass_war_letters -->|Take the letters to Thale first| pass_war_marshal
+  pass_war_letters -.->|thale_confided| pass_war_marshal
+  pass_war_letters -.->|thale_named| pass_war_marshal
+  pass_war_letters -.->|thale_shielded| pass_war_marshal
+  pass_war_marshal -->|Let him take the salute| pass_war_names
+  pass_war_marshal -->|Put him on trial| pass_war_names
+  pass_war_marshal -->|Strip his honours, spare him the court| pass_war_names
+  pass_war_marshal -.->|thale_mourned| pass_war_names
+  pass_war_marshal -.->|thale_stripped| pass_war_names
+  pass_war_marshal -.->|thale_tried| pass_war_names
   pension_age -.->|pension_age_raised| teachers_strike
   pension_age -.->|pension_two_tier| teachers_strike
   port_strike -->|Broker a phased compromise| port_strike_return
   port_strike -.->|army_selm| protest_capital
+  port_strike -.->|army_selm| selm_last_week
   port_strike -.->|army_selm| tractors_in_the_capital
+  port_strike -.->|caved_selm| grid_cheap_turbines
   port_strike -.->|caved_selm| nurses_pay
   port_strike -.->|caved_selm| rail_strike
   port_strike -.->|caved_selm| teachers_strike
   port_strike -.->|selm_deal| donor_envelope
   port_strike -.->|selm_deal| nurses_pay
+  port_strike -.->|selm_deal| selm_sums
   port_strike -.->|selm_deal| waterfront_vote
+  port_strike -.->|selm_martyr| selm_last_week
   port_strike -.->|selm_martyr| selm_memorial
+  port_strike -.->|selm_martyr| selm_sums
   press_freedom -.->|muzzled_press| minister_scandal
   press_freedom -.->|muzzled_press| press_drumbeat
   press_freedom -.->|muzzled_press| the_photograph
@@ -273,6 +445,7 @@ flowchart LR
   press_owner_calls -.->|press_deal| press_smells_blood
   press_smells_blood -.->|fed_the_pack| press_drumbeat
   press_story_breaks -.->|denied_story| press_owner_calls
+  press_story_breaks -.->|fought_press| bureau_two_counts
   press_story_breaks -.->|fought_press| press_owner_calls
   press_story_breaks -.->|fought_press| press_smells_blood
   press_story_breaks -.->|leaked_to_press| press_leak_traced
@@ -290,8 +463,50 @@ flowchart LR
   sacked_minister_talks -.->|memoir_injunction| the_memoir
   same_sex_marriage -.->|marriage_bill_killed| trade_bloc
   same_sex_marriage -.->|marriage_whipped| drought
+  second_spreadsheet -->|Fix it quietly and pay the stations back| figures_inquiry
+  second_spreadsheet -->|Grant every department an amnesty| figures_inquiry
+  second_spreadsheet -->|Leave the burglary count alone| figures_inquiry
+  second_spreadsheet -->|Promote Falk to a post abroad| figures_inquiry
+  second_spreadsheet -->|Publish the real burglary count| figures_inquiry
+  second_spreadsheet -.->|figures_amnesty| figures_inquiry
+  second_spreadsheet -.->|figures_leaked| figures_inquiry
+  second_spreadsheet -.->|figures_second_buried| figures_inquiry
+  second_spreadsheet -.->|figures_second_published| figures_inquiry
+  selm_date -->|Give them a binding vote| selm_last_week
+  selm_date -->|Hold a vote that only advises| selm_last_week
+  selm_date -.->|selm_vote_advisory| selm_last_week
+  selm_date -.->|selm_vote_advisory| selm_morning_after
+  selm_date -.->|selm_vote_binding| selm_last_week
+  selm_date -.->|selm_vote_binding| selm_morning_after
+  selm_date -.->|selm_vote_refused| budget_review
+  selm_last_week -->|Keep out of it until the count| selm_morning_after
+  selm_last_week -->|Promise the coast half its dues| selm_morning_after
+  selm_last_week -->|Read them Tove Marrack's letter| selm_morning_after
+  selm_last_week -->|Spell out what a yes would cost them| selm_morning_after
+  selm_last_week -.->|selm_dues_promised| selm_morning_after
+  selm_last_week -.->|selm_letter_read| selm_morning_after
+  selm_last_week -.->|selm_threatened| selm_morning_after
+  selm_last_week -.->|selm_vote_yes| selm_morning_after
+  selm_morning_after -.->|selm_assembly| nurses_pay
+  selm_morning_after -.->|selm_lot_council| nurses_pay
+  selm_morning_after -.->|selm_stays| port_strike
+  selm_sums -->|Have the campaign's money traced| selm_date
+  selm_sums -->|Let the coast keep more of its money| selm_date
+  selm_sums -->|Publish every region's accounts| selm_date
+  selm_sums -->|Tell them one country has one purse| selm_date
+  selm_sums -.->|selm_refused_once| selm_date
+  selm_sums -.->|selm_share| selm_date
+  selm_sums -.->|selm_sums_open| selm_date
+  selm_sums -.->|selm_watched| selm_date
+  snap_promises -->|Honour every letter| snap_debate
+  snap_promises -->|Pay the poorest half| snap_debate
+  snap_promises -->|Stop the grants and say why| snap_debate
+  snap_promises -.->|snap_grants_paid| snap_debate
+  snap_promises -.->|snap_grants_stopped| snap_debate
+  snap_promises -.->|snap_grants_trimmed| snap_debate
   strait_summit -.->|summit_attended| durmark_gas
   strait_summit -.->|summit_snubbed| cheap_grain
+  teachers_strike -.->|teachers_paid| university_gift
   teachers_strike -.->|teachers_paid| winter_bill
   the_memoir -.->|memoir_rebutted| sacked_minister_talks
   the_memoir -.->|memoir_sued| press_story_breaks
@@ -314,6 +529,7 @@ flowchart LR
   under_16_ban -.->|age_checks| ban_one_year_on
   under_16_ban -.->|youth_ban| ban_one_year_on
   varn_dam -.->|oskel_dam| climate_plan
+  varn_dam -.->|oskel_dam| line_farmhouse
   varn_dam -.->|wetlands_restored| climate_plan
   varn_dam -.->|wetlands_restored| nitrogen_ruling
   varn_dam -.->|wetlands_restored| third_dry_year
@@ -330,11 +546,25 @@ flowchart LR
   varn_flood -.->|owe_durmark| third_dry_year
   varn_flood -.->|owe_durmark| varn_dam
   varn_flood -.->|varn_flood| drought
+  varn_flood -.->|varn_flood| oskel_crack
   varn_flood -.->|varn_flood| varn_dam
   varn_flood -.->|varn_flood| water_company
   velorum_bailout -.->|dorn_exposed| dorn_inquiry
   vos_shield -.->|vos_took_fall| finance_briefing
   vos_shield -.->|vos_took_fall| ledger_convictions
+  ward_figures -->|Go round the wards and count them yourself| second_spreadsheet
+  ward_figures -->|Have the counting fixed, quietly| second_spreadsheet
+  ward_figures -->|Publish, and keep the minister| second_spreadsheet
+  ward_figures -->|Sack the Health Minister and publish| second_spreadsheet
+  ward_figures -->|Thank her, and leave the count alone| second_spreadsheet
+  ward_figures -.->|figures_buried| figures_inquiry
+  ward_figures -.->|figures_buried| second_spreadsheet
+  ward_figures -.->|figures_fixed_quietly| figures_inquiry
+  ward_figures -.->|figures_fixed_quietly| second_spreadsheet
+  ward_figures -.->|figures_leaked| figures_inquiry
+  ward_figures -.->|figures_leaked| second_spreadsheet
+  ward_figures -.->|figures_published| figures_inquiry
+  ward_figures -.->|figures_published| second_spreadsheet
   water_allocation -.->|water_to_farms| climate_plan
   water_allocation -.->|water_to_homes| climate_plan
   water_allocation -.->|water_to_industry| climate_plan
@@ -344,6 +574,7 @@ flowchart LR
   water_company -.->|water_nationalised| third_dry_year
   waterfront_vote -.->|donor_exposed| donor_register
   waterfront_vote -.->|waterfront_rezoned| donor_register
+  whistleblower -.->|prosecuted_leaker| figures_inquiry
   whistleblower -.->|prosecuted_leaker| press_freedom
   who_did_it -.->|cyber_retaliation| deepfake
   who_did_it -.->|named_durmark| deepfake

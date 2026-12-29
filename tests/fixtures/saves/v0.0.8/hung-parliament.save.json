@@ -1,0 +1,1645 @@
+{
+  "format": 1,
+  "content_version": "2d038aa35c60abaa",
+  "seed": 1,
+  "state": {
+    "seed": 1,
+    "turn": 12,
+    "values": {
+      "business": 60,
+      "economy": 58,
+      "farmers": 47,
+      "military": 52,
+      "press": 36,
+      "retirees": 51,
+      "stability": 59,
+      "standing": 48,
+      "treasury": 18,
+      "workers": 50,
+      "young": 42
+    },
+    "confidence": {
+      "agriculture": 63,
+      "chief_of_staff": 68,
+      "finance": 40,
+      "foreign": 54,
+      "health": 38,
+      "interior": 33,
+      "justice": 46,
+      "labour": 39
+    },
+    "resigned": [
+      "agriculture"
+    ],
+    "proven_right": {
+      "finance": 1,
+      "justice": 2
+    },
+    "lean_total": 6,
+    "flags": [
+      "bank_dropped",
+      "bank_guaranteed",
+      "disloyal_interior",
+      "grave_reburied",
+      "in_trade_bloc",
+      "informant_kept",
+      "leaked_to_press",
+      "nature_law_cut",
+      "promise_no_tax",
+      "refugee_camps",
+      "resigned_agriculture",
+      "story_broke",
+      "summit_snubbed",
+      "thale_named",
+      "velorum_built",
+      "wilk_sacked",
+      "youth_ban"
+    ],
+    "seen": {
+      "ban_one_year_on": 10,
+      "bombing_plot": 1,
+      "data_for_safety": 4,
+      "deepfake": 7,
+      "factory_offer": 6,
+      "informant_murder": 4,
+      "manifesto_pledge": 11,
+      "minister_scandal": 3,
+      "nitrogen_ruling": 5,
+      "ostrand_first_queue": 3,
+      "ostrand_second_letter": 4,
+      "pass_war_grave": 6,
+      "pass_war_letters": 9,
+      "press_story_breaks": 8,
+      "refugee_boats": 1,
+      "strait_summit": 2,
+      "trade_bloc": 0,
+      "under_16_ban": 5
+    },
+    "current": null,
+    "elections": [
+      {
+        "term": 1,
+        "share": 39.139446,
+        "won": false,
+        "breakdown": {
+          "business": 60,
+          "farmers": 48,
+          "military": 52,
+          "retirees": 52,
+          "workers": 52,
+          "young": 43
+        },
+        "count": {
+          "parties": [
+            {
+              "id": "government",
+              "name": "Civic Union",
+              "votes": 39.139446,
+              "seats": 60,
+              "willing": false,
+              "mood": 0.0
+            },
+            {
+              "id": "common_cause",
+              "name": "Common Cause",
+              "votes": 20.481367,
+              "seats": 31,
+              "willing": false,
+              "mood": 47.94064
+            },
+            {
+              "id": "enterprise",
+              "name": "Enterprise Party",
+              "votes": 13.1403055,
+              "seats": 20,
+              "willing": true,
+              "mood": 55.07165
+            },
+            {
+              "id": "country_league",
+              "name": "Country League",
+              "votes": 16.300558,
+              "seats": 24,
+              "willing": false,
+              "mood": 47.036213
+            },
+            {
+              "id": "new_dawn",
+              "name": "New Dawn",
+              "votes": 10.938326,
+              "seats": 16,
+              "willing": false,
+              "mood": 41.91582
+            }
+          ],
+          "total_seats": 151,
+          "majority": 76,
+          "coalition": [],
+          "won": false,
+          "costliest": [
+            [
+              "young",
+              1.2673903
+            ],
+            [
+              "farmers",
+              0.6962157
+            ]
+          ]
+        },
+        "regions": [
+          {
+            "id": "capital",
+            "size": 28.999996,
+            "votes": [
+              39.304092,
+              17.379662,
+              18.972473,
+              5.1992216,
+              19.144564
+            ]
+          },
+          {
+            "id": "selm_coast",
+            "size": 24.999998,
+            "votes": [
+              39.541206,
+              23.149315,
+              13.134313,
+              12.831584,
+              11.343581
+            ]
+          },
+          {
+            "id": "varn_valley",
+            "size": 17.0,
+            "votes": [
+              38.0566,
+              17.45194,
+              8.453966,
+              33.471397,
+              2.5661013
+            ]
+          },
+          {
+            "id": "north",
+            "size": 17.000002,
+            "votes": [
+              39.49017,
+              28.183928,
+              7.437749,
+              16.163609,
+              8.724534
+            ]
+          },
+          {
+            "id": "kessel",
+            "size": 12.0,
+            "votes": [
+              38.941666,
+              15.79869,
+              13.776005,
+              26.224493,
+              5.2591434
+            ]
+          }
+        ],
+        "groups": [
+          39.87187,
+          39.439865,
+          38.911865,
+          40.087868,
+          39.655865,
+          39.127865,
+          40.039867,
+          39.60787,
+          39.07987,
+          40.303867,
+          40.25587,
+          39.727867,
+          40.159866,
+          39.727867,
+          39.199867,
+          46.719868,
+          46.28787,
+          45.567867,
+          46.935867,
+          46.407867,
+          45.59187,
+          46.887867,
+          46.455868,
+          45.735867,
+          47.53587,
+          47.103867,
+          46.383865,
+          47.00787,
+          46.575867,
+          45.855865,
+          36.34387,
+          35.911865,
+          35.383865,
+          36.295868,
+          35.86387,
+          35.33587,
+          36.943867,
+          36.511868,
+          35.983868,
+          36.415867,
+          35.983868,
+          35.455868,
+          32.75187,
+          32.319866,
+          31.791868,
+          32.96787,
+          32.53587,
+          32.00787,
+          32.91987,
+          32.487865,
+          31.959867,
+          33.183865,
+          33.135868,
+          32.60787,
+          33.039867,
+          32.60787,
+          32.07987,
+          39.903866,
+          39.471867,
+          38.943867,
+          40.11987,
+          39.687866,
+          39.159866,
+          40.071865,
+          39.639866,
+          39.111866,
+          40.719868,
+          40.28787,
+          39.75987,
+          40.191868,
+          39.75987,
+          39.23187
+        ],
+        "hung": true
+      }
+    ],
+    "ending": null,
+    "log": [
+      {
+        "turn": 0,
+        "text": "In the papers: The bloc is hiring four thousand customs officers. A spokesman said there had been a lot of retirements.",
+        "changes": {},
+        "origin": null
+      },
+      {
+        "turn": 0,
+        "text": "Overheard: “Every haulier I know is rushing loads over before spring. Ask them why and they talk about the weather.” (Rutger, freight driver, the northern crossing)",
+        "changes": {},
+        "origin": null
+      },
+      {
+        "turn": 0,
+        "text": "Join the Bloc?: Sign the treaty",
+        "changes": {
+          "business": 7,
+          "economy": 6,
+          "farmers": -11,
+          "retirees": -3,
+          "standing": 6,
+          "workers": -3,
+          "young": 1
+        },
+        "origin": null
+      },
+      {
+        "turn": 1,
+        "text": "In the papers: The Midsummer committee has moved the festival's extra guards to the car park. The police raised no objection.",
+        "changes": {},
+        "origin": null
+      },
+      {
+        "turn": 1,
+        "text": "Overheard: “Four of them, always the same four, always arguing over who'd pay. Couldn't have kept a secret from a dog.” (Dorrit, barmaid, the capital)",
+        "changes": {},
+        "origin": null
+      },
+      {
+        "turn": 1,
+        "text": "In the papers: The price of outboard motors has doubled in every port across the sea. Dealers there say they cannot get enough of them.",
+        "changes": {},
+        "origin": null
+      },
+      {
+        "turn": 1,
+        "text": "Overheard: “My cousin fishes the far side. He says there isn't a plank or a tin of tar to be had on that whole coast.” (Klaas, net mender, Port Arn)",
+        "changes": {},
+        "origin": null
+      },
+      {
+        "turn": 1,
+        "text": "Midsummer: Pass it with judicial warrants",
+        "changes": {
+          "farmers": 1,
+          "stability": 2,
+          "treasury": -1,
+          "workers": 1,
+          "young": -1
+        },
+        "origin": null
+      },
+      {
+        "turn": 1,
+        "text": "Boats on the Horizon: Process them in camps on the coast (decided by Mira Castell)",
+        "changes": {
+          "farmers": 2,
+          "retirees": 1,
+          "standing": -2,
+          "treasury": -1
+        },
+        "origin": null
+      },
+      {
+        "turn": 2,
+        "text": "The Strait Summit: Decline: Calder's own problems come first",
+        "changes": {
+          "farmers": 3,
+          "stability": 2,
+          "standing": -6
+        },
+        "origin": null
+      },
+      {
+        "turn": 3,
+        "text": "The bloc puts a tariff of a fifth on everything that comes from outside its borders. Calder was inside before the gate shut, and factories are moving in behind it. The sign was there: the four thousand customs officers the bloc was hiring.",
+        "changes": {
+          "business": 3,
+          "economy": 4,
+          "standing": 2
+        },
+        "origin": {
+          "turn": 0,
+          "dilemma": "trade_bloc",
+          "title": "Join the Bloc?",
+          "choice": "Sign the treaty"
+        }
+      },
+      {
+        "turn": 3,
+        "text": "Thirty thousand people were waiting on the far shore, and most of them have now crossed. Port Arn had beds, clerks and a queue ready when the rest came ashore. The sign was there: the coast with no planks or tar left to buy.",
+        "changes": {
+          "farmers": 2,
+          "press": 1,
+          "stability": 5,
+          "standing": 2
+        },
+        "origin": {
+          "turn": 1,
+          "dilemma": "refugee_boats",
+          "title": "Boats on the Horizon",
+          "choice": "Process them in camps on the coast",
+          "deputy": true,
+          "by": "Mira Castell"
+        }
+      },
+      {
+        "turn": 3,
+        "text": "The Minister's Villa: Sack him today",
+        "changes": {
+          "farmers": -7,
+          "press": 4,
+          "young": 5
+        },
+        "origin": null
+      },
+      {
+        "turn": 3,
+        "text": "Jonas Wilk leaves the cabinet and drives home to the provinces. By the weekend he is addressing farmers' rallies — against you.",
+        "changes": {
+          "press": -10,
+          "stability": -3
+        },
+        "origin": null
+      },
+      {
+        "turn": 3,
+        "text": "New Minister of Agriculture and the Regions: Bram Oduya, replacing Jonas Wilk. A dairy farmer turned regional councillor, who still milks before cabinet on Mondays. Seen as a champion of small farms.",
+        "changes": {},
+        "origin": null
+      },
+      {
+        "turn": 3,
+        "text": "Ostrand Bank, the second-largest lender in Calder, fails to repay an overnight loan. By the next evening there are queues outside its branches.",
+        "changes": {},
+        "origin": null
+      },
+      {
+        "turn": 3,
+        "text": "In the papers: Builders in the north report a steady year. Mortgage arrears are at their lowest since the count began, the housing office says.",
+        "changes": {},
+        "origin": null
+      },
+      {
+        "turn": 3,
+        "text": "Overheard: “We bank with Ostrand. They turned my brother down for a van last month. Fussy lot, they want to see every receipt.” (Harro, plasterer, the northern mill towns)",
+        "changes": {},
+        "origin": null
+      },
+      {
+        "turn": 3,
+        "text": "The First Queue: Guarantee every deposit",
+        "changes": {
+          "stability": 3,
+          "treasury": -3,
+          "workers": 2,
+          "young": -1
+        },
+        "origin": null
+      },
+      {
+        "turn": 4,
+        "text": "The Strait Council settles the fishing quotas without Calder. Selm's boats are pushed off the best grounds.",
+        "changes": {
+          "economy": -3,
+          "farmers": -4
+        },
+        "origin": {
+          "turn": 2,
+          "dilemma": "strait_summit",
+          "title": "The Strait Summit",
+          "choice": "Decline: Calder's own problems come first"
+        },
+        "proven_right": [
+          {
+            "advisor": "finance",
+            "name": "Ines Moravec",
+            "role": "Minister of Finance",
+            "quote": "I would rather have been wrong. The treasury would rather I had been, too."
+          }
+        ]
+      },
+      {
+        "turn": 4,
+        "text": "The trial hears the whole plot: four cousins and one shed. There was never anybody else. The judges are asked for warrants against nobody in particular, and refuse them. The sign was there: the four cousins who argued over the bill.",
+        "changes": {
+          "press": 1,
+          "stability": 1
+        },
+        "origin": {
+          "turn": 1,
+          "dilemma": "bombing_plot",
+          "title": "Midsummer",
+          "choice": "Pass it with judicial warrants"
+        }
+      },
+      {
+        "turn": 4,
+        "text": "The Algorithm: Reject it",
+        "changes": {
+          "business": -2,
+          "treasury": -2,
+          "workers": 1,
+          "young": 5
+        },
+        "origin": null
+      },
+      {
+        "turn": 4,
+        "text": "The Informant: Quietly let the case go cold (decided by Amara Vos)",
+        "changes": {
+          "military": 1,
+          "stability": 2,
+          "young": -2
+        },
+        "origin": null
+      },
+      {
+        "turn": 4,
+        "text": "The Second Letter: Say no, and let it close",
+        "changes": {
+          "business": -4,
+          "economy": -5,
+          "press": -5,
+          "stability": -3,
+          "treasury": -4,
+          "workers": -3
+        },
+        "origin": null
+      },
+      {
+        "turn": 4,
+        "text": "Your guarantee falls due the same afternoon. The state now owes two million savers their money.",
+        "changes": {
+          "treasury": -4
+        },
+        "origin": null
+      },
+      {
+        "turn": 4,
+        "text": "The shutters come down on Ostrand Bank for the last time. In the Assembly they ask what all of it was for.",
+        "changes": {},
+        "origin": null
+      },
+      {
+        "turn": 5,
+        "text": "The auditors finish with Ostrand Bank: its loans are good, and it had simply run out of cash. The guarantee was never called in. The bank only needed time. The sign was there: a plasterer calling Ostrand's lenders a fussy lot.",
+        "changes": {
+          "press": 1,
+          "treasury": 3
+        },
+        "origin": {
+          "turn": 3,
+          "dilemma": "ostrand_first_queue",
+          "title": "The First Queue",
+          "choice": "Guarantee every deposit"
+        }
+      },
+      {
+        "turn": 5,
+        "text": "In the papers: The farm shops of the lower Varn have sold out of fertiliser twice since spring. They say the price was very good.",
+        "changes": {},
+        "origin": null
+      },
+      {
+        "turn": 5,
+        "text": "Overheard: “The weed's thickest where the ditches come in. My father rowed through there. It gets more sun these days, maybe.” (Femke, eel catcher, the Ostra marsh)",
+        "changes": {},
+        "origin": null
+      },
+      {
+        "turn": 5,
+        "text": "Poison in the Marsh: Change the law and lift the protection",
+        "changes": {
+          "business": 5,
+          "economy": 3,
+          "farmers": 5,
+          "standing": -3,
+          "young": -7
+        },
+        "origin": null
+      },
+      {
+        "turn": 5,
+        "text": "Too Young to Scroll: Ban it, and leave it to the platforms (decided by Dr. Oskar Lind)",
+        "changes": {
+          "business": -2,
+          "farmers": 1,
+          "stability": 1,
+          "workers": 2,
+          "young": -1
+        },
+        "origin": null
+      },
+      {
+        "turn": 6,
+        "text": "In the papers: Durmark's parliament sat until two in the morning to pass a new law on industrial land. Its members would not say what the hurry was.",
+        "changes": {},
+        "origin": null
+      },
+      {
+        "turn": 6,
+        "text": "Overheard: “They're laying a rail spur to an empty field over the border. Who lays rails to a field?” (Rutger, freight driver, the Dorn road)",
+        "changes": {},
+        "origin": null
+      },
+      {
+        "turn": 6,
+        "text": "A Billionaire Comes Calling: Tax break yes, water rules no",
+        "changes": {
+          "business": 2,
+          "economy": 4,
+          "treasury": -2,
+          "workers": 2,
+          "young": 1
+        },
+        "origin": null
+      },
+      {
+        "turn": 6,
+        "text": "Eleven Pairs of Boots: Bury them with full honours, quickly (decided by Tomas Brand)",
+        "changes": {
+          "farmers": 4,
+          "military": 5,
+          "press": -3,
+          "retirees": 1,
+          "young": -5
+        },
+        "origin": null
+      },
+      {
+        "turn": 7,
+        "text": "The Deepfake: Rebut it and let it run",
+        "changes": {
+          "press": 2,
+          "workers": -2,
+          "young": 1
+        },
+        "origin": null
+      },
+      {
+        "turn": 8,
+        "text": "A forensic technician goes to a journalist with the original DNA report. 'Police shielded killer', the front page says. Varga's widow says she always knew.",
+        "changes": {
+          "business": 1,
+          "press": -5,
+          "retirees": -1,
+          "stability": -2,
+          "workers": -1,
+          "young": -4
+        },
+        "origin": {
+          "turn": 4,
+          "dilemma": "informant_murder",
+          "title": "The Informant",
+          "choice": "Quietly let the case go cold",
+          "deputy": true,
+          "by": "Amara Vos"
+        },
+        "proven_right": [
+          {
+            "advisor": "justice",
+            "name": "Amara Vos",
+            "role": "Minister of Justice",
+            "quote": "I advised that this would not survive the courts. It has not."
+          }
+        ]
+      },
+      {
+        "turn": 8,
+        "text": "A green algal bloom covers the Ostra marsh in July. The fish die in their thousands and the coast smells of it for a month.",
+        "changes": {
+          "press": -2,
+          "young": -3
+        },
+        "origin": {
+          "turn": 5,
+          "dilemma": "nitrogen_ruling",
+          "title": "Poison in the Marsh",
+          "choice": "Change the law and lift the protection"
+        },
+        "proven_right": [
+          {
+            "advisor": "justice",
+            "name": "Amara Vos",
+            "role": "Minister of Justice",
+            "quote": "The law was clear on this, President. I was clear on it too."
+          }
+        ]
+      },
+      {
+        "turn": 8,
+        "text": "Durmark publishes the offer it made Velorum: free land, free power and no tax for twenty years. While you argued over water, half of Velorum's suppliers settled in Durmark. The sign was there: Durmark's late-night law on industrial land.",
+        "changes": {
+          "business": -3,
+          "economy": -4,
+          "workers": -1
+        },
+        "origin": {
+          "turn": 6,
+          "dilemma": "factory_offer",
+          "title": "A Billionaire Comes Calling",
+          "choice": "Tax break yes, water rules no"
+        }
+      },
+      {
+        "turn": 8,
+        "text": "The Daily Beacon runs the story: “Police shielded a killer to keep their informant” A detective on the Varga case has talked. The widow is on the front page.",
+        "changes": {
+          "press": -2,
+          "young": -2
+        },
+        "origin": {
+          "turn": 4,
+          "dilemma": "informant_murder",
+          "title": "The Informant",
+          "choice": "Quietly let the case go cold",
+          "deputy": true,
+          "by": "Amara Vos"
+        }
+      },
+      {
+        "turn": 8,
+        "text": "The Story Breaks: Bury it under a bigger story",
+        "changes": {
+          "press": 2,
+          "standing": -1
+        },
+        "origin": null
+      },
+      {
+        "turn": 9,
+        "text": "The Tin in the Snow: Publish every letter",
+        "changes": {
+          "business": -1,
+          "military": -7,
+          "press": 3,
+          "stability": -5,
+          "young": 6
+        },
+        "origin": null
+      },
+      {
+        "turn": 10,
+        "text": "Tests on every ditch in the lower Varn agree: the Ostra marsh is choked by fertiliser, and by nothing else. The homes are going up and the farms are still farming, though the marsh is not a marsh. The sign was there: the weed that was thickest by the ditches.",
+        "changes": {
+          "economy": 3,
+          "workers": 2
+        },
+        "origin": {
+          "turn": 5,
+          "dilemma": "nitrogen_ruling",
+          "title": "Poison in the Marsh",
+          "choice": "Change the law and lift the protection"
+        }
+      },
+      {
+        "turn": 10,
+        "text": "The Ban, a Year On: Hold the line, review it in two years",
+        "changes": {
+          "press": -1,
+          "stability": 1
+        },
+        "origin": null
+      },
+      {
+        "turn": 11,
+        "text": "The Manifesto Pledge: Pledge: no new taxes",
+        "changes": {
+          "business": 4,
+          "farmers": 2,
+          "young": -2
+        },
+        "origin": null
+      },
+      {
+        "turn": 12,
+        "text": "Tomas Brand has gone quiet in cabinet. His department's briefings to you have got shorter, and its briefings to the opposition, you suspect, longer.",
+        "changes": {},
+        "origin": null
+      }
+    ],
+    "history": [
+      {
+        "turn": 0,
+        "dilemma": "trade_bloc",
+        "title": "Join the Bloc?",
+        "choice": "Sign the treaty"
+      },
+      {
+        "turn": 1,
+        "dilemma": "bombing_plot",
+        "title": "Midsummer",
+        "choice": "Pass it with judicial warrants"
+      },
+      {
+        "turn": 1,
+        "dilemma": "refugee_boats",
+        "title": "Boats on the Horizon",
+        "choice": "Process them in camps on the coast",
+        "deputy": true,
+        "by": "Mira Castell"
+      },
+      {
+        "turn": 2,
+        "dilemma": "strait_summit",
+        "title": "The Strait Summit",
+        "choice": "Decline: Calder's own problems come first"
+      },
+      {
+        "turn": 3,
+        "dilemma": "minister_scandal",
+        "title": "The Minister's Villa",
+        "choice": "Sack him today"
+      },
+      {
+        "turn": 3,
+        "dilemma": "ostrand_first_queue",
+        "title": "The First Queue",
+        "choice": "Guarantee every deposit"
+      },
+      {
+        "turn": 4,
+        "dilemma": "data_for_safety",
+        "title": "The Algorithm",
+        "choice": "Reject it"
+      },
+      {
+        "turn": 4,
+        "dilemma": "informant_murder",
+        "title": "The Informant",
+        "choice": "Quietly let the case go cold",
+        "deputy": true,
+        "by": "Amara Vos"
+      },
+      {
+        "turn": 4,
+        "dilemma": "ostrand_second_letter",
+        "title": "The Second Letter",
+        "choice": "Say no, and let it close"
+      },
+      {
+        "turn": 5,
+        "dilemma": "nitrogen_ruling",
+        "title": "Poison in the Marsh",
+        "choice": "Change the law and lift the protection"
+      },
+      {
+        "turn": 5,
+        "dilemma": "under_16_ban",
+        "title": "Too Young to Scroll",
+        "choice": "Ban it, and leave it to the platforms",
+        "deputy": true,
+        "by": "Dr. Oskar Lind"
+      },
+      {
+        "turn": 6,
+        "dilemma": "factory_offer",
+        "title": "A Billionaire Comes Calling",
+        "choice": "Tax break yes, water rules no"
+      },
+      {
+        "turn": 6,
+        "dilemma": "pass_war_grave",
+        "title": "Eleven Pairs of Boots",
+        "choice": "Bury them with full honours, quickly",
+        "deputy": true,
+        "by": "Tomas Brand"
+      },
+      {
+        "turn": 7,
+        "dilemma": "deepfake",
+        "title": "The Deepfake",
+        "choice": "Rebut it and let it run"
+      },
+      {
+        "turn": 8,
+        "dilemma": "press_story_breaks",
+        "title": "The Story Breaks",
+        "choice": "Bury it under a bigger story"
+      },
+      {
+        "turn": 9,
+        "dilemma": "pass_war_letters",
+        "title": "The Tin in the Snow",
+        "choice": "Publish every letter"
+      },
+      {
+        "turn": 10,
+        "dilemma": "ban_one_year_on",
+        "title": "The Ban, a Year On",
+        "choice": "Hold the line, review it in two years"
+      },
+      {
+        "turn": 11,
+        "dilemma": "manifesto_pledge",
+        "title": "The Manifesto Pledge",
+        "choice": "Pledge: no new taxes"
+      }
+    ],
+    "polls": [],
+    "low_quarters": {
+      "agriculture": 0,
+      "chief_of_staff": 0,
+      "finance": 0,
+      "foreign": 0,
+      "health": 1,
+      "interior": 0,
+      "justice": 0,
+      "labour": 1
+    },
+    "high_quarters": {
+      "agriculture": 0,
+      "chief_of_staff": 0,
+      "finance": 0,
+      "foreign": 0,
+      "health": 0,
+      "interior": 0,
+      "justice": 0,
+      "labour": 0
+    },
+    "agendas": {
+      "agriculture": "loyalist",
+      "chief_of_staff": "loyalist",
+      "finance": "loyalist",
+      "foreign": "careerist",
+      "health": "careerist",
+      "interior": "loyalist",
+      "justice": "loyalist",
+      "labour": "loyalist"
+    },
+    "appointed": {
+      "agriculture": 1
+    },
+    "picks": {
+      "agriculture": [
+        0
+      ]
+    },
+    "sacked": [],
+    "actions": [
+      {
+        "action": "choose",
+        "dilemma": "trade_bloc",
+        "option": 0
+      },
+      {
+        "action": "choose",
+        "dilemma": "bombing_plot",
+        "option": 1
+      },
+      {
+        "action": "choose",
+        "dilemma": "strait_summit",
+        "option": 2
+      },
+      {
+        "action": "choose",
+        "dilemma": "minister_scandal",
+        "option": 0
+      },
+      {
+        "action": "choose",
+        "dilemma": "ostrand_first_queue",
+        "option": 0
+      },
+      {
+        "action": "choose",
+        "dilemma": "data_for_safety",
+        "option": 3
+      },
+      {
+        "action": "choose",
+        "dilemma": "ostrand_second_letter",
+        "option": 3
+      },
+      {
+        "action": "choose",
+        "dilemma": "nitrogen_ruling",
+        "option": 2
+      },
+      {
+        "action": "choose",
+        "dilemma": "factory_offer",
+        "option": 1
+      },
+      {
+        "action": "choose",
+        "dilemma": "deepfake",
+        "option": 1
+      },
+      {
+        "action": "choose",
+        "dilemma": "press_story_breaks",
+        "option": 4
+      },
+      {
+        "action": "choose",
+        "dilemma": "pass_war_letters",
+        "option": 0
+      },
+      {
+        "action": "choose",
+        "dilemma": "ban_one_year_on",
+        "option": 1
+      },
+      {
+        "action": "choose",
+        "dilemma": "manifesto_pledge",
+        "option": 0
+      }
+    ],
+    "trend": [
+      {
+        "turn": 0,
+        "values": {
+          "business": 52,
+          "economy": 50,
+          "farmers": 52,
+          "military": 55,
+          "press": 50,
+          "retirees": 56,
+          "stability": 55,
+          "standing": 50,
+          "treasury": 40,
+          "workers": 54,
+          "young": 54
+        },
+        "vote": 42.927998,
+        "resignations": 0,
+        "log_len": 2
+      },
+      {
+        "turn": 1,
+        "values": {
+          "business": 59,
+          "economy": 56,
+          "farmers": 41,
+          "military": 55,
+          "press": 50,
+          "retirees": 53,
+          "stability": 55,
+          "standing": 56,
+          "treasury": 39,
+          "workers": 51,
+          "young": 55
+        },
+        "vote": 41.476475,
+        "resignations": 0,
+        "log_len": 7
+      },
+      {
+        "turn": 2,
+        "values": {
+          "business": 59,
+          "economy": 56,
+          "farmers": 44,
+          "military": 55,
+          "press": 50,
+          "retirees": 54,
+          "stability": 57,
+          "standing": 54,
+          "treasury": 36,
+          "workers": 52,
+          "young": 54
+        },
+        "vote": 42.037956,
+        "resignations": 0,
+        "log_len": 9
+      },
+      {
+        "turn": 3,
+        "values": {
+          "business": 62,
+          "economy": 60,
+          "farmers": 49,
+          "military": 55,
+          "press": 51,
+          "retirees": 54,
+          "stability": 64,
+          "standing": 52,
+          "treasury": 35,
+          "workers": 52,
+          "young": 54
+        },
+        "vote": 43.213955,
+        "resignations": 0,
+        "log_len": 12
+      },
+      {
+        "turn": 4,
+        "values": {
+          "business": 62,
+          "economy": 57,
+          "farmers": 38,
+          "military": 55,
+          "press": 46,
+          "retirees": 54,
+          "stability": 65,
+          "standing": 52,
+          "treasury": 31,
+          "workers": 54,
+          "young": 58
+        },
+        "vote": 42.671772,
+        "resignations": 1,
+        "log_len": 21
+      },
+      {
+        "turn": 5,
+        "values": {
+          "business": 55,
+          "economy": 52,
+          "farmers": 37,
+          "military": 55,
+          "press": 42,
+          "retirees": 53,
+          "stability": 64,
+          "standing": 52,
+          "treasury": 27,
+          "workers": 51,
+          "young": 60
+        },
+        "vote": 40.7302,
+        "resignations": 1,
+        "log_len": 29
+      },
+      {
+        "turn": 6,
+        "values": {
+          "business": 58,
+          "economy": 55,
+          "farmers": 43,
+          "military": 55,
+          "press": 42,
+          "retirees": 53,
+          "stability": 65,
+          "standing": 49,
+          "treasury": 26,
+          "workers": 53,
+          "young": 52
+        },
+        "vote": 41.554855,
+        "resignations": 1,
+        "log_len": 33
+      },
+      {
+        "turn": 7,
+        "values": {
+          "business": 60,
+          "economy": 59,
+          "farmers": 47,
+          "military": 60,
+          "press": 39,
+          "retirees": 54,
+          "stability": 65,
+          "standing": 49,
+          "treasury": 23,
+          "workers": 55,
+          "young": 48
+        },
+        "vote": 42.597095,
+        "resignations": 1,
+        "log_len": 35
+      },
+      {
+        "turn": 8,
+        "values": {
+          "business": 58,
+          "economy": 55,
+          "farmers": 47,
+          "military": 60,
+          "press": 32,
+          "retirees": 53,
+          "stability": 63,
+          "standing": 49,
+          "treasury": 22,
+          "workers": 51,
+          "young": 40
+        },
+        "vote": 40.139294,
+        "resignations": 1,
+        "log_len": 40
+      },
+      {
+        "turn": 9,
+        "values": {
+          "business": 58,
+          "economy": 55,
+          "farmers": 47,
+          "military": 60,
+          "press": 34,
+          "retirees": 53,
+          "stability": 63,
+          "standing": 48,
+          "treasury": 21,
+          "workers": 51,
+          "young": 40
+        },
+        "vote": 40.139294,
+        "resignations": 1,
+        "log_len": 41
+      },
+      {
+        "turn": 10,
+        "values": {
+          "business": 56,
+          "economy": 58,
+          "farmers": 46,
+          "military": 52,
+          "press": 37,
+          "retirees": 52,
+          "stability": 58,
+          "standing": 48,
+          "treasury": 20,
+          "workers": 52,
+          "young": 45
+        },
+        "vote": 40.611572,
+        "resignations": 1,
+        "log_len": 43
+      },
+      {
+        "turn": 11,
+        "values": {
+          "business": 56,
+          "economy": 58,
+          "farmers": 46,
+          "military": 52,
+          "press": 36,
+          "retirees": 52,
+          "stability": 59,
+          "standing": 48,
+          "treasury": 19,
+          "workers": 52,
+          "young": 45
+        },
+        "vote": 40.611572,
+        "resignations": 1,
+        "log_len": 44
+      },
+      {
+        "turn": 12,
+        "values": {
+          "business": 60,
+          "economy": 58,
+          "farmers": 48,
+          "military": 52,
+          "press": 36,
+          "retirees": 52,
+          "stability": 59,
+          "standing": 48,
+          "treasury": 18,
+          "workers": 52,
+          "young": 43
+        },
+        "vote": 41.235573,
+        "resignations": 1,
+        "log_len": 46
+      }
+    ],
+    "deferred": [],
+    "press_goodwill": {},
+    "stories": [
+      {
+        "turn": 8,
+        "story": "informant",
+        "paper": "beacon"
+      }
+    ],
+    "press_moves": [],
+    "forming": true,
+    "aired": {
+      "headline:0": 1,
+      "headline:10": 3,
+      "headline:11": 1,
+      "headline:12": 1,
+      "headline:13": 2,
+      "headline:14": 1,
+      "headline:15": 1,
+      "headline:2": 1,
+      "headline:3": 1,
+      "headline:5": 1,
+      "headline:6": 2,
+      "headline:7": 2,
+      "headline:8": 3,
+      "headline:9": 2,
+      "opening:1": 1,
+      "opening:11": 2,
+      "opening:12": 1,
+      "opening:13": 2,
+      "opening:14": 1,
+      "opening:15": 1,
+      "opening:17": 1,
+      "opening:18": 1,
+      "opening:19": 1,
+      "opening:2": 1,
+      "opening:20": 1,
+      "opening:21": 2,
+      "opening:22": 1,
+      "opening:23": 1,
+      "opening:24": 1,
+      "opening:25": 1,
+      "opening:26": 1,
+      "opening:3": 1,
+      "opening:30": 1,
+      "opening:33": 1,
+      "opening:4": 1,
+      "opening:5": 1,
+      "opening:6": 1,
+      "opening:8": 1,
+      "opening:9": 1,
+      "voice:0": 1,
+      "voice:13": 1,
+      "voice:14": 1,
+      "voice:15": 1,
+      "voice:16": 1,
+      "voice:19": 1,
+      "voice:2": 1,
+      "voice:20": 1,
+      "voice:24": 1,
+      "voice:25": 1,
+      "voice:26": 1,
+      "voice:27": 2,
+      "voice:3": 1,
+      "voice:32": 1,
+      "voice:34": 1,
+      "voice:36": 1,
+      "voice:37": 1,
+      "voice:38": 1,
+      "voice:39": 1,
+      "voice:4": 1,
+      "voice:40": 1,
+      "voice:41": 1,
+      "voice:43": 1,
+      "voice:44": 1,
+      "voice:46": 1,
+      "voice:5": 1,
+      "voice:6": 1,
+      "voice:62": 1,
+      "voice:66": 1
+    },
+    "street_records": {
+      "environment": 47,
+      "fairness": 58,
+      "prosperity": 54,
+      "security": 52,
+      "tradition": 49
+    },
+    "street_heard": [
+      32,
+      14,
+      5,
+      25,
+      40,
+      2,
+      27,
+      34,
+      38,
+      3,
+      43,
+      39,
+      19,
+      0,
+      20,
+      6,
+      46,
+      24,
+      13,
+      62,
+      44,
+      26,
+      4,
+      36,
+      66,
+      37,
+      16,
+      15,
+      41,
+      27
+    ],
+    "capital": 4,
+    "capital_log": [
+      {
+        "turn": 3,
+        "delta": 1,
+        "why": "Nobody in your government now doubts where the line is."
+      }
+    ],
+    "conflicts": [
+      {
+        "due": 3,
+        "option": 0,
+        "holders": [
+          "foreign",
+          "agriculture"
+        ],
+        "truth": 0,
+        "backed": null,
+        "backed_name": "",
+        "origin": {
+          "turn": 0,
+          "dilemma": "trade_bloc",
+          "title": "Join the Bloc?",
+          "choice": "Sign the treaty"
+        },
+        "settled": true,
+        "clued": true
+      },
+      {
+        "due": 4,
+        "option": 1,
+        "holders": [
+          "interior",
+          "justice"
+        ],
+        "truth": 1,
+        "backed": null,
+        "backed_name": "",
+        "origin": {
+          "turn": 1,
+          "dilemma": "bombing_plot",
+          "title": "Midsummer",
+          "choice": "Pass it with judicial warrants"
+        },
+        "settled": true,
+        "clued": true
+      },
+      {
+        "due": 3,
+        "option": 1,
+        "holders": [
+          "interior",
+          "foreign"
+        ],
+        "truth": 0,
+        "backed": null,
+        "backed_name": "",
+        "origin": {
+          "turn": 1,
+          "dilemma": "refugee_boats",
+          "title": "Boats on the Horizon",
+          "choice": "Process them in camps on the coast",
+          "deputy": true,
+          "by": "Mira Castell"
+        },
+        "settled": true,
+        "clued": true
+      },
+      {
+        "due": 5,
+        "option": 0,
+        "holders": [
+          "finance",
+          "justice"
+        ],
+        "truth": 0,
+        "backed": null,
+        "backed_name": "",
+        "origin": {
+          "turn": 3,
+          "dilemma": "ostrand_first_queue",
+          "title": "The First Queue",
+          "choice": "Guarantee every deposit"
+        },
+        "settled": true,
+        "clued": true
+      },
+      {
+        "due": 10,
+        "option": 2,
+        "holders": [
+          "agriculture_2",
+          "health"
+        ],
+        "truth": 1,
+        "backed": null,
+        "backed_name": "",
+        "origin": {
+          "turn": 5,
+          "dilemma": "nitrogen_ruling",
+          "title": "Poison in the Marsh",
+          "choice": "Change the law and lift the protection"
+        },
+        "settled": true,
+        "clued": true
+      },
+      {
+        "due": 8,
+        "option": 1,
+        "holders": [
+          "finance",
+          "labour"
+        ],
+        "truth": 0,
+        "backed": null,
+        "backed_name": "",
+        "origin": {
+          "turn": 6,
+          "dilemma": "factory_offer",
+          "title": "A Billionaire Comes Calling",
+          "choice": "Tax break yes, water rules no"
+        },
+        "settled": true,
+        "clued": true
+      }
+    ],
+    "overruled": {
+      "chief_of_staff": 0,
+      "finance": 2,
+      "foreign": 1,
+      "health": 2,
+      "interior": 3,
+      "justice": 1,
+      "labour": 2
+    },
+    "records": {
+      "environment": 47,
+      "fairness": 58,
+      "prosperity": 54,
+      "security": 52,
+      "tradition": 49
+    },
+    "bureau": [
+      {
+        "turn": 11,
+        "notes": [
+          {
+            "meter": "treasury",
+            "truth": 19,
+            "told": [
+              "finance",
+              18
+            ]
+          },
+          {
+            "meter": "economy",
+            "truth": 58,
+            "told": [
+              "finance",
+              57
+            ]
+          }
+        ]
+      },
+      {
+        "turn": 12,
+        "notes": [
+          {
+            "meter": "treasury",
+            "truth": 18,
+            "told": [
+              "finance",
+              16
+            ]
+          },
+          {
+            "meter": "economy",
+            "truth": 58,
+            "told": [
+              "finance",
+              57
+            ]
+          }
+        ]
+      }
+    ],
+    "crises": [
+      {
+        "id": "ostrand_bank",
+        "severity": 34,
+        "due": 5,
+        "sittings": [
+          {
+            "decision": {
+              "turn": 3,
+              "dilemma": "ostrand_first_queue",
+              "title": "The First Queue",
+              "choice": "Guarantee every deposit"
+            },
+            "severity": 31,
+            "costs": {
+              "treasury": 3,
+              "young": 1
+            }
+          },
+          {
+            "decision": {
+              "turn": 4,
+              "dilemma": "ostrand_second_letter",
+              "title": "The Second Letter",
+              "choice": "Say no, and let it close"
+            },
+            "severity": 34,
+            "costs": {
+              "business": 4,
+              "economy": 5,
+              "press": 5,
+              "stability": 3,
+              "treasury": 4,
+              "workers": 3
+            }
+          }
+        ],
+        "outcome": "backed_out"
+      }
+    ],
+    "scheduled": [
+      {
+        "due": 15,
+        "delayed": {
+          "in_turns": 4,
+          "in_months": 0,
+          "text": "The ratings agency notes the government has ruled out raising revenue. Borrowing costs tick up.",
+          "effects": {
+            "treasury": -3
+          },
+          "chance": 0.4,
+          "requires": {
+            "min_turn": null,
+            "max_turn": null,
+            "flags": [],
+            "not_flags": [],
+            "any_flags": [],
+            "min": {},
+            "max": {}
+          },
+          "set_flags": []
+        },
+        "origin": {
+          "turn": 11,
+          "dilemma": "manifesto_pledge",
+          "title": "The Manifesto Pledge",
+          "choice": "Pledge: no new taxes"
+        },
+        "warned": [
+          "finance",
+          "health"
+        ]
+      }
+    ],
+    "queued": [
+      [
+        11,
+        "pass_war_marshal"
+      ]
+    ],
+    "rng": 15998078693348208392
+  }
+}
