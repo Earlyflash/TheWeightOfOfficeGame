@@ -1,0 +1,1493 @@
+{
+  "format": 1,
+  "content_version": "2d038aa35c60abaa",
+  "seed": 7,
+  "state": {
+    "seed": 7,
+    "turn": 10,
+    "values": {
+      "business": 72,
+      "economy": 76,
+      "farmers": 39,
+      "military": 51,
+      "press": 2,
+      "retirees": 44,
+      "stability": 42,
+      "standing": 50,
+      "treasury": 27,
+      "workers": 35,
+      "young": 23
+    },
+    "confidence": {
+      "agriculture": 54,
+      "chief_of_staff": 32,
+      "finance": 70,
+      "foreign": 86,
+      "health": 64,
+      "interior": 51,
+      "justice": 35,
+      "labour": 38
+    },
+    "resigned": [],
+    "proven_right": {
+      "finance": 1,
+      "health": 2,
+      "justice": 1
+    },
+    "lean_total": 11,
+    "flags": [
+      "backed_castell",
+      "bureau_held",
+      "disloyal_chief_of_staff",
+      "disloyal_labour",
+      "fever_wave",
+      "fraud_algorithm",
+      "in_trade_bloc",
+      "loyal_foreign",
+      "nature_law_cut",
+      "velorum_built",
+      "water_bills_up"
+    ],
+    "seen": {
+      "arms_deal": 2,
+      "bombing_plot": 1,
+      "castell_messages": 8,
+      "castell_shares": 5,
+      "data_for_safety": 3,
+      "donor_daughter": 5,
+      "factory_offer": 2,
+      "fever": 3,
+      "hostage_aid_worker": 4,
+      "inquiry_report": 10,
+      "late_figures": 9,
+      "minister_scandal": 7,
+      "nitrogen_ruling": 7,
+      "pension_age": 1,
+      "press_freedom": 1,
+      "trade_bloc": 0,
+      "triage": 6,
+      "water_company": 4
+    },
+    "current": "inquiry_report",
+    "elections": [],
+    "ending": null,
+    "log": [
+      {
+        "turn": 0,
+        "text": "In the papers: Bakers in three bloc capitals have put up the price of a loaf. Their trade body blames a shortage it expects to be brief.",
+        "changes": {},
+        "origin": null
+      },
+      {
+        "turn": 0,
+        "text": "Overheard: “Two buyers from the bloc walked my barley and asked what I'd want for five years of it. Never said who sent them.” (Hanne, barley farmer, the Varn valley)",
+        "changes": {},
+        "origin": null
+      },
+      {
+        "turn": 0,
+        "text": "Join the Bloc?: Sign the treaty",
+        "changes": {
+          "business": 7,
+          "economy": 6,
+          "farmers": -11,
+          "retirees": -3,
+          "standing": 6,
+          "workers": -3,
+          "young": 1
+        },
+        "origin": null
+      },
+      {
+        "turn": 1,
+        "text": "In the papers: A quarry near Ternby has miscounted its blasting charges, twice. The manager blames a new clerk.",
+        "changes": {},
+        "origin": null
+      },
+      {
+        "turn": 1,
+        "text": "Overheard: “The lads who rented my barn paid to midsummer and left the week of the arrests. Left their coats, too.” (Joost, smallholder, Ternby)",
+        "changes": {},
+        "origin": null
+      },
+      {
+        "turn": 1,
+        "text": "In the papers: The government's offices used more typing paper last month than in the whole of last year. A spokesman blamed a new clerk.",
+        "changes": {},
+        "origin": null
+      },
+      {
+        "turn": 1,
+        "text": "Overheard: “One of yours meets a Kanal Nord man at my back table every Thursday. They're cousins, they say.” (Dorrit, barmaid, the capital)",
+        "changes": {},
+        "origin": null
+      },
+      {
+        "turn": 1,
+        "text": "In the papers: The bricklayers' union no longer gives gold watches for ten years' retirement. It says there was little demand.",
+        "changes": {},
+        "origin": null
+      },
+      {
+        "turn": 1,
+        "text": "Overheard: “You join our darts team when you retire. We're always short by spring. The clerks' side never changes. Better players.” (Harro, plasterer, the northern mill towns)",
+        "changes": {},
+        "origin": null
+      },
+      {
+        "turn": 1,
+        "text": "Midsummer: Pass it with judicial warrants",
+        "changes": {
+          "farmers": 1,
+          "stability": 2,
+          "treasury": -1,
+          "workers": 1,
+          "young": -1
+        },
+        "origin": null
+      },
+      {
+        "turn": 1,
+        "text": "The Critical Broadcaster: Sue for defamation over the false stories (decided by Aldo Fenn)",
+        "changes": {
+          "press": -2,
+          "young": -1
+        },
+        "origin": null
+      },
+      {
+        "turn": 1,
+        "text": "Living Longer: Leave it for the next government (decided by Ines Moravec)",
+        "changes": {
+          "press": -2,
+          "standing": -2
+        },
+        "origin": null
+      },
+      {
+        "turn": 2,
+        "text": "In the papers: Halle's best hotel is full of visitors from the bloc. They told the waiter they had come for the walking.",
+        "changes": {},
+        "origin": null
+      },
+      {
+        "turn": 2,
+        "text": "Overheard: “My lad in the paint shop's been told to mix up a great deal of white. White! For armoured cars?” (Signe, baker, Halle)",
+        "changes": {},
+        "origin": null
+      },
+      {
+        "turn": 2,
+        "text": "In the papers: A company nobody has heard of paid three times the usual price for bog land outside Dorn. Locals suspect a golf course.",
+        "changes": {},
+        "origin": null
+      },
+      {
+        "turn": 2,
+        "text": "Overheard: “Foreign gentleman, very polite, took my upstairs rooms for two years. Paid the lot in advance. In Dorn!” (Maud, landlady, Dorn)",
+        "changes": {},
+        "origin": null
+      },
+      {
+        "turn": 2,
+        "text": "An Awkward Customer: Block it",
+        "changes": {
+          "business": -1,
+          "military": -3,
+          "retirees": 1,
+          "standing": 2,
+          "workers": -6,
+          "young": 6
+        },
+        "origin": null
+      },
+      {
+        "turn": 2,
+        "text": "A Billionaire Comes Calling: Tax break yes, water rules no (decided by Ines Moravec)",
+        "changes": {
+          "business": 3,
+          "economy": 4,
+          "treasury": -1,
+          "workers": 2
+        },
+        "origin": null
+      },
+      {
+        "turn": 3,
+        "text": "The bloc offers all its neighbours a plain trade deal, with no farm rules attached. Your neighbours get for nothing what you paid for with the farms. The sign was there: the dearer bread in three of the bloc's capitals.",
+        "changes": {
+          "farmers": -5,
+          "press": -5,
+          "stability": -3,
+          "standing": -2
+        },
+        "origin": {
+          "turn": 0,
+          "dilemma": "trade_bloc",
+          "title": "Join the Bloc?",
+          "choice": "Sign the treaty"
+        }
+      },
+      {
+        "turn": 3,
+        "text": "In the papers: Chemists in the east report record sales of throat sweets and handkerchiefs. Sales of everything else are normal.",
+        "changes": {},
+        "origin": null
+      },
+      {
+        "turn": 3,
+        "text": "Overheard: “Whole shift had it at the mill, me included. Three days of soup and back on the Thursday.” (Rena, spinner, the eastern line)",
+        "changes": {},
+        "origin": null
+      },
+      {
+        "turn": 3,
+        "text": "The Algorithm: Sign it for fraud and crime",
+        "changes": {
+          "business": 1,
+          "stability": 2,
+          "treasury": 6,
+          "workers": -4,
+          "young": -6
+        },
+        "origin": null
+      },
+      {
+        "turn": 3,
+        "text": "A New Fever: Keep everything open; protect the vulnerable (decided by Dr. Oskar Lind)",
+        "changes": {
+          "business": 5,
+          "economy": 2,
+          "retirees": -1,
+          "young": -4
+        },
+        "origin": null
+      },
+      {
+        "turn": 4,
+        "text": "Bloc competition rules end the state aid at the Harlen steelworks and two northern mills. Three thousand jobs go in a month.",
+        "changes": {
+          "stability": -2,
+          "workers": -4
+        },
+        "origin": {
+          "turn": 0,
+          "dilemma": "trade_bloc",
+          "title": "Join the Bloc?",
+          "choice": "Sign the treaty"
+        }
+      },
+      {
+        "turn": 4,
+        "text": "Police find the second cell's workshop, with a calendar on the wall and a date ringed. Two of them were over the border before the judge had signed. The sign was there: the tenants who left a barn, and their coats, in a hurry.",
+        "changes": {
+          "military": -2,
+          "press": -2,
+          "stability": -4
+        },
+        "origin": {
+          "turn": 1,
+          "dilemma": "bombing_plot",
+          "title": "Midsummer",
+          "choice": "Pass it with judicial warrants"
+        }
+      },
+      {
+        "turn": 4,
+        "text": "An inquiry finds that Kanal Nord's false stories were typed in your own offices, by someone with a grudge. At the first hearing Kanal Nord names its source, and the source works for you. The sign was there: the two cousins at the back table on Thursdays.",
+        "changes": {
+          "press": -5,
+          "stability": -3,
+          "standing": -2
+        },
+        "origin": {
+          "turn": 1,
+          "dilemma": "press_freedom",
+          "title": "The Critical Broadcaster",
+          "choice": "Sue for defamation over the false stories",
+          "deputy": true,
+          "by": "Aldo Fenn"
+        }
+      },
+      {
+        "turn": 4,
+        "text": "The pension fund counts again, trade by trade: a bricklayer who retires at 63 has six years left, on average. You did nothing, which at least did no harm to the people who die young. The sign was there: the darts team that was always short by spring.",
+        "changes": {
+          "workers": 2
+        },
+        "origin": {
+          "turn": 1,
+          "dilemma": "pension_age",
+          "title": "Living Longer",
+          "choice": "Leave it for the next government",
+          "deputy": true,
+          "by": "Ines Moravec"
+        }
+      },
+      {
+        "turn": 4,
+        "text": "The land register shows Velorum had bought its field at Dorn months before, and had looked at no other. Velorum had nowhere else to go, though you still paid it to stay. The sign was there: the bog outside Dorn that sold for three times its price.",
+        "changes": {
+          "economy": 1
+        },
+        "origin": {
+          "turn": 2,
+          "dilemma": "factory_offer",
+          "title": "A Billionaire Comes Calling",
+          "choice": "Tax break yes, water rules no",
+          "deputy": true,
+          "by": "Ines Moravec"
+        }
+      },
+      {
+        "turn": 4,
+        "text": "In the papers: A firm with no staff and no telephone has bought an office block in Selm, and paid in full. Its lawyer says it likes the view.",
+        "changes": {},
+        "origin": null
+      },
+      {
+        "turn": 4,
+        "text": "Overheard: “I clean at Varn Water. They had me carry forty boxes to another brass plate, two doors down. More room there, they said.” (Oda, cleaner, the capital)",
+        "changes": {},
+        "origin": null
+      },
+      {
+        "turn": 4,
+        "text": "Varn Water Runs Dry: Let it raise bills to pay for repairs",
+        "changes": {
+          "business": 4,
+          "farmers": -1,
+          "treasury": 2,
+          "workers": -4,
+          "young": -2
+        },
+        "origin": null
+      },
+      {
+        "turn": 4,
+        "text": "The Aid Worker: Send special forces to get her (decided by Mira Castell)",
+        "changes": {
+          "farmers": 1,
+          "military": 3,
+          "standing": -2,
+          "treasury": -1
+        },
+        "origin": null
+      },
+      {
+        "turn": 5,
+        "text": "Everyone seems to catch it at once. Hospital corridors fill with trolleys, and half the buses have nobody to drive them.",
+        "changes": {
+          "farmers": -1,
+          "press": -3,
+          "stability": -4,
+          "workers": -4,
+          "young": -4
+        },
+        "origin": {
+          "turn": 3,
+          "dilemma": "fever",
+          "title": "A New Fever",
+          "choice": "Keep everything open; protect the vulnerable",
+          "deputy": true,
+          "by": "Dr. Oskar Lind"
+        },
+        "proven_right": [
+          {
+            "advisor": "health",
+            "name": "Dr. Oskar Lind",
+            "role": "Minister of Health",
+            "quote": "The clinicians warned of exactly this. It is in my briefing."
+          }
+        ]
+      },
+      {
+        "turn": 5,
+        "text": "The bloc orders four hundred ambulances from Halle, enough to keep the works busy for years. Every welder who was laid off is asked back, to build something they can talk about. The sign was there: the visitors from the bloc who came to Halle for the walking.",
+        "changes": {
+          "economy": 4,
+          "press": 3,
+          "standing": 3,
+          "workers": 7
+        },
+        "origin": {
+          "turn": 2,
+          "dilemma": "arms_deal",
+          "title": "An Awkward Customer",
+          "choice": "Block it"
+        }
+      },
+      {
+        "turn": 5,
+        "text": "The Minister's Husband: Stand by her: the treaty is good for Calder",
+        "changes": {
+          "economy": 3,
+          "press": -6,
+          "young": -4
+        },
+        "origin": null
+      },
+      {
+        "turn": 5,
+        "text": "The Donor's Daughter: Refuse: the list is not for sale (decided by Dr. Oskar Lind)",
+        "changes": {
+          "business": -3,
+          "economy": -1,
+          "farmers": 1,
+          "workers": 1,
+          "young": 4
+        },
+        "origin": null
+      },
+      {
+        "turn": 6,
+        "text": "The count is in: for each patient in a ward, a hundred had shrugged it off. It killed no more than a flu winter. You held your nerve, and the shops, schools and wages are all still there. The sign was there: the mill shift that was back at work by Thursday.",
+        "changes": {
+          "economy": 2,
+          "stability": 2,
+          "workers": 2
+        },
+        "origin": {
+          "turn": 3,
+          "dilemma": "fever",
+          "title": "A New Fever",
+          "choice": "Keep everything open; protect the vulnerable",
+          "deputy": true,
+          "by": "Dr. Oskar Lind"
+        }
+      },
+      {
+        "turn": 6,
+        "text": "Forty Ventilators: Prioritise by chance of survival",
+        "changes": {
+          "farmers": -2,
+          "press": -3,
+          "retirees": -4,
+          "stability": -3
+        },
+        "origin": null
+      },
+      {
+        "turn": 7,
+        "text": "Varn Water's missing two billion crowns turn up in a sister firm, and a court orders them paid back. Households paid more while two billion crowns sat two doors down. The sign was there: the firm with no staff that bought an office block.",
+        "changes": {
+          "press": -5,
+          "workers": -3
+        },
+        "origin": {
+          "turn": 4,
+          "dilemma": "water_company",
+          "title": "Varn Water Runs Dry",
+          "choice": "Let it raise bills to pay for repairs"
+        }
+      },
+      {
+        "turn": 7,
+        "text": "In the papers: The farm shops of the lower Varn have sold out of fertiliser twice since spring. They say the price was very good.",
+        "changes": {},
+        "origin": null
+      },
+      {
+        "turn": 7,
+        "text": "Overheard: “The weed's thickest where the ditches come in. My father rowed through there. It gets more sun these days, maybe.” (Femke, eel catcher, the Ostra marsh)",
+        "changes": {},
+        "origin": null
+      },
+      {
+        "turn": 7,
+        "text": "The Minister's Villa: Order an independent inquiry",
+        "changes": {
+          "press": -2,
+          "young": -1
+        },
+        "origin": null
+      },
+      {
+        "turn": 7,
+        "text": "Poison in the Marsh: Change the law and lift the protection (decided by Amara Vos)",
+        "changes": {
+          "business": 6,
+          "economy": 3,
+          "farmers": 6,
+          "standing": -3,
+          "workers": 1,
+          "young": -7
+        },
+        "origin": null
+      },
+      {
+        "turn": 8,
+        "text": "Mira Castell has tied their fortunes to yours.",
+        "changes": {},
+        "origin": null
+      },
+      {
+        "turn": 8,
+        "text": "Read Before Deleting: Ride it out: it's a family's private messages",
+        "changes": {
+          "press": -9,
+          "standing": 2,
+          "young": -6
+        },
+        "origin": null
+      },
+      {
+        "turn": 9,
+        "text": "Petra Halloran has started skipping your Monday meetings to speak at union branches. Nobody in your office thinks that is a coincidence.",
+        "changes": {},
+        "origin": null
+      },
+      {
+        "turn": 9,
+        "text": "The pension shortfall becomes a crisis. The fix now has to be bigger and faster.",
+        "changes": {
+          "retirees": -3,
+          "treasury": -8,
+          "workers": -2
+        },
+        "origin": {
+          "turn": 1,
+          "dilemma": "pension_age",
+          "title": "Living Longer",
+          "choice": "Leave it for the next government",
+          "deputy": true,
+          "by": "Ines Moravec"
+        },
+        "proven_right": [
+          {
+            "advisor": "finance",
+            "name": "Ines Moravec",
+            "role": "Minister of Finance",
+            "quote": "The figures were in my memo. The markets have simply caught up with them."
+          }
+        ]
+      },
+      {
+        "turn": 9,
+        "text": "A study counts the transplants Calder did not do this year. The patient groups ask who exactly was protected by your principle.",
+        "changes": {
+          "press": -2,
+          "workers": -2
+        },
+        "origin": {
+          "turn": 5,
+          "dilemma": "donor_daughter",
+          "title": "The Donor's Daughter",
+          "choice": "Refuse: the list is not for sale",
+          "deputy": true,
+          "by": "Dr. Oskar Lind"
+        },
+        "proven_right": [
+          {
+            "advisor": "health",
+            "name": "Dr. Oskar Lind",
+            "role": "Minister of Health",
+            "quote": "Medicine is rarely surprised by the obvious, President."
+          }
+        ]
+      },
+      {
+        "turn": 9,
+        "text": "The Late Figures: Hold the figures back for a year",
+        "changes": {
+          "business": 2,
+          "economy": 2,
+          "press": -3,
+          "standing": -2
+        },
+        "origin": null
+      },
+      {
+        "turn": 10,
+        "text": "Aldo Fenn still runs your diary, but your office has noticed whose calls he now takes in the corridor.",
+        "changes": {},
+        "origin": null
+      },
+      {
+        "turn": 10,
+        "text": "A green algal bloom covers the Ostra marsh in July. The fish die in their thousands and the coast smells of it for a month.",
+        "changes": {
+          "press": -2,
+          "young": -3
+        },
+        "origin": {
+          "turn": 7,
+          "dilemma": "nitrogen_ruling",
+          "title": "Poison in the Marsh",
+          "choice": "Change the law and lift the protection",
+          "deputy": true,
+          "by": "Amara Vos"
+        },
+        "proven_right": [
+          {
+            "advisor": "justice",
+            "name": "Amara Vos",
+            "role": "Minister of Justice",
+            "quote": "My opinion is on file, should anyone wish to reread it."
+          }
+        ]
+      }
+    ],
+    "history": [
+      {
+        "turn": 0,
+        "dilemma": "trade_bloc",
+        "title": "Join the Bloc?",
+        "choice": "Sign the treaty"
+      },
+      {
+        "turn": 1,
+        "dilemma": "bombing_plot",
+        "title": "Midsummer",
+        "choice": "Pass it with judicial warrants"
+      },
+      {
+        "turn": 1,
+        "dilemma": "press_freedom",
+        "title": "The Critical Broadcaster",
+        "choice": "Sue for defamation over the false stories",
+        "deputy": true,
+        "by": "Aldo Fenn"
+      },
+      {
+        "turn": 1,
+        "dilemma": "pension_age",
+        "title": "Living Longer",
+        "choice": "Leave it for the next government",
+        "deputy": true,
+        "by": "Ines Moravec"
+      },
+      {
+        "turn": 2,
+        "dilemma": "arms_deal",
+        "title": "An Awkward Customer",
+        "choice": "Block it"
+      },
+      {
+        "turn": 2,
+        "dilemma": "factory_offer",
+        "title": "A Billionaire Comes Calling",
+        "choice": "Tax break yes, water rules no",
+        "deputy": true,
+        "by": "Ines Moravec"
+      },
+      {
+        "turn": 3,
+        "dilemma": "data_for_safety",
+        "title": "The Algorithm",
+        "choice": "Sign it for fraud and crime"
+      },
+      {
+        "turn": 3,
+        "dilemma": "fever",
+        "title": "A New Fever",
+        "choice": "Keep everything open; protect the vulnerable",
+        "deputy": true,
+        "by": "Dr. Oskar Lind"
+      },
+      {
+        "turn": 4,
+        "dilemma": "water_company",
+        "title": "Varn Water Runs Dry",
+        "choice": "Let it raise bills to pay for repairs"
+      },
+      {
+        "turn": 4,
+        "dilemma": "hostage_aid_worker",
+        "title": "The Aid Worker",
+        "choice": "Send special forces to get her",
+        "deputy": true,
+        "by": "Mira Castell"
+      },
+      {
+        "turn": 5,
+        "dilemma": "castell_shares",
+        "title": "The Minister's Husband",
+        "choice": "Stand by her: the treaty is good for Calder"
+      },
+      {
+        "turn": 5,
+        "dilemma": "donor_daughter",
+        "title": "The Donor's Daughter",
+        "choice": "Refuse: the list is not for sale",
+        "deputy": true,
+        "by": "Dr. Oskar Lind"
+      },
+      {
+        "turn": 6,
+        "dilemma": "triage",
+        "title": "Forty Ventilators",
+        "choice": "Prioritise by chance of survival"
+      },
+      {
+        "turn": 7,
+        "dilemma": "minister_scandal",
+        "title": "The Minister's Villa",
+        "choice": "Order an independent inquiry"
+      },
+      {
+        "turn": 7,
+        "dilemma": "nitrogen_ruling",
+        "title": "Poison in the Marsh",
+        "choice": "Change the law and lift the protection",
+        "deputy": true,
+        "by": "Amara Vos"
+      },
+      {
+        "turn": 8,
+        "dilemma": "castell_messages",
+        "title": "Read Before Deleting",
+        "choice": "Ride it out: it's a family's private messages"
+      },
+      {
+        "turn": 9,
+        "dilemma": "late_figures",
+        "title": "The Late Figures",
+        "choice": "Hold the figures back for a year"
+      }
+    ],
+    "polls": [],
+    "low_quarters": {
+      "agriculture": 0,
+      "chief_of_staff": 0,
+      "finance": 0,
+      "foreign": 0,
+      "health": 0,
+      "interior": 0,
+      "justice": 1,
+      "labour": 1
+    },
+    "high_quarters": {
+      "agriculture": 0,
+      "chief_of_staff": 0,
+      "finance": 1,
+      "foreign": 2,
+      "health": 0,
+      "interior": 0,
+      "justice": 0,
+      "labour": 0
+    },
+    "agendas": {
+      "agriculture": "careerist",
+      "chief_of_staff": "loyalist",
+      "finance": "loyalist",
+      "foreign": "loyalist",
+      "health": "careerist",
+      "interior": "careerist",
+      "justice": "careerist",
+      "labour": "loyalist"
+    },
+    "appointed": {},
+    "picks": {},
+    "sacked": [],
+    "actions": [
+      {
+        "action": "choose",
+        "dilemma": "trade_bloc",
+        "option": 0
+      },
+      {
+        "action": "choose",
+        "dilemma": "bombing_plot",
+        "option": 1
+      },
+      {
+        "action": "choose",
+        "dilemma": "arms_deal",
+        "option": 2
+      },
+      {
+        "action": "choose",
+        "dilemma": "data_for_safety",
+        "option": 0
+      },
+      {
+        "action": "choose",
+        "dilemma": "water_company",
+        "option": 3
+      },
+      {
+        "action": "choose",
+        "dilemma": "castell_shares",
+        "option": 2
+      },
+      {
+        "action": "choose",
+        "dilemma": "triage",
+        "option": 0
+      },
+      {
+        "action": "choose",
+        "dilemma": "minister_scandal",
+        "option": 1
+      },
+      {
+        "action": "choose",
+        "dilemma": "castell_messages",
+        "option": 2
+      },
+      {
+        "action": "choose",
+        "dilemma": "late_figures",
+        "option": 0
+      }
+    ],
+    "trend": [
+      {
+        "turn": 0,
+        "values": {
+          "business": 52,
+          "economy": 50,
+          "farmers": 52,
+          "military": 55,
+          "press": 50,
+          "retirees": 56,
+          "stability": 55,
+          "standing": 50,
+          "treasury": 40,
+          "workers": 54,
+          "young": 54
+        },
+        "vote": 42.927998,
+        "resignations": 0,
+        "log_len": 2
+      },
+      {
+        "turn": 1,
+        "values": {
+          "business": 59,
+          "economy": 56,
+          "farmers": 41,
+          "military": 55,
+          "press": 50,
+          "retirees": 53,
+          "stability": 55,
+          "standing": 56,
+          "treasury": 39,
+          "workers": 51,
+          "young": 55
+        },
+        "vote": 41.476475,
+        "resignations": 0,
+        "log_len": 9
+      },
+      {
+        "turn": 2,
+        "values": {
+          "business": 59,
+          "economy": 56,
+          "farmers": 42,
+          "military": 55,
+          "press": 46,
+          "retirees": 53,
+          "stability": 57,
+          "standing": 54,
+          "treasury": 37,
+          "workers": 52,
+          "young": 53
+        },
+        "vote": 41.491016,
+        "resignations": 0,
+        "log_len": 16
+      },
+      {
+        "turn": 3,
+        "values": {
+          "business": 61,
+          "economy": 60,
+          "farmers": 37,
+          "military": 52,
+          "press": 41,
+          "retirees": 54,
+          "stability": 54,
+          "standing": 54,
+          "treasury": 35,
+          "workers": 48,
+          "young": 59
+        },
+        "vote": 41.19433,
+        "resignations": 0,
+        "log_len": 21
+      },
+      {
+        "turn": 4,
+        "values": {
+          "business": 67,
+          "economy": 63,
+          "farmers": 37,
+          "military": 50,
+          "press": 34,
+          "retirees": 53,
+          "stability": 47,
+          "standing": 52,
+          "treasury": 40,
+          "workers": 42,
+          "young": 49
+        },
+        "vote": 39.42234,
+        "resignations": 0,
+        "log_len": 30
+      },
+      {
+        "turn": 5,
+        "values": {
+          "business": 70,
+          "economy": 67,
+          "farmers": 35,
+          "military": 52,
+          "press": 34,
+          "retirees": 52,
+          "stability": 43,
+          "standing": 53,
+          "treasury": 40,
+          "workers": 40,
+          "young": 42
+        },
+        "vote": 38.18141,
+        "resignations": 0,
+        "log_len": 34
+      },
+      {
+        "turn": 6,
+        "values": {
+          "business": 67,
+          "economy": 71,
+          "farmers": 36,
+          "military": 52,
+          "press": 28,
+          "retirees": 52,
+          "stability": 45,
+          "standing": 53,
+          "treasury": 39,
+          "workers": 43,
+          "young": 42
+        },
+        "vote": 38.40281,
+        "resignations": 0,
+        "log_len": 37
+      },
+      {
+        "turn": 7,
+        "values": {
+          "business": 67,
+          "economy": 71,
+          "farmers": 34,
+          "military": 52,
+          "press": 20,
+          "retirees": 48,
+          "stability": 42,
+          "standing": 53,
+          "treasury": 38,
+          "workers": 40,
+          "young": 42
+        },
+        "vote": 36.94873,
+        "resignations": 0,
+        "log_len": 41
+      },
+      {
+        "turn": 8,
+        "values": {
+          "business": 73,
+          "economy": 74,
+          "farmers": 40,
+          "military": 52,
+          "press": 18,
+          "retirees": 48,
+          "stability": 42,
+          "standing": 50,
+          "treasury": 37,
+          "workers": 41,
+          "young": 34
+        },
+        "vote": 37.479294,
+        "resignations": 0,
+        "log_len": 44
+      },
+      {
+        "turn": 9,
+        "values": {
+          "business": 73,
+          "economy": 74,
+          "farmers": 40,
+          "military": 52,
+          "press": 7,
+          "retirees": 45,
+          "stability": 42,
+          "standing": 52,
+          "treasury": 28,
+          "workers": 37,
+          "young": 28
+        },
+        "vote": 35.351288,
+        "resignations": 0,
+        "log_len": 48
+      },
+      {
+        "turn": 10,
+        "values": {
+          "business": 74,
+          "economy": 76,
+          "farmers": 39,
+          "military": 51,
+          "press": 2,
+          "retirees": 44,
+          "stability": 42,
+          "standing": 50,
+          "treasury": 27,
+          "workers": 36,
+          "young": 24
+        },
+        "vote": 34.447285,
+        "resignations": 0,
+        "log_len": 51
+      }
+    ],
+    "deferred": [],
+    "press_goodwill": {},
+    "stories": [],
+    "press_moves": [],
+    "forming": false,
+    "aired": {
+      "headline:10": 1,
+      "headline:11": 2,
+      "headline:12": 2,
+      "headline:13": 2,
+      "headline:14": 2,
+      "headline:15": 2,
+      "headline:16": 2,
+      "headline:2": 1,
+      "headline:4": 1,
+      "headline:6": 2,
+      "headline:7": 1,
+      "headline:8": 1,
+      "headline:9": 1,
+      "opening:1": 1,
+      "opening:11": 3,
+      "opening:12": 2,
+      "opening:13": 2,
+      "opening:15": 1,
+      "opening:20": 1,
+      "opening:21": 1,
+      "opening:23": 1,
+      "opening:24": 1,
+      "opening:25": 2,
+      "opening:26": 2,
+      "opening:27": 1,
+      "opening:3": 1,
+      "opening:9": 1,
+      "voice:1": 1,
+      "voice:10": 1,
+      "voice:12": 1,
+      "voice:13": 1,
+      "voice:14": 2,
+      "voice:15": 1,
+      "voice:18": 1,
+      "voice:2": 1,
+      "voice:25": 1,
+      "voice:26": 1,
+      "voice:27": 1,
+      "voice:28": 1,
+      "voice:32": 1,
+      "voice:38": 1,
+      "voice:42": 1,
+      "voice:44": 1,
+      "voice:46": 1,
+      "voice:47": 1,
+      "voice:5": 1,
+      "voice:58": 1,
+      "voice:61": 1,
+      "voice:64": 1,
+      "voice:8": 1,
+      "voice:9": 1
+    },
+    "street_records": {
+      "environment": 50,
+      "fairness": 49,
+      "prosperity": 54,
+      "security": 54,
+      "tradition": 45
+    },
+    "street_heard": [
+      32,
+      14,
+      5,
+      42,
+      2,
+      25,
+      38,
+      9,
+      64,
+      46,
+      12,
+      10,
+      8,
+      13,
+      61,
+      18,
+      1,
+      27,
+      58,
+      28,
+      47,
+      15,
+      26,
+      44,
+      14
+    ],
+    "capital": 3,
+    "conflicts": [
+      {
+        "due": 3,
+        "option": 0,
+        "holders": [
+          "foreign",
+          "agriculture"
+        ],
+        "truth": 1,
+        "backed": null,
+        "backed_name": "",
+        "origin": {
+          "turn": 0,
+          "dilemma": "trade_bloc",
+          "title": "Join the Bloc?",
+          "choice": "Sign the treaty"
+        },
+        "settled": true,
+        "clued": true
+      },
+      {
+        "due": 4,
+        "option": 1,
+        "holders": [
+          "interior",
+          "justice"
+        ],
+        "truth": 0,
+        "backed": null,
+        "backed_name": "",
+        "origin": {
+          "turn": 1,
+          "dilemma": "bombing_plot",
+          "title": "Midsummer",
+          "choice": "Pass it with judicial warrants"
+        },
+        "settled": true,
+        "clued": true
+      },
+      {
+        "due": 4,
+        "option": 2,
+        "holders": [
+          "chief_of_staff",
+          "justice"
+        ],
+        "truth": 1,
+        "backed": null,
+        "backed_name": "",
+        "origin": {
+          "turn": 1,
+          "dilemma": "press_freedom",
+          "title": "The Critical Broadcaster",
+          "choice": "Sue for defamation over the false stories",
+          "deputy": true,
+          "by": "Aldo Fenn"
+        },
+        "settled": true,
+        "clued": true
+      },
+      {
+        "due": 4,
+        "option": 3,
+        "holders": [
+          "health",
+          "finance"
+        ],
+        "truth": 0,
+        "backed": null,
+        "backed_name": "",
+        "origin": {
+          "turn": 1,
+          "dilemma": "pension_age",
+          "title": "Living Longer",
+          "choice": "Leave it for the next government",
+          "deputy": true,
+          "by": "Ines Moravec"
+        },
+        "settled": true,
+        "clued": true
+      },
+      {
+        "due": 5,
+        "option": 2,
+        "holders": [
+          "labour",
+          "foreign"
+        ],
+        "truth": 1,
+        "backed": null,
+        "backed_name": "",
+        "origin": {
+          "turn": 2,
+          "dilemma": "arms_deal",
+          "title": "An Awkward Customer",
+          "choice": "Block it"
+        },
+        "settled": true,
+        "clued": true
+      },
+      {
+        "due": 4,
+        "option": 1,
+        "holders": [
+          "finance",
+          "labour"
+        ],
+        "truth": 1,
+        "backed": null,
+        "backed_name": "",
+        "origin": {
+          "turn": 2,
+          "dilemma": "factory_offer",
+          "title": "A Billionaire Comes Calling",
+          "choice": "Tax break yes, water rules no",
+          "deputy": true,
+          "by": "Ines Moravec"
+        },
+        "settled": true,
+        "clued": true
+      },
+      {
+        "due": 6,
+        "option": 2,
+        "holders": [
+          "health",
+          "finance"
+        ],
+        "truth": 1,
+        "backed": null,
+        "backed_name": "",
+        "origin": {
+          "turn": 3,
+          "dilemma": "fever",
+          "title": "A New Fever",
+          "choice": "Keep everything open; protect the vulnerable",
+          "deputy": true,
+          "by": "Dr. Oskar Lind"
+        },
+        "settled": true,
+        "clued": true
+      },
+      {
+        "due": 7,
+        "option": 3,
+        "holders": [
+          "chief_of_staff",
+          "interior"
+        ],
+        "truth": 0,
+        "backed": null,
+        "backed_name": "",
+        "origin": {
+          "turn": 4,
+          "dilemma": "water_company",
+          "title": "Varn Water Runs Dry",
+          "choice": "Let it raise bills to pay for repairs"
+        },
+        "settled": true,
+        "clued": true
+      },
+      {
+        "due": 12,
+        "option": 2,
+        "holders": [
+          "agriculture",
+          "health"
+        ],
+        "truth": 1,
+        "backed": null,
+        "backed_name": "",
+        "origin": {
+          "turn": 7,
+          "dilemma": "nitrogen_ruling",
+          "title": "Poison in the Marsh",
+          "choice": "Change the law and lift the protection",
+          "deputy": true,
+          "by": "Amara Vos"
+        },
+        "settled": false,
+        "clued": true
+      }
+    ],
+    "overruled": {
+      "agriculture": 1,
+      "chief_of_staff": 2,
+      "interior": 1,
+      "justice": 3,
+      "labour": 2
+    },
+    "records": {
+      "environment": 50,
+      "fairness": 49,
+      "prosperity": 54,
+      "security": 54,
+      "tradition": 45
+    },
+    "bureau": [
+      {
+        "turn": 9,
+        "notes": [
+          {
+            "meter": "treasury",
+            "truth": 28,
+            "told": [
+              "finance",
+              27
+            ]
+          },
+          {
+            "meter": "economy",
+            "truth": 74,
+            "told": [
+              "finance",
+              72
+            ]
+          }
+        ]
+      },
+      {
+        "turn": 10,
+        "notes": [
+          {
+            "meter": "treasury",
+            "truth": 27,
+            "told": [
+              "finance",
+              26
+            ]
+          },
+          {
+            "meter": "economy",
+            "truth": 76,
+            "told": [
+              "finance",
+              75
+            ]
+          }
+        ]
+      }
+    ],
+    "scheduled": [
+      {
+        "due": 11,
+        "delayed": {
+          "in_turns": 3,
+          "in_months": 0,
+          "text": "A second batch of messages appears. In one, Castell tells her husband: 'Buy before Thursday.'",
+          "effects": {
+            "press": -8,
+            "stability": -3,
+            "young": -4
+          },
+          "chance": 0.5,
+          "requires": {
+            "min_turn": null,
+            "max_turn": null,
+            "flags": [],
+            "not_flags": [],
+            "any_flags": [],
+            "min": {},
+            "max": {}
+          },
+          "set_flags": []
+        },
+        "origin": {
+          "turn": 8,
+          "dilemma": "castell_messages",
+          "title": "Read Before Deleting",
+          "choice": "Ride it out: it's a family's private messages"
+        },
+        "warned": [
+          "justice"
+        ],
+        "backed": [
+          "foreign"
+        ]
+      },
+      {
+        "due": 14,
+        "delayed": {
+          "in_turns": 0,
+          "in_months": 12,
+          "text": "Because you held the figures back, a year of them comes out in one morning. The papers print them all, beside what your ministers were saying at the time.",
+          "effects": {
+            "press": -5,
+            "standing": -1
+          },
+          "chance": 1.0,
+          "requires": {
+            "min_turn": null,
+            "max_turn": null,
+            "flags": [],
+            "not_flags": [],
+            "any_flags": [],
+            "min": {},
+            "max": {}
+          },
+          "set_flags": [
+            "bureau_released"
+          ]
+        },
+        "origin": {
+          "turn": 9,
+          "dilemma": "late_figures",
+          "title": "The Late Figures",
+          "choice": "Hold the figures back for a year"
+        },
+        "warned": [
+          "justice"
+        ],
+        "backed": [
+          "finance"
+        ]
+      },
+      {
+        "due": 11,
+        "delayed": {
+          "in_turns": 2,
+          "in_months": 0,
+          "text": "Because the figures were held back, pensions are uprated from last year's prices. The difference is a week's groceries a month.",
+          "effects": {
+            "farmers": -1,
+            "workers": -3
+          },
+          "chance": 0.5,
+          "requires": {
+            "min_turn": null,
+            "max_turn": null,
+            "flags": [],
+            "not_flags": [],
+            "any_flags": [],
+            "min": {},
+            "max": {}
+          },
+          "set_flags": []
+        },
+        "origin": {
+          "turn": 9,
+          "dilemma": "late_figures",
+          "title": "The Late Figures",
+          "choice": "Hold the figures back for a year"
+        },
+        "warned": [
+          "justice"
+        ],
+        "backed": [
+          "finance"
+        ]
+      }
+    ],
+    "queued": [],
+    "rng": 7924047624999685059
+  }
+}

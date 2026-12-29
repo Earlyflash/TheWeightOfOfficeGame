@@ -36,7 +36,7 @@ text = "On your first morning the outgoing Cabinet Secretary leaves you a note o
 shot = "handover-file.png"
 alt = "The handover file: eight ministers' portraits, each with a one-line note."
 area = "Cabinet"
-version = "unreleased"
+version = "0.0.8"
 
 [[feature]]
 title = "Reshuffle the cabinet"
@@ -76,7 +76,7 @@ text = "Every year opens with taxes, welfare, defence and infrastructure. Whatev
 shot = "budget-room-changed.png"
 alt = "The yearly budget, with a slider for each policy and what the year ahead adds up to."
 area = "Decisions"
-version = "unreleased"
+version = "0.0.8"
 
 [[feature]]
 title = "One great project"
@@ -84,7 +84,7 @@ text = "Put your name to a railway, a care service or a new port. It takes longe
 shot = "great-projects.png"
 alt = "The sheet of six great projects, with one project's bill, its stages and two ministers' advice."
 area = "Decisions"
-version = "unreleased"
+version = "0.0.8"
 
 [[feature]]
 title = "Seen through your ministers"
@@ -156,7 +156,7 @@ text = "Take over after a crash or at the head of a fragile coalition, with a go
 shot = "scenario-goal-start.png"
 alt = "The Choose your start screen: the list of scenarios beside the goal for After the crash."
 area = "Getting started"
-version = "unreleased"
+version = "0.0.8"
 
 [[feature]]
 title = "Beat one to open the next"
@@ -164,7 +164,7 @@ text = "Meet a scenario's goal to unlock another, collect a medal for each, and 
 shot = "scenario-unlocked.png"
 alt = "The end of After the crash: goal met, and A fragile coalition unlocked."
 area = "Getting started"
-version = "unreleased"
+version = "0.0.8"
 
 [[feature]]
 title = "Your record"
@@ -172,7 +172,7 @@ text = "Every game you finish adds to a collection of endings, a codex of the di
 shot = "your-record-endings.png"
 alt = "The endings page: tiles for the endings reached, and locked ones marked with question marks."
 area = "Getting started"
-version = "unreleased"
+version = "0.0.8"
 
 [[feature]]
 title = "The red dispatch box"
@@ -220,4 +220,4 @@ text = "The papers deal with grief, violence and illness. Choose the subjects yo
 shot = "subjects-to-skip.png"
 alt = "The options window listing six subjects, two of them marked as skipped."
 area = "Accessibility"
-version = "unreleased"
+version = "0.0.8"
