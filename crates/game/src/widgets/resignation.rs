@@ -5,7 +5,7 @@
 //! that broke them, quoting what they warned at the time, and up to two
 //! earlier ones they argued against.
 
-use super::report::{kicker, section_rule};
+use super::report::kicker;
 use crate::portraits::Portraits;
 use crate::style::palette;
 use crate::style::{Type, TypeExt};
@@ -19,6 +19,9 @@ const EARLIER: usize = 2;
 /// (`confidence = { seat = -100 }` on a "sack them" option): their letter
 /// answers a demand rather than announcing a walk-out.
 const PUSHED: i32 = -100;
+
+/// A letter of more characters than this is a long one.
+const LONG_LETTER: usize = 360;
 
 /// One minister who resigned this turn, as the page shows them.
 pub(super) struct Departure {
@@ -168,27 +171,24 @@ fn letter(
 }
 
 /// The page itself: a stamped kicker, the minister's portrait large beside
-/// their name, then their letter, signed.
+/// their name, then their letter, signed. Page `n` is the letter of the
+/// nth minister to go: one each, so long letters never share a page (#644).
 pub(super) fn letter_page(
     ui: &mut egui::Ui,
     game: &Game,
     portraits: &mut Portraits,
     r: &TurnReport,
+    n: usize,
 ) {
-    let gone = departures(game, r);
-    // Several at once share the page, so their faces come smaller, and a
-    // page set tight has room for less of a portrait.
+    // A page set tight has room for less of a portrait.
     let tight = super::report::tight(ui);
-    let face = match (gone.len() > 1, tight) {
-        (true, _) => 64.0,
-        (false, true) => 96.0,
-        (false, false) => 128.0,
-    };
-    for (i, d) in gone.iter().enumerate() {
-        if i > 0 {
-            ui.add_space(10.0);
-            section_rule(ui);
-        }
+    if let Some(d) = departures(game, r).get(n) {
+        // The longest letters are set a size down in large text, so the
+        // button under them stays in the window.
+        let long = d.letter.iter().map(|p| p.chars().count()).sum::<usize>() > LONG_LETTER;
+        let small = long && crate::style::large_text();
+        let face = if tight || small { 96.0 } else { 128.0 };
+        let text = if small { Type::Small } else { Type::Body };
         kicker(ui, "Resignation", palette().stamp);
         ui.add_space(4.0);
         ui.horizontal(|ui| {
@@ -227,10 +227,10 @@ pub(super) fn letter_page(
         };
         let Some((closing, body)) = d.letter.split_last() else {
             sign(ui);
-            continue;
+            return;
         };
         for p in body {
-            ui.label(RichText::new(p).ty(Type::Body).italics());
+            ui.label(RichText::new(p).ty(text).italics());
             ui.add_space(4.0);
         }
         // The signature goes beside the closing line when both fit on one
@@ -242,11 +242,11 @@ pub(super) fn letter_page(
                 .size()
                 .x
         };
-        let fits = width(ui, closing, Type::Body)
+        let fits = width(ui, closing, text)
             + 24.0
             + width(ui, &format!("\u{2014} {}", d.name), Type::Lead)
             <= ui.available_width();
-        let closing = RichText::new(closing).ty(Type::Body).italics();
+        let closing = RichText::new(closing).ty(text).italics();
         if fits {
             ui.horizontal(|ui| {
                 ui.label(closing);

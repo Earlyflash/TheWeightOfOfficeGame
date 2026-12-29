@@ -172,6 +172,7 @@ screens=(
   "report-note|--seed 4 --autoplay 4 --report --report-page note"
   "report-note-2|--seed 4 --autoplay 4 --report --report-page note-2"
   "report-resignation|--seed 4 --autoplay 8 --report --report-page resignation"
+  "report-resignation-2|--seed 755 --autoplay 12 --report --report-page resignation-2"
   "phone|--seed 3 --autoplay 2 --phone"
   "phone-poll-region|--seed 3 --autoplay 6 --phone --poll standard:region"
   "moods|--seed 3 --autoplay 6 --moods"
