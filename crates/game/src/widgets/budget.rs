@@ -629,6 +629,54 @@ mod tests {
         assert_eq!(d.year_ahead(&g).get("treasury"), Some(&treasury));
     }
 
+    /// Enter during the red box used to skip it and sign the budget behind it,
+    /// before the player had seen it (#643).
+    #[test]
+    fn the_enter_that_skips_the_red_box_does_not_sign_the_budget() {
+        let ctx = egui::Context::default();
+        ctx.set_fonts(crate::style::fonts(crate::style::BodyFont::default()));
+        let g = game(true);
+        let paper = egui::Id::unique("paper");
+        // One frame of the desk, laid out as the game screen does it: the
+        // year's budget waits for the red box.
+        let frame = |time: f64, enter: bool| {
+            let mut input = egui::RawInput {
+                time: Some(time),
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    vec2(1280.0, 800.0),
+                )),
+                ..Default::default()
+            };
+            if enter {
+                input.events.push(egui::Event::Key {
+                    key: Key::Enter,
+                    physical_key: None,
+                    pressed: true,
+                    repeat: false,
+                    modifiers: Modifiers::NONE,
+                });
+            }
+            let (mut shown, mut signed) = (false, false);
+            let mut out = ctx.run_ui(input, |ui| {
+                let keys = Keys::read(ui.ctx());
+                let skip = keys != Keys::default();
+                if super::super::red_box(ui, paper, 700.0, 700.0, skip, false, false) {
+                    shown = true;
+                    signed = budget_card(ui, &g, View::default(), keys).is_some();
+                }
+            });
+            out.textures_delta.clear();
+            (shown, signed)
+        };
+        assert_eq!(frame(10.0, false), (false, false));
+        assert_eq!(frame(10.1, true), (false, false), "the box uses up Enter");
+        assert_eq!(frame(10.2, false), (true, false), "the budget, unsigned");
+        assert!(budget_open(&ctx, &g));
+        assert_eq!(frame(10.3, true), (true, true), "a second Enter signs it");
+        assert!(!budget_open(&ctx, &g));
+    }
+
     #[test]
     fn a_draft_for_screenshots_is_checked() {
         let ctx = egui::Context::default();
