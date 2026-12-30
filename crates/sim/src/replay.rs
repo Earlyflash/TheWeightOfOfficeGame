@@ -17,6 +17,7 @@ use crate::content::Content;
 use crate::content::PollBy;
 use crate::game::{Game, GameError, PollError};
 use crate::inheritance::Inheritance;
+use crate::packs::{PackError, PackRef};
 use crate::unlocks::Unlocks;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
@@ -117,6 +118,9 @@ pub struct Replay {
     /// The subjects the game left out (see [`crate::subjects`]).
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub skipped: BTreeSet<String>,
+    /// The player packs it was played with (see [`crate::packs`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub packs: Vec<PackRef>,
     // The player's leader is left out on purpose: see `crate::leader`.
     pub actions: Vec<Action>,
 }
@@ -129,6 +133,8 @@ pub enum ReplayError {
     UnknownFormat { found: u32 },
     /// The game's content has changed since the replay was recorded.
     ContentChanged { saved: String, current: String },
+    /// The player packs it was played with aren't the ones in the content.
+    Packs(PackError),
     /// Action `step` (0-based) doesn't fit the game at that point.
     Diverged { step: usize, reason: String },
 }
@@ -145,6 +151,7 @@ impl fmt::Display for ReplayError {
                 f,
                 "the replay was recorded with different game content ({saved}, now {current})"
             ),
+            ReplayError::Packs(e) => write!(f, "{e}"),
             ReplayError::Diverged { step, reason } => {
                 write!(f, "the replay diverged at action {}: {reason}", step + 1)
             }
@@ -210,7 +217,9 @@ impl Replay {
     /// A fresh game at the replay's starting point, before any action.
     /// Refuses replays recorded against other content.
     /// `content` may be the plain content: the replay's scenario is applied.
+    /// Its player packs have to be in `content` already, as for a save.
     pub fn start(&self, content: Arc<Content>) -> Result<Game, ReplayError> {
+        crate::packs::same_packs(&self.packs, &content.packs).map_err(ReplayError::Packs)?;
         let content = crate::save::for_scenario(content, self.scenario.as_deref())
             .ok_or_else(|| ReplayError::Corrupt("unknown scenario".into()))?;
         if self.content_version != content.version() {
@@ -374,6 +383,7 @@ impl Game {
             inheritance: self.state.inheritance.as_ref().map(Inheritance::anonymous),
             background: self.state.background.clone(),
             skipped: self.state.skipped.clone(),
+            packs: self.state.packs.clone(),
             actions: self.state.actions.clone(),
         })
     }
