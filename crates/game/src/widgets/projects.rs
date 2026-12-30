@@ -135,7 +135,7 @@ pub(crate) fn project_card(
                                 ui.label(
                                     RichText::new("Pick one to read its file.")
                                         .ty(Type::Body)
-                                        .color(palette().ink_faded),
+                                        .color(palette().ink_aside),
                                 );
                             }
                         }
@@ -178,7 +178,7 @@ fn row(ui: &mut egui::Ui, n: usize, p: &ProjectDef, on: bool) -> bool {
             ui.label(
                 RichText::new(format!("{} years of work", p.stage.len()))
                     .ty(Type::Caption)
-                    .color(palette().ink_faded),
+                    .color(palette().ink_aside),
             );
         })
         .response;
@@ -198,7 +198,7 @@ fn heading(ui: &mut egui::Ui, text: &str) {
     ui.label(
         RichText::new(text)
             .ty(Type::Label)
-            .color(palette().ink_faded),
+            .color(palette().ink_aside),
     );
 }
 
@@ -400,7 +400,7 @@ fn pips(ui: &mut egui::Ui, built: usize, all: usize) {
         if n < built {
             ui.painter().rect_filled(pip, 0.0, palette().ink_good);
         }
-        let edge = Stroke::new(EDGE, palette().ink_faded);
+        let edge = Stroke::new(EDGE, palette().ink_aside);
         ui.painter().rect_stroke(pip, 0.0, edge, StrokeKind::Inside);
     }
     resp.on_hover_text(format!("{built} of {all} stages built"));
