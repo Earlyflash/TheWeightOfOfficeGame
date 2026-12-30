@@ -4,6 +4,11 @@
 # needs scrolling, any screen shows a content error or the game crashes.
 #
 #   scripts/ui-walk.sh [--exe PATH] [--out DIR] [--quick] [--settings NAME]
+#                      [--only NAME,NAME] [--part N/M]
+#
+# The whole walk takes many minutes, so CI does it, split over several
+# machines, on every PR (ci.yml). While building, walk only the screens you
+# added or changed: --only zero-hour,zero-hour-after --settings wide-spacing
 #
 # --exe      the game binary (default: builds and uses target/debug/leader)
 # --out      where the PNGs and summary.md go (default: target/ui-walk)
@@ -14,6 +19,9 @@
 #            colourblind, or all (each in turn, into DIR/<settings>/).
 #            They are set by command-line flags for the run only, never in
 #            the tester's settings file.
+# --only     just these screens (names from the list below)
+# --part     the Nth of M equal, consecutive shares of the list, so M
+#            machines together walk every screen once
 #
 # Panels that overflowed before this check existed are listed in
 # scripts/ui-walk-known.txt: they are reported as warnings, not failures, so
@@ -24,13 +32,18 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-exe="" out="target/ui-walk" quick=false settings="standard"
+exe="" out="target/ui-walk" quick=false settings="standard" only="" part=1 parts=1
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --exe) exe="$2"; shift 2 ;;
     --out) out="$2"; shift 2 ;;
     --quick) quick=true; shift ;;
     --settings) settings="$2"; shift 2 ;;
+    --only) only="$2"; shift 2 ;;
+    --part)
+      [[ "$2" =~ ^([1-9][0-9]*)/([1-9][0-9]*)$ ]] && part="${BASH_REMATCH[1]}" parts="${BASH_REMATCH[2]}" \
+        && [[ "$part" -le "$parts" ]] || { echo "--part wants N/M, e.g. 1/4, not $2"; exit 2; }
+      shift 2 ;;
     *) echo "unknown argument $1"; exit 2 ;;
   esac
 done
@@ -53,6 +66,8 @@ if [[ "$settings" == all ]]; then
   pass=()
   [[ -n "$exe" ]] && pass=(--exe "$exe")
   $quick && pass+=(--quick)
+  [[ -n "$only" ]] && pass+=(--only "$only")
+  pass+=(--part "$part/$parts")
   status=0
   for s in "${all_settings[@]}"; do
     echo "== UI walk with $s settings"
@@ -234,6 +249,34 @@ screens=(
   "game-over-aim|--background doctor --seed 3 --autoplay 60 --form-default --over-page history --expect over"
   "game-over-leader|--seed 3 --autoplay 30 --report --form-default --leader --expect over"
 )
+args_of() { # screen name -> its arguments; fails if there's no such screen
+  local s
+  for s in "${screens[@]}"; do
+    [[ "${s%%|*}" == "$1" ]] && { echo "${s#*|}"; return 0; }
+  done
+  return 1
+}
+# Some screens show the careers that earlier shots saved. When --only or
+# --part leaves those shots out, they are played first, without being checked.
+saved_by() {
+  case "$1" in
+    title-continue | careers) echo "desk" ;;
+    careers-*) echo "desk desk-factions desk-cabinet" ;;
+  esac
+}
+walked=()
+if [[ -n "$only" ]]; then
+  IFS=, read -ra names <<< "$only"
+  for n in "${names[@]}"; do
+    a="$(args_of "$n")" || { echo "no screen called $n (see the list in scripts/ui-walk.sh)"; exit 2; }
+    walked+=("$n|$a")
+  done
+else
+  walked=("${screens[@]}")
+fi
+total=${#walked[@]}
+from=$((total * (part - 1) / parts)) to=$((total * part / parts))
+walked=("${walked[@]:from:to - from}")
 # label | arguments: a laptop, a full HD monitor, and full HD at 150% zoom
 # (--size is in points, so that is 1280x720 points scaled by 1.5).
 sizes=("1280x800|--size 1280x800" "1920x1080|--size 1920x1080" "1920x1080-150|--size 1280x720 --ui-scale 1.5")
@@ -254,11 +297,18 @@ sed -i.bak 's/^name = .*/name = "Quiet Streets and Other Short Stories"/' "$save
 sed -i.bak 's/set_flags = \[.*/set_flags = ["blanket_pardon"]/' "$save/packs/broken_tide/dilemmas/lighthouse.toml"
 echo 'id = "lost_ledger"' > "$save/packs/lost_ledger/pack.toml"
 
-fail=0 warn=0 runs=0
+fail=0 warn=0 runs=0 played=" "
 summary="$out/summary.md"
 { echo "# UI walk ($settings settings)"; echo; echo "| Screen | Size | Result |"; echo "|---|---|---|"; } > "$summary"
-for s in "${screens[@]}"; do
+for s in "${walked[@]}"; do
   name="${s%%|*}" args="${s#*|}"
+  for before in $(saved_by "$name"); do
+    [[ "$played" == *" $before "* ]] && continue
+    # shellcheck disable=SC2046 # word-splitting the argument list is the point
+    timeout 180 "$exe" $(args_of "$before") --screenshot "$save/before.png" > /dev/null 2>&1
+    played+="$before "
+  done
+  played+="$name "
   key="$name"
   [[ "$settings" == standard ]] || key="$settings/$name"
   for z in "${sizes[@]}"; do

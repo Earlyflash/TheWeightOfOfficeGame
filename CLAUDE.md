@@ -58,10 +58,16 @@ to be done by automated agents; this file is their contract.
 9. UI changes: verify with a screenshot, e.g.
    `cargo run -p game -- --seed 3 --autoplay 2 --estimates --screenshot /tmp/shot.png`
    then look at the PNG. In a headless/cloud environment prefix with
-   `xvfb-run -a` (see `scripts/cloud-setup.sh`). Then run
-   `xvfb-run -a -s "-screen 0 1920x1200x24" scripts/ui-walk.sh`: it opens
-   every screen at three sizes and fails if a panel needs scrolling. CI runs
-   it on every PR and nightly. Fix new overflows; never add them to
+   `xvfb-run -a` (see `scripts/cloud-setup.sh`).
+   **Screen fit is checked when the PR merges, not in each build.** The PR's
+   required checks open every screen at three sizes, in standard and the
+   largest text, and fail if a panel needs scrolling. Don't run the whole
+   walk yourself. Add a shot to `scripts/ui-walk.sh` for each new screen or
+   dilemma that could be crowded, and walk just the ones you added or changed:
+   `xvfb-run -a -s "-screen 0 1920x1200x24" scripts/ui-walk.sh --only <name>,<name> --settings wide-spacing`.
+   Then watch the PR: if its UI walk fails, fix it there. The job log names
+   each screen and by how many pixels it overflows. A shot that no longer
+   reaches its screen needs a new seed (`--find-seed`). Never add overflows to
    `scripts/ui-walk-known.txt` (#173 is emptying it).
    To play the real game with clicks and keys, use `scripts/playtest.sh`
    (`docs/PLAYTEST.md`): it finds what opening screens directly can't.
@@ -72,7 +78,7 @@ to be done by automated agents; this file is their contract.
    `scripts/golden.sh --update`, look at the changed PNGs, and commit them.
    **Self-review every UI PR against `docs/UI_CHECKLIST.md`** (fonts,
    sizes, alignment, contrast, overlap, scrolling, buttons): open each
-   screenshot you took and the walk's PNGs for the screens you touched, go
+   screenshot you took of the screens you touched, go
    through the checklist, fix what you find, and say in the PR's
    Screenshot section that you did. Fonts, sizes and colours come only from
    `crates/game/src/style.rs` (`Type`, `style::button`, `section_text`,
