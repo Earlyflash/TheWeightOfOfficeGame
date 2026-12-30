@@ -347,12 +347,11 @@ pub(super) fn strip(
                         Some(ProjectMove::Protect) => "Protect".to_string(),
                         _ => "Cancel".to_string(),
                     };
-                    let mut button = crate::style::button(label);
-                    if mv == *at {
-                        button = button
-                            .fill(palette().selected)
-                            .stroke(Stroke::new(1.5, palette().accent));
-                    }
+                    let button = if mv == *at {
+                        crate::style::chosen_button(label)
+                    } else {
+                        crate::style::button(label)
+                    };
                     if ui.add(button).on_hover_text(tip(&mv, def)).clicked() {
                         clicked = Some(mv);
                     }

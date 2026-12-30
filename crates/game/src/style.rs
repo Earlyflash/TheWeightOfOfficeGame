@@ -730,6 +730,17 @@ pub(crate) fn button(text: impl Into<String>) -> egui::Button<'static> {
     egui::Button::new(RichText::new(text).ty(Type::Label))
 }
 
+/// The one of a row of [`button`]s on paper that is the player's choice so
+/// far: gold with dark words, like the minister they believe on the desk.
+/// The brown `selected` fill reads as switched off on tan paper (#653).
+/// The edge is as wide as a plain button's, so the row stays put.
+pub(crate) fn chosen_button(text: impl Into<String>) -> egui::Button<'static> {
+    let p = palette();
+    egui::Button::new(RichText::new(text).ty(Type::Label).color(p.ink))
+        .fill(p.gold)
+        .stroke(egui::Stroke::new(1.0, p.ink))
+}
+
 /// One width for a group of [`button`]s, so siblings line up instead of
 /// each sizing to its own label (#309): the widest label plus the
 /// button's own padding. Give it to each button as `.min_size(..)`.
@@ -1195,6 +1206,22 @@ mod tests {
                 let dept = contrast(p.outline, party);
                 assert!(dept >= 4.5, "{c:?} {party:?}: {dept:.2} to 1");
             }
+        }
+    }
+
+    /// The choice made on the budget's great project strip (#653): easy to
+    /// read, and brighter than both the paper and the buttons beside it.
+    #[test]
+    fn a_chosen_button_stands_out_on_tan_paper() {
+        for c in Colours::ALL {
+            let p = Palette::of(c);
+            let words = contrast(p.ink, p.gold);
+            assert!(words >= 4.5, "{c:?}: {words:.2} to 1 is too faint");
+            let edge = contrast(p.ink, p.manila);
+            assert!(edge >= 3.0, "{c:?}: edge {edge:.2} to 1");
+            assert!(lum(p.gold) > lum(p.manila), "{c:?}: duller than the paper");
+            let beside = contrast(p.gold, p.button);
+            assert!(beside >= 4.5, "{c:?}: like its neighbours, {beside:.2}");
         }
     }
 
