@@ -1,0 +1,1087 @@
+# ARC: An ally's strikes (#687). Talvene, Calder's oldest ally, bombs a depot
+# in Brask, its neighbour. What you say first decides which story you get:
+#   ally_strikes -> backed it:       strikes_runway
+#                -> asked for calm:  strikes_part
+#                -> condemned it:    strikes_cold_shoulder
+#                -> offered to help: strikes_talks
+#   each of those -> strikes_war or strikes_truce -> strikes_inquiry.
+# Talvene and Brask border each other, not Calder.
+# Flags:
+# strikes_backed, strikes_calm, strikes_condemned, strikes_go_between (exactly
+#   one, from ally_strikes; read by the second paper and the inquiry)
+# strikes_rockets_real: set when the Interior Minister was right about the
+#   depot. Not set = it was a bakery, or one of the two seats was empty.
+# To strikes_truce: strikes_open_runway, strikes_parts_stopped,
+#   strikes_parts_listed, strikes_made_up, strikes_court, strikes_observers.
+# To strikes_war: strikes_night_flights, strikes_medical_only,
+#   strikes_parts_sold, strikes_stood_firm, strikes_paper_truce,
+#   strikes_talks_left.
+# strikes_shells, strikes_sanctions, strikes_trains (from the war),
+#   strikes_soldiers, strikes_rebuilt (from the truce), strikes_stayed_out
+#   (from either): exactly one; read by the inquiry.
+# strikes_files_given, strikes_files_kept, strikes_two_wreaths (how it ended).
+# history.toml and question_time.toml tell the ending. Also reads: allied_guarantee, durmark_appeased,
+# arms_to_regime, refugee_camps, welcomed_refugees.
+# It starts at turn 10 so that it doesn't move the UI walk's seeds.
+
+[[dilemma]]
+id = "ally_strikes"
+title = "Nine Minutes Over Brask"
+advisor = "foreign"
+requires = { min_turn = 10 }
+weight = 30
+deferrable = false   # every other government has spoken by the evening
+image = "events/foreign.png"
+tags = ["foreign", "security", "arc:ally_strikes"]
+subjects = ["terror_attacks"]
+text = """
+For a month, rockets from Brask have hit your oldest ally, Talvene. Last night it bombed a depot there: nine minutes, and thirty-one dead in a bread queue. It calls the raid limited, and asks what you will say.
+"""
+[[dilemma.callbacks]]
+requires = { flags = ["allied_guarantee"] }
+text = "Talvene was the first to sign Calder's guarantee."
+[[dilemma.callbacks]]
+requires = { flags = ["durmark_appeased"], not_flags = ["allied_guarantee"] }
+text = "Durmark is listening too, with interest."
+
+# What was in the depot? See docs/CONTENT.md, "Conflicting briefings".
+[dilemma.briefings]
+in_turns = 2
+[[dilemma.briefings.accounts]]
+advisor = "interior"
+text = "It was a rocket store with a bakery on top. They queued over a cellar full of them, and nobody had told them."
+truth = "Talvene shows reporters the depot's cellar: eleven hundred rockets, packed in flour."
+set_flags = ["strikes_rockets_real"]
+[[dilemma.briefings.accounts.clues]]
+source = "paper"
+text = "An insurer in the capital has a puzzle from Brask. A bakery there took out cover last spring against 'explosion, any cause'."
+noticed = "the bakery insured against 'explosion, any cause'"
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "I drove flour to that place for years. Then they had us leave it at the gate. Said the cellar was being painted. For a year!"
+by = "Osk, lorry driver, Harl"
+noticed = "the bakery cellar that took a year to paint"
+[[dilemma.briefings.accounts]]
+advisor = "foreign"
+text = "It was a bakery. There were rockets there once, but they were moved a year ago. Talvene used an old map."
+truth = "Talvene's own air force admits it: the rockets had left the depot a year before. It was a bakery."
+[[dilemma.briefings.accounts.clues]]
+source = "paper"
+text = "Talvene has quietly retired the head of its map office. He is forty-four, and is said to be looking forward to his garden."
+noticed = "the map-office chief who retired at forty-four"
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "My sister married out there. She did her shopping at that depot all year, cellar and all. It's where they keep the jam."
+by = "Ilse, seamstress, Port Arn"
+noticed = "the cellar where they kept the jam"
+
+[[dilemma.options]]
+label = "Back Talvene's raid"
+headline_left = "Thirty-one dead, and Calder nods"
+headline_right = "Calder stands by its oldest friend"
+lean = 2
+outcome = "You say that no country has to sit still under rockets. Talvene's premier rings within the hour to thank you, and to say that there may be one more small thing."
+effects = { military = 4, retirees = 4, young = -4, standing = -2, security = 3 }
+set_flags = ["strikes_backed"]
+followup = "strikes_runway"
+followup_in = 2
+[dilemma.options.why]
+military = "Officers who trained in Talvene had been waiting to hear it."
+retirees = "They remember which country sent coal in the bad winter."
+young = "They have seen the photograph of the queue."
+standing = "Most governments had asked for an explanation first."
+security = "You said that a country may hit back."
+[dilemma.options.if_right]
+interior = { text = "You took a friend at its word, and its word was good.", effects = { standing = 3, military = 2 } }
+foreign = { text = "You had called it a right. It was a mistake with an old map.", effects = { standing = -3, press = -3 } }
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "for"
+text = "They had a month of rockets, and they rang us first. If it were our towns, we would want one friend who didn't stammer."
+[[dilemma.options.advice]]
+advisor = "foreign"
+stance = "against"
+text = "You'd be signing for a parcel that nobody has opened. Once we say 'right', we have said it about the next one too."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.45
+text = "Brask closes its market to Calder. It never bought much, but nearly all of it was made in one street in Dorn."
+effects = { economy = -2, workers = -3 }
+
+[[dilemma.options]]
+label = "Ask both sides for calm"
+headline_left = "Calder is concerned. The dead were not consulted"
+headline_right = "A friend is hit by rockets and we call for calm"
+lean = 0
+outcome = "Your statement regrets everything and names nobody. Both embassies ring to ask which of them you meant."
+effects = { stability = 3, business = 4, press = -2, military = -2, young = -1 }
+set_flags = ["strikes_calm"]
+followup = "strikes_part"
+followup_in = 2
+[dilemma.options.why]
+stability = "At home, there is nothing in it to march about."
+business = "Calder still sells to both of them."
+press = "Reporters count the words. There are ninety, and none is 'Talvene'."
+military = "Officers don't think that a friend and a rocket crew are 'both sides'."
+young = "They had hoped you would notice the bread queue."
+[dilemma.options.if_right]
+interior = { text = "Talvene notes, politely, that you hadn't believed it.", effects = { standing = -2, military = -2 } }
+foreign = { text = "You are one of the few leaders with nothing to take back.", effects = { standing = 3, press = 2 } }
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "for"
+text = "We have contracts in both capitals and facts from neither. Ninety careful words cost nothing."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "against"
+text = "Nobody ever hated a call for calm, and nobody ever remembered one. You'll be asked again next week, by louder people."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.4
+text = "Talvene leaves Calder off the list for its next defence talks. The invitation, it says, must have got lost while everyone was staying calm."
+effects = { standing = -3, military = -1 }
+
+[[dilemma.options]]
+label = "Condemn the raid by name"
+headline_left = "Calder says it out loud: this was wrong"
+headline_right = "Our oldest friend, scolded in public"
+lean = -2
+outcome = "You read out the thirty-one names. It takes two minutes. Talvene's ambassador leaves before the end, and takes the good umbrella."
+effects = { young = 4, standing = 2, military = -5, business = -3, fairness = 2 }
+set_flags = ["strikes_condemned"]
+followup = "strikes_cold_shoulder"
+followup_in = 2
+[dilemma.options.why]
+young = "Somebody in office said the names."
+standing = "Small countries everywhere had wanted somebody to go first."
+military = "Half the general staff has friends in Talvene's uniform."
+business = "Talvene buys more from Calder than Brask ever will."
+fairness = "You held a friend to the rule you use for enemies."
+[dilemma.options.if_right]
+interior = { text = "There had been a cellar under the queue. Talvene sends you a photograph of it, with no note.", effects = { standing = -4, press = -2 } }
+foreign = { text = "Talvene says it is sorry. You had asked it to when nobody else would.", effects = { standing = 4, young = 2 } }
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "for"
+text = "The law on bread queues is quite short. It doesn't have a paragraph for friends."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "One export order in nine goes to Talvene. They're proud people, and they do read our speeches."
+[[dilemma.options.delayed]]
+in_turns = 4
+chance = 0.45
+text = "A baker's widow from Brask writes to thank you. Her letter is read in schools, and Calder is asked to host a conference on the rules of war."
+effects = { standing = 3, young = 2 }
+
+[[dilemma.options]]
+label = "Offer to carry messages between them"
+headline_left = "Calder opens a door in Brask"
+headline_right = "Neutral now, are we? Talvene would like to know"
+lean = -1
+outcome = "You offer a hotel in Selm, out of season, with two staircases. By midnight, both of them have asked for the better one."
+effects = { standing = 4, retirees = 3, young = 2, treasury = -2, military = -3 }
+set_flags = ["strikes_go_between"]
+followup = "strikes_talks"
+followup_in = 2
+[dilemma.options.why]
+standing = "Somebody has offered a room and not an opinion."
+retirees = "Talking has gone out of fashion, and they miss it."
+young = "Somebody is trying to stop it, and not only to describe it."
+treasury = "Two delegations, two staircases and a great many guards."
+military = "A go-between can't also be an ally, and Talvene had thought you were one."
+[dilemma.options.if_right]
+interior = { text = "Brask's delegates had sworn to you that there was no cellar.", effects = { standing = -2, press = -2 } }
+foreign = { text = "Talvene would rather admit it in your hotel than anywhere else.", effects = { standing = 3, stability = 1 } }
+[[dilemma.options.advice]]
+advisor = "foreign"
+stance = "for"
+text = "They can't ring each other, and neither will say so. Somebody has to own the telephone."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "against"
+text = "You'd put a friend and the people firing at him on the same footing, and then ask my officers to guard the corridor."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.4
+text = "The hotel in Selm sends its bill. Both delegations have taken the towels."
+effects = { treasury = -2 }
+
+# ----------------------------------------------------------------------
+# You backed it. Now it wants a runway.
+
+[[dilemma]]
+id = "strikes_runway"
+title = "One More Small Thing"
+advisor = "interior"
+followup_only = true
+deferrable = false
+requires = { flags = ["strikes_backed"] }
+image = "events/security.png"
+tags = ["foreign", "security", "arc:ally_strikes"]
+subjects = ["terror_attacks"]
+text = """
+The rockets have started again. Talvene wants to hit six more depots, and its planes can't reach them without stopping for fuel. It would like the runway at Harl for one week. Two thousand people live at the end of it.
+"""
+
+[[dilemma.options]]
+label = "Open the runway for a week"
+headline_left = "Harl is in the war now. Nobody asked Harl"
+headline_right = "Calder keeps its word to a friend"
+lean = 3
+outcome = "They come in at dusk, forty of them, very low. In Harl people stand in their gardens and count them out, and then can't sleep until they have counted them back."
+effects = { military = 5, retirees = 2, standing = -4, young = -4, farmers = -2, security = 3 }
+set_flags = ["strikes_open_runway"]
+followup = "strikes_truce"
+followup_in = 2
+[dilemma.options.why]
+military = "Ground crews from two countries share one hangar and one kettle."
+standing = "A Calder runway is on every map of the war."
+retirees = "A friend was in trouble, and Calder left a light on."
+young = "Agreeing with it was one thing. This is fuel."
+farmers = "Harl's cows have stopped giving milk."
+security = "A friend asked for help, and got it."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "for"
+text = "Six depots in one week, and then it's over. Or none, and it goes on for a year. I know which I'd rather guard."
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "against"
+text = "If one of them comes back on fire, it lands on Harl. I have one burns ward, and it has eight beds."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.35
+text = "A rocket meant for the runway at Harl comes down in a turnip field. Nobody is hurt. The town looks at the hole for a long time."
+effects = { stability = -4, farmers = -3 }
+
+[[dilemma.options]]
+label = "Let them land at night, and deny it"
+secret = true
+headline = "Harl asks about the noise"
+headline_left = "Planes over Harl. The ministry hears nothing"
+headline_right = "Night exercises at Harl, says the army"
+lean = 2
+outcome = "The army announces night exercises. In Harl they are too polite to ask why the exercises are in Talvenish."
+effects = { military = 3, security = 2, press = -3, farmers = -2, fairness = -2 }
+set_flags = ["strikes_night_flights"]
+followup = "strikes_war"
+followup_in = 2
+[dilemma.options.why]
+military = "The planes get their fuel, and the officers get to keep a secret."
+security = "Talvene had its help, and Brask wasn't told."
+press = "The ministry has now denied a noise."
+farmers = "Harl has been told that it is imagining things."
+fairness = "The people under the planes were the last to be told."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "for"
+text = "Talvene gets its week, and you don't get the march. Everybody will know. Nobody will be able to quote it."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "against"
+text = "Lending a runway for a war is a thing parliament votes on. I would need to have not been in this room."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.6
+text = "A plane-spotter in Harl, aged seventy-three, publishes his notebook. He has the time, the type and the tail number of every 'exercise'."
+effects = { press = -5, young = -3, stability = -1 }
+
+[[dilemma.options]]
+label = "Only planes with wounded aboard"
+headline_left = "Stretchers, yes. Bombs, no"
+headline_right = "Half a runway for a whole friend"
+lean = 0
+outcome = "Four grey planes come, with stretchers in them. Talvene thanks you warmly. Then, since it can't go by air, it goes by road."
+effects = { standing = 3, retirees = 2, military = -3, treasury = -2 }
+set_flags = ["strikes_medical_only"]
+followup = "strikes_war"
+followup_in = 2
+[dilemma.options.why]
+standing = "Even Brask's radio calls it decent."
+retirees = "Women in Harl have been knitting, and have sent it over."
+military = "They had promised their friends a runway."
+treasury = "The wounded are staying in Calder's beds, at Calder's cost."
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "for"
+text = "I can't tell from a stretcher whose idea it was. Send them here, and I'll find the beds."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "against"
+text = "You said they had the right. Now you're saying they had the right to be hurt doing it, but not to refuel."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.5
+text = "A pilot treated at Harl goes home and names his daughter after the ward sister. Talvene names a street after the town."
+effects = { standing = 2, retirees = 2 }
+
+# ----------------------------------------------------------------------
+# You asked for calm. Then somebody found the screw.
+
+[[dilemma]]
+id = "strikes_part"
+title = "Part Number 4471"
+advisor = "labour"
+followup_only = true
+requires = { flags = ["strikes_calm"] }
+image = "events/labour.png"
+tags = ["foreign", "economy", "arc:ally_strikes"]
+subjects = ["terror_attacks"]
+text = """
+Brask has put a piece of the bomb on television. It is a steel fin, stamped with a number and the word DORN. Three hundred people make them there, on two shifts. Talvene has just ordered nine thousand more.
+"""
+
+[dilemma.deferred]
+text = "The fin has been on television for weeks now. In Dorn, somebody has painted its number on the factory gate."
+
+[[dilemma.callbacks]]
+requires = { flags = ["arms_to_regime"] }
+text = "It is the second time that something made in Calder has turned up in somebody else's street."
+
+[[dilemma.options]]
+label = "Stop selling the fins"
+headline_left = "No more bombs with our name on them"
+headline_right = "Dorn pays for a clean conscience"
+lean = -2
+outcome = "The last crate goes back inside. The night shift finishes its tea, washes the cups and hangs up its keys in number order."
+effects = { workers = -3, young = 5, business = -2, standing = 3, military = -2 }
+set_flags = ["strikes_parts_stopped"]
+followup = "strikes_truce"
+followup_in = 2
+[dilemma.options.why]
+workers = "Three hundred wages in Dorn were stamped on that fin."
+young = "You found the part that you could stop, and stopped it."
+business = "Exporters ask what else might turn out to be a weapon."
+standing = "You are the first of Talvene's friends to send it less."
+military = "Calder's own bombs use the same fin."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "for"
+text = "We asked for calm, and we've been selling the opposite by the crate. I'd like us to pick one."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "against"
+text = "They make a fin. Nobody told them what it steers. You'd be sacking the only people in this who did nothing in secret."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.55
+text = "A firm in Durmark starts making the fins. They are slightly worse, and have no name on them."
+effects = { workers = -2, economy = -2 }
+
+[[dilemma.options]]
+label = "Fill the order"
+headline_left = "Calm in public, nine thousand fins in private"
+headline_right = "Dorn keeps working, and a friend keeps flying"
+lean = 2
+outcome = "Dorn takes on a third shift. The stamp is moved to the inside, where it can't be read until afterwards."
+effects = { workers = 4, economy = 2, treasury = 1, young = -5, standing = -4 }
+set_flags = ["strikes_parts_sold"]
+followup = "strikes_war"
+followup_in = 2
+[dilemma.options.why]
+workers = "Ninety new jobs, in a town that had stopped expecting any."
+economy = "It is the largest order that Dorn has had in ten years."
+treasury = "Even a fin pays tax."
+young = "They can read a serial number."
+standing = "It is hard to call for calm with an invoice in your hand."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "for"
+text = "If we don't, somebody else will by Thursday. The only thing we can change is where the wages are paid."
+[[dilemma.options.advice]]
+advisor = "foreign"
+stance = "against"
+text = "I've spent weeks saying that we take no side. I can't go on saying it over the noise of the third shift."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.5
+text = "A second fin turns up in Brask, in the wall of a post office. The new stamp is easy to read after all."
+effects = { standing = -3, press = -4 }
+
+[[dilemma.options]]
+label = "Publish everything we sell, and to whom"
+headline_left = "The arms list, all forty pages of it"
+headline_right = "Calder shows its customers' secrets to the world"
+lean = -1
+outcome = "It runs to forty pages. The fins are on page six. Page eleven upsets four other countries, and one bishop."
+effects = { press = 4, young = 2, business = -4, military = -3, fairness = 3 }
+set_flags = ["strikes_parts_listed"]
+followup = "strikes_truce"
+followup_in = 2
+[dilemma.options.why]
+press = "For once they were handed the document, and didn't have to be handed it in a car park."
+young = "They can argue about it now with the page open."
+business = "Customers had paid for the fins, and also for the quiet."
+military = "Page nineteen says how few shells Calder has kept for itself."
+fairness = "Everyone can see who profits, and by how much."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "for"
+text = "They have one fin and a camera. Give them forty pages, and they'll still be reading when this is over."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "Our buyers signed for discretion. Half of page eleven will be somebody else's customers by the summer."
+[[dilemma.options.delayed]]
+in_turns = 4
+chance = 0.5
+text = "Two neighbours publish arms lists of their own, and say that Calder shamed them into it. Theirs are shorter, and have more black ink."
+effects = { standing = 4 }
+
+# ----------------------------------------------------------------------
+# You condemned it. The friend stops ringing.
+
+[[dilemma]]
+id = "strikes_cold_shoulder"
+title = "The Friend Who Stopped Ringing"
+advisor = "finance"
+followup_only = true
+requires = { flags = ["strikes_condemned"] }
+image = "events/economy.png"
+tags = ["foreign", "economy", "arc:ally_strikes"]
+subjects = ["terror_attacks"]
+text = """
+Talvene has cancelled its order for Calder's trains and no longer sends the warnings its spies used to share. It says that it is not a punishment. Four hundred jobs hang on those trains. One phone call would mend it.
+"""
+
+[dilemma.deferred]
+text = "The trains stand finished in the yard at Varn, painted in Talvene's colours. Pigeons have moved into first class."
+
+[[dilemma.options]]
+label = "Hold to every word you said"
+headline_left = "Calder won't sell its conscience for a train"
+headline_right = "Four hundred jobs, and the pride of one leader"
+lean = -2
+outcome = "You go to the train works and tell them yourself. Nobody shouts. One man asks if you could condemn something cheaper next time."
+effects = { young = 4, workers = -4, economy = -3, standing = 2, fairness = 2 }
+set_flags = ["strikes_stood_firm"]
+followup = "strikes_war"
+followup_in = 2
+[dilemma.options.why]
+young = "You said it when it was easy, and again when it wasn't."
+workers = "They paid for a speech that they never gave."
+economy = "Nobody else wants forty trains in that colour."
+standing = "A small country kept its word at a price."
+fairness = "The thirty-one names weren't for sale."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "for"
+text = "If it can be unsaid for forty trains, it was never a principle. It was an opening offer."
+[[dilemma.options.advice]]
+advisor = "foreign"
+stance = "against"
+text = "They have stopped listening to the one friend who told them the truth. Next time they'll only ask the ones who nod."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.45
+text = "A lorry of stolen explosives crosses into Calder. Talvene's spies had known for a week. They hadn't thought you would want to hear from them."
+effects = { stability = -4, military = -3 }
+
+[[dilemma.options]]
+label = "Ring the premier and make it up"
+headline_left = "Sorry for saying sorry: Calder climbs down"
+headline_right = "Good sense breaks out, one phone call late"
+lean = 1
+outcome = "You say that friends can speak frankly. The premier says that friends can do it on the telephone. The trains leave on Monday."
+effects = { workers = 4, business = 3, military = 2, young = -5, press = -3 }
+set_flags = ["strikes_made_up"]
+followup = "strikes_truce"
+followup_in = 2
+[dilemma.options.why]
+workers = "Four hundred people at the train works can plan a summer."
+business = "The largest customer is back on speaking terms."
+military = "The warnings start to arrive again, and there were quite a few."
+young = "They had put your speech on a poster."
+press = "They print both statements, side by side, without comment."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "for"
+text = "You've said it, and it's been heard. Saying it a second time costs forty trains."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "against"
+text = "You read out thirty-one names. Take it back now, and people will ask you which of them you meant to leave out."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.5
+text = "The premier of Talvene tells a dinner that Calder 'came round in the end'. There is a recording. There is also laughter on it."
+effects = { press = -3, standing = -3 }
+
+[[dilemma.options]]
+label = "Let the world court decide who was right"
+headline_left = "Calder asks a judge, not a general"
+headline_right = "Our friend, hauled into court by us"
+lean = -1
+outcome = "Nine judges agree to look at nine minutes. They think that it will take three years. Talvene sends its best lawyer, and stops sending planes."
+effects = { standing = 4, treasury = -2, military = -4, business = -2, tradition = -2 }
+set_flags = ["strikes_court"]
+followup = "strikes_truce"
+followup_in = 2
+[dilemma.options.why]
+standing = "You asked for a ruling, and promised to live with it."
+treasury = "Lawyers who can explain a bakery to nine judges aren't cheap."
+military = "They see a friend in the dock, and wonder who is next."
+business = "The train order is now evidence."
+tradition = "Two hundred years of friendship have been given a case number."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "for"
+text = "You've said that it was wrong. They say that it was lawful. There is a building for people who disagree like that."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "against"
+text = "They warned us about the last three plots. You want to answer with a summons."
+[[dilemma.options.delayed]]
+in_turns = 4
+chance = 0.4
+text = "The judges ask Calder, while they are at it, about two of its own old raids. The files are brought up from a basement in a wheelbarrow."
+effects = { military = -2, press = -3 }
+
+# ----------------------------------------------------------------------
+# You offered a room. They have both come.
+
+[[dilemma]]
+id = "strikes_talks"
+title = "The Hotel With Two Staircases"
+advisor = "foreign"
+followup_only = true
+deferrable = false
+requires = { flags = ["strikes_go_between"] }
+image = "events/foreign.png"
+tags = ["foreign", "arc:ally_strikes"]
+subjects = ["terror_attacks"]
+text = """
+Eleven days in Selm have produced one page. Brask would stop the rockets, and Talvene the raids. Neither will sign unless somebody else checks the other. They leave tomorrow at noon, and both are looking at you.
+"""
+
+[[dilemma.options]]
+label = "Promise Calder's own observers"
+headline_left = "Two hundred from Calder, to count and not to fight"
+headline_right = "Our people, in the middle of their quarrel"
+lean = -1
+outcome = "They sign at eleven, on a card table. Two hundred volunteers are given white coats, binoculars and a leaflet about rockets."
+effects = { standing = 5, young = 4, treasury = -2, military = -2, retirees = -2, stability = 2 }
+set_flags = ["strikes_observers"]
+followup = "strikes_truce"
+followup_in = 2
+[dilemma.options.why]
+standing = "A page signed in Selm has stopped two armies."
+young = "Nine hundred of them applied, for two hundred coats."
+treasury = "Two hundred people on a hillside need feeding, for as long as it lasts."
+military = "Soldiers don't care for a job where you may only write it down."
+retirees = "It is their grandchildren who have volunteered."
+stability = "At home, it is a thing to be quietly proud of."
+[[dilemma.options.advice]]
+advisor = "foreign"
+stance = "for"
+text = "They trust nobody, and they distrust us least. That's the nicest thing that has been said about Calder in years."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "against"
+text = "They'll stand between two armies with binoculars. When it breaks, they'll have an excellent view."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.35
+text = "An observer from Port Arn loses a foot to an old mine. She writes to say that she would like to stay."
+effects = { retirees = -3, military = -2, press = -2 }
+
+[[dilemma.options]]
+label = "Get them to sign it as it is"
+headline_left = "Peace, on paper"
+headline_right = "A page, two pens and a great deal of hope"
+lean = 0
+outcome = "You find a word that means 'checked' in one language and 'hoped' in the other. They both sign. The photograph is lovely."
+effects = { press = 3, retirees = 1, standing = 1, stability = -3, fairness = -3 }
+set_flags = ["strikes_paper_truce"]
+followup = "strikes_war"
+followup_in = 2
+capital = { gain = 1, why = "For a fortnight, you were the leader who stopped a war." }
+[dilemma.options.why]
+press = "It is the best front page of the year."
+retirees = "Two enemies shook hands in a hotel where some of them had their honeymoons."
+standing = "Everybody congratulates everybody."
+stability = "Anyone who can read both languages is worried."
+fairness = "You let each side think that the other had agreed to more."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "for"
+text = "Half of all peace is people behaving as if there were one. Get the signatures. Worry about the grammar later."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "against"
+text = "I've read it in both languages. They have signed two different pages, and each has your name at the bottom."
+
+[[dilemma.options]]
+label = "Close the talks and side with Talvene"
+headline_left = "Calder shows Brask the door"
+headline_right = "Calder remembers who its friends are"
+lean = 2
+outcome = "You tell Brask that a truce needs somebody who can switch the rockets off, and that you don't think they can. They go down their staircase very quietly."
+effects = { military = 5, business = 3, retirees = 2, standing = -4, young = -3, security = 3 }
+set_flags = ["strikes_talks_left"]
+followup = "strikes_war"
+followup_in = 2
+[dilemma.options.why]
+military = "Officers never did like the hotel."
+business = "Talvene's buyers are back in the showrooms by Friday."
+standing = "The next two enemies will book a different hotel."
+retirees = "They like a leader who can tell friends from guests."
+young = "The talks were going slowly, and that was the good part."
+security = "You didn't put your name to a promise you doubted."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "for"
+text = "The men in that hotel don't command the men with the rockets. We'd be guaranteeing a signature that belongs to nobody."
+[[dilemma.options.advice]]
+advisor = "foreign"
+stance = "against"
+text = "They came because you said that you had no side. If you find one now, nobody will ever climb those stairs again."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.45
+text = "One of Brask's delegates from Selm is shot at home by the rocket crews, for having gone. The unsigned page is in his coat."
+effects = { standing = -2, young = -3 }
+
+# ----------------------------------------------------------------------
+# It didn't stay limited.
+
+[[dilemma]]
+id = "strikes_war"
+title = "The Limited War"
+advisor = "interior"
+followup_only = true
+deferrable = false
+requires = { any_flags = ["strikes_night_flights", "strikes_medical_only", "strikes_parts_sold", "strikes_stood_firm", "strikes_paper_truce", "strikes_talks_left"] }
+image = "events/migration.png"
+tags = ["foreign", "security", "migration", "arc:ally_strikes"]
+subjects = ["terror_attacks"]
+text = """
+Nine minutes have become nine weeks. Talvene's tanks are deep in Brask, and short of shells. Forty thousand people are walking to a railway that ends in Calder.
+"""
+[[dilemma.callbacks]]
+requires = { flags = ["strikes_night_flights"] }
+text = "Some of its planes had their fuel at Harl."
+[[dilemma.callbacks]]
+requires = { flags = ["strikes_medical_only"] }
+text = "It says that your runway would have ended it."
+[[dilemma.callbacks]]
+requires = { flags = ["strikes_parts_sold"] }
+text = "All nine thousand fins from Dorn have been used."
+[[dilemma.callbacks]]
+requires = { flags = ["strikes_stood_firm"] }
+text = "It no longer rings the friend who said stop."
+[[dilemma.callbacks]]
+requires = { flags = ["strikes_paper_truce"] }
+text = "Each side says that the other broke your page."
+[[dilemma.callbacks]]
+requires = { flags = ["strikes_talks_left"] }
+text = "The hotel in Selm still has their coats."
+
+[[dilemma.options]]
+label = "Send Talvene the shells"
+headline_left = "Calder pays for week ten"
+headline_right = "Calder doesn't leave a friend with empty guns"
+lean = 3
+outcome = "Eleven trains go east with their lights off. They pass the ones coming the other way, at a small station, where for four minutes everyone can see in."
+effects = { military = 5, workers = 4, treasury = -3, young = -4, standing = -3, security = 3 }
+set_flags = ["strikes_shells"]
+followup = "strikes_inquiry"
+followup_in = 3
+[dilemma.options.why]
+military = "An ally asked for shells, and wasn't sent advice."
+workers = "Dorn is working Sundays."
+treasury = "Shells are paid for when they leave, not when they land."
+young = "They had been told that it would be nine minutes."
+standing = "Neighbours are counting your trains."
+security = "Calder may need Talvene one day, and Talvene will remember."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "for"
+text = "If they run out, the rockets win. Everyone who owns a rocket will notice."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "That is a third of our own. If we're next, we'd be throwing chairs."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.5
+text = "Talvene's lines hold, and then move. The rocket fields are taken within a month. So is a town that had none."
+effects = { military = 2, standing = -3 }
+
+[[dilemma.options]]
+label = "Stop all trade with Talvene"
+headline_left = "Enough: Calder shuts the shop"
+headline_right = "Calder starves the side that was shot at first"
+lean = -3
+outcome = "The crossings close at midnight, until the tanks go home. Talvene's premier says that he can forgive an enemy. On the quay at Selm, forty tons of cheese begin to think for themselves."
+effects = { young = 3, standing = 3, business = -6, economy = -4, military = -4, fairness = 2 }
+set_flags = ["strikes_sanctions"]
+followup = "strikes_inquiry"
+followup_in = 3
+[dilemma.options.why]
+young = "It cost something, so they believe it."
+standing = "Nobody had expected it of a friend."
+business = "One order in nine went to Talvene."
+economy = "Closed crossings are closed in both directions."
+military = "Officers have been told not to answer letters from people they grew up with."
+fairness = "You charged a friend what you would charge anybody."
+[[dilemma.options.advice]]
+advisor = "foreign"
+stance = "for"
+text = "They can ignore an enemy. They can't ignore us. That's what a friend is for."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "against"
+text = "The generals will still get dinner. It's the packers at Selm who won't."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.5
+text = "Talvene pulls back to the river. It says that this was always the plan, and that Calder's trade had nothing to do with it. It asks when trade might resume."
+effects = { standing = 4, economy = 2 }
+
+[[dilemma.options]]
+label = "Send trains to fetch people out"
+headline_left = "The trains go in empty and come back full"
+headline_right = "Forty thousand guests, and no spare rooms"
+lean = -2
+outcome = "The first train is meant to hold six hundred, and holds nineteen hundred. A man gets off with a door key, a goose and somebody else's grandmother."
+effects = { standing = 4, treasury = -4, farmers = -3, stability = -1, young = 5, fairness = 3 }
+set_flags = ["strikes_trains"]
+followup = "strikes_inquiry"
+followup_in = 3
+[dilemma.options.why]
+standing = "It is the only news from the war that anybody wants to print."
+treasury = "Forty thousand people have to eat tonight as well."
+farmers = "Village halls in the east were asked at noon, and were full by dark."
+stability = "The morning trains to work have been sent to a war."
+young = "Students are on the platforms with soup."
+fairness = "You didn't ask anybody which side they were on."
+[[dilemma.options.callbacks]]
+requires = { flags = ["refugee_camps"] }
+text = "This time you say 'halls', not 'camps'. In Port Arn, people know the difference, and come to help."
+effects = { young = 1 }
+[[dilemma.options.callbacks]]
+requires = { flags = ["welcomed_refugees"] }
+text = "Families who came off the boats are first on the platform. They know which forms matter."
+effects = { stability = 1 }
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "for"
+text = "Some of them have no shoes. We can argue when they've sat down."
+[[dilemma.options.advice]]
+advisor = "agriculture"
+stance = "against"
+text = "It's always the same eleven villages. Ask the capital for its spare rooms."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.5
+text = "Half of them have found work. The goose has become a flock, and there is a second bakery in the station square."
+effects = { economy = 3, farmers = 2 }
+
+[[dilemma.options]]
+label = "Close the line and stay out of it"
+headline_left = "The last train, and who wasn't on it"
+headline_right = "Not our war: Calder keeps its own door"
+lean = 1
+outcome = "The line is closed for repairs. The repairs are two soldiers and a bench. Down the track, people have lit a great many small fires, and are waiting beside them."
+effects = { stability = 3, farmers = 3, standing = -4, young = -4, fairness = -2 }
+set_flags = ["strikes_stayed_out"]
+followup = "strikes_inquiry"
+followup_in = 3
+[dilemma.options.why]
+stability = "The war stays where it was."
+farmers = "The eastern villages had been counting their beds with some alarm."
+standing = "Both sides noticed the bench."
+young = "The fires can be seen from the last station."
+fairness = "They had walked for nine days to be told about repairs."
+[[dilemma.options.advice]]
+advisor = "agriculture"
+stance = "for"
+text = "We can't end it, and the east has had one bad harvest already."
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "against"
+text = "There are old people on that track. By Friday I can give you a number."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.55
+text = "The eastern line is walked for the first time since the war. The two soldiers from the bench ask to be moved to other work, and don't say why."
+effects = { young = -3, press = -4 }
+
+# ----------------------------------------------------------------------
+# It stopped. Somebody has to stand in the gap.
+
+[[dilemma]]
+id = "strikes_truce"
+title = "Somebody to Walk the Line"
+advisor = "foreign"
+followup_only = true
+requires = { any_flags = ["strikes_open_runway", "strikes_parts_stopped", "strikes_parts_listed", "strikes_made_up", "strikes_court", "strikes_observers"] }
+image = "events/security.png"
+tags = ["foreign", "security", "arc:ally_strikes"]
+subjects = ["terror_attacks"]
+text = """
+The guns have stopped. Between Talvene and Brask lies a strip of burnt orchard that neither will leave to the other. They agree on one thing: if soldiers are to walk it, let them be Calder's. Brask asks who will mend its town.
+"""
+
+[dilemma.deferred]
+text = "The strip is still empty. Last week two patrols met in it by accident, and backed away, apologising."
+
+[[dilemma.callbacks]]
+requires = { flags = ["strikes_open_runway"] }
+text = "The six depots are gone. Brask knows where the planes had their fuel."
+[[dilemma.callbacks]]
+requires = { flags = ["strikes_parts_stopped"] }
+text = "Talvene ran short of fins, and then of reasons."
+[[dilemma.callbacks]]
+requires = { flags = ["strikes_parts_listed"] }
+text = "Your forty pages gave Talvene's own parliament a few questions."
+[[dilemma.callbacks]]
+requires = { flags = ["strikes_made_up"] }
+text = "The premier of Talvene says that a quiet word on the telephone did it."
+[[dilemma.callbacks]]
+requires = { flags = ["strikes_court"] }
+text = "Neither cares to be caught shooting while nine judges are watching."
+[[dilemma.callbacks]]
+requires = { flags = ["strikes_observers"] }
+text = "Your two hundred observers have counted nothing for a month. They'd like it to last."
+
+[[dilemma.options]]
+label = "Send four hundred soldiers to walk it"
+headline_left = "Four hundred of ours, in an orchard of theirs"
+headline_right = "Calder's soldiers, trusted by both sides"
+lean = 0
+outcome = "They walk it twice a day in pairs. Both armies learn their names. On Sundays there is a football match, with a very careful referee."
+effects = { standing = 5, military = 5, stability = 3, treasury = -2, retirees = -2 }
+set_flags = ["strikes_soldiers"]
+followup = "strikes_inquiry"
+followup_in = 3
+[dilemma.options.why]
+standing = "Two enemies agreed on one country, and it was yours."
+military = "It is dangerous, useful and photographed."
+stability = "People like to see their soldiers waved at."
+treasury = "Four hundred pairs of boots, for nobody knows how many years."
+retirees = "They remember the last time that it was only for a few months."
+[[dilemma.options.advice]]
+advisor = "foreign"
+stance = "for"
+text = "They've asked for us by name. In thirty years of doing this, I've never been asked for by name."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "I can tell you what it costs to send them. Nobody in this room can tell me what brings them back."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.4
+text = "Two Calder soldiers are killed by a mine in the orchard. Both armies send a guard to the train that takes them home."
+effects = { military = -3, retirees = -3, standing = 1 }
+
+[[dilemma.options]]
+label = "Pay to mend Brask's town instead"
+headline_left = "Bread ovens, not barracks"
+headline_right = "Calder pays for what Talvene broke"
+lean = -2
+outcome = "Builders from Varn put up a school, a clinic and a row of ovens. The town asks for one stretch of wall to be left as it is. It's where the queue was."
+effects = { young = 4, standing = 3, treasury = -3, military = -2, workers = 4, fairness = 3 }
+set_flags = ["strikes_rebuilt"]
+followup = "strikes_inquiry"
+followup_in = 3
+[dilemma.options.why]
+young = "Somebody sent bricks."
+standing = "Talvene is a little embarrassed, and everyone else is a little impressed."
+treasury = "It is somebody else's town, on Calder's bill."
+military = "They were asked for by both sides, and builders were sent."
+workers = "The builders were hired in Varn."
+fairness = "The people who lost most were seen to first."
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "for"
+text = "A town with a clinic and a bakery is a poor place to fire rockets from. It's also a town with a clinic and a bakery."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "against"
+text = "Try telling the northern mill towns that we've built a clinic. They'll ask you which of their streets it's in."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.45
+text = "A third of the bricks for Brask went into a colonel's new villa. It has a very good bread oven."
+effects = { press = -4, treasury = -1 }
+
+[[dilemma.options]]
+label = "Wish them well and stay at home"
+headline_left = "Asked for help, Calder looks at its watch"
+headline_right = "Calder's soldiers stay in Calder"
+lean = 1
+outcome = "You send your warmest regards, and a map. The strip is left to foxes, and to a patrol from each side, on alternate days."
+effects = { retirees = 2, business = 1, farmers = 1, standing = -5, military = -4, young = -4 }
+set_flags = ["strikes_stayed_out"]
+followup = "strikes_inquiry"
+followup_in = 3
+[dilemma.options.why]
+retirees = "Nobody's grandson has been sent to an orchard."
+business = "It costs nothing, and they had braced themselves."
+farmers = "The money stays where the roads need it."
+standing = "You were asked for by name, and were out."
+young = "They were asked for by name, and heard you say no for them."
+military = "They'd been learning to say 'good morning' in two languages."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "for"
+text = "I have four hundred soldiers to spare, if nothing happens here for ten years. Do you feel that lucky?"
+[[dilemma.options.advice]]
+advisor = "foreign"
+stance = "against"
+text = "It holds because neither wants to be the first. That isn't peace. It's manners, and they've both been drinking."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.5
+text = "There is shooting in the strip after all, over a goat. It takes a week to stop. Calder is not asked again."
+effects = { standing = -3, economy = -2 }
+
+# ----------------------------------------------------------------------
+# A year on: what did you know, and what did you do?
+
+[[dilemma]]
+id = "strikes_inquiry"
+title = "What Friends Knew"
+advisor = "justice"
+followup_only = true
+requires = { any_flags = ["strikes_shells", "strikes_sanctions", "strikes_trains", "strikes_soldiers", "strikes_rebuilt", "strikes_stayed_out"] }
+image = "events/justice.png"
+tags = ["foreign", "justice", "arc:ally_strikes"]
+subjects = ["terror_attacks"]
+text = """
+An inquiry into the nine minutes has asked Calder for its files: what your government knew, when, and who it told. Talvene asks you, as a friend, to have lost them. The bakers of Brask ask if you'll come to the memorial.
+"""
+
+[dilemma.deferred]
+text = "The inquiry has written again. So has Talvene. The bakers have only sent the date, and a small loaf."
+
+[[dilemma.callbacks]]
+requires = { flags = ["strikes_shells"] }
+text = "The files include a receipt for eleven trains of shells."
+[[dilemma.callbacks]]
+requires = { flags = ["strikes_sanctions"] }
+text = "Talvene hasn't forgotten the closed crossings. It is asking nicely all the same."
+[[dilemma.callbacks]]
+requires = { flags = ["strikes_trains"] }
+text = "Some of those who came on your trains want to give evidence."
+[[dilemma.callbacks]]
+requires = { flags = ["strikes_soldiers"] }
+text = "Your soldiers still walk the orchard between them."
+[[dilemma.callbacks]]
+requires = { flags = ["strikes_rebuilt"] }
+text = "The memorial is the piece of wall that your builders left standing."
+[[dilemma.callbacks]]
+requires = { flags = ["strikes_stayed_out"] }
+text = "Neither side is sure that you'll answer. You were out last time."
+
+[[dilemma.options]]
+label = "Hand over every page"
+headline_left = "The files are open. Read them and weep"
+headline_right = "A friend's secrets, posted to a stranger"
+lean = -1
+outcome = "It takes a van. The judge reads for a month, and then thanks Calder for being the only country that sent the covers as well."
+effects = { standing = 4, young = 3, military = -5, press = 2, stability = -2, fairness = 3 }
+set_flags = ["strikes_files_given"]
+[dilemma.options.why]
+standing = "Nobody else sent anything but regrets."
+young = "It was all written down, and now it can be read."
+military = "Talvene's spies had written some of those pages, and signed them."
+press = "The van stopped at a traffic light, beside a photographer."
+stability = "There are ministers in the files who are still ministers."
+fairness = "Thirty-one families can find out who knew what."
+[[dilemma.options.callbacks]]
+requires = { flags = ["strikes_night_flights"] }
+text = "Page two hundred is the fuel bill for Harl. You had denied the noise. In Harl, they frame it."
+effects = { press = -5, farmers = -2 }
+[[dilemma.options.callbacks]]
+requires = { flags = ["strikes_rockets_real"] }
+text = "The files show that Talvene had told you about the cellar beforehand. It had also told you about the queue."
+effects = { standing = -1, military = 2 }
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "for"
+text = "We were asked a question by a judge. I don't know another way to answer one."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "against"
+text = "Every page has a source on it. After this, nobody will tell us anything that they wouldn't put on a poster."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.5
+text = "The inquiry finds that three friends of Talvene had doubts that night, and that none of them rang. It lists the three telephone numbers."
+effects = { standing = 2, press = -2 }
+
+[[dilemma.options]]
+label = "Tell the judge the files can't be found"
+headline_left = "Lost: one war, last seen in a filing cabinet"
+headline_right = "Some things stay between friends"
+lean = 2
+outcome = "You express regret about the damp. Talvene sends a case of wine, and a card that says only 'Damp!'"
+effects = { military = 5, business = 3, young = -4, press = -4, fairness = -3 }
+set_flags = ["strikes_files_kept"]
+[dilemma.options.why]
+military = "What was said between two armies stays there."
+business = "Talvene places an order. It doesn't say what for."
+young = "They have read about damp before."
+press = "Reporters visit the basement. It is bone dry."
+fairness = "Thirty-one families asked, and were told about the damp."
+[[dilemma.options.callbacks]]
+requires = { flags = ["strikes_condemned"] }
+text = "You once read out thirty-one names. The bakers of Brask send you the recording."
+effects = { standing = -4, young = -2 }
+[[dilemma.options.callbacks]]
+requires = { flags = ["strikes_backed"] }
+text = "Talvene had expected no less of you. It says so in public, which doesn't help."
+effects = { standing = -2, military = 1 }
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "for"
+text = "They told us things because we don't repeat them. That has saved lives here. I can't tell you which."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "against"
+text = "I keep those files. They are on the second shelf. Please don't ask me to look surprised."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.45
+text = "A clerk who had looked after the files for thirty years is asked about the damp, and is offended. He has copies."
+effects = { press = -5, standing = -3 }
+
+[[dilemma.options]]
+label = "Lay a wreath in each country, and say why"
+headline_left = "Two wreaths, no files"
+headline_right = "Calder mourns both sides, and explains to neither"
+lean = 0
+outcome = "One goes to the wall in Brask and one to a bus stop in Talvene, where a rocket fell. You tell the judge that you'll answer anything she asks aloud. She asks a good deal."
+effects = { retirees = 4, stability = 2, press = -2, military = -2, young = -2 }
+set_flags = ["strikes_two_wreaths"]
+[dilemma.options.why]
+retirees = "You took your hat off in both places."
+stability = "For a day, people argue in lower voices."
+press = "They'd rather have had the van."
+military = "Talvene hadn't wanted to share the day."
+young = "Flowers aren't evidence."
+[[dilemma.options.callbacks]]
+requires = { flags = ["strikes_go_between"] }
+text = "Both delegations from the hotel in Selm turn up, at opposite ends of the wall. By the end they are standing rather closer."
+effects = { standing = 3 }
+[[dilemma.options.callbacks]]
+requires = { flags = ["strikes_calm"] }
+text = "The ninety careful words are read back to you in Brask. You say that you'd write them differently now."
+effects = { standing = 1, press = 1 }
+[[dilemma.options.advice]]
+advisor = "foreign"
+stance = "for"
+text = "Nobody has stood in both places. It will annoy everyone equally, which in my trade is a kind of success."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "against"
+text = "You'd be under oath with no papers and jet lag. She has the papers. She has everyone else's papers."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.5
+text = "The bus stop and the bakery wall are twinned, by the people who live beside them. Neither government is invited."
+effects = { standing = 3, retirees = 1 }

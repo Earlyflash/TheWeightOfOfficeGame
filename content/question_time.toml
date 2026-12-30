@@ -440,3 +440,40 @@ truth = "It was a fair question. There is a page like that, and the judge has al
 deflect = "The judge has asked us all for patience. I recommend it to the honourable member."
 attack = "His party closed the last three inquiries it opened. I can see why a fourth alarms him!"
 concede = "There is such a page. She will print it, and I won't try to talk her out of it."
+
+# After the inquiry in ally_strikes.toml: what it was told about the raid.
+[[question]]
+id = "strikes_damp"
+topic = "The lost files"
+minister = "justice"
+weight = 6
+requires = { flags = ["strikes_files_kept"] }
+text = "The files on the raid in Brask were lost to damp, we hear. I have been down to that basement. May I ask the {leader} what is wet about it?"
+truth = "It was a fair question. The basement is dry, and the files are on the second shelf."
+deflect = "I am no expert on basements. I bow to the honourable member's experience."
+attack = "He has spent a whole week in a basement, and his voters would like him back!"
+concede = "It isn't wet. A friend asked for our silence, and I gave it. I know who was owed something better."
+
+[[question]]
+id = "strikes_van"
+topic = "Talvene's secrets"
+minister = "interior"
+weight = 6
+requires = { flags = ["strikes_files_given"] }
+text = "The {leader} gave a judge every secret that Talvene ever told us. What has Talvene told us since?"
+truth = "It was a fair question. Talvene has sent one message since, and it was a change of address."
+deflect = "The honourable member wouldn't expect me to discuss a friend's letters in here."
+attack = "Thirty-one families asked what we knew. He'd have told them to mind their own business!"
+concede = "Less than before. I knew that it would cost us, and I thought that the families came first."
+
+[[question]]
+id = "strikes_wreaths"
+topic = "The two wreaths"
+minister = "foreign"
+weight = 6
+requires = { flags = ["strikes_two_wreaths"] }
+text = "Two wreaths, and not one page of the files. Will the {leader} tell us what the flowers were meant to say?"
+truth = "It was a fair question. There were files, and the judge got flowers and a long talk."
+deflect = "I would hope that a wreath doesn't need a translator."
+attack = "He counted the wreaths. He might have asked about the people they were for!"
+concede = "That I was sorry in both places. The files say more, and I should have sent them as well."
