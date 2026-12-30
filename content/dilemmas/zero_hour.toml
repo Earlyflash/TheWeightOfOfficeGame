@@ -1,0 +1,511 @@
+# ARC: Zero hour (#633). An attack on Calder's computers that you know is
+# coming and can't mention; the attack; and the questions afterwards. The
+# three papers are zero_hour_warning -> zero_hour -> zero_hour_after.
+# What it hits is what the minister who was right said (docs/CONTENT.md,
+# "Conflicting briefings"): zero_hour_banks is set when Finance was right, and
+# not set means the power grid, also when one of the two seats is empty.
+# What you did: grid_braced, banks_braced, companies_warned, zero_hour_told.
+# So "ready" is grid_braced without zero_hour_banks, or banks_braced with it.
+# zero_hour_inquiry: read by the history books. Reads from other arcs:
+# source_burned, paid_ransom, hacked_back, named_durmark, cyber_retaliation.
+# Nobody ever learns who did it: who_did_it (digital.toml) is another gang.
+# It starts at turn 10 so that it doesn't move the UI walk's seeds.
+
+[[dilemma]]
+id = "zero_hour_warning"
+title = "Routine Maintenance"
+advisor = "interior"
+weight = 14
+deferrable = false   # it is weeks away
+requires = { min_turn = 10 }
+tags = ["security", "economy", "arc:zero_hour"]
+text = """
+The services are reading the messages of a group that will attack Calder's computers within weeks. Warn anyone, and it will strike unseen.
+"""
+[[dilemma.callbacks]]
+requires = { flags = ["paid_ransom"], not_flags = ["source_burned"] }
+text = "Their messages mention, twice, that Calder pays."
+[[dilemma.callbacks]]
+requires = { flags = ["source_burned"] }
+text = "You gave a source away once. The services told you this a day late."
+
+[dilemma.classified]
+reason = "We know because we read their messages. One word from you, and we can't."
+public = "An ordinary week. The lights are on and the banks are open."
+hush = ["attack", "hacker", "network", "message", "cyber", "warn", "breach", "sabotage", "intruder", "the group"]
+comes_out = { in_turns = 4, chance = 0.5 }
+revealed = "A retired listener's diary is printed abroad. The services had been reading the group's messages, and you knew weeks before the attack."
+
+[dilemma.briefings]
+in_turns = 1
+[[dilemma.briefings.accounts]]
+advisor = "interior"
+text = "It's the power grid. They have drawings of our control rooms, and they keep asking about the weather. They want a cold night."
+truth = "Engineers find a stranger's work in the power grid's control rooms, and nowhere else."
+[[dilemma.briefings.accounts.clues]]
+source = "paper"
+text = "The night shift at Oster power station was called out three times last week by an alarm. The company blames a mouse."
+noticed = "the alarm at Oster power station, blamed on a mouse"
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "All the street lamps on our road went off and on again, twice, like somebody trying the switch. Pretty, really."
+by = "Halka, night baker, the north"
+noticed = "the street lamps that went off and on, twice"
+[[dilemma.briefings.accounts]]
+advisor = "finance"
+text = "It's the bank payments system. They keep asking when wages go out. Nobody attacks a power station on payday."
+truth = "Engineers find a stranger's work in the bank payments system, and nowhere else."
+set_flags = ["zero_hour_banks"]
+[[dilemma.briefings.accounts.clues]]
+source = "paper"
+text = "Some customers were paid their wages twice on Friday, for eleven minutes. Their bank calls it a rounding error."
+noticed = "the wages paid twice, for eleven minutes"
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "The till took my card, then gave it back, then took it again. I bought one onion. I've three receipts for it."
+by = "Teo, pensioner, the capital"
+noticed = "three receipts for one onion"
+
+[[dilemma.options]]
+label = "Black out towns to patch the power grid"
+lean = -1
+headline = "Planned power cuts roll across Calder"
+headline_left = "Homes go dark in turns, and nobody will say why"
+headline_right = "Factories stand idle in power cuts without a reason"
+outcome = "Each region goes dark for a night while engineers work by torchlight. The notices say 'maintenance'."
+effects = { treasury = -2, stability = -1 }
+set_flags = ["grid_braced"]
+followup = "zero_hour"
+followup_in = 1
+[dilemma.options.why]
+treasury = "Four hundred engineers on night rates, and nothing on the invoice."
+stability = "People who sit in the dark start to wonder what else is failing."
+[dilemma.options.unexplained]
+text = "Nobody has seen anything wrong with the lights, until now."
+effects = { workers = -3, business = -3 }
+[dilemma.options.unexplained.why]
+workers = "Cold suppers, dark stairs, and a leaflet."
+business = "A night's production lost, and freezers full of spoiled stock."
+[dilemma.options.comes_out]
+text = "So that was what the blackouts were for. Some people keep the leaflet."
+effects = { press = 3, workers = 3 }
+[dilemma.options.if_right]
+interior = { text = "Your blackouts let them clear most of it out in time.", effects = { stability = 4, workers = 3, standing = 2 } }
+finance = { text = "You spent the week guarding the wrong door.", effects = { economy = -4, business = -2, press = -2 } }
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "for"
+text = "A cold house for one night, or a cold country for a month. I'd print the leaflets."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "against"
+text = "There are people on machines at home. What do I tell them the maintenance is for?"
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.35
+text = "An insurer adds up what the planned power cuts cost small shops. The butchers' column is the longest."
+effects = { business = -3 }
+
+[[dilemma.options]]
+label = "Close the banks for four days"
+lean = 0
+headline = "Banks to close for four days of 'maintenance'"
+headline_left = "No wages, no cash, no reason: banks shut until Tuesday"
+headline_right = "Business locked out of its own money for a long weekend"
+outcome = "The banks shut on Thursday night. Inside, engineers rebuild the payments system one bank at a time."
+effects = { treasury = -1, economy = -2 }
+set_flags = ["banks_braced"]
+followup = "zero_hour"
+followup_in = 1
+[dilemma.options.why]
+treasury = "The state covers the banks' losses, quietly."
+economy = "Four days without a payment, in a country that runs on them."
+[dilemma.options.unexplained]
+text = "By Friday noon there is a queue at every cash machine, and a theory in every queue."
+effects = { retirees = -4, press = -3 }
+[dilemma.options.unexplained.why]
+retirees = "They remember the last time a bank shut its doors."
+press = "Editors ask which bank is in trouble, and nobody says none."
+[dilemma.options.comes_out]
+text = "No bank was ever in trouble. You let the country think so, and it was the kinder lie."
+effects = { press = 3, retirees = 3 }
+[dilemma.options.if_right]
+interior = { text = "You had the tills guarded, and left the lights to luck.", effects = { stability = -4, workers = -3, press = -1 } }
+finance = { text = "Your long weekend let them clear most of it out in time.", effects = { economy = 5, business = 3, standing = 2 } }
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "for"
+text = "I can explain a dull weekend. I can't explain a payday when nobody gets paid."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "against"
+text = "Shut the banks without a reason and people will find one. You could start a run on banks that are perfectly well."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.35
+text = "People who queued that weekend still keep their savings at home. Burglars in the capital have noticed."
+effects = { economy = -2, retirees = -2 }
+
+[[dilemma.options]]
+label = "Warn the companies in private"
+lean = 1
+headline = "Company chiefs seen leaving a late meeting"
+headline_left = "What did thirty bosses hear that the rest of us didn't?"
+headline_right = "Business leaders called in at night, and saying nothing"
+outcome = "Thirty chief executives hear it over sandwiches and sign a promise of silence. You know that one of them will talk."
+effects = { business = 3, military = -3 }
+set_flags = ["companies_warned"]
+followup = "zero_hour"
+followup_in = 1
+[dilemma.options.why]
+business = "They were trusted, and given a head start."
+military = "The services count thirty new ways to lose what they have."
+[dilemma.options.unexplained]
+text = "Thirty big companies cancel all leave in the same week. People can count."
+effects = { workers = -2, press = -2 }
+[dilemma.options.unexplained.why]
+workers = "Staff lose their holidays, and their managers won't meet their eyes."
+press = "Thirty people know something, and the papers aren't among them."
+[dilemma.options.comes_out]
+text = "You told thirty rich people and nobody else. The list of names is printed in full."
+effects = { press = -5, workers = -5 }
+[dilemma.options.if_right]
+interior = { text = "The big stations had locked up. The small ones had never been told.", effects = { stability = -2, farmers = -2, business = 1 } }
+finance = { text = "The big banks had locked up. The savings banks had never been told.", effects = { economy = -2, retirees = -2, business = 1 } }
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "for"
+text = "They own the wires. We can't guard something for people without telling them it's in danger."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "against"
+text = "Thirty people can't keep a birthday secret. By Friday we'll be deaf."
+[[dilemma.options.delayed]]
+in_turns = 1
+chance = 0.55
+text = "One of the thirty sold shares on the way home. The group saw the price move and changed its codes. The services hear nothing now."
+effects = { military = -2, business = -2 }
+
+[[dilemma.options]]
+label = "Tell the country everything"
+lean = -1
+tells = true
+headline_left = "Told straight: an attack is coming, and we should be ready"
+headline_right = "The {leader} tells the enemy exactly what we know"
+outcome = "You say it on the evening news, without a script. By midnight the group has gone silent, and the shops have sold out of candles."
+effects = { press = 2, young = 2, economy = -5, stability = -2, military = -5, standing = -2 }
+confidence = { interior = -6 }
+set_flags = ["zero_hour_told"]
+followup = "zero_hour"
+followup_in = 1
+[dilemma.options.why]
+press = "You trusted people with bad news."
+young = "Somebody finally said it out loud."
+economy = "Savings come out of the banks in carrier bags."
+stability = "Everyone knows what is coming, and nobody knows when."
+military = "Two years of patient work ended in one broadcast."
+standing = "Friendly services had been reading over our shoulder. Now they can't."
+[dilemma.options.if_right]
+interior = { text = "People had candles and full flasks. The engineers had been looking everywhere at once.", effects = { workers = 2, stability = -2 } }
+finance = { text = "People had cash in a drawer. The engineers had been looking everywhere at once.", effects = { retirees = 2, economy = -2 } }
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "for"
+text = "They're the ones who will be sitting in the dark. I don't see on what grounds we keep it from them."
+[[dilemma.options.advice]]
+advisor = "foreign"
+stance = "against"
+text = "You'd be telling the group as well. It's the only advantage we have, and it only works once."
+
+# ----------------------------------------------------------------------
+
+[[dilemma]]
+id = "zero_hour"
+title = "Zero Hour"
+advisor = "interior"
+followup_only = true
+deferrable = false
+urgent = { seconds = 40, default_option = 1, text = "The cabinet was still talking when the engineers rang to say they had started with the hospitals." }
+tags = ["security", "economy", "arc:zero_hour"]
+text = """
+It began at ten past four this morning, everywhere at once. Things can come back a little at a time. Somebody has to say who waits.
+"""
+[[dilemma.callbacks]]
+requires = { flags = ["grid_braced"], not_flags = ["zero_hour_banks"] }
+text = "It is the power grid. Your engineers got there first: one town in six is dark."
+[[dilemma.callbacks]]
+requires = { flags = ["banks_braced"], not_flags = ["zero_hour_banks"] }
+text = "It is the power grid, nearly all of it. Calder woke up in the dark."
+[[dilemma.callbacks]]
+requires = { any_flags = ["companies_warned", "zero_hour_told"], not_flags = ["zero_hour_banks"] }
+text = "It is the power grid. Half of it held, because somebody there had been told."
+[[dilemma.callbacks]]
+requires = { flags = ["banks_braced", "zero_hour_banks"] }
+text = "It is the bank payments. Your engineers got there first: one card in six fails."
+[[dilemma.callbacks]]
+requires = { flags = ["grid_braced", "zero_hour_banks"] }
+text = "It is the bank payments, nearly all of them. No card or wage works."
+[[dilemma.callbacks]]
+requires = { flags = ["zero_hour_banks"], any_flags = ["companies_warned", "zero_hour_told"] }
+text = "It is the bank payments. Half of them held, because somebody there had been told."
+
+[[dilemma.options]]
+label = "Hospitals first. Homes wait"
+lean = 0
+outcome = "Whatever works goes to the hospitals. Everybody else is told to expect four days, and to knock on the neighbours' doors."
+effects = { workers = -5, young = -2, stability = -1, retirees = 3, press = 1, fairness = 2 }
+followup = "zero_hour_after"
+followup_in = 1
+[dilemma.options.why]
+workers = "Four days with children, and nothing hot to give them."
+young = "They were last on every list."
+stability = "Four days is a long time to ask a street to be patient."
+retirees = "The wards they depend on never closed."
+press = "Nobody could name a patient who was sent home."
+fairness = "Those who couldn't wait didn't have to."
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "for"
+text = "A house can wait four days. I have forty wards that can't wait until lunch."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "against"
+text = "There are sick people in those homes too. They just aren't on a list."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.4
+text = "A count finds that those who did worst in the four days were ill at home, and had been told to wait."
+effects = { retirees = -3, press = -2 }
+
+[[dilemma.options]]
+label = "Homes first. Hospitals manage"
+lean = -1
+outcome = "Street by street, things come back. The hospitals run on what they have in the cellar, and send home everyone who can walk."
+effects = { workers = 4, stability = 2, retirees = -6, press = -3 }
+followup = "zero_hour_after"
+followup_in = 1
+[dilemma.options.why]
+workers = "Their street was back by the evening."
+stability = "Most people's emergency lasted one day."
+retirees = "Operations were put off, and most of the names on the list were old."
+press = "A photograph of a ward lit by torches is on every front page."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "for"
+text = "Nine homes in ten can be right by tonight. That's most of the fear gone."
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "against"
+text = "What we have in the cellar was bought for six hours. Please don't find out what happens in the seventh."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.45
+text = "The hospitals finish counting the operations they put off that week. Some of the patients have stopped asking for a new date."
+effects = { retirees = -3, workers = -2 }
+
+[[dilemma.options]]
+label = "Hit back at their machines"
+lean = 2
+outcome = "The services go in that same night. The group's machines go dark, and so do two small foreign towns that shared them."
+effects = { military = 5, security = 3, stability = 2, standing = -4, economy = -2, young = -2 }
+followup = "zero_hour_after"
+followup_in = 1
+[dilemma.options.why]
+military = "The services got to answer."
+stability = "People slept better for knowing that somebody had answered."
+security = "Whoever tries this again knows that Calder hits back."
+standing = "Two foreign mayors are on the telephone, asking what they did."
+economy = "Things came back two days later than they might have."
+young = "Two towns that had nothing to do with it."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "for"
+text = "They're still in the room. In an hour they'll have left it, and we'll be guessing for years."
+[[dilemma.options.advice]]
+advisor = "foreign"
+stance = "against"
+text = "We don't know who they are, or whose machines those are. That's two reasons to stop."
+[[dilemma.options.callbacks]]
+requires = { flags = ["hacked_back"] }
+text = "Because you did the same to Grey Lantern, three countries now train for the day you do it to them."
+effects = { standing = -2 }
+[[dilemma.options.callbacks]]
+requires = { flags = ["named_durmark"] }
+text = "Because you once named Durmark for the hospitals, everyone takes this for a blow at Durmark. Durmark does too."
+effects = { standing = -2, military = 1 }
+
+[[dilemma.options]]
+label = "Switch everything off, and start clean"
+lean = 1
+outcome = "You turn off what was still working. For two days Calder has no power and no payments at all. Then it comes back whole, and empty of guests."
+effects = { economy = -5, business = -3, military = 3, security = 4, press = 2 }
+followup = "zero_hour_after"
+followup_in = 1
+[dilemma.options.why]
+economy = "Two days in which nobody in Calder sold anything."
+business = "Firms that had come through it were switched off with the rest."
+military = "The army carried water and blankets, and was thanked for it."
+security = "Nothing the group left behind survived."
+press = "Editors like an order that a child could understand."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "for"
+text = "Everyone in the same dark, for two days, and then it's done. People can bear that."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "You'd be finishing the job for them. Half of what you want to switch off is working."
+
+# ----------------------------------------------------------------------
+
+[[dilemma]]
+id = "zero_hour_after"
+title = "What You Knew"
+advisor = "chief_of_staff"
+followup_only = true
+deferrable = false
+tags = ["press", "security", "arc:zero_hour"]
+text = """
+Everything works again. People have stopped asking when it will be over, and have begun to ask what the government knew.
+"""
+[[dilemma.callbacks]]
+requires = { flags = ["grid_braced", "secret_zero_hour_warning"], not_flags = ["zero_hour_banks"] }
+text = "The Beacon has noticed that the power grid was 'maintained' in the very week before. It calls you lucky, with a question mark."
+[[dilemma.callbacks]]
+requires = { flags = ["banks_braced", "zero_hour_banks", "secret_zero_hour_warning"] }
+text = "The Beacon has noticed that the banks were 'maintained' in the very week before. It calls you lucky, with a question mark."
+[[dilemma.callbacks]]
+requires = { flags = ["banks_braced", "secret_zero_hour_warning"], not_flags = ["zero_hour_banks"] }
+text = "The power grid stood wide open. You had known for weeks, and guarded the banks. Nobody has put that together yet."
+[[dilemma.callbacks]]
+requires = { flags = ["grid_braced", "zero_hour_banks", "secret_zero_hour_warning"] }
+text = "The banks stood wide open. You had known for weeks, and guarded the power grid. Nobody has put that together yet."
+[[dilemma.callbacks]]
+requires = { flags = ["companies_warned", "secret_zero_hour_warning"] }
+text = "The big companies did better than the small ones. A dairy in the north would like to know who rang them."
+[[dilemma.callbacks]]
+requires = { flags = ["zero_hour_told"] }
+text = "You told them all you knew, and they were hit anyway. They want to know which of the two was the mistake."
+[[dilemma.callbacks]]
+requires = { flags = ["cyber_retaliation"] }
+text = "In private, the services wonder if this was the answer to Durmark's trains."
+
+[[dilemma.options]]
+label = "Open an inquiry, and give it every file"
+lean = -1
+outcome = "A retired judge gets an office, two clerks and the keys to the archive. She says she'll be slow, and thorough."
+effects = { treasury = -2, press = 3, fairness = 3, stability = -2, military = -3 }
+set_flags = ["zero_hour_inquiry"]
+[dilemma.options.why]
+treasury = "A year of lawyers."
+press = "The question has an address now."
+stability = "It will be in the news every week for a year."
+fairness = "Somebody who doesn't work for you will decide what it says."
+military = "The services don't lend their files, and have been told to."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "for"
+text = "If a judge finds it, it's a finding. If a reporter finds it, it's a scandal."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "against"
+text = "Every file has a name in it. Somebody will copy one page, and somebody else will pay for that."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.7
+requires = { flags = ["secret_zero_hour_warning"] }
+text = "The judge reports. You were told weeks before, she writes, and you told nobody. She adds that she isn't sure what she would have done."
+effects = { press = -4, stability = -2, standing = 1 }
+
+[[dilemma.options]]
+label = "Say that you were told"
+lean = 0
+requires = { flags = ["secret_zero_hour_warning"] }
+outcome = "You say it in parliament. The services had been reading the group's messages, and you had known for weeks. Nobody interrupts."
+effects = { military = -4, standing = -2, press = 3 }
+set_flags = ["source_burned"]
+clear_flags = ["secret_zero_hour_warning"]
+[dilemma.options.why]
+military = "How they listened is in the official record now."
+standing = "Friendly services will think twice before they tell you anything."
+press = "They asked, and you answered."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "for"
+text = "It'll come out. I'd like it to come out in your voice."
+[[dilemma.options.advice]]
+advisor = "foreign"
+stance = "against"
+text = "Three other countries were listening in on that line. You'd be closing it for them as well."
+[[dilemma.options.callbacks]]
+requires = { flags = ["grid_braced"], not_flags = ["zero_hour_banks"] }
+text = "Because the grid had been patched in time, people forgive you the blackouts."
+effects = { workers = 4, stability = 2 }
+[[dilemma.options.callbacks]]
+requires = { flags = ["banks_braced", "zero_hour_banks"] }
+text = "Because the banks had been patched in time, people forgive you the long weekend."
+effects = { retirees = 4, stability = 2 }
+[[dilemma.options.callbacks]]
+requires = { flags = ["banks_braced"], not_flags = ["zero_hour_banks"] }
+text = "Because you guarded the banks and said nothing of the grid, the people who sat in the dark want to know why."
+effects = { workers = -4, stability = -2 }
+[[dilemma.options.callbacks]]
+requires = { flags = ["grid_braced", "zero_hour_banks"] }
+text = "Because you guarded the grid and said nothing of the banks, the people who weren't paid want to know why."
+effects = { workers = -4, stability = -2 }
+[[dilemma.options.callbacks]]
+requires = { flags = ["companies_warned"] }
+text = "Because you told thirty companies and nobody else, every small shop in Calder wants to know why."
+effects = { business = -4, workers = -2 }
+
+[[dilemma.options]]
+label = "Deny it"
+lean = 1
+requires = { flags = ["secret_zero_hour_warning"] }
+outcome = "'Nobody could have known,' you say. It's a good sentence, and by the evening it's on a mug."
+effects = { stability = 4, military = 3, press = -2, fairness = -3 }
+[dilemma.options.why]
+stability = "People would rather have been unlucky than let down."
+military = "The services like it when a door is closed quietly."
+press = "Two reporters write the sentence down, with the date."
+fairness = "Forty people had to look at their shoes."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "for"
+text = "Nobody will thank you for a longer answer. Call it bad luck, and let my people get back to work."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "against"
+text = "You'd be saying it on the record. Records are the one thing my department never loses."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.9
+requires = { not_flags = ["secret_zero_hour_warning"] }
+text = "'Nobody could have known' is printed beside the date on which you were told. The mug sells very well."
+effects = { press = -7, stability = -4 }
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.35
+requires = { flags = ["secret_zero_hour_warning"] }
+text = "An engineer who worked nights that week asks, in a letter to the papers, who had sent for him."
+effects = { press = -4 }
+
+[[dilemma.options]]
+label = "Take no questions, and pay for repairs"
+lean = 0
+outcome = "You thank the engineers by name and leave by the side door. The money for new equipment is real, and so is the silence."
+effects = { treasury = -4, economy = 4, business = 2, press = -2, security = 2 }
+[dilemma.options.why]
+treasury = "New equipment, for places nobody visits."
+economy = "The next attack will have more doors to open."
+business = "Somebody else is paying for the locks."
+press = "Forty reporters photographed a side door."
+security = "Whatever was known, something was done."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "for"
+text = "The people I speak for want to know if it'll happen again. They can live without knowing who knew."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "That's the price of an answer, paid to avoid giving one."
