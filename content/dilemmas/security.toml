@@ -288,7 +288,7 @@ A patrol from neighbouring Durmark crossed into Calder at Kessel Pass. Shots wer
 """
 [[dilemma.callbacks]]
 requires = { flags = ["source_burned"] }
-text = "Nobody in Durmark writes to us now. They saw what became of the last one who did."
+text = "Nobody warned us. People who hear things saw what became of the last source we had."
 
 # Two accounts of the same night: see docs/CONTENT.md, "Conflicting briefings".
 [dilemma.briefings]

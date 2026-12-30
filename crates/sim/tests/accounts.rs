@@ -160,6 +160,42 @@ fn the_truth_changes_what_the_decision_leads_to() {
     }
 }
 
+/// The dilemma again, with a flag for Dove being right.
+fn flagged() -> String {
+    let truth = "truth = \"It was thousands.\"";
+    DILEMMAS.replace(
+        truth,
+        &format!("{truth}\nset_flags = [\"it_was_thousands\"]"),
+    )
+}
+
+#[test]
+fn an_account_that_proves_right_sets_its_flag() {
+    let c = content_with(WORLD, &flagged());
+    let says = |c: &Content| {
+        validate(c)
+            .iter()
+            .map(|i| format!("{} {}", i.location, i.message))
+            .collect::<String>()
+    };
+    assert!(says(&c).contains("it_was_thousands"), "nothing reads it");
+    for truth in [0, 1] {
+        let seed = seed_where(&c, truth);
+        let mut g = Game::new(Arc::clone(&c), seed);
+        g.choose(0).unwrap();
+        let known = |g: &Game| g.state.flags.contains("it_was_thousands");
+        assert!(!known(&g), "not before the truth is out");
+        g.choose(1).unwrap();
+        assert_eq!(known(&g), truth == 1);
+    }
+    let both = flagged().replace(
+        "truth = \"It was a few hundred.\"",
+        "truth = \"It was a few hundred.\"\nset_flags = [\"it_was_thousands\"]",
+    );
+    let c = content_with(WORLD, &both);
+    assert!(says(&c).contains("set the same flag"));
+}
+
 #[test]
 fn believing_the_right_minister_pays_and_the_wrong_one_costs() {
     let c = content();
