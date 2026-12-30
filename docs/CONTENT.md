@@ -599,6 +599,8 @@ public = "Three ships of cheap grain, and queues for bread."
 hush = ["mould", "clerk"]        # lower case: words that would give it away
 comes_out = { in_turns = 4, chance = 0.5 }  # whether and when it gets out
 revealed = "The clerk reaches safety abroad and tells the whole story: ..."
+burns_source = true              # default; false when nobody told us and the
+                                 # secret is the government's own
 
 [dilemma.options.unexplained]    # on every option that keeps the secret
 text = "Nobody can think why you'd send bread away. ..."
@@ -613,8 +615,8 @@ label = "Tell the country everything"
 tells = true                     # instead of both: nothing is left to come out
 ```
 
-- An option that `tells` sets the flag `source_burned`; its costs are its own
-  `effects`. While a reason is a secret the sim keeps the flag
+- An option that `tells` sets the flag `source_burned`, unless the block says
+  `burns_source = false`; its costs are its own `effects`. While a reason is a secret the sim keeps the flag
   `secret_<dilemma id>` set, and clears it when the reason comes out. Read it
   in a `[[question]]` (conceding means "there is a reason and I can't give
   it"), in the `requires` of a delayed effect that only makes sense until
@@ -1239,6 +1241,8 @@ crisis = { back_out = true }     # ends it here
   Use them in `callbacks` so a paper or its consequences bring up what you have
   already sunk into it: `requires = { min = { crisis_spent = 15 } }`. Both read
   0 once it is over, which a `delayed` effect may outlive.
+  An ordinary paper that shouldn't come up beside a crisis can say
+  `requires = { max = { crisis_severity = 0 } }`: only when none is running.
 - **When it waits.** One crisis runs at a time, never from the first turn, and
   only with room for every stage before the game ends. While an `away` option
   has you abroad it waits, and your deputy never decides its papers.

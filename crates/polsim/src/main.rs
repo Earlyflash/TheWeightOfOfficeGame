@@ -1518,7 +1518,7 @@ fn cmd_graph(content: &Content) -> ExitCode {
                 flags.extend(cb.set_flags.iter().map(String::as_str));
             }
             flags.extend(o.promise.iter().map(|p| p.flag.as_str()));
-            if o.tells {
+            if d.burns_source(o) {
                 flags.push(sim::classified::SOURCE_BURNED);
             }
             for f in flags {

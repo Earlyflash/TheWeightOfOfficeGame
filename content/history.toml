@@ -225,6 +225,32 @@ biographer = "The {leader} never explained what {they} did about three grain shi
 opposition = "It took thirty years for the papers to be opened. They show that {they} knew the grain at Selm was mouldy, told nobody, and called that a difficult decision."
 textbook = "Papers opened thirty years later showed that the government had been told in secret that a cargo of grain at Selm was unsafe. It had never given its reasons in public."
 
+# The devaluation (devaluation.toml): the date never came out, it did, or the
+# {leader} told everyone.
+[[fragment]]
+id = "dec_crown_sealed"
+weight = 12
+requires = { flags = ["secret_crown_friday", "crown_cut"] }
+biographer = "Treasury papers opened thirty years later show that {they} had been told the crown must fall, and had told nobody. {They} never spoke of it, even to friends who had lost by it."
+opposition = "It took thirty years to learn that {they} knew the crown would fall. Everyone who had saved in crowns would have liked to know it too."
+textbook = "Papers opened thirty years later showed that the government had discussed a cut in the crown's value in secret, before the currency fell."
+
+[[fragment]]
+id = "dec_crown_denied"
+weight = 9
+requires = { flags = ["crown_denied"], not_flags = ["secret_crown_friday"] }
+biographer = "{They} told the country that the crown was safe, and cut it by a fifth that Friday. {They} said later that it was the one lie {they} had been elected to tell."
+opposition = "'The crown is safe,' {they} said, with the date already in the diary. Nine thousand families in debt remembered the sentence word for word."
+textbook = "The {leader} denied that the crown would be devalued a few days before it was. Governments had often done the same, for fear of a run on the currency."
+
+[[fragment]]
+id = "dec_crown_told"
+weight = 9
+requires = { flags = ["crown_told"] }
+biographer = "{They} told everyone at once that the crown would fall. It fell further for being told, and {they} never apologised for it."
+opposition = "Any clerk in the Treasury could have told {them} what would happen. {They} announced the devaluation first, and the crown lost a third of its value by midnight."
+textbook = "The {leader} announced a devaluation before it took effect. The crown lost a third of its value in one night, and economists have used the example ever since."
+
 # An ally's strikes (ally_strikes.toml): what Calder did about the war, or
 # the truce, and what it told the inquiry afterwards.
 [[fragment]]

@@ -477,3 +477,43 @@ truth = "It was a fair question. There were files, and the judge got flowers and
 deflect = "I would hope that a wreath doesn't need a translator."
 attack = "He counted the wreaths. He might have asked about the people they were for!"
 concede = "That I was sorry in both places. The files say more, and I should have sent them as well."
+
+# The devaluation (devaluation.toml). While the crown still holds: you called
+# the cut off, and only the cabinet knows that there was one to call off.
+[[question]]
+id = "crown_keep_value"
+topic = "The crown"
+minister = "finance"
+weight = 9
+requires = { flags = ["secret_crown_friday"], not_flags = ["crown_cut"] }
+text = "It is a simple question, and my constituents are paid in crowns. Will the {leader} say, here and now, that the crown will keep its value?"
+truth = "It was a fair question. A slow yes would have been heard as a no, and nobody in Calder can promise a quick one."
+deflect = "The crown was here before either of us, and I expect it will see us both out."
+attack = "He has talked the crown down all year. I wonder what he's saving in!"
+concede = "I can't promise that. No honest leader can, and I know what it costs to say so."
+
+# After the cut, if you had called the crown safe and nobody knows the rest.
+[[question]]
+id = "crown_what_changed"
+topic = "The crown"
+minister = "finance"
+weight = 9
+requires = { flags = ["secret_crown_friday", "crown_denied", "crown_cut"] }
+text = "That week the {leader} told us that the crown was safe. By the Saturday it wasn't. What happened in between?"
+truth = "It was a fair question. Very little happened in between, and that is the part you left out."
+deflect = "A great deal can happen in a week. I refer the honourable member to a calendar."
+attack = "The factories in his own town are hiring again. He might ask them what happened!"
+concede = "I gave an answer that week that I wouldn't like to hear played back. I'll say no more today."
+
+# After you told the country, and it rushed for the banks.
+[[question]]
+id = "crown_nine_minutes"
+topic = "The nine minutes"
+minister = "finance"
+weight = 6
+requires = { flags = ["crown_told"] }
+text = "The {leader} spoke for nine minutes, and the crown lost a third of its value. Would the {leader} care to tell us what each minute cost?"
+truth = "It was a fair question. The Treasury has worked it out, and rounded it down."
+deflect = "I've always been told that I speak too long. I thank the honourable member for the figures."
+attack = "He'd have kept it quiet, and told his friends. The whole country heard me!"
+concede = "It cost more than keeping quiet would have. I thought that people had a right to hear it first."
