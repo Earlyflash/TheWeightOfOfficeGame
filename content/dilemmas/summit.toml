@@ -51,7 +51,7 @@ effects = { standing = -4, press = -3 }
 [[dilemma.options]]
 label = "Send the Foreign Minister in your place"
 lean = 0
-outcome = "Castell takes your seat with a brief from you and a smile for the cameras. The communique thanks 'the Calder delegation'."
+outcome = "{surname:foreign} takes your seat with a brief from you and a smile for the cameras. The communique thanks 'the Calder delegation'."
 effects = { standing = -3, stability = 1 }
 [dilemma.options.why]
 standing = "The neighbours notice the empty chair at the leaders' table."

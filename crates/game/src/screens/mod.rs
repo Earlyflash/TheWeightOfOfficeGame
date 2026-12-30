@@ -12,6 +12,8 @@ mod leader;
 mod office_scene;
 mod options;
 mod outside;
+mod own_memoir;
+mod packs;
 mod pause;
 mod privacy;
 mod record;
@@ -30,6 +32,8 @@ pub(crate) use inherit::{InheritState, NAME as OLD_COUNTRY, Past};
 pub(crate) use leader::LeaderState;
 pub(crate) use office_scene::Still;
 pub(crate) use options::{OptionsState, Tab};
+pub(crate) use own_memoir::{MemoirShot, sample as sample_memoir};
+pub(crate) use packs::PacksState;
 pub(crate) use pause::{Leave, Page, PauseState};
 pub(crate) use privacy::{PrivacyState, paginate, take_escape};
 pub(crate) use record::{RecordState, RecordTab};
@@ -59,6 +63,8 @@ pub(crate) struct TitleState {
     pub(crate) seeds: Option<SeedsState>,
     /// The seed picked there, until a game starts on it.
     pub(crate) pick: Option<crate::seeds::Pick>,
+    /// "Player packs" (#628), while it is open.
+    pub(crate) packs: Option<PacksState>,
     /// The Careers card (#357), while it is open.
     pub(crate) careers: Option<CareersState>,
     /// The save slot given up for a new game, until that game starts.

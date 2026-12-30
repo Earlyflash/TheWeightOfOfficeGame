@@ -56,7 +56,7 @@ text = "The dockers ask what your new port at Kessel will leave for Selm."
 [[dilemma.options]]
 label = "Meet the union's demands"
 lean = -2
-outcome = "The cranes go back in their crates. Petra Halloran is carried shoulder-high out of the union hall; the port operators go straight to their lawyers."
+outcome = "The cranes go back in their crates. {minister:labour} is carried shoulder-high out of the union hall; the port operators go straight to their lawyers."
 effects = { treasury = -7, workers = 10, business = -8, economy = -2, fairness = 3, prosperity = -2 }
 set_flags = ["caved_selm", "selm_deal"]
 [dilemma.options.why]
@@ -309,7 +309,7 @@ text = "'The work was worth more than we paid for it.' You said it at question t
 [[dilemma.options]]
 label = "Give them the same guarantee"
 lean = -2
-outcome = "The trains keep running. Moravec spends the afternoon redrafting the budget in silence."
+outcome = "The trains keep running. {surname:finance} spends the afternoon redrafting the budget in silence."
 effects = { treasury = -9, workers = 6, business = -5, fairness = 3, prosperity = -2 }
 [dilemma.options.why]
 treasury = "Guaranteeing every rail job for a decade is expensive."

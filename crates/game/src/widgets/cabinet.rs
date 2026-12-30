@@ -254,7 +254,8 @@ pub(crate) fn cabinet_room(
             let mut job = egui::text::LayoutJob::simple(
                 ministry::card_name(&a.role),
                 font.clone(),
-                palette().manila_dark,
+                // Filled in when the card is painted: it depends on the card.
+                egui::Color32::PLACEHOLDER,
                 card_w - 8.0,
             );
             job.halign = egui::Align::Center;
@@ -416,6 +417,7 @@ pub(crate) fn cabinet_room(
         p.galley(
             pos2(x, text_top + name_h + 2.0),
             depts[i].clone(),
+            // Brown is too faint on a party's colour (#646).
             if partner.is_some() {
                 palette().outline
             } else {

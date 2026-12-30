@@ -87,8 +87,9 @@ fn show_time(ctx: &egui::Context, paper: egui::Id, still: bool, calm: bool) -> O
 /// Draws the box opening in the dilemma card's place, `width` points wide.
 /// `paper` names the dilemma (turn and id) so each opens the box once;
 /// the box stands on the desk, whose top edge is at screen y `desk`.
-/// `skip` is any key this frame. True once it has finished or been
-/// skipped: show the folder.
+/// `skip` is any key this frame. True once it is over: show the folder.
+/// Skipping it takes effect from the next frame, so the key that skipped the
+/// box is used up here and can't also act on the paper behind it (#643).
 pub(crate) fn red_box(
     ui: &mut egui::Ui,
     paper: egui::Id,
@@ -141,9 +142,9 @@ pub(crate) fn red_box(
         // Skipped: count the show as over so the folder stays.
         let over = ui.ctx().input(|i| i.time) - DONE;
         crate::memory::game(ui.ctx()).set(paper, over);
-        return true;
+        ui.ctx().request_repaint();
     }
-    now.done
+    false
 }
 
 /// The box's front: left edge, top of the body, size.

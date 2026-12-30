@@ -12,6 +12,7 @@ mod fit;
 mod keys;
 mod memory;
 mod music;
+mod packs;
 mod pad;
 mod palette_css;
 mod pictures;
@@ -215,7 +216,7 @@ struct Args {
     /// screenshots. An "Error:" line if the report has no such page.
     report_page: Option<Result<widgets::ReportPage, String>>,
     /// Print an "Error:" line unless this is where autoplay stops
-    /// (`--expect dilemma:ID|raid:ID|papers:N|crisis:N|warning|record|government|budget|projects|questions|over|win`, #548).
+    /// (`--expect dilemma:ID|raid:ID|papers:N|crisis:N|warning|record|kept|revealed|government|budget|projects|questions|over|win`, #548).
     expect: Vec<expect::Expect>,
     /// `--find-seed`: instead of opening the window, look for a seed that
     /// gives `--report-page` and `--expect` what they ask for.
@@ -247,8 +248,16 @@ struct Args {
     /// Open the game-over card's Record page on the comparison
     /// (`--compare`), for screenshots.
     compare: bool,
+    /// `--memoirs write|blame|reviews`: where your memoirs open on the
+    /// game-over card's History page, for screenshots.
+    memoirs: Option<screens::MemoirShot>,
     /// Open "Play a seed" on the title screen (`--seeds`), for screenshots.
     seeds: bool,
+    /// Open "Player packs" on the title screen (`--packs`), for
+    /// screenshots.
+    packs: bool,
+    /// Play with every pack in the packs folder (`--use-packs`).
+    use_packs: bool,
     /// Open the Careers card on the title screen (`--careers
     /// [new|delete]`: choosing a slot for a new game, or deleting one),
     /// for screenshots.
@@ -327,6 +336,7 @@ impl Args {
                 }
                 "--find-seed" => a.find_seed = true,
                 "--over-page" => a.over_page = it.next().and_then(|p| screens::OverPage::parse(&p)),
+                "--memoirs" => a.memoirs = it.next().and_then(|v| screens::MemoirShot::parse(&v)),
                 "--meters" => a.meters = it.next().and_then(|v| widgets::MeterList::parse(&v)),
                 "--phone" => a.phone = true,
                 "--tray" => a.tray = true,
@@ -402,6 +412,8 @@ impl Args {
                 "--compare" => a.compare = true,
                 "--inherit" => a.inherit = true,
                 "--seeds" => a.seeds = true,
+                "--packs" => a.packs = true,
+                "--use-packs" => a.use_packs = true,
                 "--careers" => {
                     let page = it.peek().and_then(|t| screens::CareersState::parse(t));
                     if page.is_some() {
@@ -465,7 +477,7 @@ impl Args {
                 },
                 "--help" | "-h" => {
                     println!(
-                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER[:region|wealth]] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N [--spend cabinet|voters]] [--back ID] [--write ID] [--chronicle] [--classic] [--no-timers] [--meters factions|cabinet] [--phone] [--tray] [--ministries] [--bulletin] [--moods] [--crisis [--crisis-folder]] [--budget [ID:LEVEL,..]] [--projects [N]] [--fund ID[:MOVE]] [--questions [TONE,..]] [--papers [N]] [--handover] [--sleep N] [--vote] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--unlock-all] [--choose-start] [--your-leader] [--leader] [--background ID] [--guide [N]] [--how-to-play] [--credits] [--record [endings|dilemmas|career]] [--past-games N [--inherit]] [--seeds] [--careers [new|delete]] [--slot N] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--to-election] [--form-default] [--partners N] [--expect-over] [--report-page NAME] [--expect dilemma:ID|raid:ID|papers:N|crisis:N|warning|record|government|budget|projects|questions|over|win] [--find-seed] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
+                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER[:region|wealth]] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N [--spend cabinet|voters]] [--back ID] [--write ID] [--chronicle] [--classic] [--no-timers] [--meters factions|cabinet] [--phone] [--tray] [--ministries] [--bulletin] [--moods] [--crisis [--crisis-folder]] [--budget [ID:LEVEL,..]] [--projects [N]] [--fund ID[:MOVE]] [--questions [TONE,..]] [--papers [N]] [--handover] [--sleep N] [--vote] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--unlock-all] [--choose-start] [--your-leader] [--leader] [--background ID] [--memoirs write|blame|reviews] [--guide [N]] [--how-to-play] [--credits] [--record [endings|dilemmas|career]] [--past-games N [--inherit]] [--seeds] [--packs] [--use-packs] [--careers [new|delete]] [--slot N] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--to-election] [--form-default] [--partners N] [--expect-over] [--report-page NAME] [--expect dilemma:ID|raid:ID|papers:N|crisis:N|warning|record|kept|revealed|government|budget|projects|questions|over|win] [--find-seed] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
                     );
                     println!(
                         "Hidden stats are on by default; --show-stats starts with exact numbers."
@@ -587,6 +599,8 @@ struct LeaderApp {
     handover: widgets::Handover,
     /// The three save slots, as the title screen shows them (#357).
     careers: Careers,
+    /// The player packs found in the packs folder (#628).
+    packs: sim::packs::Found,
     /// The slot the current game saves to.
     slot: usize,
     /// Best results across games, which unlock scenarios (#442).
@@ -722,12 +736,14 @@ impl LeaderApp {
         app.title.how_to_play = app.args.how_to_play;
         app.title.credits = app.args.credits;
         app.title.seeds = app.args.seeds.then(Default::default);
+        app.title.packs = app.args.packs.then(Default::default);
         app.crashed = settings::settings_dir(app.args.automated()).and_then(|d| crash::pending(&d));
         app.settings.guide_seen = settings.guide_seen;
         // Before a game starts: `--autoplay` starts one below.
         app.settings.skip_subjects = settings.skip_subjects.clone();
+        app.settings.packs = settings.packs.clone();
         app.migrate_save();
-        app.refresh_careers();
+        app.look_for_packs();
         app.load_profile();
         if app.args.screenshot.is_some() {
             app.invent_past_games(app.args.past_games);
@@ -802,6 +818,9 @@ impl LeaderApp {
         {
             app.screen = Screen::Calendar(game.state.turn - 1);
             widgets::fix_calendar_time(&cc.egui_ctx, t);
+        }
+        if let (Some(shot), Some(game)) = (app.args.memoirs, &app.game) {
+            shot.set(&cc.egui_ctx, game);
         }
         if let Some(t) = app.args.red_box {
             widgets::fix_red_box_time(&cc.egui_ctx, t);
@@ -1219,6 +1238,7 @@ impl LeaderApp {
                 fresh_game: false,
                 handover: Default::default(),
                 careers: Careers::default(),
+                packs: Default::default(),
                 slot: 0,
                 profile: Default::default(),
                 news: None,
@@ -1255,6 +1275,7 @@ impl LeaderApp {
                 fresh_game: false,
                 handover: Default::default(),
                 careers: Careers::default(),
+                packs: Default::default(),
                 slot: 0,
                 profile: Default::default(),
                 news: None,
@@ -1336,6 +1357,13 @@ impl LeaderApp {
         let slot = self.take_slot();
         let past = self.title.inherit.past.take();
         if let Some(c) = &self.content {
+            // Packs first, so the rest applies to their dilemmas too. A
+            // picked seed is the same game for everyone, so without them.
+            let packs = self.packs_in_use();
+            let c = match self.title.pick.is_none() && !packs.is_empty() {
+                true => &Arc::new(c.with_packs(packs)),
+                false => c,
+            };
             // The picked scenario (none in an inherited country), applied to the content this game runs on.
             let content = c
                 .scenarios

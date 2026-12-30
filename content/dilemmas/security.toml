@@ -14,7 +14,7 @@ tags = ["security", "rights", "arc:surveillance"]
 subjects = ["terror_attacks"]
 requires = { not_flags = ["inherited_surveillance"] }
 text = """
-Police have foiled a plot to bomb the Midsummer festival in the capital. They got lucky: an informant. Tomas Brand wants a law letting the security services read encrypted messages without a warrant. He says the next plot won't come with an informant.
+Police have foiled a plot to bomb the Midsummer festival in the capital. They got lucky: an informant. {minister:interior} wants a law letting the security services read encrypted messages without a warrant. The next plot may not come with an informant.
 """
 
 # Two accounts of who else was in the plot: see docs/CONTENT.md, "Conflicting briefings".
@@ -85,7 +85,7 @@ set_flags = ["surveillance_abuse"]
 [[dilemma.options]]
 label = "Pass it with judicial warrants"
 lean = 0
-outcome = "A judge must sign off each request. Brand calls it 'surveillance by appointment'."
+outcome = "A judge must sign off each request. {surname:interior} calls it 'surveillance by appointment'."
 effects = { stability = 2, young = -1, treasury = -1, security = 2, fairness = 2 }
 confidence = { interior = -3 }
 [dilemma.options.why]
@@ -114,7 +114,7 @@ effects = { stability = -10, press = -6, military = 3, security = -2 }
 [[dilemma.options]]
 label = "Reject the law"
 lean = -2
-outcome = "You tell Parliament that Calder will not trade its freedoms for a feeling of safety. Brand doesn't applaud."
+outcome = "You tell Parliament that Calder will not trade its freedoms for a feeling of safety. {surname:interior} doesn't applaud."
 effects = { young = 5, military = -5, retirees = -3, stability = -2, security = -3, fairness = 2 }
 [dilemma.options.why]
 retirees = "Older voters had wanted the law, and say so."
@@ -137,7 +137,7 @@ text = "If there's another attack, I want it minuted that I asked."
 [[dilemma.options.delayed]]
 in_turns = 6
 chance = 0.3
-text = "A second plot is not foiled. A bomb in the Kessel tram station kills nine. Brand's request is read out in Parliament."
+text = "A second plot is not foiled. A bomb in the Kessel tram station kills nine. {surname:interior}'s request is read out in Parliament."
 effects = { stability = -12, press = -8, young = -3, military = 4, security = -3 }
 
 [[dilemma.options]]
@@ -146,7 +146,7 @@ open_to = { army_officer = "You know who in army intelligence can keep to a limi
 headline_left = "Soldiers told to spy at home, 'for ninety days'"
 headline_right = "Army joins the hunt for the Midsummer plotters"
 lean = 2
-outcome = "Forty officers in plain clothes get ninety days and a list of names. There's no new law for anyone to repeal. Brand's detectives are told to share their files, and take a long time finding the key."
+outcome = "Forty officers in plain clothes get ninety days and a list of names. There's no new law for anyone to repeal. {surname:interior}'s detectives are told to share their files, and take a long time finding the key."
 effects = { military = 6, stability = 4, young = -5, press = -2, security = 3, fairness = -2 }
 confidence = { interior = -4 }
 [dilemma.options.why]
@@ -183,7 +183,7 @@ requires = { flags = ["surveillance_abuse"] }
 weight = 30
 tags = ["security", "rights", "scandal", "arc:surveillance"]
 text = """
-An intelligence analyst has leaked proof that the new surveillance powers were used on two opposition MPs and a journalist investigating defence contracts. The analyst, Lena Ostrova, is hiding in a foreign embassy. Brand says the leak itself has compromised live operations.
+An intelligence analyst has leaked proof that the new surveillance powers were used on two opposition MPs and a journalist investigating defence contracts. The analyst, Lena Ostrova, is hiding in a foreign embassy. {minister:interior} says the leak itself has compromised live operations.
 """
 [[dilemma.callbacks]]
 requires = { flags = ["muzzled_press"] }
@@ -286,6 +286,9 @@ tags = ["security", "foreign", "arc:durmark"]
 text = """
 A patrol from neighbouring Durmark crossed into Calder at Kessel Pass. Shots were exchanged; one of our conscripts, 19, is dead. Durmark claims a map error. Its president is facing an election, and nationalism is polling well there.
 """
+[[dilemma.callbacks]]
+requires = { flags = ["source_burned"] }
+text = "Nobody warned us. People who hear things saw what became of the last source we had."
 
 # Two accounts of the same night: see docs/CONTENT.md, "Conflicting briefings".
 [dilemma.briefings]
@@ -405,7 +408,7 @@ headline = "No word yet on Kessel Pass"
 headline_left = "A boy is dead at Kessel. Who will speak to his mother?"
 headline_right = "Shots at Kessel, silence from the capital"
 lean = 0
-outcome = "Mira Castell flies to a neutral capital with no press. What she brings back is not an apology, but it is a phone number."
+outcome = "{minister:foreign} flies to a neutral capital with no press. The trip brings back no apology, but it does bring back a phone number."
 effects = { military = -4, standing = 3, press = -2 }
 set_flags = ["durmark_channel"]
 [dilemma.options.why]
@@ -611,7 +614,7 @@ effects = { stability = -6, farmers = -5, press = -5, military = 2 }
 [[dilemma.options]]
 label = "Offer Durmark a ceasefire line"
 lean = -2
-outcome = "Castell proposes a demilitarised strip five kilometres wide — all of it on Calder's side."
+outcome = "{surname:foreign} proposes a demilitarised strip five kilometres wide — all of it on Calder's side."
 effects = { standing = 4, military = -8, farmers = -6, stability = 3, security = -3 }
 clear_flags = ["durmark_standoff"]
 [dilemma.options.why]
@@ -734,12 +737,12 @@ weight = 10
 tags = ["security", "rights", "arc:gangs"]
 subjects = ["child_death", "police_violence"]
 text = """
-Two Selm gangs opened fire across a courtyard on the Harbour Rise estate. Seven people are dead, three of them children. Tomas Brand wants emergency powers: arrest without warrant, mass trials, soldiers on the estates.
+Two Selm gangs opened fire across a courtyard on the Harbour Rise estate. Seven people are dead, three of them children. {minister:interior} wants emergency powers: arrest without warrant, mass trials, soldiers on the estates.
 """
 
 [[dilemma.callbacks]]
 requires = { flags = ["surveillance"] }
-text = "Brand's surveillance law already tells him who the gang members message."
+text = "Your surveillance law already tells {surname:interior} who the gang members message."
 
 [[dilemma.callbacks]]
 requires = { flags = ["raske_unit"] }
@@ -815,7 +818,7 @@ set_flags = ["custody_death"]
 [[dilemma.options]]
 label = "Targeted powers for 90 days, with judges"
 lean = 1
-outcome = "A named list of two hundred suspects, a judge on every warrant, and a sunset clause. Brand calls it 'fighting with one hand in a sling'."
+outcome = "A named list of two hundred suspects, a judge on every warrant, and a sunset clause. {surname:interior} calls it 'fighting with one hand in a sling'."
 effects = { stability = 3, young = 1, treasury = -1, security = 2, fairness = 2 }
 confidence = { interior = -3 }
 [dilemma.options.why]
@@ -921,7 +924,7 @@ weight = 30
 tags = ["security", "rights", "arc:gangs"]
 subjects = ["child_death", "police_violence"]
 text = """
-The emergency powers expire on Friday. Murders in Selm are down by two thirds, and your poll numbers have never been better. The remand wings are full of men who have not seen a lawyer, and some of them never touched a gang. Brand wants another ninety days; Vos wants them to end.
+The emergency powers expire on Friday. Murders in Selm are down by two thirds, and your poll numbers have never been better. The remand wings are full of men who have not seen a lawyer, and some of them never touched a gang. {minister:interior} wants another ninety days; {minister:justice} wants them to end.
 """
 
 [[dilemma.callbacks]]
@@ -978,7 +981,7 @@ text = "Among those four hundred men are the ones who killed three children. Som
 [[dilemma.options.delayed]]
 in_turns = 3
 chance = 0.35
-text = "A man released in the case review is arrested for a shooting in Ostgate. Brand's office makes sure every newspaper has the dates."
+text = "A man released in the case review is arrested for a shooting in Ostgate. {surname:interior}'s office makes sure every newspaper has the dates."
 effects = { stability = -2, press = -2 }
 
 [[dilemma.options]]

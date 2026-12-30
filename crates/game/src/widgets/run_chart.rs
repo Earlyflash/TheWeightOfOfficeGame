@@ -6,9 +6,10 @@
 use super::icons::{self, Icon};
 use crate::style::Type;
 use crate::style::palette;
-use eframe::egui::{self, Color32, Pos2, Rect, RichText, Sense, Stroke, Vec2};
+use eframe::egui::{self, Color32, Galley, Pos2, Rect, RichText, Sense, Stroke, Vec2};
 use sim::Game;
 use std::collections::BTreeSet;
+use std::sync::Arc;
 
 /// One line on the chart.
 struct Series {
@@ -19,6 +20,9 @@ struct Series {
 }
 
 const VOTE: &str = "__vote";
+
+/// The least space between two labels under the chart.
+const LABEL_GAP: f32 = 8.0;
 
 /// One per meter, so no two lines share a colour.
 fn line_colours() -> [Color32; 11] {
@@ -182,6 +186,43 @@ pub(crate) fn chart_grid(painter: &egui::Painter, rect: Rect) -> Rect {
     area
 }
 
+/// The labels under a chart, left to right, and where each one's top left
+/// corner goes: every date centred on its `x`, then "the end" at the right
+/// edge once the game is over. A date that would run into the label after it
+/// moves left until it clears it; one with no room to move is left out.
+fn date_labels(
+    painter: &egui::Painter,
+    area: Rect,
+    dates: Vec<(f32, String)>,
+    over: bool,
+) -> Vec<(Pos2, Arc<Galley>)> {
+    let lay = |text: String| painter.layout_no_wrap(text, Type::Caption.font(), palette().muted);
+    let top = area.bottom() + 4.0;
+    let mut out = Vec::new();
+    // The furthest right a label may reach.
+    let mut limit = f32::INFINITY;
+    if over {
+        let end = lay("the end".into());
+        let left = area.right() - end.size().x;
+        out.push((Pos2::new(left, top), end));
+        limit = left - LABEL_GAP;
+    }
+    for (x, text) in dates.into_iter().rev() {
+        let date = lay(text);
+        let half = date.size().x / 2.0;
+        let left = (x - half).min(limit - date.size().x);
+        // Further than its own width from its line, it would read as an
+        // earlier date.
+        if left + 2.0 * date.size().x < x {
+            continue;
+        }
+        out.push((Pos2::new(left, top), date));
+        limit = left - LABEL_GAP;
+    }
+    out.reverse();
+    out
+}
+
 fn plot(ui: &mut egui::Ui, game: &Game, shown: &[&Series], height: f32) {
     let width = ui.available_width();
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(width, height), Sense::hover());
@@ -239,26 +280,14 @@ fn plot(ui: &mut egui::Ui, game: &Game, shown: &[&Series], height: f32) {
         }
         t += tpt;
     }
-    // Date labels: the start of each term.
-    let mut t = 0;
-    while t < n && !(game.is_over() && t + 1 == n) {
-        painter.text(
-            Pos2::new(x_of(t), area.bottom() + 4.0),
-            egui::Align2::CENTER_TOP,
-            crate::widgets::when(game, t as u32),
-            small.clone(),
-            palette().muted,
-        );
-        t += tpt;
-    }
-    if game.is_over() {
-        painter.text(
-            Pos2::new(area.right(), area.bottom() + 4.0),
-            egui::Align2::RIGHT_TOP,
-            "the end",
-            small.clone(),
-            palette().muted,
-        );
+    // Date labels: the start of each term, and the end.
+    let dates: Vec<(f32, String)> = (0..n)
+        .step_by(tpt)
+        .filter(|t| !(game.is_over() && t + 1 == n))
+        .map(|t| (x_of(t), crate::widgets::when(game, t as u32)))
+        .collect();
+    for (pos, galley) in date_labels(&painter, area, dates, game.is_over()) {
+        painter.galley(pos, galley, palette().muted);
     }
 
     // Resignations: a red tick on the floor of the chart in the quarter
@@ -341,5 +370,79 @@ fn plot(ui: &mut egui::Ui, game: &Game, shown: &[&Series], height: f32) {
                 ui.label(RichText::new(text).color(s.colour));
             }
         });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::style::BodyFont;
+
+    const TERM: usize = 12;
+
+    /// The spans of the labels under a chart `width` wide, of a game with `n`
+    /// quarters on record.
+    fn spans(ctx: &egui::Context, width: f32, n: usize, over: bool) -> Vec<(String, f32, f32)> {
+        let area = Rect::from_min_size(Pos2::new(30.0, 16.0), Vec2::new(width, 220.0));
+        let mut spans = Vec::new();
+        let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+            let dates = (0..n)
+                .step_by(TERM)
+                .filter(|t| !(over && t + 1 == n))
+                .map(|t| {
+                    let x = area.left() + width * t as f32 / (n - 1) as f32;
+                    (x, format!("Jan Y{}", t / 4 + 1))
+                })
+                .collect();
+            spans = date_labels(ui.painter(), area, dates, over)
+                .into_iter()
+                .map(|(p, g)| (g.text().to_owned(), p.x, p.x + g.size().x))
+                .collect();
+        });
+        out.textures_delta.clear();
+        spans
+    }
+
+    #[test]
+    fn labels_under_the_chart_never_overlap() {
+        for body in [BodyFont::Readable, BodyFont::Dyslexic] {
+            for scale in [1.0, 1.5] {
+                let ctx = egui::Context::default();
+                crate::style::setup_style(&ctx);
+                // Not `set_body_font`: that is process-wide, and other tests
+                // measure text at the same time.
+                ctx.set_fonts(crate::style::fonts(body));
+                ctx.set_pixels_per_point(scale);
+                // The card's plot is about 620 points wide at every walk size.
+                for width in [400.0, 620.0, 900.0] {
+                    for (n, over) in (2..=5 * TERM).flat_map(|n| [(n, false), (n, true)]) {
+                        let s = spans(&ctx, width, n, over);
+                        for pair in s.windows(2) {
+                            assert!(
+                                pair[0].2 + LABEL_GAP <= pair[1].1 + 0.1,
+                                "{body:?} x{scale}, {width} wide, {n} quarters: {pair:?}"
+                            );
+                        }
+                    }
+                    // One to three turns after January the date is still there.
+                    for after in 1..=3 {
+                        let s = spans(&ctx, width, TERM + after + 1, true);
+                        let names: Vec<&str> = s.iter().map(|l| l.0.as_str()).collect();
+                        assert_eq!(names, ["Jan Y1", "Jan Y4", "the end"], "{after} after");
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_date_with_room_stays_centred_on_its_line() {
+        let ctx = egui::Context::default();
+        crate::style::setup_style(&ctx);
+        let s = spans(&ctx, 620.0, 2 * TERM + 1, false);
+        for (i, (_, left, right)) in s.iter().enumerate() {
+            let x = 30.0 + 310.0 * i as f32;
+            assert!(((left + right) / 2.0 - x).abs() < 1.0);
+        }
     }
 }

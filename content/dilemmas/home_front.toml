@@ -190,7 +190,7 @@ text = "Landlords say that with rents capped they can't afford to keep the cold 
 
 [[dilemma.callbacks]]
 requires = { flags = ["backed_castell"] }
-text = "Castell's pipeline brings Durmark gas, but its price has not fallen."
+text = "The new pipeline brings Durmark gas, but its price has not fallen."
 
 # Two accounts of what the energy firms really paid: see docs/CONTENT.md, "Conflicting briefings".
 [dilemma.briefings]

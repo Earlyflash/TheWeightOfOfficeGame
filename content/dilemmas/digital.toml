@@ -125,6 +125,9 @@ Intelligence traced Grey Lantern to an office block in Durmark's capital, rented
 requires = { flags = ["paid_ransom"] }
 text = "Analysts think some of the ransom you paid went straight to Durmark's military budget."
 [[dilemma.callbacks]]
+requires = { flags = ["source_burned"] }
+text = "You gave a source away in public once. They ask you not to do it twice."
+[[dilemma.callbacks]]
 requires = { flags = ["hacked_back"] }
 text = "Durmark says Calder attacked it first, and is showing reporters the damage from your counterattack."
 [[dilemma.callbacks]]
@@ -165,7 +168,7 @@ headline = "No word on who attacked the hospitals"
 headline_left = "Patients still waiting to hear who did this"
 headline_right = "Everyone knows who did it. Why the silence?"
 lean = -1
-outcome = "Mira Castell shows the evidence privately to six capitals. In four months, they promise, a joint statement."
+outcome = "{minister:foreign} shows the evidence privately to six capitals. In four months, they promise, a joint statement."
 effects = { standing = 4, military = -2, press = -2 }
 [dilemma.options.why]
 standing = "Allies appreciate being trusted with sources."
@@ -249,7 +252,7 @@ advisor = "labour"
 tags = ["media", "rights", "arc:digital"]
 requires = { min_turn = 4 }
 text = """
-Four days before the Halden by-election, a video of Petra Halloran laughing about "lazy strikers" has been seen two million times. She never said it; the lab says it is fake. The platforms say it does not break their rules. Your candidate's lead is shrinking.
+Four days before the Halden by-election, a video of {minister:labour} laughing about "lazy strikers" has been seen two million times. None of it was ever said; the lab calls it a fake. The platforms say it does not break their rules. Your candidate's lead is shrinking.
 """
 [[dilemma.callbacks]]
 requires = { flags = ["named_durmark"] }
@@ -291,7 +294,7 @@ effects = { young = -3, press = -2 }
 [[dilemma.options]]
 label = "Rebut it and let it run"
 lean = 0
-outcome = "Halloran does a live interview with the forensic lab beside her. Some people believe her, but the video keeps spreading."
+outcome = "{surname:labour} does a live interview beside the forensic lab. Some people believe it, but the video keeps spreading."
 effects = { workers = -3, press = 2, fairness = 3 }
 confidence = { labour = -5 }
 [dilemma.options.why]

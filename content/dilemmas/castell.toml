@@ -7,7 +7,7 @@
 id = "castell_shares"
 title = "The Minister's Husband"
 advisor = "chief_of_staff"
-requires = { min_turn = 4, not_flags = ["resigned_foreign"] }
+requires = { min_turn = 4, in_post = ["foreign"] }
 weight = 12
 tags = ["scandal", "arc:castell"]
 text = """
@@ -17,7 +17,7 @@ Foreign Minister Mira Castell is three weeks from closing a shipping treaty with
 requires = { flags = ["owe_durmark"] }
 text = "Durmark still holds the favour you owe it. Its ambassador has already asked whether the treaty is 'still on schedule'."
 [[dilemma.callbacks]]
-requires = { flags = ["wilk_sacked"] }
+requires = { flags = ["wilk_sacked"], out_of_post = ["agriculture"] }
 text = "You sacked Wilk over a villa. The papers are asking whether the rule is the same for a minister from the capital."
 
 [[dilemma.options]]
@@ -114,12 +114,13 @@ effects = { press = -4, stability = -2 }
 
 [[dilemma]]
 id = "castell_messages"
+requires = { in_post = ["foreign"] }
 title = "Read Before Deleting"
 advisor = "justice"
 followup_only = true
 tags = ["scandal", "arc:castell"]
 text = """
-Leaked messages show Mira Castell told her husband the treaty's signing date a week before it was public. Halvard shares rose 30% that week. Amara Vos says it may be insider dealing. Castell says she was telling her husband when she'd be home.
+Leaked messages show Mira Castell told her husband the treaty's signing date a week before it was public. Halvard shares rose 30% that week. {minister:justice} says it may be insider dealing. Castell says she was telling her husband when she'd be home.
 """
 
 [[dilemma.options]]

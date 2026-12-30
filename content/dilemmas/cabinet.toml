@@ -8,7 +8,7 @@
 id = "finance_briefing"
 title = "Moravec Briefs Against You"
 advisor = "chief_of_staff"
-requires = { flags = ["disloyal_finance"], not_flags = ["resigned_finance"] }
+requires = { flags = ["disloyal_finance"], in_post = ["finance"] }
 once = false
 cooldown = 6
 weight = 30
@@ -21,13 +21,13 @@ requires = { flags = ["leaker_caught_finance"] }
 text = "You caught her leaking once before, and kept her. This time she has not bothered to hide it."
 [[dilemma.callbacks]]
 requires = { flags = ["vos_took_fall"] }
-text = "Moravec has watched Amara Vos take a fall for you. She has let it be known that she does not intend to be next."
+text = "Moravec has watched your Justice Minister take a fall for you. She has let it be known that she does not intend to be next."
 [[dilemma.callbacks]]
 requires = { flags = ["winter_plan"] }
-text = "She dates it, privately, to the night you gave Lind his winter money without asking the Treasury."
+text = "She dates it, privately, to the night you gave the hospitals their winter money without asking the Treasury."
 [[dilemma.callbacks]]
 requires = { flags = ["leadership_won"] }
-text = "You won the leadership contest Fenn's friends forced on you. Moravec voted for you, and wants you to remember it."
+text = "You won the leadership contest your Chief of Staff's friends forced on you. Moravec voted for you, and wants you to remember it."
 
 [[dilemma.options]]
 label = "Sack her"
@@ -124,7 +124,7 @@ text = "If you ignore this, the next briefing has a name on it, and it isn't her
 id = "interior_leak"
 title = "The Brand Memo"
 advisor = "chief_of_staff"
-requires = { flags = ["disloyal_interior"], not_flags = ["resigned_interior"] }
+requires = { flags = ["disloyal_interior"], in_post = ["interior"] }
 once = false
 cooldown = 6
 weight = 30
@@ -208,7 +208,7 @@ text = "You'd be telling our neighbours exactly where we are weakest. They read 
 id = "labour_rally"
 title = "Halloran Breaks Ranks"
 advisor = "chief_of_staff"
-requires = { flags = ["disloyal_labour"], not_flags = ["resigned_labour"] }
+requires = { flags = ["disloyal_labour"], in_post = ["labour"] }
 once = false
 cooldown = 6
 weight = 30
@@ -303,7 +303,7 @@ effects = { workers = -4, stability = -2 }
 id = "vos_shield"
 title = "Vos Offers to Fall"
 advisor = "chief_of_staff"
-requires = { flags = ["loyal_justice"], not_flags = ["resigned_justice"] }
+requires = { flags = ["loyal_justice"], in_post = ["justice"] }
 once = false
 cooldown = 12
 weight = 25
@@ -382,7 +382,7 @@ text = "Independent prosecutors answer to nobody, including when they come after
 id = "lind_open_letter"
 title = "Lind Signs the Letter"
 advisor = "chief_of_staff"
-requires = { flags = ["disloyal_health"], not_flags = ["resigned_health"] }
+requires = { flags = ["disloyal_health"], in_post = ["health"] }
 once = false
 cooldown = 6
 weight = 30
@@ -395,9 +395,9 @@ requires = { flags = ["leaker_caught_health"] }
 text = "You caught him leaking once before, and kept him. At least this time he signed it."
 [[dilemma.callbacks]]
 requires = { flags = ["fiscal_rule"] }
-text = "The letter quotes Moravec's borrowing cap by its section number. Lind helped them find it."
+text = "The letter quotes the Treasury's borrowing cap by its section number. Lind helped them find it."
 [[dilemma.callbacks]]
-requires = { flags = ["resigned_chief_of_staff"] }
+requires = { flags = ["resigned_chief_of_staff"], out_of_post = ["chief_of_staff"] }
 text = "With Aldo Fenn gone, nobody in your office saw this coming. Fenn would have."
 
 [[dilemma.options]]
@@ -481,7 +481,7 @@ effects = { farmers = -3, workers = -1 }
 id = "fenn_files"
 title = "Fenn's Files"
 advisor = "justice"
-requires = { flags = ["disloyal_chief_of_staff"], not_flags = ["resigned_chief_of_staff"] }
+requires = { flags = ["disloyal_chief_of_staff"], in_post = ["chief_of_staff"] }
 once = false
 cooldown = 6
 weight = 30

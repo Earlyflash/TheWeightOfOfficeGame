@@ -414,3 +414,29 @@ untruth = "They were wrong. The papers count your straight answers in your favou
 deflect = "The library of this house holds many lists, and the librarians are extremely helpful."
 attack = "Here's a list: every year his party governed. He may have it framed!"
 concede = "There is, and I'll put it in the library. It would be a poor government that couldn't write one."
+
+# While the reason for the ships is a secret (see "Secret briefings").
+[[question]]
+id = "ships_sent_away"
+topic = "The ships at Selm"
+minister = "interior"
+weight = 8
+requires = { flags = ["secret_three_ships", "ships_turned_away"] }
+text = "Three ships of grain came to Selm, and the {leader} sent them away from a country that queues for bread. Will we ever hear the real reason?"
+truth = "It was a fair question. There is a reason, and you could count on two hands the people in Calder who know it."
+deflect = "Ships arrive and ships depart. I understand that it's what they are for."
+attack = "If the honourable member wants to run the harbour, there is a rope that needs holding!"
+concede = "There is a reason, and I can't give it to you. I know how that sounds from over there."
+
+# After the attack in zero_hour.toml, once a judge has the files.
+[[question]]
+id = "zero_hour_judge"
+topic = "The inquiry"
+minister = "justice"
+weight = 6
+requires = { flags = ["zero_hour_inquiry"] }
+text = "A judge has every file on the attack. May I ask the {leader} for one page of it: the page with the date on which this government was told?"
+truth = "It was a fair question. There is a page like that, and the judge has already asked for it twice."
+deflect = "The judge has asked us all for patience. I recommend it to the honourable member."
+attack = "His party closed the last three inquiries it opened. I can see why a fourth alarms him!"
+concede = "There is such a page. She will print it, and I won't try to talk her out of it."

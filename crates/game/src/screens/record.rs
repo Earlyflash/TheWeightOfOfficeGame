@@ -156,7 +156,7 @@ impl LeaderApp {
                             RecordTab::Dilemmas => {
                                 codex_page(ui, &content, &order, profile, &mut pick, still);
                             }
-                            RecordTab::Career => career_page(ui, &profile.career),
+                            RecordTab::Career => career_page(ui, profile),
                             RecordTab::Compare => compare_page(ui, &content, profile),
                         }
                     });
@@ -774,7 +774,11 @@ fn compare_page(ui: &mut egui::Ui, c: &Content, profile: &Profile) {
 
 // --- Career --------------------------------------------------------------
 
-fn career_page(ui: &mut egui::Ui, career: &Career) {
+/// How many of your books the Career page has room for.
+const BOOKS: usize = 2;
+
+fn career_page(ui: &mut egui::Ui, profile: &Profile) {
+    let career = &profile.career;
     let pal = palette();
     if career.played == 0 {
         progress(ui, "Finish a game and its figures go here.".into());
@@ -792,6 +796,20 @@ fn career_page(ui: &mut egui::Ui, career: &Career) {
         })
         .collect();
     grid(ui, 3, &shown, &shown);
+    // Your own books (#627), newest first.
+    let mut books = (profile.runs.iter().rev())
+        .filter_map(|r| r.memoir.as_ref())
+        .take(if crate::style::large_text() { 1 } else { BOOKS })
+        .peekable();
+    if books.peek().is_some() {
+        ui.add_space(10.0);
+        crate::widgets::section(ui, "YOUR MEMOIRS");
+    }
+    for book in books {
+        let title = RichText::new(format!("\"{}\"", book.title)).ty(Type::Label);
+        ui.label(title.color(pal.gold));
+        ui.label(RichText::new(format!("A school history: {}", book.line)).ty(Type::Small));
+    }
 }
 
 /// The career figures: name, value and a line about it.

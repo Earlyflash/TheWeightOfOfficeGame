@@ -15,7 +15,7 @@ use crate::portraits::Portraits;
 use crate::style::palette;
 use crate::style::{Type, TypeExt};
 use eframe::egui::{self, Color32, RichText, Sense, Stroke, Vec2};
-use sim::content::{Choice, Dilemma, Effects, Stance};
+use sim::content::{Dilemma, Effects, Stance};
 use sim::game::Consequence;
 use sim::{ClueSource, Content, Game, TurnReport};
 
@@ -53,8 +53,10 @@ const BYLINE: &str = "By our political correspondent";
 /// Continue. Each page shows only when there is something on it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum ReportPage {
-    /// A minister's resignation letter (#381), before any of the news.
-    Resignation,
+    /// A minister's resignation letter (#381), before any of the news. Each
+    /// letter has a page of its own, counted from 0 in the order they went,
+    /// so several in one turn still fit the window (#644).
+    Resignation(usize),
     Front,
     Memo,
     /// The note from the minister who settled a paper you left (#568), and
@@ -81,9 +83,29 @@ const LINES_WITH_APPOINTMENT: usize = 4;
 /// The same in large text.
 const LINES_WITH_APPOINTMENT_LARGE: usize = 2;
 
+/// What `--report-page` calls each letter's page. One for every seat at the
+/// table, in case the whole cabinet walks out at once.
+const LETTERS: [&str; 8] = [
+    "resignation",
+    "resignation-2",
+    "resignation-3",
+    "resignation-4",
+    "resignation-5",
+    "resignation-6",
+    "resignation-7",
+    "resignation-8",
+];
+
 impl ReportPage {
-    pub(crate) const ALL: [ReportPage; 11] = [
-        ReportPage::Resignation,
+    pub(crate) const ALL: [ReportPage; 18] = [
+        ReportPage::Resignation(0),
+        ReportPage::Resignation(1),
+        ReportPage::Resignation(2),
+        ReportPage::Resignation(3),
+        ReportPage::Resignation(4),
+        ReportPage::Resignation(5),
+        ReportPage::Resignation(6),
+        ReportPage::Resignation(7),
         ReportPage::Front,
         ReportPage::Memo,
         ReportPage::Note,
@@ -98,7 +120,7 @@ impl ReportPage {
 
     fn label(self) -> &'static str {
         match self {
-            ReportPage::Resignation => "Resignation",
+            ReportPage::Resignation(_) => "Resignation",
             ReportPage::Front => "Front page",
             ReportPage::Memo => "Your deputy",
             ReportPage::Note => "The paper you left",
@@ -115,7 +137,7 @@ impl ReportPage {
     /// What `--report-page` calls it, for screenshots.
     pub(crate) fn name(self) -> &'static str {
         match self {
-            ReportPage::Resignation => "resignation",
+            ReportPage::Resignation(n) => LETTERS[n],
             ReportPage::Front => "front",
             ReportPage::Memo => "memo",
             ReportPage::Note => "note",
@@ -142,10 +164,11 @@ impl ReportPage {
         let street = !game.street_voices(r).is_empty() || from(ClueSource::Street);
         let inside = !r.callbacks.is_empty() || !r.events.is_empty();
         let cabinet = !r.cabinet.is_empty() || !r.appointments.is_empty();
+        let letters = r.cabinet.iter().filter(|c| c.resigned).count();
         Self::ALL
             .into_iter()
             .filter(|p| match p {
-                ReportPage::Resignation => r.cabinet.iter().any(|c| c.resigned),
+                ReportPage::Resignation(n) => *n < letters,
                 ReportPage::Front => true,
                 ReportPage::Memo => r.deputy.is_some(),
                 ReportPage::Note => !r.delegated.is_empty(),
@@ -287,8 +310,8 @@ fn page_body(
         ui.add_space(6.0);
     }
     match page {
-        ReportPage::Resignation => {
-            super::resignation::letter_page(ui, game, portraits, r);
+        ReportPage::Resignation(n) => {
+            super::resignation::letter_page(ui, game, portraits, r, n);
         }
         ReportPage::Front => lead_story(ui, game, portraits, r, hidden),
         ReportPage::Memo => {
@@ -771,10 +794,12 @@ fn lead_story(
     let content = &game.content;
     let deal = formed(game, r);
     let origin = decision(game, r).filter(|_| deal.is_none());
-    let secret = origin.and_then(|o| Some((o, secret_choice(game, o)?)));
+    let secret = origin.and_then(|o| Some((o, game.kept_from_public(o)?)));
+    // A secret's page carries the paper's story and yours: large text packs it.
+    let packed = tight(ui) || (secret.is_some() && crate::style::large_text());
     let (kick, head) = match (deal, secret, origin) {
         (Some(g), ..) => ("After the election", deal_headline(g).to_string()),
-        // The Courier hasn't heard: it leads on what the public can see.
+        // The Courier hasn't heard it all: it leads on what the public can see.
         (None, Some((_, c)), _) => (
             "This morning",
             headline(c.headline.as_deref().unwrap_or("")),
@@ -825,8 +850,8 @@ fn lead_story(
     if secret.is_none() {
         vote(ui);
     }
-    // On a short sheet the note's own heading takes the byline's line.
-    if secret.is_none() || !tight(ui) {
+    // When packed, the note's own heading takes the byline's line.
+    if secret.is_none() || !packed {
         ui.label(
             RichText::new(BYLINE)
                 .ty(Type::Caption)
@@ -859,7 +884,7 @@ fn lead_story(
     }
     story.extend(paragraphs.iter().map(|p| (sentence(p), false)));
     let body = |ui: &mut egui::Ui| {
-        let standfirst = if tight(ui) { Type::Body } else { Type::Lead };
+        let standfirst = if packed { Type::Body } else { Type::Lead };
         ui.label(RichText::new(&r.outcome).ty(standfirst));
         columns(
             ui,
@@ -938,18 +963,12 @@ fn deal_headline(g: &sim::Government) -> &'static str {
     }
 }
 
-/// The option taken in `o`, if it is one the public doesn't know about
-/// (#483).
-fn secret_choice<'a>(game: &'a Game, o: &sim::game::Origin) -> Option<&'a Choice> {
-    let d = game.content.dilemma(&o.dilemma)?;
-    d.options.iter().find(|c| c.label == o.choice && c.secret)
-}
-
 /// Why a delayed consequence happened, under its follow-up story. The paper
-/// never names a secret choice, so there it is a word to you instead.
+/// never names a choice the public doesn't know the whole of (#483, #632),
+/// so there it is a word to you instead.
 fn because(game: &Game, o: &sim::game::Origin) -> String {
     let when = dated(game, o.turn);
-    if secret_choice(game, o).is_some() {
+    if game.kept_from_public(o).is_some() {
         format!("Between us: this is “{}”, your choice in {when}.", o.choice)
     } else {
         format!(
@@ -1773,18 +1792,23 @@ mod tests {
             by: None,
         };
         let paid = origin("ransom_note", "Pay quietly");
-        assert!(secret_choice(&g, &paid).is_some());
+        assert!(g.kept_from_public(&paid).is_some());
         assert!(because(&g, &paid).starts_with("Between us:"));
         let refused = origin("ransom_note", "Refuse and rebuild");
-        assert!(secret_choice(&g, &refused).is_none());
+        assert!(g.kept_from_public(&refused).is_none());
         assert!(because(&g, &refused).contains("the government's choice"));
     }
 
     #[test]
     fn report_pages_parse_and_keep_their_order() {
-        for (i, p) in ReportPage::ALL.iter().enumerate() {
+        let (letters, news) = ReportPage::ALL.split_at(LETTERS.len());
+        // Every resignation comes before any of the news (#381).
+        for (n, p) in letters.iter().enumerate() {
+            assert_eq!(*p, ReportPage::Resignation(n));
+            assert_eq!(ReportPage::parse(LETTERS[n]), Some(*p));
+        }
+        for (i, p) in news.iter().enumerate() {
             let name = [
-                "resignation",
                 "front",
                 "memo",
                 "note",
@@ -1798,12 +1822,37 @@ mod tests {
             ][i];
             assert_eq!(ReportPage::parse(name), Some(*p));
         }
-        // A resignation comes before any of the news (#381).
-        assert_eq!(ReportPage::ALL[0], ReportPage::Resignation);
-        assert_eq!(ReportPage::ALL[1], ReportPage::Front);
+        assert_eq!(news[0], ReportPage::Front);
         // The street is the last page, after the news (#191).
         assert_eq!(ReportPage::ALL.last(), Some(&ReportPage::Street));
         assert_eq!(ReportPage::parse("back"), None);
+    }
+
+    #[test]
+    fn every_minister_who_goes_gets_a_page_for_their_letter() {
+        let g = game(1);
+        let seats = g.content.world.advisors.len();
+        assert!(seats <= LETTERS.len(), "{seats} seats need as many pages");
+        let gone = |advisor: &str, resigned| sim::game::CabinetReaction {
+            advisor: advisor.into(),
+            delta: -9,
+            resigned,
+        };
+        let r = TurnReport {
+            cabinet: vec![
+                gone("finance", true),
+                gone("labour", false),
+                gone("interior", true),
+            ],
+            ..Default::default()
+        };
+        let pages = ReportPage::shown(&g, &r);
+        let first = [
+            ReportPage::Resignation(0),
+            ReportPage::Resignation(1),
+            ReportPage::Front,
+        ];
+        assert_eq!(pages[..3], first);
     }
 
     #[test]

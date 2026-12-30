@@ -18,13 +18,13 @@ Your former minister has left the cabinet but not public life: a publisher has b
 """
 
 [[dilemma.callbacks]]
-requires = { flags = ["resigned_finance"] }
+requires = { flags = ["resigned_finance"], out_of_post = ["finance"] }
 text = "Ines Moravec kept her own copy of every budget draft. Her agent says so in the press release."
 [[dilemma.callbacks]]
-requires = { flags = ["resigned_justice"] }
+requires = { flags = ["resigned_justice"], out_of_post = ["justice"] }
 text = "Amara Vos's publisher describes the book as 'a lawyer's account, footnoted'."
 [[dilemma.callbacks]]
-requires = { flags = ["resigned_chief_of_staff"] }
+requires = { flags = ["resigned_chief_of_staff"], out_of_post = ["chief_of_staff"] }
 text = "Aldo Fenn has kept every memo, and every journalist in the capital knows it."
 
 [[dilemma.options]]
@@ -109,13 +109,13 @@ Your former minister's memoir, Nobody Asked Me, is out. It is mostly about the a
 """
 
 [[dilemma.callbacks]]
-requires = { flags = ["resigned_finance"] }
+requires = { flags = ["resigned_finance"], out_of_post = ["finance"] }
 text = "Ines Moravec's chapter on the budget is the one the bond desks have read twice."
 [[dilemma.callbacks]]
 requires = { flags = ["resigned_interior"] }
 text = "The security services asked to read the chapter about them first. They were not asked."
 [[dilemma.callbacks]]
-requires = { flags = ["resigned_health"] }
+requires = { flags = ["resigned_health"], out_of_post = ["health"] }
 text = "Dr. Lind's chapter on the wards is the one being read aloud in hospital staff rooms."
 [[dilemma.callbacks]]
 requires = { flags = ["memoir_injunction"] }

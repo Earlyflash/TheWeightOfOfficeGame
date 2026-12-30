@@ -37,6 +37,7 @@ fn left(values: &[(&str, i32)], carried: &[&str]) -> Inheritance {
         ending: Ending::Retired { terms: 2 },
         values: values.iter().map(|(k, v)| (k.to_string(), *v)).collect(),
         carried: carried.iter().map(|f| f.to_string()).collect(),
+        memoir: None,
     }
 }
 

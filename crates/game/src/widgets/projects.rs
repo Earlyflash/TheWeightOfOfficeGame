@@ -12,7 +12,7 @@ use crate::pad::{Prompt, prompt};
 use crate::portraits::Portraits;
 use crate::style::{Type, TypeExt, large_text, palette};
 use eframe::egui::{self, RichText, Sense, Stroke, StrokeKind, vec2};
-use sim::content::{Advice, Stance};
+use sim::content::{Advice, Effects, Stance};
 use sim::{Game, MeterDef, ProjectDef, ProjectMove};
 
 /// Widest the sheet gets, normally and packed, its list, and the gap
@@ -135,7 +135,7 @@ pub(crate) fn project_card(
                                 ui.label(
                                     RichText::new("Pick one to read its file.")
                                         .ty(Type::Body)
-                                        .color(palette().ink_faded),
+                                        .color(palette().ink_aside),
                                 );
                             }
                         }
@@ -178,7 +178,7 @@ fn row(ui: &mut egui::Ui, n: usize, p: &ProjectDef, on: bool) -> bool {
             ui.label(
                 RichText::new(format!("{} years of work", p.stage.len()))
                     .ty(Type::Caption)
-                    .color(palette().ink_faded),
+                    .color(palette().ink_aside),
             );
         })
         .response;
@@ -198,7 +198,7 @@ fn heading(ui: &mut egui::Ui, text: &str) {
     ui.label(
         RichText::new(text)
             .ty(Type::Label)
-            .color(palette().ink_faded),
+            .color(palette().ink_aside),
     );
 }
 
@@ -347,29 +347,39 @@ pub(super) fn strip(
                         Some(ProjectMove::Protect) => "Protect".to_string(),
                         _ => "Cancel".to_string(),
                     };
-                    let mut button = crate::style::button(label);
-                    if mv == *at {
-                        button = button
-                            .fill(palette().selected)
-                            .stroke(Stroke::new(1.5, palette().accent));
-                    }
+                    let button = if mv == *at {
+                        crate::style::chosen_button(label)
+                    } else {
+                        crate::style::button(label)
+                    };
                     if ui.add(button).on_hover_text(tip(&mv, def)).clicked() {
                         clicked = Some(mv);
                     }
                 }
                 ui.visuals_mut().override_text_color = ink;
                 // What that choice costs, before any stage is built.
-                let fx = match at {
-                    Some(ProjectMove::Cancel) => &def.cancelled.effects,
-                    Some(ProjectMove::Pause) => &def.paused.effects,
-                    None if run.paused => &def.paused.effects,
-                    _ => &def.cost,
-                };
+                let fx = year_effects(game, at);
                 let inks = (palette().ink_good, palette().ink_bad);
-                changes_row_in(ui, &game.content, fx, hidden, inks);
+                changes_row_in(ui, &game.content, &fx, hidden, inks);
             });
         });
     clicked
+}
+
+/// What the choice `mv` about the project under way does to the meters over
+/// the year, before any stage is built. The strip shows it, and "the year
+/// ahead" below counts it.
+pub(super) fn year_effects(game: &Game, mv: &Option<ProjectMove>) -> Effects {
+    let Some((def, run)) = game.project() else {
+        return Effects::new();
+    };
+    let fx = match mv {
+        Some(ProjectMove::Cancel) => &def.cancelled.effects,
+        Some(ProjectMove::Pause) => &def.paused.effects,
+        None if run.paused => &def.paused.effects,
+        _ => &def.cost,
+    };
+    fx.clone()
 }
 
 fn tip(mv: &Option<ProjectMove>, def: &ProjectDef) -> String {
@@ -400,7 +410,7 @@ fn pips(ui: &mut egui::Ui, built: usize, all: usize) {
         if n < built {
             ui.painter().rect_filled(pip, 0.0, palette().ink_good);
         }
-        let edge = Stroke::new(EDGE, palette().ink_faded);
+        let edge = Stroke::new(EDGE, palette().ink_aside);
         ui.painter().rect_stroke(pip, 0.0, edge, StrokeKind::Inside);
     }
     resp.on_hover_text(format!("{built} of {all} stages built"));

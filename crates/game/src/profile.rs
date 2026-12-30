@@ -9,7 +9,8 @@
 use crate::LeaderApp;
 use crate::seeds::{self, Score};
 use serde::{Deserialize, Serialize};
-use sim::{Content, Game, Inheritance, Reward, Scenario, ScenarioResult, Unlocks};
+use sim::own_memoir::{Shelved, publish};
+use sim::{Content, Game, Inheritance, Memoir, Reward, Scenario, ScenarioResult, Unlocks};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::sync::Arc;
@@ -59,9 +60,21 @@ pub(crate) struct Run {
     pub(crate) left: Option<Inheritance>,
     /// The country it took over, if it followed another career.
     pub(crate) began: Option<Inheritance>,
+    /// The player's own book about it (#627), if they wrote one.
+    pub(crate) memoir: Option<Memoir>,
 }
 
 impl Run {
+    /// The country it left has its memoirs on the shelf.
+    fn shelve(&mut self) {
+        if let Some(left) = &mut self.left {
+            left.memoir = self.memoir.as_ref().map(|b| Shelved {
+                title: b.title.clone(),
+                line: b.line.clone(),
+            });
+        }
+    }
+
     /// Whether this is `game`. Its last point is left out: going on into
     /// opposition replaces it.
     pub(crate) fn is(&self, game: &Game) -> bool {
@@ -207,7 +220,9 @@ impl Profile {
         let opposition = &game.content.world.election.opposition;
         let sequel = opposition.as_ref().filter(|_| st.opposition);
         let counts = |id: &str| sequel.is_none_or(|o| o.dilemma == id);
-        for id in st.seen.keys().filter(|id| counts(id)) {
+        // Dilemmas from player packs (#628) have no page to go on.
+        let ours = |id: &str| content.dilemma(id).is_some();
+        for id in st.seen.keys().filter(|id| counts(id) && ours(id)) {
             self.dilemmas.entry(id.clone()).or_default().games += 1;
         }
         // Once per game, however often a dilemma came round.
@@ -243,6 +258,22 @@ impl Profile {
         }
     }
 
+    /// `game`, if it is one of those kept.
+    pub(crate) fn run_of(&self, game: &Game) -> Option<&Run> {
+        self.runs.iter().rev().find(|r| r.is(game))
+    }
+
+    /// Keep the memoirs written about `game`, where a later career finds
+    /// them too. Returns whether the game is still kept.
+    pub(crate) fn shelve(&mut self, game: &Game, book: Memoir) -> bool {
+        let Some(run) = self.runs.iter_mut().rev().find(|r| r.is(game)) else {
+            return false;
+        };
+        run.memoir = Some(book);
+        run.shelve();
+        true
+    }
+
     /// Keep a finished game to compare with later ones. One that went on
     /// into opposition is already there.
     pub(crate) fn keep_run(&mut self, game: &Game, today: &str) {
@@ -252,6 +283,7 @@ impl Profile {
             // What it leaves is how things stand now.
             if let Some(run) = self.runs.iter_mut().rev().find(|r| r.is(game)) {
                 run.left = Inheritance::of(game);
+                run.shelve();
             }
             return;
         }
@@ -266,6 +298,7 @@ impl Profile {
             meters: (st.trend.last()).map_or_else(BTreeMap::new, |s| s.values.clone()),
             left: Inheritance::of(game),
             began: st.inheritance.clone(),
+            memoir: None,
         });
         let spare = self.runs.len().saturating_sub(RUNS);
         self.runs.drain(..spare);
@@ -344,6 +377,20 @@ impl LeaderApp {
             let before = self.profile.runs.last().and_then(|r| r.left.clone());
             let game = play_out(&content, seed, before.filter(|_| self.args.inherit));
             self.profile.keep_run(&game, &crate::telemetry::today());
+            if let Some(book) = publish(&game, &crate::screens::sample_memoir(&game)) {
+                self.profile.shelve(&game, book);
+            }
+        }
+    }
+
+    /// The player published their memoirs of the game just ended.
+    pub(crate) fn keep_memoir(&mut self, book: Memoir) {
+        let Some(game) = &self.game else { return };
+        if self.profile.shelve(game, book)
+            && let Some(dir) = crate::save::save_dir()
+            && self.saving_enabled()
+        {
+            self.profile.save_to(&dir);
         }
     }
 
@@ -369,7 +416,7 @@ impl LeaderApp {
             self.profile.keep_run(game, &crate::telemetry::today());
             self.recorded = cause;
         }
-        if let (Some(result), Some(sc)) = (game.scenario_result(), game.content.active_scenario()) {
+        if let (Some(result), Some(sc)) = (earned(game), game.content.active_scenario()) {
             let today = crate::telemetry::today();
             let had = self.profile.unlocks(content);
             let news = self
@@ -411,6 +458,12 @@ impl LeaderApp {
         let leader = self.game.as_ref().and_then(|g| g.content.leader.clone());
         self.new_game(leader.as_ref());
     }
+}
+
+/// The scenario result `game` earns: none with player packs in it (#628),
+/// so they bring no medals or unlocks.
+fn earned(game: &Game) -> Option<ScenarioResult> {
+    game.scenario_result().filter(|_| !game.uses_packs())
 }
 
 /// Play `seed` to its end like `--autoplay --form-default`.
@@ -475,6 +528,30 @@ pub(crate) mod tests {
         let r = p.record("a").unwrap();
         assert_eq!(r.best, Gold);
         assert_eq!(r.first_beaten.as_deref(), Some("2026-12-02"));
+    }
+
+    #[test]
+    fn a_game_with_packs_earns_nothing_and_keeps_its_dilemmas_out_of_the_codex() {
+        let c = Content::load_dir(sim::find_content_dir().expect("content dir")).unwrap();
+        let pack = crate::packs::tests::example(&c);
+        let goals = |s: &&Scenario| s.goal.is_some();
+        let sc = (c.scenarios.iter().find(goals).expect("one with a goal"))
+            .id
+            .clone();
+        let start = |c: &Content| Arc::new(c.with_scenario(&sc).unwrap());
+        assert!(earned(&play_out(&start(&c), 3, None)).is_some());
+        let with = start(&c.with_packs([&pack]));
+        let met = |g: &Game| g.state.seen.keys().any(|id| c.dilemma(id).is_none());
+        let game = (1..200)
+            .map(|seed| play_out(&with, seed, None))
+            .find(met)
+            .expect("a pack's dilemma comes up");
+        assert!(game.scenario_result().is_some());
+        assert_eq!(earned(&game), None);
+        let mut p = Profile::default();
+        p.add_game(&game, &c);
+        assert_eq!(p.career.played, 1);
+        assert!(p.dilemmas.keys().all(|id| c.dilemma(id).is_some()));
     }
 
     #[test]
@@ -662,9 +739,43 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn memoirs_are_kept_with_the_game_and_handed_on() {
+        let dir = sim::find_content_dir().expect("content");
+        let c = Arc::new(Content::load_dir(dir).expect("loads"));
+        let mut p = Profile::default();
+        let first = (1..60)
+            .map(|seed| play_out(&c, seed, None))
+            .find(|g| g.can_lead_opposition() && !sim::own_memoir::chapters(g).is_empty());
+        let mut first = first.expect("a lost election to write about");
+        let book = publish(&first, &crate::screens::sample_memoir(&first)).unwrap();
+        assert!(!p.shelve(&first, book.clone()), "not kept yet");
+        p.keep_run(&first, "2026-12-30");
+        assert!(p.shelve(&first, book.clone()));
+        let text = serde_json::to_string(&p).unwrap();
+        let mut p: Profile = serde_json::from_str(&text).unwrap();
+        assert_eq!(p.run_of(&first).unwrap().memoir, Some(book.clone()));
+
+        // The next leader finds it, and the careers are still linked.
+        let left = p.runs[0].left.clone();
+        let next = play_out(&c, 3, left);
+        let said = next.handover_memoirs().expect("a book on the shelf");
+        assert!(said.contains(&book.title) && said.contains(&book.line));
+        assert!(!said.contains(['{', '}']), "{said}");
+        p.keep_run(&next, "2026-12-30");
+        assert_eq!(p.followed(1), Some(0));
+
+        // Going on into opposition doesn't take it off the shelf.
+        first.lead_opposition().unwrap();
+        first.choose(first.available_options()[0].0).unwrap();
+        p.keep_run(&first, "2026-12-30");
+        assert!(p.runs[0].left.as_ref().unwrap().memoir.is_some());
+    }
+
+    #[test]
     fn a_game_kept_before_inheritances_still_loads() {
         let p: Profile = serde_json::from_str(r#"{"runs": [{"seed": 5}]}"#).unwrap();
         assert_eq!(p.runs[0].left, None);
+        assert_eq!(p.runs[0].memoir, None);
         assert_eq!(p.followed(0), None);
     }
 }
