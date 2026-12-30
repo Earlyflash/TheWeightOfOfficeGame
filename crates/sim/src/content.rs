@@ -961,6 +961,13 @@ pub struct Requirements {
     /// meter id -> value must be <= this
     #[serde(default)]
     pub max: BTreeMap<String, i32>,
+    /// Seats still held by the minister `world.toml` puts in them: for texts
+    /// that name that person (see [`crate::posts`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub in_post: Vec<String>,
+    /// Seats whose minister in `world.toml` has left the cabinet.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub out_of_post: Vec<String>,
 }
 
 impl Requirements {
@@ -972,6 +979,8 @@ impl Requirements {
             && self.any_flags.is_empty()
             && self.min.is_empty()
             && self.max.is_empty()
+            && self.in_post.is_empty()
+            && self.out_of_post.is_empty()
     }
 
     /// Whether only a career in an inherited country can meet this (see

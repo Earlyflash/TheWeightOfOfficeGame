@@ -18,7 +18,7 @@ Calder's prisons are 99% full. Last week a judge in Selm sent a man home for wan
 
 [[dilemma.callbacks]]
 requires = { flags = ["surveillance"] }
-text = "Brand's new surveillance powers have filled the remand wings."
+text = "{surname:interior}'s new surveillance powers have filled the remand wings."
 
 [[dilemma.callbacks]]
 requires = { flags = ["state_of_exception"] }
@@ -163,7 +163,7 @@ effects = { farmers = 2, treasury = -2 }
 [[dilemma.options]]
 label = "Stop jailing short sentences"
 lean = -2
-outcome = "From next month, anyone facing less than a year gets a community order instead: unpaid work, curfews, treatment. Vos calls it the end of the revolving door. Brand calls it the end of deterrence."
+outcome = "From next month, anyone facing less than a year gets a community order instead: unpaid work, curfews, treatment. {surname:justice} calls it the end of the revolving door. {surname:interior} calls it the end of deterrence."
 effects = { treasury = 2, young = 2, business = -2, stability = -2, fairness = 2, security = -3 }
 [dilemma.options.why]
 treasury = "Community orders cost a fraction of a cell."
@@ -199,7 +199,7 @@ requires = { flags = ["released_reoffended", "early_release"] }
 weight = 30
 tags = ["justice", "security", "press", "arc:justice"]
 text = """
-The nurse attacked in Kessel will live, but will not work again. Her brother, a bus driver called Piet Halden, is outside Parliament every morning with her photograph. Brand's briefing is short: the man had been flagged as a risk, and released anyway under your scheme.
+The nurse attacked in Kessel will live, but will not work again. Her brother, a bus driver called Piet Halden, is outside Parliament every morning with her photograph. The briefing from {minister:interior} is short: the man had been flagged as a risk, and released anyway under your scheme.
 """
 
 [[dilemma.callbacks]]

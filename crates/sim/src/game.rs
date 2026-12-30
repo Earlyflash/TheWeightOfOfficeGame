@@ -428,6 +428,8 @@ pub enum ReshuffleError {
     SameSeat,
     /// The grudge from being moved would make a minister resign.
     WouldResign,
+    /// A paper on the desk is about them.
+    OnDesk,
 }
 
 impl std::fmt::Display for ReshuffleError {
@@ -444,6 +446,7 @@ impl std::fmt::Display for ReshuffleError {
             ReshuffleError::NotACandidate => write!(f, "they are not in line for that seat"),
             ReshuffleError::SameSeat => write!(f, "pick two different ministers"),
             ReshuffleError::WouldResign => write!(f, "being moved would make them resign"),
+            ReshuffleError::OnDesk => write!(f, "the paper on your desk is about them"),
         }
     }
 }
@@ -1284,7 +1287,7 @@ impl Game {
                 .filter(|c| self.meets(&c.requires))
                 .map(|c| c.text.trim().to_string()),
         );
-        out
+        out.iter().map(|p| self.name_ministers(p)).collect()
     }
 
     /// Options the player may pick right now, with their original indices.
@@ -1998,7 +2001,7 @@ impl Game {
     /// its outcome. The GUI calls this; bots and `polsim` always choose.
     pub fn time_out(&mut self) -> Result<TurnReport, GameError> {
         let u = self.urgent().ok_or(GameError::NotUrgent)?;
-        let text = u.text.trim().to_string();
+        let text = self.name_ministers(u.text.trim());
         let option = u.default_option.saturating_sub(1);
         let mut report = self.choose(option)?;
         report.outcome = format!("{text}\n\n{}", report.outcome);
@@ -2208,7 +2211,8 @@ impl Game {
         let mut outcome = if choice.outcome.trim().is_empty() {
             choice.label.clone()
         } else {
-            choice.outcome.trim().to_string()
+            // Before the choice changes who is in the cabinet.
+            self.name_ministers(choice.outcome.trim())
         };
 
         // Callbacks and cabinet reactions are judged against the past,
@@ -2252,7 +2256,7 @@ impl Game {
             .map(|(k, v)| Consequence {
                 meter: k.clone(),
                 delta: *v,
-                why: self.content.reason(k, *v, &effects, &choice.why),
+                why: self.name_ministers(&self.content.reason(k, *v, &effects, &choice.why)),
             })
             .collect();
         let mut changes = direct;
@@ -2289,7 +2293,7 @@ impl Game {
             self.schedule(&cb.delayed, &origin, &warned, &backed);
             callbacks.push(LogEntry {
                 turn,
-                text: cb.text.trim().to_string(),
+                text: self.name_ministers(cb.text.trim()),
                 changes: c,
                 origin: None,
                 proven_right: Vec::new(),
@@ -2804,6 +2808,9 @@ impl Game {
         if !self.in_cabinet(advisor) {
             return Err(ReshuffleError::Vacant);
         }
+        if self.on_desk(advisor) {
+            return Err(ReshuffleError::OnDesk);
+        }
         if self.candidates(advisor).is_empty() {
             return Err(ReshuffleError::NoReplacement);
         }
@@ -2909,6 +2916,9 @@ impl Game {
         }
         if a == b {
             return Err(ReshuffleError::SameSeat);
+        }
+        if self.on_desk(a) || self.on_desk(b) {
+            return Err(ReshuffleError::OnDesk);
         }
         for id in [a, b] {
             if self.confidence(id) + self.move_grudge(id) <= cab.resign_below {
@@ -3517,9 +3527,12 @@ impl Game {
             } else {
                 origin.turn + d.in_turns.max(1)
             };
+            // It names whoever you dealt with, even if they have gone since.
+            let mut delayed = d.clone();
+            delayed.text = self.name_ministers(&delayed.text);
             self.state.scheduled.push(Scheduled {
                 due,
-                delayed: d.clone(),
+                delayed,
                 origin: origin.clone(),
                 warned: warned.to_vec(),
                 backed: backed.to_vec(),
@@ -3726,6 +3739,7 @@ impl Game {
             && (r.any_flags.is_empty() || r.any_flags.iter().any(|f| self.state.flags.contains(f)))
             && r.min.iter().all(|(k, v)| value(k) >= *v)
             && r.max.iter().all(|(k, v)| value(k) <= *v)
+            && self.posts_hold(r)
     }
 
     pub(crate) fn eligible(&self, d: &Dilemma) -> bool {
@@ -3793,10 +3807,17 @@ impl Game {
                     })
                 })
         };
+        // Nor does one about a minister who has left the post, even if you
+        // slept on it.
+        let gone = |g: &Self, id: &str| {
+            g.content
+                .dilemma(id)
+                .is_some_and(|d| !g.posts_hold(&d.requires))
+        };
         let stale: Vec<usize> = (0..self.state.queued.len())
             .filter(|&i| {
                 let (due, id) = &self.state.queued[i];
-                skipped(self, id) || (*due <= turn && recent(self, id))
+                skipped(self, id) || (*due <= turn && (recent(self, id) || gone(self, id)))
             })
             .collect();
         for i in stale.into_iter().rev() {

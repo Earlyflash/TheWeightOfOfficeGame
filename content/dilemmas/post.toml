@@ -13,7 +13,7 @@ text = """
 A television drama about Calder Post has the country in tears. Over fifteen years, more than four hundred branch managers were convicted of theft on evidence from Ledger, the Post's accounts system. Ledger was faulty and invented the missing money. Some of them went to prison, and some have since died. The appeal courts are clearing them one slow case at a time.
 """
 [[dilemma.callbacks]]
-requires = { flags = ["vos_took_fall"] }
+requires = { flags = ["vos_took_fall"], in_post = ["justice"] }
 text = "Amara Vos has already taken one hit for leaning on prosecutors. She would rather not be seen leaning on judges."
 
 [[dilemma.options]]

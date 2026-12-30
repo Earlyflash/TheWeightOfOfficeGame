@@ -6,7 +6,7 @@
 id = "minister_scandal"
 title = "The Minister's Villa"
 advisor = "chief_of_staff"
-requires = { min_turn = 2, not_flags = ["resigned_agriculture"] }
+requires = { min_turn = 2, in_post = ["agriculture"] }
 weight = 14
 tags = ["scandal", "arc:wilk"]
 text = """
@@ -91,13 +91,14 @@ effects = { press = -8, young = -5, farmers = -3 }
 
 [[dilemma]]
 id = "inquiry_report"
+requires = { in_post = ["agriculture"] }
 title = "The Inquiry Reports"
 deferrable = false   # Parliament reads it tomorrow
 advisor = "chief_of_staff"
 followup_only = true
 tags = ["scandal", "arc:wilk"]
 text = """
-The inquiry into Wilk's villa is back. It finds 'serious irregularities' — and notes that your own office was copied on two of the contracts. You have the report a day before Parliament. Aldo Fenn says he never read the emails. He might even be telling the truth.
+The inquiry into Wilk's villa is back. It finds 'serious irregularities' — and notes that your own office was copied on two of the contracts. You have the report a day before Parliament. {minister:chief_of_staff} claims never to have read the emails. It might even be true.
 """
 
 [[dilemma.options]]
@@ -144,19 +145,19 @@ text = "My ministry commissioned that inquiry. If you black it out, find yoursel
 [[dilemma.options.delayed]]
 in_turns = 3
 chance = 0.85
-text = "The unredacted report leaks. The blacked-out pages were the ones mentioning your office — and the leak includes Amara Vos's memo warning you not to redact them."
+text = "The unredacted report leaks. The blacked-out pages were the ones mentioning your office — and the leak includes {minister:justice}'s memo warning you not to redact them."
 effects = { press = -12, young = -6, stability = -4 }
 set_flags = ["inquiry_leaked"]
 
 [[dilemma.options]]
-label = "Make Fenn resign to protect the presidency"
+label = "Make your Chief of Staff resign to protect you"
 lean = 0
-outcome = "Fenn reads the statement you drafted for him. He doesn't look at you once."
+outcome = "{surname:chief_of_staff} reads out the statement you drafted, and doesn't look at you once."
 effects = { press = 2, stability = -1 }
 confidence = { chief_of_staff = -100, justice = -5 }
 [dilemma.options.why]
 press = "A scalp, at least."
-stability = "Rumours about why he really went."
+stability = "Rumours about the real reason for it."
 [[dilemma.options.advice]]
 advisor = "finance"
 stance = "for"
@@ -172,7 +173,7 @@ text = "After everything I've cleaned up for you? I keep copies of everything, y
 id = "wilk_memoir"
 title = "The Tell-All"
 advisor = "chief_of_staff"
-requires = { flags = ["wilk_sacked"], min_turn = 9 }
+requires = { flags = ["wilk_sacked"], min_turn = 9, out_of_post = ["agriculture"] }
 weight = 30
 tags = ["scandal", "rural", "arc:wilk"]
 text = """
@@ -249,14 +250,14 @@ advisor = "chief_of_staff"
 weight = 12
 tags = ["rights", "media"]
 text = """
-Kanal Nord has run a month of hostile coverage — some of it fair, some of it invented. Its owner is a businessman whose port concession you didn't renew. Aldo Fenn suggests the state regulator could 'review' its broadcast licence. Nobody would need to know it was your idea.
+Kanal Nord has run a month of hostile coverage — some of it fair, some of it invented. Its owner is a businessman whose port concession you didn't renew. {minister:chief_of_staff} suggests the state regulator could 'review' its broadcast licence. Nobody would need to know it was your idea.
 """
 [[dilemma.callbacks]]
 requires = { flags = ["prosecuted_leaker"] }
 text = "Kanal Nord's lead story this week: an hour-long special on Lena Ostrova, the whistleblower you charged with treason."
 [[dilemma.callbacks]]
 requires = { flags = ["inquiry_leaked"] }
-text = "Half of Kanal Nord's hostile coverage is about the black bars on the Wilk inquiry. That part, at least, they didn't invent."
+text = "Half of Kanal Nord's hostile coverage is about the black bars on the villa inquiry. That part, at least, they didn't invent."
 
 # Two accounts of where the invented stories came from: see docs/CONTENT.md, "Conflicting briefings".
 [dilemma.briefings]
@@ -337,7 +338,7 @@ stance = "against"
 text = "Our ambassadors will spend a year explaining this."
 [[dilemma.options.callbacks]]
 requires = { flags = ["inquiry_leaked"] }
-text = "Because your office redacted the Wilk inquiry, nobody believes the licence review is about 'compliance'."
+text = "Because your office redacted the villa inquiry, nobody believes the licence review is about 'compliance'."
 effects = { press = -4, young = -3 }
 
 [[dilemma.options]]
@@ -381,7 +382,7 @@ requires = { flags = ["army_selm"] }
 text = "Many carry photographs from the Selm docks: soldiers loading cargo past the picket lines. The banner over the stage reads 'NOT AGAIN'."
 [[dilemma.callbacks]]
 requires = { flags = ["surveillance"] }
-text = "Brand mentions, almost in passing, that the new surveillance powers have already identified the organisers. 'We know who they all are.'"
+text = "{surname:interior} mentions, almost in passing, that the new surveillance powers have already identified the organisers. 'We know who they all are.'"
 [[dilemma.callbacks]]
 requires = { flags = ["conscription"] }
 text = "A whole school year marches in together, call-up papers held above their heads. Some are already in uniform."
@@ -702,7 +703,7 @@ effects = { press = -8, stability = -3 }
 [[dilemma.options]]
 label = "Fire the transport chiefs"
 lean = 1
-outcome = "Six officials are dismissed. Brand calls it 'a cleansing'. The civil service calls it scapegoating."
+outcome = "Six officials are dismissed. {surname:interior} calls it 'a cleansing'. The civil service calls it scapegoating."
 effects = { press = 2, stability = -1, workers = -2 }
 [dilemma.options.why]
 press = "Heads roll; the papers are satisfied for now."
@@ -723,7 +724,7 @@ text = "They were told there was no money for repairs. You're firing them for fo
 [[dilemma.options]]
 label = "Launch an emergency bridge-repair fund"
 lean = -2
-outcome = "Every bridge in Calder will be inspected within a year. Moravec calculates the bill and goes pale."
+outcome = "Every bridge in Calder will be inspected within a year. {surname:finance} calculates the bill and goes pale."
 effects = { treasury = -11, economy = 2, workers = 3, stability = 3, security = 3 }
 [dilemma.options.why]
 treasury = "Four hundred bridges, all inspected and many repaired."
@@ -792,7 +793,7 @@ requires = { flags = ["marriage_whipped"] }
 text = "The rural bishops have not forgotten the marriage vote. Their parishes are where the wells are drying, and from the pulpit they say the capital only listens to itself."
 
 [[dilemma.callbacks]]
-requires = { flags = ["backed_wilk"] }
+requires = { flags = ["backed_wilk"], in_post = ["agriculture"] }
 text = "Jonas Wilk, who owes you for standing by him over the villa, has already promised the farmers their water. He assures you it will be 'fine'."
 
 [[dilemma.callbacks]]
@@ -869,7 +870,7 @@ text = "Hospitals without water in a heatwave. I won't be responsible for that."
 label = "Ration water fairly for everyone"
 capital = { gain = 1, why = "No friends were let off, and your rivals had to admit it." }
 lean = -1
-outcome = "Everyone gets less. Nobody is happy, which Fenn says is the sign of a fair decision."
+outcome = "Everyone gets less. Nobody is happy, which {surname:chief_of_staff} says is the sign of a fair decision."
 effects = { farmers = -3, young = 2, stability = 1, economy = -2, fairness = 3 }
 set_flags = ["varn_drought", "water_rationed"]
 [dilemma.options.why]
@@ -890,7 +891,7 @@ advisor = "agriculture"
 stance = "against"
 text = "'Fair' means half the farms in the Varn valley go bankrupt."
 [[dilemma.options.callbacks]]
-requires = { flags = ["backed_wilk"] }
+requires = { flags = ["backed_wilk"], in_post = ["agriculture"] }
 text = "Because Wilk had already promised the farmers their water, he is humiliated — and lets them know it was your decision."
 effects = { farmers = -4 }
 

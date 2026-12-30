@@ -278,7 +278,7 @@ requires = { flags = ["ransom_paid"] }
 text = "Kell's handlers add one detail: his last tip traced part of the Sorr ransom through a Selm money-changer."
 [[dilemma.callbacks]]
 requires = { flags = ["surveillance"] }
-text = "Tomas Brand points out that the new interception powers are no substitute for a man inside the room."
+text = "{minister:interior} points out that the new interception powers are no substitute for a man inside the room."
 
 [[dilemma.options]]
 label = "Charge him: the law is the law"
@@ -623,7 +623,7 @@ A year into the assisted dying law, a coroner in the Varn valley has referred th
 """
 
 [[dilemma.callbacks]]
-requires = { flags = ["free_vote_split"] }
+requires = { flags = ["free_vote_split"], in_post = ["health"] }
 text = "Dr. Oskar Lind voted against the law in the free vote and has never pretended otherwise. He has asked to brief you on the Annor case himself."
 
 [[dilemma.options]]

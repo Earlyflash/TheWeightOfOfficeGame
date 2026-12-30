@@ -10,7 +10,7 @@ weight = 14
 tags = ["health", "arc:fever"]
 subjects = ["epidemics"]
 text = """
-A respiratory virus is spreading in the eastern provinces. Hospitals there are at capacity. Oskar Lind wants a two-week national lockdown starting tomorrow. Ines Moravec says two weeks will become two months, and that a lockdown kills too — just more slowly, and off camera.
+A respiratory virus is spreading in the eastern provinces. Hospitals there are at capacity. {minister:health} wants a two-week national lockdown starting tomorrow. {minister:finance} says two weeks will become two months, and that a lockdown kills too — just more slowly, and off camera.
 """
 
 # Two accounts of how deadly the fever is: see docs/CONTENT.md, "Conflicting briefings".
@@ -327,7 +327,7 @@ weight = 25
 tags = ["health", "rights", "arc:fever"]
 subjects = ["epidemics"]
 text = """
-A vaccine for the fever has arrived. It's safe and effective, but uptake in the provinces is under 40%, and the fever is still killing people there. Lind wants to require it for teachers, care workers and anyone entering a hospital.
+A vaccine for the fever has arrived. It's safe and effective, but uptake in the provinces is under 40%, and the fever is still killing people there. {minister:health} wants to require it for teachers, care workers and anyone entering a hospital.
 """
 
 # Two accounts of why so few are vaccinated: see docs/CONTENT.md, "Conflicting briefings".

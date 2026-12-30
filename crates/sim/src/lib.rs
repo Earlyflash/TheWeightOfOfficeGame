@@ -25,6 +25,7 @@ pub mod legacy;
 pub mod newsroom;
 pub mod path;
 pub mod policies;
+pub mod posts;
 pub mod press;
 pub mod projects;
 pub mod questions;
