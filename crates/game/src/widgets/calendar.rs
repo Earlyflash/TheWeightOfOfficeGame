@@ -54,10 +54,10 @@ fn term_months(game: &Game, turn: u32) -> (u32, u32) {
     (game.month_at(start), game.month_at(start + tpt))
 }
 
-/// Months from `month` to the end of the term `turn` is in, when the
-/// country votes.
+/// Months from `month` to the election, held in the last month of the term
+/// `turn` is in: 0 in the election month itself.
 fn months_to_election(game: &Game, turn: u32, month: u32) -> u32 {
-    term_months(game, turn).1.saturating_sub(month)
+    term_months(game, turn).1.saturating_sub(month + 1)
 }
 
 /// Where the calendar has got to at `t` seconds: the page on top, how far
@@ -489,11 +489,17 @@ mod tests {
         let game = Game::new(content, 1);
         let per = game.content.world.game.months_per_turn;
         let left = |turn| months_to_election(&game, turn, game.month_at(turn));
-        assert_eq!(left(0), tpt * per);
-        let last = left(tpt - 1);
-        assert!(last >= 1 && last <= game.content.world.game.month_gap[1]);
+        // January of the first year to December of the last.
+        assert_eq!(left(0), tpt * per - 1);
+        assert!(left(tpt - 1) < game.content.world.game.month_gap[1]);
         // The second term counts down afresh.
-        assert_eq!(left(tpt), tpt * per);
+        assert_eq!(left(tpt), tpt * per - 1);
+        // The election month is the vote itself, and the Chronicle's date
+        // for it is the same month.
+        let vote = game.election_month();
+        assert_eq!(date_label(vote), "December, Year 3");
+        assert_eq!(months_to_election(&game, 0, vote), 0);
+        assert_eq!(months_to_election(&game, 0, vote - 4), 4);
     }
 
     /// Play the whole show at 60 frames a second and count the page sounds.
