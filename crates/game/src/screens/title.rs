@@ -37,6 +37,7 @@ enum MenuItem {
     NewGame,
     Careers,
     Seeds,
+    Packs,
     HowToPlay,
     Record,
     Options,
@@ -54,6 +55,7 @@ impl MenuItem {
             MenuItem::NewGame => "Take the oath",
             MenuItem::Careers => "Careers",
             MenuItem::Seeds => "Daily challenge, seeds",
+            MenuItem::Packs => "Player packs",
             MenuItem::HowToPlay => "How to play",
             MenuItem::Record => "Your record",
             MenuItem::Options => "Options",
@@ -115,6 +117,7 @@ impl LeaderApp {
         }
         items.extend([
             MenuItem::Seeds,
+            MenuItem::Packs,
             MenuItem::HowToPlay,
             MenuItem::Record,
             MenuItem::Options,
@@ -170,6 +173,7 @@ impl LeaderApp {
             && !self.title.credits
             && self.title.record.is_none()
             && self.title.seeds.is_none()
+            && self.title.packs.is_none()
             && self.title.careers.is_none();
         if menu_live {
             let keys = keys::bindings(ui.ctx());
@@ -264,6 +268,12 @@ impl LeaderApp {
                                 // Credits and Quit share the last row, so the
                                 // menu fits a small window with careers saved.
                                 let last = items.len() - 2;
+                                // Every row there can be, in large text,
+                                // needs the gaps between them too.
+                                let gap = match crate::style::large_text() && last > 6 {
+                                    true => 2.0,
+                                    false => 4.0,
+                                };
                                 for (n, item) in items[..last].iter().enumerate() {
                                     row(ui, n, full);
                                     if let (MenuItem::Continue, Some(career)) =
@@ -275,7 +285,7 @@ impl LeaderApp {
                                                 .color(palette().muted),
                                         );
                                     }
-                                    ui.add_space(4.0);
+                                    ui.add_space(gap);
                                 }
                                 ui.horizontal(|ui| {
                                     ui.spacing_mut().item_spacing.x = ROW_GAP;
@@ -283,9 +293,10 @@ impl LeaderApp {
                                     row(ui, last + 1, (full - ROW_GAP) / 2.0);
                                 });
                                 ui.add_space(4.0);
-                                if let Some(why) = self.careers.trouble() {
+                                if self.careers.trouble().is_some() {
                                     ui.add_space(8.0);
-                                    let why = format!("Your saved game can't be continued: {why}.");
+                                    let why = "Your saved game can't be continued. \
+                                               Careers says why.";
                                     ui.label(RichText::new(why).color(palette().bad));
                                 }
                                 if let Some(log) = self.crashed.clone() {
@@ -378,6 +389,11 @@ impl LeaderApp {
             }
         }
 
+        if self.title.packs.is_some() && self.packs_window(ui.ctx()) {
+            self.title.packs = None;
+            self.title.focus = position(&items, MenuItem::Packs);
+        }
+
         if self.title.how_to_play && self.how_to_play_window(ui.ctx()) {
             self.title.how_to_play = false;
         }
@@ -389,7 +405,15 @@ impl LeaderApp {
                 }
             }
             Some(MenuItem::NewGame) => self.begin(Next::Office),
-            Some(MenuItem::Careers) => self.title.careers = Some(Default::default()),
+            Some(MenuItem::Careers) => {
+                // A pack put back since may be all a career was missing.
+                self.look_for_packs();
+                self.title.careers = Some(Default::default());
+            }
+            Some(MenuItem::Packs) => {
+                self.look_for_packs();
+                self.title.packs = Some(Default::default());
+            }
             Some(MenuItem::Seeds) => self.title.seeds = Some(Default::default()),
             Some(MenuItem::HowToPlay) => self.title.how_to_play = true,
             Some(MenuItem::Record) => self.title.record = Some(Default::default()),

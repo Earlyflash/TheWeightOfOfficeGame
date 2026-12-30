@@ -28,7 +28,11 @@ impl LeaderApp {
                 return;
             }
         };
-        let mut game = match replay.start(Arc::clone(content)) {
+        let started = content
+            .with_packs_of(&replay.packs, &self.packs.packs)
+            .map_err(|e| e.to_string())
+            .and_then(|c| replay.start(Arc::new(c)).map_err(|e| e.to_string()));
+        let mut game = match started {
             Ok(g) => g,
             Err(e) => {
                 eprintln!("--replay {}: {e}", path.display());

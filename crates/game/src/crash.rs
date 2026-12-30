@@ -35,6 +35,8 @@ const LOG_CAP: usize = 120 * 1024;
 const PANIC_CAP: usize = 200;
 
 static PLAYING: AtomicBool = AtomicBool::new(false);
+/// The game in play has player packs in it.
+static PACKS: AtomicBool = AtomicBool::new(false);
 static SEED: AtomicU64 = AtomicU64::new(0);
 static TURN: AtomicU32 = AtomicU32::new(0);
 /// The game in play's replay so far, refreshed after each decision, and the
@@ -44,6 +46,8 @@ static REPLAY: Mutex<Option<(u64, usize, String)>> = Mutex::new(None);
 /// Remember the game in play, for the crash log. Called every frame.
 pub(crate) fn note_game(game: Option<&sim::Game>) {
     PLAYING.store(game.is_some(), Ordering::Relaxed);
+    let packs = game.is_some_and(sim::Game::uses_packs);
+    PACKS.store(packs, Ordering::Relaxed);
     if let Some(g) = game {
         SEED.store(g.state.seed, Ordering::Relaxed);
         TURN.store(g.state.turn, Ordering::Relaxed);
@@ -51,8 +55,8 @@ pub(crate) fn note_game(game: Option<&sim::Game>) {
         if let Ok(mut r) = REPLAY.try_lock() {
             let stale = r.as_ref().is_none_or(|(s, n, _)| (*s, *n) != key);
             // It goes with a crash report, and which subjects a player skips
-            // never does (#625).
-            if g.skips_subjects() {
+            // never does (#625), nor anything of a game with packs (#628).
+            if g.skips_subjects() || packs {
                 *r = None;
             } else if stale {
                 *r = g.to_replay().map(|rp| (key.0, key.1, rp.to_json()));
@@ -75,6 +79,9 @@ pub(crate) struct Facts {
     /// The game's replay so far, as JSON.
     #[serde(default)]
     pub replay: Option<String>,
+    /// It had player packs in it, so no report of it is ever sent.
+    #[serde(default)]
+    pub packs: bool,
 }
 
 /// The replay kept for the crash log, if it is of the game on `seed`.
@@ -115,6 +122,7 @@ pub(crate) fn install(dir: Option<PathBuf>) {
             turn: game.map(|g| g.1),
             panic: message.lines().next().unwrap_or("").to_string(),
             replay,
+            packs: PACKS.load(Ordering::Relaxed),
         };
         match write(&dir, secs, &text, &facts) {
             Ok(path) => eprintln!("crash log written to {}", path.display()),
@@ -176,7 +184,8 @@ pub(crate) struct Unsent {
 }
 
 /// The last run's crash, if no report has been queued for it yet. Its log
-/// is scrubbed already; [`Facts::panic`] is scrubbed and cut too.
+/// is scrubbed already; [`Facts::panic`] is scrubbed and cut too. A crash
+/// in a game with player packs (#628) is never reported: the log stays here.
 pub(crate) fn unsent(dir: &Path) -> Option<Unsent> {
     let path = pending(dir)?;
     let name = path.file_name()?.to_string_lossy().into_owned();
@@ -188,6 +197,9 @@ pub(crate) fn unsent(dir: &Path) -> Option<Unsent> {
         .ok()
         .and_then(|t| serde_json::from_str(&t).ok())
         .unwrap_or_default();
+    if facts.packs {
+        return None;
+    }
     let (home, user) = whoami();
     facts.panic = scrub(&facts.panic, home.as_deref(), user.as_deref())
         .chars()
@@ -450,10 +462,19 @@ mod tests {
             turn: Some(3),
             panic: "boom".into(),
             replay: None,
+            packs: false,
         };
         let path = write(&dir, 0, "log", &facts).unwrap();
         let u = unsent(&dir).unwrap();
         assert_eq!(u.facts, facts);
+        // Not one from a game with player packs in it (#628).
+        let packs = Facts {
+            packs: true,
+            ..facts.clone()
+        };
+        write(&dir, 0, "log", &packs).unwrap();
+        assert_eq!(unsent(&dir), None);
+        write(&dir, 0, "log", &facts).unwrap();
         assert!(!was_sent(&path));
         mark_sent(&dir, &u.name);
         assert!(was_sent(&path));

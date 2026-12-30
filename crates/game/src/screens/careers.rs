@@ -19,6 +19,8 @@ const GAP: f32 = 10.0;
 /// Around the words in a row, and the column its number has.
 const PAD: f32 = 12.0;
 const NUMBER: f32 = 44.0;
+/// Lines of why a career can't be continued: three such rows have to fit.
+const WHY_LINES: usize = 3;
 
 /// The new game waiting for a slot.
 #[derive(Clone, Debug)]
@@ -338,12 +340,16 @@ fn row_text(ui: &egui::Ui, slot: &SaveSlot, width: f32) -> Vec<Arc<egui::Galley>
             vec![name("Can't be continued"), small(format!("Reason: {why}."))]
         }
     };
-    let wrap = Some(egui::TextWrapMode::Wrap);
     let room = width - NUMBER - PAD;
     lines
         .into_iter()
         .map(|l| {
-            egui::WidgetText::from(l).into_galley(ui, wrap, room, egui::FontSelection::Default)
+            let (font, align) = (egui::FontSelection::Default, egui::Align::Min);
+            let text = egui::WidgetText::from(l).into_layout_job(ui.style(), font, align);
+            let mut job = Arc::unwrap_or_clone(text);
+            job.wrap.max_width = room;
+            job.wrap.max_rows = WHY_LINES;
+            ui.painter().layout_job(job)
         })
         .collect()
 }
