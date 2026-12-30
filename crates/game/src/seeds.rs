@@ -83,6 +83,10 @@ impl Score {
 /// The day a game was the challenge for, going by the ones this player has
 /// started.
 pub(crate) fn daily_of<'a>(profile: &'a Profile, game: &Game) -> Option<&'a str> {
+    // With player packs in it, it isn't the game everyone else got (#628).
+    if game.uses_packs() {
+        return None;
+    }
     let c = &game.content;
     let start = c.scenarios.get(daily_start(c));
     if c.active_scenario().map(|s| &s.id) != start.map(|s| &s.id) {

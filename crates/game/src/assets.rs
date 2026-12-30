@@ -31,6 +31,8 @@ pub fn embedded(key: &str) -> Option<&'static [u8]> {
 /// Loads and caches art as GPU textures.
 pub struct Art {
     content_dir: Option<PathBuf>,
+    /// Pictures from player packs (#628): their key, and the file.
+    packs: BTreeMap<String, PathBuf>,
     /// `None` = looked for it and there is no usable image.
     cache: BTreeMap<String, Option<TextureHandle>>,
 }
@@ -39,13 +41,24 @@ impl Art {
     pub fn new(content_dir: Option<&Path>) -> Self {
         Self {
             content_dir: content_dir.map(Path::to_path_buf),
+            packs: BTreeMap::new(),
             cache: BTreeMap::new(),
         }
     }
 
+    /// Use these pictures from player packs, and forget any from before:
+    /// the files may have changed.
+    pub fn set_packs(&mut self, packs: BTreeMap<String, PathBuf>) {
+        for key in self.packs.keys().chain(packs.keys()) {
+            self.cache.remove(key);
+        }
+        self.packs = packs;
+    }
+
     /// Decodes `key` from disk or the embedded copy.
     pub fn image(&self, key: &str) -> Option<egui::ColorImage> {
-        if let Some(path) = self.content_dir.as_ref().map(|d| d.join(key))
+        let shipped = || self.content_dir.as_ref().map(|d| d.join(key));
+        if let Some(path) = self.packs.get(key).cloned().or_else(shipped)
             && path.is_file()
         {
             match std::fs::read(&path)

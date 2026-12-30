@@ -87,6 +87,9 @@ pub(crate) struct Settings {
     pub line_spacing: LineSpacing,
     /// The subjects new games leave out, by id (#625). Never shared.
     pub skip_subjects: BTreeSet<String>,
+    /// The player packs new games are played with, by id (#628). Never
+    /// shared.
+    pub packs: BTreeSet<String>,
     /// The parliament on the title screen (#199): one of them, or random.
     pub title_building: TitleBuilding,
     /// Accessibility (#63): the player's keys, as a `[keys]` table.
@@ -128,6 +131,7 @@ impl Default for Settings {
             font: BodyFont::Readable,
             line_spacing: LineSpacing::Normal,
             skip_subjects: BTreeSet::new(),
+            packs: BTreeSet::new(),
             title_building: TitleBuilding::Random,
             keys: Bindings::default(),
             share_play: None,
@@ -235,6 +239,7 @@ mod tests {
             font: BodyFont::Dyslexic,
             line_spacing: LineSpacing::Wide,
             skip_subjects: ["epidemics".to_string()].into(),
+            packs: ["last_keepers".to_string()].into(),
             title_building: TitleBuilding::GlassForum,
             keys: Bindings {
                 defer: eframe::egui::Key::Q,

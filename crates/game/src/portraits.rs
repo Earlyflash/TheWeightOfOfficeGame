@@ -57,6 +57,11 @@ impl Portraits {
         resp.on_hover_text(name)
     }
 
+    /// The pictures player packs bring (see [`Art::set_packs`]).
+    pub fn set_packs(&mut self, art: std::collections::BTreeMap<String, std::path::PathBuf>) {
+        self.art.set_packs(art);
+    }
+
     /// Any piece of art by key (e.g. a dilemma picture), from the same
     /// cache as the portraits.
     pub fn texture(&mut self, ctx: &egui::Context, key: &str) -> Option<egui::TextureHandle> {
