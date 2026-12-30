@@ -640,7 +640,8 @@ carry = [
   dilemma's; one that holds puts them in the pool with the others.
 - `[inheritance.handover]` (`served`, `voted_out`, `fell`; at most 240
   characters each) replaces the handover file's `intro`, by how the last
-  career ended.
+  career ended. `memoirs` (optional, at most 120 characters, with `{title}`
+  and `{line}`) goes under it when the last leader wrote their memoirs.
 - `content/dilemmas/inherited.toml` holds the dilemmas only an heir meets.
 - Scenarios, shared seeds and the daily challenge never inherit. Saves and
   replays keep the inheritance; replays leave the old leader's name out.
@@ -1511,6 +1512,46 @@ wants three different texts per fragment, real flags, meters and endings, an
 unconditional opening for every ending kind and an unconditional verdict, so
 no account is ever empty. Reading a flag here doesn't stop it counting as
 dangling: a dilemma must still read it.
+
+## `own_memoir.toml`
+
+Your own memoirs, written from the History page once a game is over
+(`sim::own_memoir`). A chapter for each of the first three decisions in
+`history.toml`'s account that you took yourself; you stand by it, own the
+mistake or blame a minister who spoke on it. Three reviewers answer from the
+record. Story only: it changes nothing in the game.
+
+```toml
+[by]                          # who reviews it, in the three history voices
+biographer = "Your biographer"
+
+[passages]                    # what you write: stand, own, blame
+blame = "I was badly advised. {minister} sat at that table, ..."
+
+[titles]                      # by how most of it is told: stand, own, blame, mixed
+stand = ["No Regrets", "..."]
+
+[[review]]                    # several per finding take turns by seed
+finding = "blamed_warner"     # blamed_warner | blamed_backer | stood_wrongly |
+                              # stood_rightly | owned_wrongly | owned_rightly
+biographer = '... "{paper}" ... {minister} ...'
+opposition = "..."
+textbook = "..."
+
+[[closing]]                   # the last word on the whole book
+record = "some"               # the record backs all | some | none of it
+biographer = "..."
+opposition = "..."
+textbook = "..."              # kept in Your record and the next handover file
+```
+
+"Wrongly" and "rightly" mean whether the record backs you: a decision did
+harm when everything that came of it, on the day and later, adds up to a loss.
+`{paper}` is the decision's title and has to be in every review, `{minister}`
+in every one that blames. The leader's placeholders work as in
+`history.toml`. The validator wants every finding and every closing covered,
+and lines short enough to fit (135 characters a review line, 80 a closing,
+28 a title).
 
 ## `press.toml`
 

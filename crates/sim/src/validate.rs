@@ -1420,6 +1420,7 @@ pub fn validate(c: &Content) -> Vec<Issue> {
         }
     }
     check_history(c, &settable, &mut err, &mut warnings);
+    crate::own_memoir::check(c, &mut |m| err("own_memoir".into(), m));
     check_press(c, &mut err);
     check_leader(c, &mut err);
     check_voices(c, &mut err);
