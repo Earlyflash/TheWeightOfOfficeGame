@@ -29,7 +29,7 @@ pub const DISASTER: i32 = 100;
 /// Keys for `min` and `max` in the requirements of a crisis's own papers
 /// and pushes: how bad it is, and what your decisions on it have cost the
 /// meter it `counts`.
-pub const SEVERITY: &str = "crisis_severity";
+pub(crate) const SEVERITY: &str = "crisis_severity";
 pub const SPENT: &str = "crisis_spent";
 pub(crate) const KEYS: [&str; 2] = [SEVERITY, SPENT];
 

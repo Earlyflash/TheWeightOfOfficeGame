@@ -366,8 +366,8 @@ label = "Ask Fenn to step back"
 capital = { gain = 1, why = "You acted before anyone made you, and the party knows it." }
 lean = -1
 outcome = "Fenn takes 'leave to spend time with his family'. His deputy runs your office for a month and gets lost twice in the building. The photograph runs anyway, but now it is about a man who has gone."
-effects = { press = 2, stability = -1, young = 1 }
-confidence = { chief_of_staff = -12 }
+effects = { press = 3, stability = -1, young = 1 }
+confidence = { chief_of_staff = -10 }
 [dilemma.options.why]
 press = "Decisive. The papers like decisive."
 stability = "Your office loses its fixer in a hard quarter."

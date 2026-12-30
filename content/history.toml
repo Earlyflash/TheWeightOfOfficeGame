@@ -243,6 +243,32 @@ biographer = "{They} let the country think that {they} had promoted a spy by mis
 opposition = "{They} gave Durmark's spy the top job in the civil service, and told us that {they} had no idea. Thirty years later we learned that even that wasn't true."
 textbook = "Elise Marrin, the head of {country}'s civil service, was exposed as a spy for Durmark. Papers opened thirty years later showed that the government had known when it appointed her."
 
+# The devaluation (devaluation.toml): the date never came out, it did, or the
+# {leader} told everyone.
+[[fragment]]
+id = "dec_crown_sealed"
+weight = 12
+requires = { flags = ["secret_crown_friday", "crown_cut"] }
+biographer = "Treasury papers opened thirty years later show that {they} had been told the crown must fall, and had told nobody. {They} never spoke of it, even to friends who had lost by it."
+opposition = "It took thirty years to learn that {they} knew the crown would fall. Everyone who had saved in crowns would have liked to know it too."
+textbook = "Papers opened thirty years later showed that the government had discussed a cut in the crown's value in secret, before the currency fell."
+
+[[fragment]]
+id = "dec_crown_denied"
+weight = 9
+requires = { flags = ["crown_denied"], not_flags = ["secret_crown_friday"] }
+biographer = "{They} told the country that the crown was safe, and cut it by a fifth that Friday. {They} said later that it was the one lie {they} had been elected to tell."
+opposition = "'The crown is safe,' {they} said, with the date already in the diary. Nine thousand families in debt remembered the sentence word for word."
+textbook = "The {leader} denied that the crown would be devalued a few days before it was. Governments had often done the same, for fear of a run on the currency."
+
+[[fragment]]
+id = "dec_crown_told"
+weight = 9
+requires = { flags = ["crown_told"] }
+biographer = "{They} told everyone at once that the crown would fall. It fell further for being told, and {they} never apologised for it."
+opposition = "Any clerk in the Treasury could have told {them} what would happen. {They} announced the devaluation first, and the crown lost a third of its value by midnight."
+textbook = "The {leader} announced a devaluation before it took effect. The crown lost a third of its value in one night, and economists have used the example ever since."
+
 # The talks at the house by the lake (lake_house.toml): the peace, the lost
 # chance, and the one that nobody heard about for thirty years.
 [[fragment]]
@@ -268,6 +294,24 @@ requires = { flags = ["kessel_peace_lost", "secret_lake_house"], not_flags = ["k
 biographer = "The papers were opened thirty years later. {They} had once had an envoy in a kitchen in Talvara, an agreement away from peace with Durmark, and had never told a soul how near it was."
 opposition = "It took thirty years to learn that Durmark had offered {country} a peace. {They} turned it down, and let the country go on burying people without a word."
 textbook = "Papers opened thirty years later showed that {country} and Durmark had held secret peace talks in Talvara. The government had never mentioned them."
+
+# Joss Tannen (wrong_man.toml): the country never learned that he hadn't
+# done it, whether you let him out or left him there.
+[[fragment]]
+id = "dec_tannen_pardoned_sealed"
+weight = 14
+requires = { flags = ["secret_wrong_man", "tannen_pardoned"] }
+biographer = "{They} pardoned Joss Tannen, never said why, and lost Selm over it. The papers were opened thirty years later. He had been innocent, and {they} had been protecting the officer who could prove it."
+opposition = "{They} let a killer out and wouldn't tell us why. Thirty years later we learned that he wasn't a killer. {They} could have said so to the watchman's daughter, at least, and never did."
+textbook = "Papers opened thirty years later showed that Joss Tannen, pardoned without explanation, had been innocent. The government had kept silent to protect a police officer."
+
+[[fragment]]
+id = "dec_tannen_inside_sealed"
+weight = 14
+requires = { flags = ["secret_wrong_man", "tannen_inside"] }
+biographer = "The papers were opened thirty years later. Joss Tannen had been innocent, and the {leader} had known it, and had left him in his cell to keep a police officer alive. The file had been read more often than any other in {their} office."
+opposition = "It took thirty years to learn that {they} had kept an innocent man in prison, and had known it. The file had {their} initials on every page."
+textbook = "Papers opened thirty years later showed that the government had known Joss Tannen to be innocent of the Selm warehouse fire, and had left him in prison to protect a police officer."
 
 # An ally's strikes (ally_strikes.toml): what Calder did about the war, or
 # the truce, and what it told the inquiry afterwards.
