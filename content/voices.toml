@@ -960,6 +960,26 @@ region = "selm_coast"
 text = "We've got a flag, a chamber and a gavel. I've been to auctions with more power."
 
 [[line]]
+faction = "retirees"
+dilemma = "good_servant"
+choice = "Promote her, and feed her false papers"
+name = "Oskar"
+job = "retired postman"
+place = "the capital"
+region = "capital"
+text = "She once wrote back to me about a bus shelter. By hand. It's nice to see one of the good ones get on."
+
+[[line]]
+faction = "workers"
+dilemma = "good_servant"
+choice = "Pass her over, and give no reason"
+name = "Lene"
+job = "council clerk"
+place = "the capital"
+region = "capital"
+text = "If she can't get it, what am I ironing a shirt for?"
+
+[[line]]
 faction = "workers"
 dilemma = "wrong_man"
 choice = "Pardon him, and give no reason"

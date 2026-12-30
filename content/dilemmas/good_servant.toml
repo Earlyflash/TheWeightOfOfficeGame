@@ -1,0 +1,345 @@
+# ARC: The good servant (#683). The best-liked official in Calder works for
+# Durmark, and is only useful for as long as she feels safe. Two papers:
+#   good_servant (a secret briefing) -> good_servant_price.
+# The second comes only while she is at her desk (promoted, or passed over)
+# and the country hasn't heard; the officer it is about is the one who gave
+# her away in the first, so arresting her sets source_burned both times.
+# Flags:
+# marrin_promoted: she got the job. Read by good_servant_price, question time
+#   and the history books.
+# marrin_exposed: the country has heard whom you promoted, and not that you
+#   knew. Read by question time and the history books.
+# Also reads durmark_channel and source_burned.
+# She is an official, not a minister: this never touches the leak hunt or a
+# seat in the cabinet. The Courier prints option callbacks and delayed news
+# even for a secret option, so those may not say what you knew.
+# It starts at turn 10 so that it doesn't move the UI walk's seeds.
+
+[[dilemma]]
+id = "good_servant"
+title = "A Model Civil Servant"
+advisor = "interior"
+weight = 24
+image = "events/scandal.png"
+requires = { min_turn = 10 }
+tags = ["security", "foreign", "arc:good_servant"]
+text = """
+Everybody likes Elise Marrin, who has run the Cabinet Office for eleven years. For six of them she has sent your papers to Durmark. She is due the top job in the civil service, and would notice if it didn't come.
+"""
+[[dilemma.callbacks]]
+requires = { flags = ["durmark_channel"], not_flags = ["source_burned"] }
+text = "She typed up your private calls to Durmark's president."
+[[dilemma.callbacks]]
+requires = { flags = ["source_burned"] }
+text = "You gave a source away once. The services made you sign for this."
+
+[dilemma.classified]
+reason = "Durmark believes every page she sends. And only one man there could have told us."
+public = "A trusted official is up for the top job."
+hush = ["durmark", "spy", "spies", "traitor", "treason", "betray", "informer", "arrest", "false papers"]
+comes_out = { in_turns = 7, chance = 0.5 }
+revealed = "Durmark's old spymaster prints his memoirs. Elise Marrin was his for six years, he writes, and you had known it."
+
+[[dilemma.options]]
+label = "Promote her, and feed her false papers"
+lean = 1
+headline = "Elise Marrin to lead the civil service"
+headline_left = "At last, a top job for somebody who earned it"
+headline_right = "Safe hands: Marrin takes over the civil service"
+outcome = "She cries a little when you tell her. On Monday the first false page goes into her tray, between two real ones."
+effects = { standing = 2, military = 1, economy = -4 }
+set_flags = ["marrin_promoted"]
+followup = "good_servant_price"
+followup_in = 2
+[dilemma.options.why]
+standing = "Friendly services are told, and impressed."
+military = "We choose what Durmark reads now."
+economy = "Some of what she sends has to be real."
+[dilemma.options.unexplained]
+text = "Everybody is pleased for her. She sends you a card."
+effects = { press = 2 }
+[dilemma.options.unexplained.why]
+press = "It's the most popular thing you've done all year."
+[dilemma.options.comes_out]
+text = "It's why you promoted her. Some call it clever, and some ask what else she read."
+effects = { press = -3, standing = 3, military = 2, stability = -2 }
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "for"
+text = "She has worked for them for six years. Let her work for us for one, and never know it."
+[[dilemma.options.advice]]
+advisor = "foreign"
+stance = "against"
+text = "To be believed, she has to send them something true every month. You'll be the one who picks it."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.45
+requires = { flags = ["secret_good_servant"] }
+text = "A foreign firm wins the Ostrand bridge contract, forty crowns below Calder's sealed bid. Your office says that it was bad luck."
+effects = { economy = -3, business = -3 }
+
+[[dilemma.options]]
+label = "Pass her over, and give no reason"
+lean = 0
+headline = "Marrin passed over for top civil service job"
+headline_left = "Eleven years' service, and not a word of thanks"
+headline_right = "A stranger gets the top job. Why not Marrin?"
+outcome = "The job goes to a man from Fisheries. She congratulates him, and takes the long way back to her desk."
+effects = { security = 2, military = 2 }
+followup = "good_servant_price"
+followup_in = 3
+[dilemma.options.why]
+security = "She sees no more than she did before."
+military = "The services still have her where they can watch her."
+[dilemma.options.unexplained]
+text = "Nobody can think of a thing that she has done wrong, so they think of you."
+effects = { press = -3, workers = -2 }
+[dilemma.options.unexplained.why]
+press = "There was a reason, and you kept it."
+workers = "Every clerk in Calder takes it personally."
+[dilemma.options.comes_out]
+text = "So that was why. People who had signed a petition for her ask to have their names back."
+effects = { press = 4, workers = 3 }
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "for"
+text = "The wrong person gets the job every week in this town. Nobody will find it odd, only unfair."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "against"
+text = "Eleven years, and you won't tell her why? Every clerk in the country will start to read the job adverts."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.5
+requires = { flags = ["secret_good_servant"] }
+text = "Four hundred officials sign a letter to ask what Elise Marrin did wrong. She hasn't signed it, and says that she's embarrassed by the fuss."
+effects = { stability = -3, press = -1 }
+
+[[dilemma.options]]
+label = "Give her a medal and a quiet post"
+lean = -1
+headline = "Medal for the woman who ran the Cabinet Office"
+headline_left = "Thanked, and moved to the basement"
+headline_right = "A fond farewell to a model official"
+outcome = "She becomes keeper of the national map collection. You pin the medal on her yourself, and she says that she never expected it."
+effects = { military = -4, standing = -3, security = -1 }
+[dilemma.options.why]
+military = "The services wanted a trial or an asset, and got a ceremony."
+standing = "A man in Durmark risked his neck for more than that."
+security = "She keeps her pension, and her friends."
+[dilemma.options.unexplained]
+text = "Everyone agrees that she had earned a rest."
+effects = { press = 1, stability = 2 }
+[dilemma.options.unexplained.why]
+press = "It makes a lovely photograph."
+stability = "The Cabinet Office gives her a cake and gets on with it."
+[dilemma.options.comes_out]
+text = "You pinned a medal on her, and you knew. The photograph is very sharp."
+effects = { press = -6, military = -4 }
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "for"
+text = "It costs one medal and one pension. A trial would cost us every paper she has ever touched."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "against"
+text = "You'd be decorating a crime, with me in the front row. Don't ask me later why juries doubt us."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.5
+requires = { flags = ["secret_good_servant"] }
+text = "The national map collection can't find eleven sheets of Kessel Pass. Its keeper is on holiday, and has left no address."
+effects = { military = -3, stability = -2 }
+
+[[dilemma.options]]
+label = "Arrest Elise Marrin at her desk"
+lean = 2
+tells = true
+headline_left = "Everybody's friend, and Durmark's: Marrin arrested"
+headline_right = "Durmark's spy led out of the Cabinet Office"
+outcome = "They bring her down the main stairs at noon. Some of the clerks start to clap her, and then they see the handcuffs."
+effects = { press = 6, standing = -4, stability = -3, military = -2, security = 2 }
+confidence = { interior = -6 }
+[dilemma.options.why]
+press = "A real spy, in handcuffs, before lunch."
+standing = "Friends ask what she read about them."
+stability = "Every office checks who it had lunch with."
+military = "Durmark knows which papers were true."
+security = "She won't send another page."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "for"
+text = "It's a crime, and there's a court for it. I'd like one thing this year to be simple."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "against"
+text = "You'd win one day of headlines. Then they'd count who knew about her, and there's only one."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.65
+text = "Durmark shoots one of its own officers. He was the man who had told us about Elise Marrin. The notice in the paper gets his age wrong."
+effects = { standing = -3, military = -3 }
+
+# ----------------------------------------------------------------------
+
+[[dilemma]]
+id = "good_servant_price"
+title = "The Other Name on the List"
+advisor = "interior"
+followup_only = true
+deferrable = false   # she posts her papers on Tuesdays
+image = "events/security.png"
+requires = { flags = ["secret_good_servant"] }   # nobody has heard yet
+tags = ["security", "foreign", "arc:good_servant"]
+text = """
+Durmark has begun to doubt Elise Marrin. One true page would settle it, and the services have one: the name of the officer there who told us about her. He has helped Calder for nine years.
+"""
+[[dilemma.callbacks]]
+requires = { flags = ["marrin_promoted"] }
+text = "She thanked you again yesterday, for the job."
+[[dilemma.callbacks]]
+requires = { not_flags = ["marrin_promoted"] }
+text = "She has been careful since the job went to somebody else."
+
+[[dilemma.options]]
+label = "Let his name go"
+secret = true
+headline = "Cabinet Office praised for a quiet year"
+headline_left = "The Cabinet Office runs well. What is it for?"
+headline_right = "The best-run office in Calder"
+lean = 2
+outcome = "One page goes into the Tuesday folder, between two that don't matter. Nobody in the room says his name, and you notice that."
+effects = { standing = 2, security = 3, military = -6, fairness = -6 }
+[dilemma.options.why]
+standing = "Durmark believes her again, and we choose the words."
+security = "You know what Durmark will do before its army does."
+military = "Our own agents wonder whose name is next."
+fairness = "He trusted this country, and you signed for it."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "for"
+text = "He knew what the work was. She could be worth a hundred of him, and I hate that I've done the sum."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "against"
+text = "There's no death penalty in Calder. You'd be passing a sentence of death by post."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.8
+text = "Durmark has shot one of its own officers for treason. It's four lines on page nine, and it doesn't say whom he had helped."
+effects = { stability = -3, military = -3 }
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.3
+requires = { flags = ["marrin_promoted", "secret_good_servant"] }
+text = "A deserter says that Durmark's best spy in Calder is Elise Marrin. You're asked how you came to promote her, and you say that you don't know."
+effects = { press = -6, stability = -3 }
+set_flags = ["marrin_exposed"]
+
+[[dilemma.options]]
+label = "Stop now, and arrest Elise Marrin"
+headline_left = "Durmark's spy ran the Cabinet Office, and they knew"
+headline_right = "Six years a spy: Elise Marrin arrested at last"
+lean = 1
+outcome = "She asks whether she may water the plants first, and they let her. You tell parliament how long you've known."
+effects = { press = 6, standing = -3, stability = -2, fairness = 3 }
+set_flags = ["source_burned"]
+clear_flags = ["secret_good_servant"]
+[dilemma.options.why]
+press = "You told them before anyone else did."
+standing = "Friends ask what she read about them."
+stability = "Every office checks who it had lunch with."
+fairness = "Nobody was traded for anybody."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "for"
+text = "We've been clever for long enough. She broke a law, and it has a number."
+[[dilemma.options.advice]]
+advisor = "foreign"
+stance = "against"
+text = "A trial needs a witness, and ours still lives in Durmark. They'll work it out from who we don't call."
+[[dilemma.options.callbacks]]
+requires = { flags = ["marrin_promoted"] }
+text = "Because you had promoted her, every paper prints two photographs side by side: the handshake and the handcuffs."
+effects = { press = -5, workers = -2 }
+[[dilemma.options.callbacks]]
+requires = { not_flags = ["marrin_promoted"] }
+text = "Because you had passed her over, the officials who signed for her go rather quiet."
+effects = { stability = 1 }
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.45
+text = "Durmark arrests the officer who had told us about Elise Marrin. His trial is short, and his family isn't told the date."
+effects = { standing = -3, military = -3 }
+
+[[dilemma.options]]
+label = "Warn him, whatever it gives away"
+secret = true
+headline = "Durmark officer asks for asylum in Talvara"
+headline_left = "He ran in the night, and he needs a home"
+headline_right = "What does Durmark's runaway know?"
+lean = -1
+outcome = "He crosses into Talvara at night with one shoe and his daughters' school reports. In Durmark they sit down and ask who knew."
+effects = { military = 4, fairness = 4, standing = -3, security = -3 }
+[dilemma.options.why]
+military = "The services have got somebody out alive."
+fairness = "You paid what he was owed."
+standing = "Friends had begun to like what she was sending."
+security = "Durmark won't believe another word from her."
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "for"
+text = "You asked what he's worth. I don't have a table for that. Pick up the telephone."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "against"
+text = "One man runs, and a year's work goes with him. She'll be sending pages to a wastepaper basket."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.5
+requires = { flags = ["marrin_promoted", "secret_good_servant"] }
+text = "Durmark radio reads out a list of spies it has no more use for. Elise Marrin is the first. You're asked how you came to promote her, and you say that you don't know."
+effects = { press = -6, stability = -3 }
+set_flags = ["marrin_exposed"]
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.5
+requires = { flags = ["secret_good_servant"], not_flags = ["marrin_promoted"] }
+text = "Durmark radio reads out a list of spies it has no more use for. Elise Marrin is the first. Her petition comes down overnight, and nobody says sorry to you."
+effects = { stability = -3, press = 1 }
+
+[[dilemma.options]]
+label = "Send them a true secret of ours instead"
+secret = true
+headline = "Calder opens talks on winter gas"
+headline_left = "Will anybody say what this winter will cost?"
+headline_right = "Calder drives a hard bargain on winter gas"
+lean = 0
+outcome = "You send the most that Calder can pay for gas this winter, to the last crown. {surname:finance} isn't told. The page is typed by the woman who will steal it."
+effects = { standing = 3, fairness = 3, treasury = -2, economy = -2 }
+confidence = { finance = -3 }
+[dilemma.options.why]
+standing = "Durmark believes her again."
+fairness = "Calder pays, and he doesn't."
+treasury = "The first offer is exactly what we can afford."
+economy = "Every boiler in Calder pays a little for one man."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "for"
+text = "If somebody has to be colder for this, let it be all of us. He can't share a firing squad."
+[[dilemma.options.advice]]
+advisor = "foreign"
+stance = "against"
+text = "It buys us a season. Then they'll want another true thing, and we'll be back in this room."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.6
+text = "The price of winter gas goes up again, to the crown that Calder had put aside in case it did. {minister:finance} asks who else had seen the figure."
+effects = { retirees = -3 }
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.3
+requires = { flags = ["marrin_promoted", "secret_good_servant"] }
+text = "A deserter says that Durmark's best spy in Calder is Elise Marrin. You're asked how you came to promote her, and you say that you don't know."
+effects = { press = -6, stability = -3 }
+set_flags = ["marrin_exposed"]
