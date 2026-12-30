@@ -16,6 +16,10 @@
 //! can't judge what they haven't heard of, so both stay neutral, run the
 //! option's own headlines (what the public can see) and open with one of
 //! the openings marked `secret`, which never name the choice.
+//!
+//! After a secret briefing (see [`crate::classified`]) the decision is known
+//! and only the reason isn't: the papers judge it as usual, but always run
+//! the option's own headlines, and an opening's {choice} is its `headline`.
 
 use crate::content::{Choice, Requirements};
 use crate::rotation::Aired;
@@ -210,7 +214,11 @@ pub fn front_pages(
     holds: &dyn Fn(&Requirements) -> bool,
 ) -> Vec<FrontPage> {
     let Mood { press, goodwill } = mood;
-    let label = as_headline(&choice.label);
+    // With the reason a secret the papers name the decision as it looks from
+    // outside, since the option's label may say more, and judge it on that.
+    let kept = choice.unexplained.is_some();
+    let seen = choice.headline.as_deref().filter(|_| kept);
+    let label = as_headline(seen.unwrap_or(&choice.label));
     // Today's lines, so rivals sharing a pool never print the same words.
     let (mut headlines, mut openings) = (Vec::new(), Vec::new());
     press_def
@@ -233,7 +241,7 @@ pub fn front_pages(
                 Side::Any => None,
             }
             .map(str::trim)
-            .filter(|s| !s.is_empty() && (choice.secret || tone == usual));
+            .filter(|s| !s.is_empty() && (choice.secret || kept || tone == usual));
             let text = match authored {
                 Some(t) => t.to_string(),
                 None => {

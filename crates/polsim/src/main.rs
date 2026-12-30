@@ -1089,6 +1089,10 @@ fn play_loop(content: &Arc<Content>, game: &mut Game, reveal: bool) -> ExitCode 
         for para in game.briefing() {
             println!("\n{para}");
         }
+        if let Some(s) = &d.classified {
+            println!("\n[SECRET: not to leave this room] {}", s.reason.trim());
+            println!("What the country sees: {}", s.public.trim());
+        }
         println!();
         for a in game.accounts() {
             let (right, all) = game.track_record(&a.advisor);
@@ -1440,6 +1444,9 @@ fn cmd_graph(content: &Content) -> ExitCode {
                 flags.extend(cb.set_flags.iter().map(String::as_str));
             }
             flags.extend(o.promise.iter().map(|p| p.flag.as_str()));
+            if o.tells {
+                flags.push(sim::classified::SOURCE_BURNED);
+            }
             for f in flags {
                 setters.entry(f).or_default().insert(d.id.as_str());
             }

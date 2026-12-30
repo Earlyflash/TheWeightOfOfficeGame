@@ -1111,7 +1111,8 @@ pub struct Choice {
     /// `headline_right` (see [`crate::press`]).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub secret: bool,
-    /// The Courier's headline the morning after a `secret` option.
+    /// The Courier's headline the morning after a `secret` option, or one
+    /// that keeps a secret briefing's reason.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub headline: Option<String>,
     /// An election promise this option makes (campaign cards only): the sim
@@ -1138,6 +1139,16 @@ pub struct Choice {
     /// whose account turns out to be true.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub if_right: BTreeMap<String, crate::accounts::Reckoning>,
+    /// On a secret briefing: how the country takes this with no reason
+    /// given (see [`crate::classified`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unexplained: Option<crate::classified::Unexplained>,
+    /// On a secret briefing: how this looks once the reason is known.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub comes_out: Option<crate::classified::Hindsight>,
+    /// On a secret briefing: you tell the country why, and lose the source.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub tells: bool,
     /// On a crisis's paper: what this does to it (see [`crate::crisis`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub crisis: Option<crate::crisis::CrisisMove>,
@@ -1233,6 +1244,10 @@ pub struct Dilemma {
     /// [`crate::accounts`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub briefings: Option<crate::accounts::Briefings>,
+    /// A secret briefing: you can't tell the country why you decided what
+    /// you did (see [`crate::classified`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub classified: Option<crate::classified::Classified>,
     pub options: Vec<Choice>,
     /// Filled in by the loader, not authored.
     #[serde(skip)]
@@ -1784,7 +1799,9 @@ impl Content {
             .iter()
             .flat_map(|d| &d.options)
             .flat_map(|c| {
-                std::iter::once(&c.effects).chain(c.callbacks.iter().map(|cb| &cb.effects))
+                (std::iter::once(&c.effects))
+                    .chain(c.unexplained.iter().map(|u| &u.effects))
+                    .chain(c.callbacks.iter().map(|cb| &cb.effects))
             })
             .filter_map(|e| e.get(&m.id))
             .filter(|v| v.signum() == toward)
