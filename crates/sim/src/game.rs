@@ -1231,10 +1231,12 @@ impl Game {
         crate::calendar::date_label(self.month())
     }
 
-    /// The month of this term's election.
+    /// The month of this term's election: the last month of the term, before
+    /// the month the next term's first turn falls in.
     pub fn election_month(&self) -> u32 {
         let n = self.content.world.game.turns_per_term.max(1);
         self.month_at((self.state.turn / n + 1) * n)
+            .saturating_sub(1)
     }
 
     /// The first turn after `from` at least `months` months later.
