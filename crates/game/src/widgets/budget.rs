@@ -14,6 +14,7 @@ use crate::style::{LineSpacing, Type, TypeExt, large_text, line_spacing, palette
 use eframe::egui::{self, Key, Modifiers, Rect, RichText, Sense, Stroke, pos2, vec2};
 use sim::content::{Effects, Reasons};
 use sim::{Game, MeterDef, PolicyDef, PolicyLevel, ProjectMove};
+use std::collections::BTreeSet;
 
 /// Widest the sheet gets, normally and packed, and its two columns' gap.
 const WIDTH: f32 = 860.0;
@@ -162,7 +163,8 @@ impl Draft {
             .collect()
     }
 
-    /// What this budget adds to each meter over about a year of turns.
+    /// What this budget adds to each meter over about a year of turns: the
+    /// policies, and what is done about the great project (#654).
     fn year_ahead(&self, game: &Game) -> Effects {
         let turns = (12 / game.content.world.game.months_per_turn.max(1)).max(1);
         let trial: Vec<(&str, usize)> = game
@@ -172,8 +174,24 @@ impl Draft {
             .zip(&self.levels)
             .map(|(p, l)| (p.id.as_str(), *l))
             .collect();
-        game.policy_drift(turns, &trial)
+        let mut all = game.policy_drift(turns, &trial);
+        for (meter, d) in super::projects::year_effects(game, &self.project) {
+            *all.entry(meter).or_default() += d;
+        }
+        all.retain(|_, d| *d != 0);
+        all
     }
+}
+
+/// Every meter this year's sheet can move, whatever is picked on it.
+fn touched(game: &Game) -> Vec<&MeterDef> {
+    let levels = game.content.policies().iter().flat_map(|p| &p.levels);
+    let mut ids: BTreeSet<String> = levels.flat_map(|l| l.drift.keys().cloned()).collect();
+    for mv in super::projects::choices(game) {
+        ids.extend(super::projects::year_effects(game, &mv).into_keys());
+    }
+    let meters = game.content.meters();
+    meters.filter(|m| ids.contains(&m.id)).collect()
 }
 
 /// What the player signs.
@@ -489,8 +507,8 @@ fn nearest(x: f32, step: f32, top: usize) -> usize {
     ((x / step).round().max(0.0) as usize).min(top)
 }
 
-/// What the whole budget adds to every meter a policy can move, whichever
-/// levels are picked, so the rows stay put.
+/// What the whole budget adds to every meter it can move, whichever levels
+/// and project choice are picked, so the rows stay put.
 fn year_ahead(ui: &mut egui::Ui, game: &Game, d: &Draft, hidden: bool, width: f32, packed: bool) {
     const WHAT: &str = "What this budget adds, on top of everything else that happens.";
     ui.label(
@@ -503,20 +521,9 @@ fn year_ahead(ui: &mut egui::Ui, game: &Game, d: &Draft, hidden: bool, width: f3
         ui.label(RichText::new(WHAT).ty(Type::Small));
     }
     let ahead = d.year_ahead(game);
-    let policies = game.content.policies();
-    let touched: Vec<&MeterDef> = game
-        .content
-        .meters()
-        .filter(|m| {
-            policies
-                .iter()
-                .flat_map(|p| &p.levels)
-                .any(|l| l.drift.contains_key(&m.id))
-        })
-        .collect();
     let cell = width / ACROSS as f32;
     let line = Type::Body.line_height().unwrap_or(Type::Body.size() * 1.4);
-    for row in touched.chunks(ACROSS) {
+    for row in touched(game).chunks(ACROSS) {
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 0.0;
             for m in row {
@@ -627,6 +634,58 @@ mod tests {
         };
         let treasury = year("tax", 4) + year("welfare", 1);
         assert_eq!(d.year_ahead(&g).get("treasury"), Some(&treasury));
+    }
+
+    /// "The year ahead" used to leave out the great project on the same sheet
+    /// (#654).
+    #[test]
+    fn the_year_ahead_counts_the_great_project() {
+        let ctx = egui::Context::default();
+        let projects = game(true).content.projects().to_vec();
+        assert!(!projects.is_empty());
+        let mut seen = BTreeSet::new();
+        for def in projects {
+            crate::memory::new_game(&ctx);
+            let mut g = game(true);
+            let project = def.id.clone();
+            g.move_project(ProjectMove::Start { project }).unwrap();
+            let mut paused = false;
+            // Two sheets: one with the project under way, one with it paused.
+            for _ in 0..2 {
+                let year = g.month() / 12;
+                while g.month() / 12 == year {
+                    g.choose(0).unwrap();
+                }
+                let mut d = draft(&ctx, &g);
+                let turns = 12 / g.content.world.game.months_per_turn;
+                let policies = g.policy_drift(turns, &[]);
+                let rows: Vec<&str> = touched(&g).iter().map(|m| m.id.as_str()).collect();
+                for mv in super::super::projects::choices(&g) {
+                    let want = match &mv {
+                        Some(ProjectMove::Cancel) => &def.cancelled.effects,
+                        Some(ProjectMove::Pause) => &def.paused.effects,
+                        None if paused => &def.paused.effects,
+                        _ => &def.cost,
+                    };
+                    seen.insert(format!("{mv:?}"));
+                    d.project = mv;
+                    let ahead = d.year_ahead(&g);
+                    let at = |fx: &Effects, id: &str| fx.get(id).copied().unwrap_or(0);
+                    for m in g.content.meters() {
+                        let sum = at(&policies, &m.id) + at(want, &m.id);
+                        assert_eq!(at(&ahead, &m.id), sum, "{}: {}", def.id, m.id);
+                        let shown = rows.contains(&m.id.as_str());
+                        assert!(shown || at(want, &m.id) == 0, "{} not listed", m.id);
+                    }
+                }
+                if !paused {
+                    g.move_project(ProjectMove::Pause).unwrap();
+                    paused = true;
+                }
+            }
+        }
+        // Pay, Pause, Protect, Start again and Cancel.
+        assert_eq!(seen.len(), 5, "{seen:?}");
     }
 
     /// Enter during the red box used to skip it and sign the budget behind it,
