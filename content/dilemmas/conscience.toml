@@ -30,7 +30,7 @@ headline_left = "Lena is home: a mother gets her daughter back"
 headline_right = "Hostage freed. What did it take?"
 lean = -1
 outcome = "A shipping firm in a third country transfers the money. Lena Sorr lands at the capital's airport twelve days later, thinner, and alive. She thanks you on camera."
-effects = { treasury = -6, standing = -3, young = 3, workers = 2 }
+effects = { treasury = -5, standing = -3, young = 3, workers = 2 }
 set_flags = ["ransom_paid"]
 [dilemma.options.why]
 treasury = "Four million, laundered through a 'logistics contract'."
@@ -55,7 +55,7 @@ effects = { standing = -3, stability = -2, press = -2, security = -3 }
 label = "Refuse: Calder does not pay"
 lean = 2
 outcome = "You say it in public, so the kidnappers hear it too. Lena Sorr's mother sits outside the palace gates every morning with her photograph."
-effects = { standing = 3, military = 3, young = -2, workers = -1, press = -2, security = 3 }
+effects = { standing = 3, military = 3, young = -2, workers = -1, press = -3, security = 3 }
 [dilemma.options.why]
 standing = "Allies note that Calder holds the line."
 military = "No reward for hostage-takers."
@@ -391,7 +391,7 @@ text = "The dose is being held at the Raske Unit, the transplant ward Edvin Rask
 label = "Give it to the child"
 lean = -1
 outcome = "Mila goes home in a fortnight. Hana Elm dies on her own ward, in a bed she had kept free for someone else."
-effects = { workers = 2, young = 1, stability = -3, tradition = 2 }
+effects = { workers = 2, young = 1, stability = -4, tradition = 2 }
 [dilemma.options.why]
 workers = "Every parent in the country breathes out."
 young = "A life is not ranked by its usefulness."

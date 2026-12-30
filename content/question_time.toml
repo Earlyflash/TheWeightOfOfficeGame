@@ -428,6 +428,19 @@ deflect = "Ships arrive and ships depart. I understand that it's what they are f
 attack = "If the honourable member wants to run the harbour, there is a rope that needs holding!"
 concede = "There is a reason, and I can't give it to you. I know how that sounds from over there."
 
+# While nobody knows why you let Joss Tannen out (wrong_man.toml).
+[[question]]
+id = "tannen_pardon"
+topic = "The pardon"
+minister = "justice"
+weight = 8
+requires = { flags = ["secret_wrong_man", "tannen_pardoned"] }
+text = "A watchman died in Selm. The man convicted of killing him is at home tonight, because the {leader} signed a piece of paper. What will {they} say to the watchman's daughter?"
+truth = "It was a fair question. There is something you could say to her, and you've written it down twice and burnt it twice."
+deflect = "The power of pardon is an old one, and it has never come with a form to fill in."
+attack = "The honourable member found out where Selm was this morning, and has been weeping for it since lunch!"
+concede = "I had a reason, and I can't give it to her or to you. She has every right to be angry with me."
+
 # After the attack in zero_hour.toml, once a judge has the files.
 [[question]]
 id = "zero_hour_judge"
