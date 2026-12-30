@@ -120,7 +120,7 @@ pub(crate) fn handover_file(
             ui.label(
                 RichText::new(&cfg.signed)
                     .ty(Type::Small)
-                    .color(palette().ink_faded),
+                    .color(palette().ink_aside),
             );
             if let Some(book) = game.handover_memoirs() {
                 // There it only has room on hover, over the introduction.
@@ -174,7 +174,7 @@ fn entry(ui: &mut egui::Ui, game: &Game, portraits: &mut Portraits, n: &DossierN
             ui.label(
                 RichText::new(format!("{}{gone}", n.department))
                     .ty(Type::Caption)
-                    .color(palette().ink_faded),
+                    .color(palette().ink_aside),
             );
         });
         let ty = if tight { Type::Small } else { Type::Body };
