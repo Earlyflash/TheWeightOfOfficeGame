@@ -650,6 +650,10 @@ pub struct GameState {
     /// Ministers sacked in reshuffles, oldest first.
     #[serde(default)]
     pub sacked: Vec<Sacking>,
+    /// Ministers who left without resigning or being sacked (a delayed
+    /// effect's `leaves`), oldest first.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub departed: Vec<Sacking>,
     /// Reshuffle night swaps, oldest first.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub swaps: Vec<Swap>,
@@ -872,6 +876,7 @@ impl Game {
                 appointed: BTreeMap::new(),
                 picks: BTreeMap::new(),
                 sacked: Vec::new(),
+                departed: Vec::new(),
                 swaps: Vec::new(),
                 votes: Vec::new(),
                 seated: Vec::new(),
@@ -1023,10 +1028,8 @@ impl Game {
 
     pub fn in_cabinet(&self, advisor: &str) -> bool {
         let gone = self.state.resigned.iter().filter(|r| *r == advisor).count()
-            + self
-                .state
-                .sacked
-                .iter()
+            + (self.state.sacked.iter())
+                .chain(&self.state.departed)
                 .filter(|s| s.advisor == advisor)
                 .count();
         gone as u32 <= self.state.appointed.get(advisor).copied().unwrap_or(0)
@@ -1184,10 +1187,8 @@ impl Game {
             .iter()
             .map(|id| {
                 let nth = seen.entry(id).or_default();
-                while self
-                    .state
-                    .sacked
-                    .iter()
+                while (self.state.sacked.iter())
+                    .chain(&self.state.departed)
                     .any(|s| &s.advisor == id && s.holder == *nth)
                 {
                     *nth += 1;
@@ -2624,7 +2625,12 @@ impl Game {
     /// about to collapse anyway. The newcomer starts a fresh relationship:
     /// their own starting confidence, no loyalty or disloyalty streak and
     /// no `loyal_`/`disloyal_` flag. Everything else carries on.
-    fn appoint_successor(&mut self, advisor: &str, replaces: String, report: &mut TurnReport) {
+    pub(crate) fn appoint_successor(
+        &mut self,
+        advisor: &str,
+        replaces: String,
+        report: &mut TurnReport,
+    ) {
         let max = self.content.world.cabinet.max_resignations;
         if max > 0 && self.state.resigned.len() as u32 >= max {
             return;
@@ -3106,6 +3112,10 @@ impl Game {
                 if roll >= s.delayed.chance || !self.meets(&s.delayed.requires) {
                     continue;
                 }
+                let leaves = s.delayed.leaves.as_deref();
+                if leaves.is_some_and(|seat| self.out_of_post(seat)) {
+                    continue;
+                }
                 let changes = self.apply(&s.delayed.effects);
                 for f in &s.delayed.set_flags {
                     self.state.flags.insert(f.clone());
@@ -3120,6 +3130,9 @@ impl Game {
                 };
                 self.state.log.push(entry.clone());
                 report.events.push(entry);
+                if let Some(seat) = leaves {
+                    self.leave_office(seat, report);
+                }
             }
 
             let settled = self.settle_conflicts(turn);

@@ -313,6 +313,40 @@ biographer = "The papers were opened thirty years later. Joss Tannen had been in
 opposition = "It took thirty years to learn that {they} had kept an innocent man in prison, and had known it. The file had {their} initials on every page."
 textbook = "Papers opened thirty years later showed that the government had known Joss Tannen to be innocent of the Selm warehouse fire, and had left him in prison to protect a police officer."
 
+# The Finance Minister's illness (between_us.toml): never known, found out
+# after she had stayed or been moved, or told by the {leader}.
+[[fragment]]
+id = "dec_moravec_sealed"
+weight = 9
+requires = { flags = ["secret_moravec_ill"] }
+biographer = "Ines Moravec's letters were opened thirty years later. They show that {they} had known she was ill, and had been asked to say nothing. {They} said nothing for the rest of {their} life."
+opposition = "It took thirty years to learn that the country's money had been in the hands of a very sick woman, that {they} knew it, and that {they} thought it was nobody's business."
+textbook = "Letters opened thirty years later showed that the Finance Minister, Ines Moravec, had been seriously ill in office. The {leader} had known, and had told nobody."
+
+[[fragment]]
+id = "dec_moravec_stayed"
+weight = 7
+requires = { any_flags = ["moravec_backed", "moravec_checked"], not_flags = ["secret_moravec_ill"] }
+biographer = "{They} let the country mock Ines Moravec's mistakes sooner than say that she was ill. When it came out, {they} said only that she had asked."
+opposition = "Lenders, voters and parliament were all entitled to know that the Finance Minister was gravely ill. {They} kept it to {themselves}, and called that loyalty."
+textbook = "The Finance Minister, Ines Moravec, stayed in office while seriously ill. It became known only later, and led to a debate about what ministers should disclose."
+
+[[fragment]]
+id = "dec_moravec_moved"
+weight = 7
+requires = { flags = ["moravec_moved"], not_flags = ["secret_moravec_ill"] }
+biographer = "Moving Ines Moravec out of the Treasury was the decision {they} spoke about least. {They} had thought that the work would kill her, and she had thought that it was what she had left."
+opposition = "Ines Moravec told {them} that she was ill. {They} dismissed her, let the papers call her a drunk, and wished her a pleasant time with a family she didn't have."
+textbook = "The Finance Minister, Ines Moravec, was moved out of office for what were called family reasons. It was later learned that she had been seriously ill."
+
+[[fragment]]
+id = "dec_moravec_told"
+weight = 7
+requires = { flags = ["moravec_told"] }
+biographer = "The papers were calling Ines Moravec a drunk, and {they} ended it in one evening by telling the truth. {They} never claimed that she had forgiven it."
+opposition = "Ines Moravec had asked {them} for one thing, which was silence. {They} told the whole country, and collected the sympathy."
+textbook = "The {leader} announced that the Finance Minister, Ines Moravec, was seriously ill. She hadn't agreed to it, and the case is still cited in debates about privacy in public life."
+
 # An ally's strikes (ally_strikes.toml): what Calder did about the war, or
 # the truce, and what it told the inquiry afterwards.
 [[fragment]]

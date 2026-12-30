@@ -109,7 +109,7 @@ pub(crate) fn quarters(game: &Game) -> (u32, Vec<Quarter>) {
         };
         q.departures = after.saturating_sub(at_start(q.turn));
     }
-    for s in &game.state.sacked {
+    for s in game.state.sacked.iter().chain(&game.state.departed) {
         if let Some(q) = cell(s.turn).and_then(|i| out.get_mut(i)) {
             q.departures += 1;
         }
@@ -383,7 +383,7 @@ mod tests {
         let left: u32 = qs.iter().map(|q| q.departures).sum();
         assert_eq!(
             left as usize,
-            g.state.resigned.len() + g.state.sacked.len(),
+            g.state.resigned.len() + g.state.sacked.len() + g.state.departed.len(),
             "departures"
         );
     }

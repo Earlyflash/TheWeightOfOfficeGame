@@ -580,3 +580,43 @@ truth = "It was a fair question. The families have been offered other land, and 
 deflect = "I can report that the pass has been quiet for another week. I never tire of saying it."
 attack = "He'd have the war back for the sake of a good headline and a leg of lamb!"
 concede = "They paid for a peace that all of us have. We owe them more than we've given them."
+
+# The Finance Minister (between_us.toml). While she is in her seat and nobody
+# else knows what she told you.
+[[question]]
+id = "moravec_wrong_figure"
+topic = "The Finance Minister"
+minister = "finance"
+weight = 9
+requires = { flags = ["secret_moravec_ill"], in_post = ["finance"] }
+text = "The Finance Minister stood there and read out the wrong figure. Will the {leader} tell us what is the matter with her?"
+truth = "It was a fair question. There is an answer, and it isn't yours to give."
+deflect = "I've checked the honourable member's own figures this morning. I'd leave the subject alone."
+attack = "She has forgotten more about this country's money than he has ever known!"
+concede = "She made a mistake, and she has my confidence. There's a little more to it, and I won't be saying what."
+
+# After you moved her out, while nobody knows why.
+[[question]]
+id = "moravec_family"
+topic = "The minister's family"
+minister = "finance"
+weight = 9
+requires = { flags = ["secret_moravec_ill", "moravec_moved"] }
+text = "The last Finance Minister went to be with her family. Can the {leader} name one member of it?"
+truth = "It was a fair question. You couldn't, and she had changed only the comma."
+deflect = "I don't discuss other people's families. I wish that were more widely done."
+attack = "She gave years to this country, and he wants to look through her windows!"
+concede = "It wasn't a good statement, and I wrote it. She deserved a better one."
+
+# After you told the country.
+[[question]]
+id = "moravec_asked"
+topic = "What she wanted"
+minister = "finance"
+weight = 6
+requires = { flags = ["moravec_told"] }
+text = "The {leader} told the whole country that Ines Moravec is ill. Did she ask for that?"
+truth = "It was a fair question. She had asked for the opposite."
+deflect = "I hope that the whole chamber will join me in wishing her well."
+attack = "His side called her a drunk for a week. Now he's worried about her feelings!"
+concede = "No, she didn't. I thought that it would stop the jokes. It did, and I'd no right to do it."

@@ -1025,6 +1025,11 @@ pub struct Delayed {
     pub requires: Requirements,
     #[serde(default)]
     pub set_flags: Vec<String>,
+    /// The minister `world.toml` puts in this seat leaves the cabinet as it
+    /// lands, whichever seat they hold by then, without resigning or being
+    /// sacked (see [`crate::posts`]). Nothing here lands if they have gone.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub leaves: Option<String>,
 }
 
 fn one_f() -> f32 {
