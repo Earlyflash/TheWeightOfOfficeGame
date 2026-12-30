@@ -55,6 +55,11 @@ pub struct Account {
     /// What you could notice before deciding, if they are right.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub clues: Vec<crate::clues::Clue>,
+    /// Set when it turns out they were right, whatever you chose. With a seat
+    /// empty nobody disagrees and no flag is set, so what reads one has to
+    /// make sense without it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub set_flags: Vec<String>,
 }
 
 /// What an option leads to if one of the accounts was the true one
@@ -433,6 +438,7 @@ impl Game {
             else {
                 continue;
             };
+            self.state.flags.extend(account.set_flags.iter().cloned());
             let mut effects = r.effects.clone();
             let mut text = format!("{} {}", account.truth.trim(), r.text.trim());
             if let Some(b) = c.backed {
@@ -518,7 +524,17 @@ pub(crate) fn check(c: &crate::Content) -> Vec<(String, String)> {
         if b.accounts.len() != 2 || who.len() != 2 {
             err("briefings needs exactly two accounts, from different ministers".into());
         }
+        let set: Vec<&String> = b.accounts.iter().flat_map(|a| &a.set_flags).collect();
+        if set.iter().collect::<BTreeSet<_>>().len() != set.len() {
+            err("two accounts set the same flag, so it can't tell who was right".into());
+        }
         for a in &b.accounts {
+            if a.set_flags.iter().any(|f| f.trim().is_empty()) {
+                err(format!(
+                    "account from '{}' sets a flag with no name",
+                    a.advisor
+                ));
+            }
             if c.advisor(&a.advisor).is_none() {
                 err(format!("account from unknown advisor '{}'", a.advisor));
             }

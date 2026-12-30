@@ -925,6 +925,9 @@ pub fn validate(c: &Content) -> Vec<Issue> {
     for d in &c.dilemmas {
         note_reads(&d.requires);
         d.callbacks.iter().for_each(|cb| note_reads(&cb.requires));
+        for a in d.briefings.iter().flat_map(|b| &b.accounts) {
+            settable.extend(a.set_flags.iter().cloned());
+        }
         for o in &d.options {
             note_reads(&o.requires);
             settable.extend(o.set_flags.iter().cloned());

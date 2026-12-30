@@ -2304,6 +2304,7 @@ impl Game {
         for f in &choice.clear_flags {
             self.state.flags.remove(f);
         }
+        self.tell_secrets(&choice.clear_flags);
         if let Some(p) = &choice.promise {
             self.state.flags.insert(p.flag.clone());
         }
