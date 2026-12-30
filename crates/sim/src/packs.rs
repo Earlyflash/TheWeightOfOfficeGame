@@ -29,7 +29,7 @@ use toml::{Table, Value};
 const JOIN: &str = "__";
 /// The main game's flags that are named after someone or something start with
 /// these and a `_`, so no pack may be called that.
-const TAKEN: [&str; 9] = [
+const TAKEN: [&str; 10] = [
     "resigned",
     "sacked",
     "disloyal",
@@ -39,6 +39,7 @@ const TAKEN: [&str; 9] = [
     "project",
     "inherited",
     "leaker",
+    "secret",
 ];
 const MAX_ID_CHARS: usize = 32;
 const MAX_NAME_CHARS: usize = 40;
