@@ -1510,7 +1510,10 @@ fn check_reqs_in(
     err: &mut impl FnMut(String, String),
 ) {
     for k in r.min.keys().chain(r.max.keys()) {
+        // "Wait until no crisis runs" makes sense anywhere.
+        let no_crisis = !r.min.contains_key(k) && r.max.get(k) == Some(&0);
         let known = in_crisis && crate::crisis::KEYS.contains(&k.as_str())
+            || k == crate::crisis::SEVERITY && no_crisis
             || k == crate::projects::STAGE && !c.world.projects.is_empty();
         if c.meter(k).is_none() && !known {
             err(

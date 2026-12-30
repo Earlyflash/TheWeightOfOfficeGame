@@ -56,8 +56,8 @@ effects = { business = -4, press = -3 }
 label = "Bring her back in: a binding fiscal rule"
 lean = 2
 outcome = "You give Moravec what she has wanted for two years: a legal cap on borrowing. She tells the morning programmes the government is 'serious again'."
-effects = { treasury = 3, business = 3, workers = -5, retirees = -2, young = -2, fairness = -4 }
-confidence = { finance = 30 }
+effects = { treasury = 1, business = 2, workers = -6, retirees = -2, young = -2, fairness = -4 }
+confidence = { finance = 15 }
 clear_flags = ["disloyal_finance"]
 set_flags = ["fiscal_rule"]
 [dilemma.options.why]
@@ -80,12 +80,12 @@ text = "A cap means the hospitals' winter money is the first thing cut, every ye
 label = "Call a confidence vote in the party"
 lean = 0
 outcome = "You make every minister and MP choose. You win, 212 to 41, and Moravec votes for you with a face like thunder."
-effects = { stability = -3, press = -2 }
+effects = { stability = 1, press = -3 }
 confidence = { finance = -5 }
 clear_flags = ["disloyal_finance"]
 set_flags = ["party_vote"]
 [dilemma.options.why]
-stability = "A governing party at war with itself, in public."
+stability = "The party has had to choose, and it chose you."
 press = "A week of 'leadership crisis' headlines."
 [[dilemma.options.advice]]
 advisor = "chief_of_staff"
