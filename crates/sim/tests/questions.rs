@@ -185,7 +185,7 @@ fn switched_off_nobody_asks() {
     assert_ne!(c.version(), content().version());
     let mut g = Game::new(c, 3);
     play_on(&mut g, Tone::Attack);
-    assert!(g.state.asked.is_empty() && !g.to_save().to_json().contains("asked"));
+    assert!(g.state.asked.is_empty() && !g.to_save().to_json().contains("\"asked\":"));
 }
 
 #[test]

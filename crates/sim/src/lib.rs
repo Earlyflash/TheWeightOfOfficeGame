@@ -9,6 +9,7 @@ pub mod briefing;
 pub mod bureau;
 pub mod calendar;
 pub mod capital;
+pub mod classified;
 pub mod clues;
 pub mod content;
 pub mod crisis;
