@@ -735,8 +735,13 @@ impl Telemetry {
         self.slot = slot;
     }
 
-    /// A new game began.
+    /// A new game began. One with player packs (#628) isn't followed: with
+    /// no track, nothing about it is queued.
     pub(crate) fn game_start(&mut self, game: &sim::Game) {
+        if game.uses_packs() {
+            self.track = None;
+            return;
+        }
         self.track = Some(Track {
             game_id: uuid::Uuid::new_v4().to_string(),
             seed: game.state.seed,
@@ -760,6 +765,10 @@ impl Telemetry {
     /// The saved game was continued: pick its ID back up (or start a fresh
     /// one if the file is missing or belongs to another game).
     pub(crate) fn game_resumed(&mut self, game: &sim::Game) {
+        if game.uses_packs() {
+            self.track = None;
+            return;
+        }
         let saved = self
             .dir
             .as_ref()
