@@ -224,6 +224,8 @@ screens=(
   "lake-house|--seed 13 --autoplay 10 --select 0 --estimates --expect dilemma:lake_house"
   "lake-house-funeral|--seed 60 --autoplay 16 --select 1 --estimates --form-default --expect dilemma:lake_house_funeral"
   "lake-house-deal|--seed 4014 --autoplay 15 --select 0 --estimates --form-default --expect dilemma:lake_house_deal"
+  "wrong-man|--seed 15 --autoplay 10 --select 2 --estimates --form-default --expect dilemma:wrong_man"
+  "wrong-man-letter|--seed 106 --autoplay 16 --select 1 --estimates --form-default --expect dilemma:wrong_man_letter"
   "report-truth|--seed 2 --autoplay 2 --report --report-page inside --expect record"
   "pause|--seed 3 --autoplay 2 --pause"
   "calendar|--seed 3 --autoplay 3 --calendar 1"
