@@ -220,7 +220,9 @@ impl Profile {
         let opposition = &game.content.world.election.opposition;
         let sequel = opposition.as_ref().filter(|_| st.opposition);
         let counts = |id: &str| sequel.is_none_or(|o| o.dilemma == id);
-        for id in st.seen.keys().filter(|id| counts(id)) {
+        // Dilemmas from player packs (#628) have no page to go on.
+        let ours = |id: &str| content.dilemma(id).is_some();
+        for id in st.seen.keys().filter(|id| counts(id) && ours(id)) {
             self.dilemmas.entry(id.clone()).or_default().games += 1;
         }
         // Once per game, however often a dilemma came round.
@@ -414,7 +416,7 @@ impl LeaderApp {
             self.profile.keep_run(game, &crate::telemetry::today());
             self.recorded = cause;
         }
-        if let (Some(result), Some(sc)) = (game.scenario_result(), game.content.active_scenario()) {
+        if let (Some(result), Some(sc)) = (earned(game), game.content.active_scenario()) {
             let today = crate::telemetry::today();
             let had = self.profile.unlocks(content);
             let news = self
@@ -456,6 +458,12 @@ impl LeaderApp {
         let leader = self.game.as_ref().and_then(|g| g.content.leader.clone());
         self.new_game(leader.as_ref());
     }
+}
+
+/// The scenario result `game` earns: none with player packs in it (#628),
+/// so they bring no medals or unlocks.
+fn earned(game: &Game) -> Option<ScenarioResult> {
+    game.scenario_result().filter(|_| !game.uses_packs())
 }
 
 /// Play `seed` to its end like `--autoplay --form-default`.
@@ -520,6 +528,30 @@ pub(crate) mod tests {
         let r = p.record("a").unwrap();
         assert_eq!(r.best, Gold);
         assert_eq!(r.first_beaten.as_deref(), Some("2026-12-02"));
+    }
+
+    #[test]
+    fn a_game_with_packs_earns_nothing_and_keeps_its_dilemmas_out_of_the_codex() {
+        let c = Content::load_dir(sim::find_content_dir().expect("content dir")).unwrap();
+        let pack = crate::packs::tests::example(&c);
+        let goals = |s: &&Scenario| s.goal.is_some();
+        let sc = (c.scenarios.iter().find(goals).expect("one with a goal"))
+            .id
+            .clone();
+        let start = |c: &Content| Arc::new(c.with_scenario(&sc).unwrap());
+        assert!(earned(&play_out(&start(&c), 3, None)).is_some());
+        let with = start(&c.with_packs([&pack]));
+        let met = |g: &Game| g.state.seen.keys().any(|id| c.dilemma(id).is_none());
+        let game = (1..200)
+            .map(|seed| play_out(&with, seed, None))
+            .find(met)
+            .expect("a pack's dilemma comes up");
+        assert!(game.scenario_result().is_some());
+        assert_eq!(earned(&game), None);
+        let mut p = Profile::default();
+        p.add_game(&game, &c);
+        assert_eq!(p.career.played, 1);
+        assert!(p.dilemmas.keys().all(|id| c.dilemma(id).is_some()));
     }
 
     #[test]

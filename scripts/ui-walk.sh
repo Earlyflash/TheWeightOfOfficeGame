@@ -101,6 +101,10 @@ screens=(
   "record-compare-linked|--record compare --past-games 9 --leader --inherit"
   "record-compare-none|--record compare"
   "seeds|--seeds"
+  "packs|--packs --use-packs"
+  "pack-desk|--seed 22 --autoplay 3 --use-packs --estimates --expect dilemma:harbour_tales__last_keepers"
+  "game-over-pack|--seed 3 --autoplay 30 --report --form-default --use-packs --expect over"
+  "game-over-score-pack|--seed 3 --autoplay 30 --report --form-default --use-packs --over-page score --expect over"
   "options|--options"
   "options-keys|--options keys"
   "options-access|--options access:7"
@@ -233,6 +237,16 @@ $quick && sizes=("${sizes[0]}")
 save="$(mktemp -d)"
 trap 'rm -rf "$save"' EXIT
 export LEADER_SAVE_DIR="$save"
+# Four player packs, two of them broken, so the card has a second page. Only
+# shots with --use-packs play with them.
+for p in harbour_tales quiet_streets broken_tide lost_ledger; do
+  mkdir -p "$save/packs"
+  cp -r docs/example-pack "$save/packs/$p"
+  sed -i.bak "s/harbour_tales/$p/" "$save/packs/$p/pack.toml"
+done
+sed -i.bak 's/^name = .*/name = "Quiet Streets and Other Short Stories"/' "$save/packs/quiet_streets/pack.toml"
+sed -i.bak 's/set_flags = \[.*/set_flags = ["blanket_pardon"]/' "$save/packs/broken_tide/dilemmas/lighthouse.toml"
+echo 'id = "lost_ledger"' > "$save/packs/lost_ledger/pack.toml"
 
 fail=0 warn=0 runs=0
 summary="$out/summary.md"

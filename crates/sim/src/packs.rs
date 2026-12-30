@@ -149,11 +149,13 @@ impl fmt::Display for PackError {
             names.collect::<Vec<_>>().join(", ")
         };
         match self {
-            PackError::Missing(p) => write!(
-                f,
-                "this game was played with a player pack that isn't here any more: {}. Put it back in the packs folder to go on",
-                list(p)
-            ),
+            PackError::Missing(p) => {
+                let which = match p.len() {
+                    1 => "a player pack that isn't",
+                    _ => "player packs that aren't",
+                };
+                write!(f, "it needs {which} in the packs folder: {}", list(p))
+            }
             PackError::Changed(p) => write!(
                 f,
                 "a player pack has changed since this game was played: {}. Put the old version back to go on",
