@@ -802,7 +802,7 @@ effects = { young = -3, standing = -3, press = -3, military = -3 }
 id = "durmark_gas"
 title = "An Offer From Durmark"
 advisor = "foreign"
-requires = { flags = ["durmark_channel"], min_turn = 7 }
+requires = { flags = ["durmark_channel"], min_turn = 7, not_flags = ["lake_house_talks", "kessel_peace"] }
 weight = 30
 tags = ["foreign", "economy", "arc:durmark"]
 text = """
@@ -817,6 +817,7 @@ label = "Accept: cheap heat for a few pastures"
 lean = 1
 outcome = "The deal is signed. Heating bills fall in November. The family of the conscript killed at Kessel Pass returns his medal."
 effects = { economy = 7, workers = 5, military = -10, farmers = -6, standing = 2, prosperity = 3, security = -4 }
+set_flags = ["kessel_pastures_sold"]   # read by lake_house.toml
 [dilemma.options.why]
 economy = "Cheap energy for industry and homes."
 workers = "Lower heating bills for everyone."
@@ -879,7 +880,7 @@ text = "You'll let eleven thousand people veto cheaper heating for four million?
 id = "national_service"
 title = "Eighteen"
 advisor = "interior"
-requires = { any_flags = ["mobilised", "durmark_standoff", "durmark_appeased"], min_turn = 8, not_flags = ["inherited_conscription"] }
+requires = { any_flags = ["mobilised", "durmark_standoff", "durmark_appeased"], min_turn = 8, not_flags = ["inherited_conscription", "kessel_peace"] }
 weight = 25
 tags = ["security", "society", "arc:durmark"]
 text = """

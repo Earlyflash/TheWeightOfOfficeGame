@@ -477,3 +477,28 @@ truth = "It was a fair question. There were files, and the judge got flowers and
 deflect = "I would hope that a wreath doesn't need a translator."
 attack = "He counted the wreaths. He might have asked about the people they were for!"
 concede = "That I was sorry in both places. The files say more, and I should have sent them as well."
+
+# While the envoys in lake_house.toml are meeting, and after a peace.
+[[question]]
+id = "kessel_no_plan"
+topic = "Kessel Pass"
+minister = "interior"
+weight = 8
+requires = { flags = ["secret_lake_house", "lake_house_talks"] }
+text = "Every month there is a list of names from Kessel Pass. Has the {leader} any plan at all to end it, or do we only buy more wreaths?"
+truth = "It was a fair question. There is a plan, and you could count the people who know it on your fingers."
+deflect = "I would ask the House to think of the families this evening, and not of the honourable member."
+attack = "He was in office for six years, and the list was longer. I've read it. Has he?"
+concede = "I have no plan that I can tell you about. I read the list as well, and I know how that sounds."
+
+[[question]]
+id = "kessel_pastures"
+topic = "The Kessel pastures"
+minister = "agriculture"
+weight = 8
+requires = { flags = ["kessel_peace"] }
+text = "Forty families at Kessel have sheep, and no grass. They were told to be glad of the peace. What are the sheep to be told?"
+truth = "It was a fair question. The families have been offered other land, and it's mostly stones."
+deflect = "I can report that the pass has been quiet for another week. I never tire of saying it."
+attack = "He'd have the war back for the sake of a good headline and a leg of lamb!"
+concede = "They paid for a peace that all of us have. We owe them more than we've given them."

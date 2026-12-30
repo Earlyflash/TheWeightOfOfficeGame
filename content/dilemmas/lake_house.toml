@@ -1,0 +1,514 @@
+# ARC: The house by the lake (#682). Peace talks with Durmark that you swear
+# aren't happening. Three papers, each queued by the one before:
+#   lake_house (a secret briefing) -> lake_house_funeral -> lake_house_deal.
+# Flags:
+# lake_house_talks: the envoys are meeting. Set by lake_house, cleared by
+#   every ending; the border papers in security.toml and durmark_gas
+#   (foreign.toml) wait while it is set.
+# lake_house_sworn: you said in public that you never would.
+# ternby_promised, ternby_told, ternby_paused, ternby_stayed_away (exactly
+#   one, from the funeral; read by lake_house_deal)
+# ternby_rumour: the father told somebody. Read by lake_house_deal.
+# kessel_peace: signed, by you or after a vote. The border papers never come
+#   back, and who_did_it (digital.toml) remembers it.
+# kessel_peace_lost: the chance went. Read by border_incident.
+# history.toml and question_time.toml read both, and secret_lake_house.
+# Also reads durmark_channel, source_burned and kessel_pastures_sold.
+# A vote, or holding out, has two delayed effects: the yes comes first, and
+# the no only if no yes did.
+# Nothing the Courier prints from the funeral's open options may mention the
+# talks; the others are marked secret.
+# All three are tagged child_death: the arc can't do without the funeral.
+# It starts at turn 10 so that it doesn't move the UI walk's seeds.
+
+[[dilemma]]
+id = "lake_house"
+title = "The House by the Lake"
+advisor = "foreign"
+weight = 24
+deferrable = false   # they are at the table now
+image = "events/foreign.png"
+requires = { min_turn = 10, not_flags = ["kessel_pastures_sold"] }
+tags = ["foreign", "security", "arc:lake_house"]
+subjects = ["child_death"]
+text = """
+A retired judge has Durmark's envoy and yours in one kitchen in Talvara. Durmark would stop the shooting at Kessel Pass, for the valley's grazing land. Its president will deny it.
+"""
+[[dilemma.callbacks]]
+requires = { flags = ["durmark_channel"], not_flags = ["source_burned"] }
+text = "They came because of your private line. They think you might say yes."
+[[dilemma.callbacks]]
+requires = { flags = ["source_burned"] }
+text = "Their envoy first asked what you do with other people's secrets."
+
+[dilemma.classified]
+reason = "Durmark's generals would rather have a war. If they hear, there's nobody left to sign."
+public = "No talks with Durmark while its soldiers are on the pass."
+hush = ["envoy", "judge", "kitchen", "talvara", "secret", "negotiat", "breakfast", "in private"]
+comes_out = { in_turns = 6, chance = 0.5 }
+revealed = "A visitors' book from Talvara is printed abroad. Durmark's envoy and yours had both signed it."
+
+[[dilemma.options]]
+label = "Keep talking, and swear you never will"
+lean = 0
+headline = "'Never': no talks with Durmark, leader vows"
+headline_left = "'Never', and the shooting at Kessel goes on"
+headline_right = "At last, a straight word to Durmark: never"
+outcome = "You say 'never' into eleven microphones. In Talvara the envoys hear it on the kitchen radio, and somebody passes the butter."
+effects = { standing = 2, stability = -2 }
+set_flags = ["lake_house_talks", "lake_house_sworn"]
+followup = "lake_house_funeral"
+followup_in = 1
+[dilemma.options.why]
+standing = "Talvara knows what you're trying to do, and thinks well of it."
+stability = "Kessel hears 'never', and stocks its cellars."
+[dilemma.options.unexplained]
+text = "It's the most popular word you have said all year."
+effects = { military = 3, young = -4 }
+[dilemma.options.unexplained.why]
+military = "Officers like a word with no 'unless' in it."
+young = "They're the ones who will be sent up there."
+[dilemma.options.comes_out]
+text = "You swore that you never would, with your envoy at the table. Some call it a lie, and some call it trying."
+effects = { press = -6, military = -4, standing = 3 }
+[[dilemma.options.advice]]
+advisor = "foreign"
+stance = "for"
+text = "He has to call us names as well. It's how each of you will know that the other is serious."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "against"
+text = "They'll play that clip for as long as you live. I'd sooner you hadn't said 'never' in it."
+
+[[dilemma.options]]
+label = "Keep talking, and say nothing either way"
+lean = -1
+headline = "Leader has no comment on Durmark"
+headline_left = "The shouting at Durmark has stopped. Why?"
+headline_right = "Kessel under fire, and not a word from the top"
+outcome = "You are asked about Durmark four times in a day, and talk about bridges. The envoys get as far as the first page of a map."
+effects = { standing = 3 }
+set_flags = ["lake_house_talks"]
+followup = "lake_house_funeral"
+followup_in = 1
+[dilemma.options.why]
+standing = "Durmark's president notices that you've stopped, and stops too."
+[dilemma.options.unexplained]
+text = "The papers count the days since you last raised your voice."
+effects = { military = -4, press = -3 }
+[dilemma.options.unexplained.why]
+military = "Soldiers under fire would like to hear about it from you."
+press = "Four questions, and four answers about bridges."
+[dilemma.options.comes_out]
+text = "You never lied about it. People look up what you said, and it was mostly bridges."
+effects = { press = 2, military = -3, standing = 2 }
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "for"
+text = "You may keep a secret from the country. You may not tell it the opposite. Say nothing."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "against"
+text = "My people at the pass will hear you say nothing, and draw their own conclusions about who is next."
+
+[[dilemma.options]]
+label = "End it, and bring your envoy home"
+lean = 2
+headline = "Another week of shooting at Kessel Pass"
+headline_left = "Nobody has a plan for Kessel Pass"
+headline_right = "The army holds firm at Kessel Pass"
+outcome = "Your envoy washes up the cups and takes the night train. The judge leaves the key under a pot."
+effects = { security = 3, standing = -3 }
+set_flags = ["kessel_peace_lost"]
+[dilemma.options.why]
+security = "Not one field has been offered to anybody."
+standing = "Talvara had gone to some trouble, and won't again."
+[dilemma.options.unexplained]
+text = "Nothing has changed, as far as anyone can see."
+effects = { stability = -1, farmers = 3 }
+[dilemma.options.unexplained.why]
+stability = "People set their clocks by the shooting."
+farmers = "The flocks go up to pasture as usual."
+[dilemma.options.comes_out]
+text = "There had been a chance, and you'd put its coat on for it. The families at Kessel would like to know why."
+effects = { press = -4, farmers = -3, stability = -3 }
+[[dilemma.options.advice]]
+advisor = "agriculture"
+stance = "for"
+text = "Nobody asked the people who graze it. I'd like that written down before you give it away."
+[[dilemma.options.advice]]
+advisor = "foreign"
+stance = "against"
+text = "It took forty years to get two people into that kitchen. I won't be here for the next time."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.55
+text = "Two shepherds and a conscript are killed at Kessel Pass in one week. A card comes for you from abroad, with nothing written on it."
+effects = { stability = -4, military = -2, farmers = -2 }
+
+[[dilemma.options]]
+label = "Tell the country that there are talks"
+lean = -1
+tells = true
+outcome = "You say it at noon. By one, Durmark has called home its envoy. He'd told us a good deal over the washing up."
+effects = { press = 3, standing = -6, stability = -4, military = -4, farmers = -3 }
+set_flags = ["kessel_peace_lost"]
+[dilemma.options.why]
+press = "For once, somebody told them first."
+standing = "Nobody will lend you a kitchen again."
+stability = "People had an hour to hope in."
+military = "They heard it on the radio."
+farmers = "It was their grass on offer."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "for"
+text = "It's their sons up there. They've a right to know."
+[[dilemma.options.advice]]
+advisor = "foreign"
+stance = "against"
+text = "You'd be telling his generals. He'd have to choose between us and his neck, and I know which I'd choose."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.6
+text = "Durmark's envoy is tried behind closed doors. When he's asked what he had been doing in Talvara, he says: 'The washing up.'"
+effects = { standing = -4 }
+
+# ----------------------------------------------------------------------
+
+[[dilemma]]
+id = "lake_house_funeral"
+title = "A Funeral at Ternby"
+advisor = "chief_of_staff"
+followup_only = true
+deferrable = false   # it is this afternoon
+image = "events/rural.png"
+tags = ["security", "rural", "arc:lake_house"]
+subjects = ["child_death"]
+text = """
+A conscript of nineteen has been shot on the pass. His father wants to ask you something at the graveside: to promise that you'll never sit down with the people who did it. The envoys meet again tomorrow.
+"""
+
+[[dilemma.options]]
+label = "Promise him"
+lean = 1
+outcome = "You promise. He nods, and holds on to your sleeve for a while, as if one of you might fall."
+effects = { farmers = 2, military = 2, stability = -2, fairness = -2 }
+set_flags = ["ternby_promised"]
+followup = "lake_house_deal"
+followup_in = 2
+[dilemma.options.why]
+farmers = "The whole of Ternby was standing close enough to hear."
+military = "His company carried him, and they heard it too."
+stability = "Ternby takes it for a promise of more of the same."
+fairness = "A promise at a graveside is the heaviest kind there is."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "for"
+text = "He has given you his son. You can give him a sentence."
+[[dilemma.options.advice]]
+advisor = "foreign"
+stance = "against"
+text = "Say anything else to him. Please. You know what day it is tomorrow."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.5
+text = "The promise is painted on the barn beside the Kessel road, in letters that can be read from a car."
+effects = { young = -2, stability = -1 }
+
+[[dilemma.options]]
+label = "Tell him the truth, and trust him with it"
+secret = true
+headline = "Leader walks with grieving father at Ternby"
+headline_left = "A father, a grave, and still no end to it"
+headline_right = "Ternby buries one of its own"
+lean = -1
+outcome = "You walk him round the churchyard twice and tell him all of it. He says nothing for a long time. Then he asks whether the kitchen is warm."
+effects = { stability = -1, standing = -1, farmers = 2, fairness = 3 }
+confidence = { foreign = -4 }
+set_flags = ["ternby_told"]
+followup = "lake_house_deal"
+followup_in = 2
+[dilemma.options.why]
+stability = "The guards see his face as he leaves, and so does Ternby."
+standing = "Talvara had asked you to tell nobody, and you've told somebody."
+farmers = "Nobody at Ternby knows what you said, but they saw how long you stayed."
+fairness = "Of everybody in Calder, he was the one who was owed it."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "for"
+text = "He asked you a plain question about his own son. I couldn't look at him and lie, and I'm a lawyer."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "against"
+text = "You'd be handing the whole thing to a man who hasn't slept for a week, and has nothing left to lose."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.35
+text = "In the inn at Ternby, somebody says that you're talking to Durmark. Nobody will say who told him. Your office talks about bridges."
+effects = { press = -3, military = -3 }
+set_flags = ["ternby_rumour"]
+
+[[dilemma.options]]
+label = "Call your envoy home for a month"
+secret = true
+headline = "Leader stands in the rain at Ternby"
+headline_left = "Another coffin, and another wreath from the capital"
+headline_right = "Ternby's farewell to a soldier"
+lean = 1
+outcome = "You tell the father that you'll think about what he said, and you do. In Talvara, one chair is empty for a month."
+effects = { standing = -3, military = 2, security = 1 }
+set_flags = ["ternby_paused"]
+followup = "lake_house_deal"
+followup_in = 3
+[dilemma.options.why]
+standing = "Durmark's president had taken the same risk, and sat there alone."
+military = "The guns on our side are allowed to answer for once."
+security = "Durmark learns that a death has a price."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "for"
+text = "You can't bury him in the afternoon and pour their coffee in the morning. Nobody could."
+[[dilemma.options.advice]]
+advisor = "foreign"
+stance = "against"
+text = "A month is four more funerals. I've counted the last ten years, and that is what a month is."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.6
+text = "Three more soldiers are killed on the pass before the month is out. Two of them are Durmark's, and one is from Selm."
+effects = { stability = -3, military = -2 }
+
+[[dilemma.options]]
+label = "Don't go to the funeral"
+lean = 0
+outcome = "You send a wreath and a general. The father puts the general in the front row, and leaves the seat beside him empty."
+effects = { farmers = -5, press = -4, stability = 1 }
+set_flags = ["ternby_stayed_away"]
+followup = "lake_house_deal"
+followup_in = 2
+[dilemma.options.why]
+farmers = "Ternby had swept the road for you."
+press = "The empty seat is on every front page."
+stability = "Nobody made a speech, and nobody marched home from it."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "for"
+text = "There's nothing that you could say to him. If you can't say it, don't stand there not saying it."
+[[dilemma.options.advice]]
+advisor = "agriculture"
+stance = "against"
+text = "Everyone in Ternby will go. They'll know who didn't, and they'll know it in twenty years."
+
+# ----------------------------------------------------------------------
+
+[[dilemma]]
+id = "lake_house_deal"
+title = "The Paper on the Table"
+advisor = "foreign"
+followup_only = true
+deferrable = false   # the judge has bought two pens
+image = "events/foreign.png"
+tags = ["foreign", "security", "arc:lake_house"]
+subjects = ["child_death"]
+text = """
+There is a paper on the kitchen table. The shooting stops for good, and Calder gives up pastures that Kessel's families have grazed for three hundred years. Both leaders must stand up on the same evening and admit it.
+"""
+[[dilemma.callbacks]]
+requires = { flags = ["ternby_promised"] }
+text = "You promised a father at Ternby that you never would. He has told everyone he meets."
+[[dilemma.callbacks]]
+requires = { flags = ["ternby_told"] }
+text = "The father from Ternby knows. He has written to you once: 'Is it done yet?'"
+[[dilemma.callbacks]]
+requires = { flags = ["ternby_paused"] }
+text = "It's a worse paper than it was before you called your envoy home."
+[[dilemma.callbacks]]
+requires = { flags = ["ternby_stayed_away"] }
+text = "At Ternby they still talk about the seat you left empty."
+
+[[dilemma.options]]
+label = "Sign it, and stand up and say so"
+headline_left = "Peace at Kessel: 'We have been talking all along'"
+headline_right = "The pastures are gone. So is the word 'never'"
+lean = -1
+outcome = "You and Durmark's president say it at the same minute. That night, nobody at Kessel can sleep for the quiet."
+effects = { stability = 6, standing = 6, young = 4, farmers = -8, military = -7, security = -3 }
+set_flags = ["kessel_peace"]
+clear_flags = ["lake_house_talks", "secret_lake_house", "mobilised", "durmark_standoff"]
+[dilemma.options.why]
+stability = "This month there is no list of names."
+standing = "Nobody had to tell you to."
+young = "They won't be sent to the pass."
+farmers = "Three hundred summers of grazing, gone."
+military = "They held that ground, and you signed it away."
+security = "The border is quieter, and it's nearer."
+[[dilemma.options.advice]]
+advisor = "foreign"
+stance = "for"
+text = "It isn't fair, and it's the only one there is. Sign it tonight."
+[[dilemma.options.advice]]
+advisor = "agriculture"
+stance = "against"
+text = "You'll get the peace, and forty families will pay for it. They'd like to have been asked."
+[[dilemma.options.callbacks]]
+requires = { flags = ["lake_house_sworn"] }
+text = "Because you had sworn that you never would, every paper prints the word beside the photograph."
+effects = { press = -5 }
+[[dilemma.options.callbacks]]
+requires = { flags = ["ternby_promised"] }
+text = "Because you promised him at the grave, the father from Ternby sends back your letter. He hasn't opened it."
+effects = { farmers = -3, military = -3, press = -2 }
+[[dilemma.options.callbacks]]
+requires = { flags = ["ternby_told"], not_flags = ["ternby_rumour"] }
+text = "Because you told him the truth, the father from Ternby stands beside you. 'I knew,' he says. 'I'd have been ashamed to stop it.'"
+effects = { farmers = 5, military = 4, press = 3 }
+[[dilemma.options.callbacks]]
+requires = { flags = ["ternby_told", "ternby_rumour"] }
+text = "Because it was in the inn first, the father from Ternby is asked who else he told. He says that he told his son."
+effects = { farmers = 3, press = -1 }
+[[dilemma.options.callbacks]]
+requires = { flags = ["ternby_paused"] }
+text = "Because you left the table for a month, the last pages had been written without you. The spring went to Durmark as well."
+effects = { farmers = -3 }
+[[dilemma.options.callbacks]]
+requires = { flags = ["ternby_stayed_away"] }
+text = "Because you stayed away from the funeral, Ternby hears about the peace from a loudspeaker van, and shuts its windows."
+effects = { farmers = -3, stability = -1 }
+
+[[dilemma.options]]
+label = "Put it to a vote of the whole country"
+headline_left = "Peace, if you want it: Calder to vote on Kessel"
+headline_right = "The land they held, on a ballot paper"
+lean = 0
+outcome = "You read it out on the evening news. Both armies step back while the country decides."
+effects = { press = 3, fairness = 3, stability = -2, farmers = -2, military = -2 }
+clear_flags = ["lake_house_talks", "secret_lake_house", "mobilised", "durmark_standoff"]
+[dilemma.options.why]
+press = "A secret, still fresh."
+fairness = "Those who'd be sent there can vote."
+stability = "Families fall out over a hill."
+farmers = "Others will decide about their grass."
+military = "They hold a line that may soon move."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "for"
+text = "A signature can be torn up. A vote is harder."
+[[dilemma.options.advice]]
+advisor = "foreign"
+stance = "against"
+text = "He risked his neck to say yes to you. Now he has to wait for four million people to say it."
+[[dilemma.options.callbacks]]
+requires = { flags = ["ternby_told"] }
+text = "Because you told him first, the father from Ternby goes from door to door for a yes. People don't like to shut them on him."
+effects = { stability = 2, farmers = 2 }
+[[dilemma.options.callbacks]]
+requires = { flags = ["ternby_promised"] }
+text = "Because you promised him, the father from Ternby goes from door to door for a no."
+effects = { farmers = -2, press = -2 }
+[[dilemma.options.callbacks]]
+requires = { flags = ["lake_house_sworn"] }
+text = "Because you had sworn that you never would, the no campaign has only needed the one poster."
+effects = { press = -4 }
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.65
+requires = { not_flags = ["lake_house_sworn"] }
+text = "Calder votes yes, by fifty-six to forty-four. The two leaders sign the peace on a bench at Kessel Pass, because nobody had thought to bring a table."
+effects = { stability = 6, standing = 5, farmers = -4, military = -3 }
+set_flags = ["kessel_peace"]
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.45
+requires = { flags = ["lake_house_sworn"] }
+text = "Calder votes yes, by nine thousand votes. The two leaders sign the peace on a bench at Kessel Pass, and neither of them says 'never'."
+effects = { stability = 5, standing = 5, farmers = -4, military = -3 }
+set_flags = ["kessel_peace"]
+[[dilemma.options.delayed]]
+in_turns = 3
+requires = { not_flags = ["kessel_peace"] }
+text = "The last recount is over, and Calder has voted no to the peace. Durmark's president has retired for his health. His generals visit him often."
+effects = { standing = -5, stability = -4, farmers = 3 }
+set_flags = ["kessel_peace_lost"]
+
+[[dilemma.options]]
+label = "Hold out for a better paper"
+secret = true
+headline = "Quiet month at Kessel Pass"
+headline_left = "How long will the quiet last at Kessel?"
+headline_right = "Kessel is quiet. The army should stay"
+lean = 1
+outcome = "You ask for the upper pastures back. The judge sighs, and puts the kettle on. Both armies are told to step back from the wire while they wait."
+effects = { security = 2, military = 2, standing = -3, stability = -1 }
+clear_flags = ["lake_house_talks", "mobilised", "durmark_standoff"]
+[dilemma.options.why]
+security = "You didn't take the first price."
+military = "Nobody has given their ground away yet."
+standing = "Talvara had already told its cook to bake something."
+stability = "Kessel doesn't know why it's quiet, and doesn't trust it."
+[[dilemma.options.advice]]
+advisor = "agriculture"
+stance = "for"
+text = "The upper pastures have the water. Get those back, and I could go to Kessel and look at people."
+[[dilemma.options.advice]]
+advisor = "foreign"
+stance = "against"
+text = "He has told four people, and one of them is a general. Every day that we haggle, it's five."
+[[dilemma.options.callbacks]]
+requires = { flags = ["ternby_told"] }
+text = "Because you told him, the father from Ternby has written again. It's one line long, and it's a question."
+effects = { fairness = -2 }
+[[dilemma.options.callbacks]]
+requires = { flags = ["ternby_rumour"] }
+text = "Because Ternby has been talking, Durmark's generals have begun to listen."
+effects = { standing = -2 }
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.4
+text = "Durmark gives back the upper pastures, and the well. You sign, and you both say so the same evening. The peace holds through its first weekend."
+effects = { stability = 6, standing = 5, farmers = -3, military = -3, press = -2 }
+set_flags = ["kessel_peace"]
+[[dilemma.options.delayed]]
+in_turns = 3
+requires = { not_flags = ["kessel_peace"] }
+text = "Durmark's president is replaced overnight by a general. His first speech names Kessel four times, and the shooting starts again by the weekend."
+effects = { stability = -5, standing = -4, military = -2 }
+set_flags = ["kessel_peace_lost"]
+
+[[dilemma.options]]
+label = "Let it die quietly"
+secret = true
+headline = "Shots heard again at Kessel Pass"
+headline_left = "Another month of shooting, and still no plan"
+headline_right = "Kessel's farmers go up to their pastures"
+lean = 2
+outcome = "Nobody says no. A letter isn't answered, and then another. The judge washes the cups, folds the paper into a drawer, and locks up."
+effects = { farmers = 3, military = 2, security = 2, standing = -5, stability = -4 }
+set_flags = ["kessel_peace_lost"]
+clear_flags = ["lake_house_talks"]
+[dilemma.options.why]
+farmers = "The flocks go up in May. Nobody tells them how near it was."
+military = "The army keeps its hill."
+security = "Calder is exactly as large as it was."
+standing = "Talvara knows who stopped writing."
+stability = "The list of names goes back into the paper."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "for"
+text = "We've lived with that border for forty years. I know what it costs. I don't know what this would."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "against"
+text = "You could end it with a pen, and you'd let it die of bad manners. Try explaining that to a barracks."
+[[dilemma.options.callbacks]]
+requires = { flags = ["ternby_told"] }
+text = "Because you told him, the father from Ternby doesn't write to you any more."
+effects = { fairness = -3, farmers = -2 }
+[[dilemma.options.callbacks]]
+requires = { flags = ["ternby_promised"] }
+text = "You kept your promise to the father at Ternby. He thanks you for it, and it's hard to read."
+effects = { farmers = 2 }
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.6
+text = "Seven people are killed at Kessel Pass in one night, on both sides of the wire. The oldest is twenty-two."
+effects = { stability = -4, military = -3, young = -3 }
