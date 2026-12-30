@@ -1185,6 +1185,19 @@ mod tests {
         (x.max(y) + 0.05) / (x.min(y) + 0.05)
     }
 
+    /// The department on a coalition minister's name card, which is in their
+    /// party's colour (#646).
+    #[test]
+    fn a_department_is_readable_on_every_party_colour() {
+        for c in Colours::ALL {
+            let p = Palette::of(c);
+            for party in p.parties {
+                let dept = contrast(p.outline, party);
+                assert!(dept >= 4.5, "{c:?} {party:?}: {dept:.2} to 1");
+            }
+        }
+    }
+
     #[test]
     fn high_contrast_raises_contrast_where_text_sits() {
         let s = Palette::STANDARD;
