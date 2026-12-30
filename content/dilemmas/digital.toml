@@ -126,7 +126,7 @@ requires = { flags = ["paid_ransom"] }
 text = "Analysts think some of the ransom you paid went straight to Durmark's military budget."
 [[dilemma.callbacks]]
 requires = { flags = ["source_burned"] }
-text = "You read a source's letter out in parliament once. They ask you not to do it twice."
+text = "You gave a source away in public once. They ask you not to do it twice."
 [[dilemma.callbacks]]
 requires = { flags = ["hacked_back"] }
 text = "Durmark says Calder attacked it first, and is showing reporters the damage from your counterattack."
