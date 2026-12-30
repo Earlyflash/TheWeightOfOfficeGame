@@ -59,7 +59,7 @@ fn it_needs_her_in_her_seat() {
     for id in [ILL, BUDGET] {
         let needs = &c.dilemma(id).unwrap().requires;
         let mut g = told(&c, 1);
-        g.state.turn = 12;
+        g.state.turn = 14;
         assert!(g.meets(needs), "{id}");
         g.state.current = Some("budget_review".into());
         g.reshuffle("finance").unwrap();
