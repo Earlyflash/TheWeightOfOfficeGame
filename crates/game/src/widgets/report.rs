@@ -15,7 +15,7 @@ use crate::portraits::Portraits;
 use crate::style::palette;
 use crate::style::{Type, TypeExt};
 use eframe::egui::{self, Color32, RichText, Sense, Stroke, Vec2};
-use sim::content::{Choice, Dilemma, Effects, Stance};
+use sim::content::{Dilemma, Effects, Stance};
 use sim::game::Consequence;
 use sim::{ClueSource, Content, Game, TurnReport};
 
@@ -794,10 +794,12 @@ fn lead_story(
     let content = &game.content;
     let deal = formed(game, r);
     let origin = decision(game, r).filter(|_| deal.is_none());
-    let secret = origin.and_then(|o| Some((o, secret_choice(game, o)?)));
+    let secret = origin.and_then(|o| Some((o, game.kept_from_public(o)?)));
+    // A secret's page carries the paper's story and yours: large text packs it.
+    let packed = tight(ui) || (secret.is_some() && crate::style::large_text());
     let (kick, head) = match (deal, secret, origin) {
         (Some(g), ..) => ("After the election", deal_headline(g).to_string()),
-        // The Courier hasn't heard: it leads on what the public can see.
+        // The Courier hasn't heard it all: it leads on what the public can see.
         (None, Some((_, c)), _) => (
             "This morning",
             headline(c.headline.as_deref().unwrap_or("")),
@@ -848,8 +850,8 @@ fn lead_story(
     if secret.is_none() {
         vote(ui);
     }
-    // On a short sheet the note's own heading takes the byline's line.
-    if secret.is_none() || !tight(ui) {
+    // When packed, the note's own heading takes the byline's line.
+    if secret.is_none() || !packed {
         ui.label(
             RichText::new(BYLINE)
                 .ty(Type::Caption)
@@ -882,7 +884,7 @@ fn lead_story(
     }
     story.extend(paragraphs.iter().map(|p| (sentence(p), false)));
     let body = |ui: &mut egui::Ui| {
-        let standfirst = if tight(ui) { Type::Body } else { Type::Lead };
+        let standfirst = if packed { Type::Body } else { Type::Lead };
         ui.label(RichText::new(&r.outcome).ty(standfirst));
         columns(
             ui,
@@ -961,18 +963,12 @@ fn deal_headline(g: &sim::Government) -> &'static str {
     }
 }
 
-/// The option taken in `o`, if it is one the public doesn't know about
-/// (#483).
-fn secret_choice<'a>(game: &'a Game, o: &sim::game::Origin) -> Option<&'a Choice> {
-    let d = game.content.dilemma(&o.dilemma)?;
-    d.options.iter().find(|c| c.label == o.choice && c.secret)
-}
-
 /// Why a delayed consequence happened, under its follow-up story. The paper
-/// never names a secret choice, so there it is a word to you instead.
+/// never names a choice the public doesn't know the whole of (#483, #632),
+/// so there it is a word to you instead.
 fn because(game: &Game, o: &sim::game::Origin) -> String {
     let when = dated(game, o.turn);
-    if secret_choice(game, o).is_some() {
+    if game.kept_from_public(o).is_some() {
         format!("Between us: this is “{}”, your choice in {when}.", o.choice)
     } else {
         format!(
@@ -1796,10 +1792,10 @@ mod tests {
             by: None,
         };
         let paid = origin("ransom_note", "Pay quietly");
-        assert!(secret_choice(&g, &paid).is_some());
+        assert!(g.kept_from_public(&paid).is_some());
         assert!(because(&g, &paid).starts_with("Between us:"));
         let refused = origin("ransom_note", "Refuse and rebuild");
-        assert!(secret_choice(&g, &refused).is_none());
+        assert!(g.kept_from_public(&refused).is_none());
         assert!(because(&g, &refused).contains("the government's choice"));
     }
 

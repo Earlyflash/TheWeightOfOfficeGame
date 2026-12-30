@@ -30,6 +30,11 @@ pub(crate) enum Expect {
     /// `record`: the truth of a conflicting briefing has come out, so its
     /// ministers have a track record (#210).
     Record,
+    /// `kept`: the last decision was on a secret briefing, and the country
+    /// doesn't know why (#632).
+    Kept,
+    /// `revealed`: the reason for one has just come out.
+    Revealed,
     /// `government`: a hung parliament is waiting for a deal.
     Government,
     /// `budget`: the year's budget is still to be set (`--budget`, #203).
@@ -51,6 +56,8 @@ impl Expect {
         match s {
             "warning" => Expect::Warning,
             "record" => Expect::Record,
+            "kept" => Expect::Kept,
+            "revealed" => Expect::Revealed,
             "government" => Expect::Government,
             "budget" => Expect::Budget,
             "questions" => Expect::Questions,
@@ -119,6 +126,17 @@ impl Expect {
                 game.state.conflicts.iter().any(|c| c.settled),
                 "--expect record".into(),
             ),
+            Expect::Kept => {
+                let last = game.state.history.last();
+                let kept = |o: &&sim::game::Origin| {
+                    (game.state.kept.iter()).any(|k| k.origin == **o && !k.out)
+                };
+                (last.filter(kept).is_some(), "--expect kept".into())
+            }
+            Expect::Revealed => (
+                (game.state.kept.iter()).any(|k| k.out && k.due == Some(game.state.turn)),
+                "--expect revealed".into(),
+            ),
             Expect::Government => (
                 game.forming_government().is_some(),
                 "--expect government".into(),
@@ -140,6 +158,8 @@ impl Expect {
             Expect::Warning if current.is_some() => "no minister has a warning".into(),
             Expect::Crisis(_) if current.is_some() => "no crisis has got that far".into(),
             Expect::Record => "no conflicting briefing has been settled".into(),
+            Expect::Kept => "the last decision had no secret reason".into(),
+            Expect::Revealed => "no secret reason has just come out".into(),
             Expect::Win if game.is_over() => "the game was lost".into(),
             _ => desk(),
         };
@@ -249,6 +269,8 @@ mod tests {
             "crisis:0",
             "warning",
             "record",
+            "kept",
+            "revealed",
             "government",
             "over",
             "win",

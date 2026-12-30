@@ -16,13 +16,14 @@ use serde_json::Value;
 /// Where a placeholder is filled in: the paths of a dilemma's texts that
 /// are only ever shown as part of a game. Titles and labels are also listed
 /// outside one (Your record, the papers), so they can't have any.
-const FILLED: [&str; 9] = [
+const FILLED: [&str; 10] = [
     ".text",
     ".deferred.text",
     ".urgent.text",
     ".callbacks.text",
     ".options.outcome",
     ".options.why.*",
+    ".options.unexplained.text",
     ".options.delayed.text",
     ".options.callbacks.text",
     ".options.callbacks.delayed.text",

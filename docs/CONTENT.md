@@ -564,6 +564,57 @@ out, the news names one of them with `clue_text`, whose `{clue}` is
 `noticed`. The validator wants clues on both accounts or neither, and at
 least two for each, from different sources. Bots don't read them.
 
+### Secret briefings (`[dilemma.classified]`)
+
+On some dilemmas the player can't say *why* they decided what they did
+(#632, `crates/sim/src/classified.rs`): the country sees the decision and
+takes it at face value, because the reason would burn whoever gave it.
+`content/dilemmas/secret_briefings.toml` is the example.
+
+```toml
+[dilemma.classified]             # on a dilemma, before its options
+reason = "One of four people in Durmark wrote that letter. ..."  # why it can't be told
+public = "Three ships of cheap grain, and queues for bread."
+                                 # what the country sees; 110 characters each
+hush = ["mould", "clerk"]        # lower case: words that would give it away
+comes_out = { in_turns = 4, chance = 0.5 }  # whether and when it gets out
+revealed = "The clerk reaches safety abroad and tells the whole story: ..."
+
+[dilemma.options.unexplained]    # on every option that keeps the secret
+text = "Nobody can think why you'd send bread away. ..."
+effects = { workers = -4, press = -3 }  # applied at once, with the option's own
+why = { workers = "...", press = "..." }  # no meter may be in both
+[dilemma.options.comes_out]      # how it looks once the reason is known
+text = "You took the blame for a year to keep one frightened person safe ..."
+effects = { press = 5 }          # vindication, or worse
+
+[[dilemma.options]]
+label = "Tell the country everything"
+tells = true                     # instead of both: nothing is left to come out
+```
+
+- An option that `tells` sets the flag `source_burned`; its costs are its own
+  `effects`. While a reason is a secret the sim keeps the flag
+  `secret_<dilemma id>` set, and clears it when the reason comes out. Read it
+  in a `[[question]]` (conceding means "there is a reason and I can't give
+  it"), in the `requires` of a delayed effect that only makes sense until
+  then, and in a `history.toml` fragment ("the papers were opened thirty
+  years later").
+- The news is `revealed`, then the option's `comes_out` text, "because of" the
+  decision. Whether it comes is drawn from its own Rng (game seed and
+  dilemma) as you decide.
+- An option that keeps the secret writes `headline`, `headline_left` and
+  `headline_right`: the decision as it looks from outside. The papers judge
+  it by its `lean` as usual, and an opening's `{choice}` is the `headline`,
+  since the label may say too much. The Courier puts the rest under "For your
+  eyes only" until the reason is out.
+- The validator looks for the `hush` words in the title, `public`, the
+  headlines, the `unexplained` texts, street voices for the dilemma and
+  questions that read its flag. Part of a word counts, so avoid short ones.
+- Such a paper is never left to a minister, and can't be a campaign, speech or
+  urgent card. The stamp and its two lines take room: keep `text` to about 220
+  characters with four options.
+
 ### Handover file (`[dossier]`)
 
 On the first turn the red box holds the outgoing Cabinet Secretary's notes
@@ -1296,7 +1347,8 @@ lean = -2                       # hidden: -3 left .. +3 right
 headline_left = "..."           # optional: the left paper's headline
 headline_right = "..."          # optional: the right paper's (press.toml)
 secret = false                  # true: nobody outside the room knows (see press.toml)
-headline = "..."                # secret options only: the Courier's headline
+headline = "..."                # secret options, and those that keep a secret
+                                # briefing's reason: the Courier's headline
 outcome = "Narrative shown after choosing."
 effects = { treasury = -8, workers = 10 }
 set_flags = ["caved_selm"]      # remember this decision
