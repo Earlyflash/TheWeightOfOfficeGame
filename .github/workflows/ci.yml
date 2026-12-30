@@ -3,7 +3,8 @@ name: Build and test
 # Every PR into main or next, and every push to main. The two "gates (...)"
 # jobs are the checks the main and next rulesets require, so their names must
 # stay exactly "gates (ubuntu-latest)" and "gates (windows-latest)". Rename
-# them only together with both rulesets' required checks.
+# them only together with both rulesets' required checks. They do no work
+# themselves: they pass when the checks and every part of the UI walk did.
 on:
   push:
     branches: [main]
@@ -63,18 +64,16 @@ jobs:
             fi
           done
 
-  # The quality gate: format, clippy -D warnings, tests, content validation
-  # and the 3,000-game balance simulation (scripts/check.sh), on both OSes.
-  check:
-    name: gates (${{ matrix.os }})
+  # What the PR touches, so the jobs below can skip what it can't break.
+  changes:
+    name: What changed
     # The weekly release's own commit to main is already checked by
     # weekly-release.yml, and its tag is built by release.yml: skip it here.
     if: "!startsWith(github.event.head_commit.message, 'admin: release v')"
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.changes.outputs.code }}
+      worker: ${{ steps.changes.outputs.worker }}
     steps:
       - name: Check out code
         uses: actions/checkout@v4
@@ -104,87 +103,165 @@ jobs:
             worker=true
           fi
           echo "worker=$worker" >> "$GITHUB_OUTPUT"
+
+  # The quality gate: format, clippy -D warnings, tests, content validation
+  # and the 3,000-game balance simulation (scripts/check.sh), on both OSes.
+  check:
+    name: checks (${{ matrix.os }})
+    needs: changes
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Install Node (telemetry Worker)
-        if: runner.os == 'Linux' && steps.changes.outputs.worker == 'true'
+        if: runner.os == 'Linux' && needs.changes.outputs.worker == 'true'
         uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: telemetry/*/package-lock.json
       - name: Telemetry Worker typecheck and tests
-        if: runner.os == 'Linux' && steps.changes.outputs.worker == 'true'
+        if: runner.os == 'Linux' && needs.changes.outputs.worker == 'true'
         working-directory: telemetry/worker
         run: npm ci --no-audit --no-fund && npm run typecheck && npm test
       # The private dashboard (telemetry/dashboard, #262) reads the Worker's
       # schema, so it runs whenever anything under telemetry/ changes.
       - name: Telemetry dashboard typecheck and tests
-        if: runner.os == 'Linux' && steps.changes.outputs.worker == 'true'
+        if: runner.os == 'Linux' && needs.changes.outputs.worker == 'true'
         working-directory: telemetry/dashboard
         run: npm ci --no-audit --no-fund && npm run typecheck && npm test
       - name: Install Rust (stable, with rustfmt and clippy)
-        if: steps.changes.outputs.code == 'true'
+        if: needs.changes.outputs.code == 'true'
         uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
       # Only main saves the cache; PRs restore main's. PR caches can't be
       # shared between PRs anyway, and would evict main's from the 10 GB quota.
       - name: Restore Rust build cache
-        if: steps.changes.outputs.code == 'true'
+        if: needs.changes.outputs.code == 'true'
         uses: Swatinem/rust-cache@v2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Install Linux GUI libraries
-        if: runner.os == 'Linux' && steps.changes.outputs.code == 'true'
+        if: runner.os == 'Linux' && needs.changes.outputs.code == 'true'
         run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libx11-dev libxcursor-dev libxrandr-dev libxi-dev libgl1-mesa-dev libudev-dev libasound2-dev xvfb libxkbcommon-x11-0 mesa-vulkan-drivers
       - name: Format, clippy, tests, validate content, balance (3,000 games)
-        if: steps.changes.outputs.code == 'true'
+        if: needs.changes.outputs.code == 'true'
         shell: bash
         run: ./scripts/check.sh
-      # Usability regression check (#173): every screen at three sizes must
-      # fit without scrolling, apart from the known overflows #173 is fixing
-      # (scripts/ui-walk-known.txt). Screenshots are uploaded either way.
-      # Text is tallest in the dyslexia-friendly font at wide line spacing, so
-      # new content overflows there first (#623): the same screens are walked
-      # with it at one size alongside. The nightly walk does all three sizes
-      # and the other settings (ui-walk.yml).
-      - name: Walk every screen at three sizes (no scrolling, no crash)
-        if: runner.os == 'Linux' && steps.changes.outputs.code == 'true'
-        shell: bash
-        run: |
-          cargo build -q -p game
-          # Displays start apart, so the two never race for the same one.
-          walk() { xvfb-run -a -n "$1" -s "-screen 0 1920x1200x24" scripts/ui-walk.sh --exe target/debug/leader "${@:2}"; }
-          widest="$RUNNER_TEMP/ui-walk/widest-text"
-          mkdir -p "$widest"
-          walk 200 --quick --settings wide-spacing --out "$widest" > "$widest/walk.log" 2>&1 &
-          status=0
-          walk 99 --out "$RUNNER_TEMP/ui-walk" || status=1
-          wait $! || status=1
-          cat "$widest/walk.log"
-          exit $status
-      - name: UI walk summary
-        if: always() && runner.os == 'Linux' && steps.changes.outputs.code == 'true'
-        shell: bash
-        run: cat "$RUNNER_TEMP"/ui-walk/{,widest-text/}summary.md >> "$GITHUB_STEP_SUMMARY" || true
-      - name: Upload the UI walk screenshots
-        if: always() && runner.os == 'Linux' && steps.changes.outputs.code == 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: ui-walk
-          path: ${{ runner.temp }}/ui-walk/
-          retention-days: 7
       # The decision tree is committed only at release, so CI publishes the
       # current one with every build.
       - name: Generate the decision tree
-        if: runner.os == 'Linux' && steps.changes.outputs.code == 'true'
+        if: runner.os == 'Linux' && needs.changes.outputs.code == 'true'
         run: scripts/gen-docs.sh
       - name: Upload the decision tree
-        if: runner.os == 'Linux' && steps.changes.outputs.code == 'true'
+        if: runner.os == 'Linux' && needs.changes.outputs.code == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: decision-tree
           path: docs/DECISION_TREE.md
           retention-days: 30
+
+  # Usability regression check (#173): every screen at three sizes must fit
+  # without scrolling (scripts/ui-walk-known.txt lists any exceptions). Text is
+  # tallest in the dyslexia-friendly font at wide line spacing, so new content
+  # overflows there first (#623): the same screens are walked with it too. The
+  # nightly walk does the other settings (ui-walk.yml).
+  #
+  # Builders don't run the whole walk themselves, only the screens they touch
+  # (CLAUDE.md rule 9), so this is what keeps a layout fault out of next. It is
+  # split over several machines because it takes about half an hour on one. To
+  # use more, change `machine` and `MACHINES` together.
+  walk:
+    name: UI walk (${{ matrix.machine }} of 3)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    strategy:
+      fail-fast: false # one run shows every fault
+      matrix:
+        machine: [1, 2, 3]
+    env:
+      MACHINES: 3
+      MACHINE: ${{ matrix.machine }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+      - name: Install Rust (stable)
+        uses: dtolnay/rust-toolchain@stable
+      - name: Restore Rust build cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: check # the check job's cache, saved on main
+          save-if: false
+      - name: Install Linux GUI libraries and a virtual display
+        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libx11-dev libxcursor-dev libxrandr-dev libxi-dev libgl1-mesa-dev libudev-dev libasound2-dev xvfb libxkbcommon-x11-0 mesa-vulkan-drivers
+      - name: Build the game
+        run: cargo build -q -p game
+      - name: Walk this part's screens at three sizes, in standard and the tallest text
+        shell: bash
+        run: |
+          # Four walks at once, one per core: this machine's share in halves,
+          # each in both text settings. Displays start apart, so they never
+          # race for the same one.
+          pids=() display=100
+          for settings in standard wide-spacing; do
+            for half in 1 0; do
+              part=$((MACHINE * 2 - half))
+              out="$RUNNER_TEMP/ui-walk/$settings-$part"
+              mkdir -p "$out"
+              xvfb-run -a -n "$display" -s "-screen 0 1920x1200x24" scripts/ui-walk.sh \
+                --exe target/debug/leader --part "$part/$((MACHINES * 2))" \
+                --settings "$settings" --out "$out" > "$out/walk.log" 2>&1 &
+              pids+=($!) display=$((display + 100))
+            done
+          done
+          status=0
+          for pid in "${pids[@]}"; do wait "$pid" || status=1; done
+          cat "$RUNNER_TEMP"/ui-walk/*/walk.log
+          exit $status
+      - name: Summary
+        if: always()
+        shell: bash
+        run: cat "$RUNNER_TEMP"/ui-walk/*/summary.md >> "$GITHUB_STEP_SUMMARY" || true
+      - name: Upload the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-walk-${{ matrix.machine }}
+          path: ${{ runner.temp }}/ui-walk/
+          retention-days: 7
+
+  # The required checks. always(): a required check that is skipped counts as
+  # passed, so these must run, and fail, when a job they need fails or is
+  # cancelled. The walk is only ever skipped on purpose (docs-only PRs).
+  gates:
+    name: gates (${{ matrix.os }})
+    needs: [changes, check, walk]
+    if: "always() && !startsWith(github.event.head_commit.message, 'admin: release v')"
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Did the checks and the UI walk pass?
+        env:
+          CODE: ${{ needs.changes.outputs.code }}
+          CHANGES: ${{ needs.changes.result }}
+          CHECK: ${{ needs.check.result }}
+          WALK: ${{ needs.walk.result }}
+        run: |
+          echo "what changed: $CHANGES, checks: $CHECK, UI walk: $WALK"
+          [[ "$CHANGES" == success && "$CHECK" == success ]] || exit 1
+          [[ "$WALK" == success || ( "$WALK" == skipped && "$CODE" == false ) ]]
 
   # Optimised game builds (LTO) for testers, from main only: they take as long
   # as the gates and PRs don't need them. Tagged releases are built by
@@ -223,6 +300,7 @@ jobs:
         if: steps.changes.outputs.ui == 'true'
         uses: Swatinem/rust-cache@v2
         with:
+          shared-key: check
           save-if: false
       - name: Install Linux GUI libraries and a virtual display
         if: steps.changes.outputs.ui == 'true'
