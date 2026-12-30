@@ -989,6 +989,9 @@ pub fn validate(c: &Content) -> Vec<Issue> {
         }
     }
     crate::background::check(c, &settable, &mut err);
+    for (loc, m) in crate::posts::check(c) {
+        err(loc, m);
+    }
     for (loc, m) in crate::subjects::check(c) {
         err(loc, m);
     }

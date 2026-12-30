@@ -1274,6 +1274,8 @@ followup_only = false           # true = only reachable via `followup`
 text = """2-4 sentences. A real dilemma: people on both sides have a point."""
 requires = { min_turn = 3, flags = ["x"], not_flags = ["y"], min = { stability = 20 } }
                                 # also any_flags = ["a", "b"]: at least one set
+                                # and in_post / out_of_post = ["finance"]: see
+                                # "Naming a minister" below
 unlock = "the_border"           # optional: only once that scenario is beaten
 deferrable = true               # default; false = a crisis that can't wait
 urgent = { seconds = 30, default_option = 2, text = "Events overtook you." }
@@ -1325,6 +1327,28 @@ requires = { flags = ["dorn_coverup"] }
 text = "Because you buried the Dorn report, Velorum leaks it."
 effects = { press = -12 }
 ```
+
+**Naming a minister.** The cabinet changes hands: ministers resign, are
+sacked, swap seats, or make way for a coalition partner's. So a text never
+simply says "Ines Moravec".
+
+- About the *job*: `{minister:finance}` is the holder's full name and
+  `{surname:finance}` their surname, filled in when the text is shown (a
+  `delayed` text when the decision is made, so it means the person you dealt
+  with). An empty seat reads "the acting Minister of Finance". The holder may
+  be anyone, so write around "he" and "she". They work in `text` (the
+  dilemma's, and its `deferred`, `urgent`, `callbacks` and `delayed` ones),
+  `outcome` and `why`. Titles and labels are also listed outside a game: say
+  "your Chief of Staff" there.
+- About the *person*: use the name, and say when it is true with
+  `requires.in_post = ["finance"]` (the minister `world.toml` puts in the seat
+  still holds it) or `out_of_post = ["finance"]` (they have left the cabinet),
+  on the dilemma or on the callback. A paper about someone who has left the
+  post is dropped, even if you slept on it, and nobody can sack or move a
+  minister while a paper about them is on the desk.
+
+The validator rejects a minister's surname with neither, any successor's full
+name, and a placeholder where it isn't filled in.
 
 ### Mechanics notes
 

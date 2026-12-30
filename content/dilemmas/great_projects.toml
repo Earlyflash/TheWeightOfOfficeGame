@@ -538,7 +538,7 @@ advisor = "chief_of_staff"
 weight = 25
 tags = ["politics", "arc:projects"]
 text = """
-Your great project won't be done before the election. Aldo Fenn has a plan. One corner of it could be finished in a month, with a band, a ribbon and children with flags. The engineers say it would be a stage set. Behind it, the real work would stop.
+Your great project won't be done before the election. {minister:chief_of_staff} has a plan. One corner of it could be finished in a month, with a band, a ribbon and children with flags. The engineers say it would be a stage set. Behind it, the real work would stop.
 """
 requires = { any_flags = ["project_fast_line", "project_care", "project_clean_grid", "project_homes", "project_deep_port", "project_university"], min = { project_stage = 1 }, min_turn = 7, max_turn = 11 }
 

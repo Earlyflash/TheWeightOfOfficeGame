@@ -70,13 +70,13 @@ once = false
 cooldown = 1
 text = "Again."
 [[dilemma.options]]
-label = "Overrule Dove"
+label = "Overrule them"
 [[dilemma.options.advice]]
 advisor = "dove"
 stance = "against"
 text = "No."
 [[dilemma.options]]
-label = "Heed Dove"
+label = "Heed them"
 [[dilemma.options.advice]]
 advisor = "dove"
 stance = "for"
@@ -96,12 +96,12 @@ requires = { any_flags = ["leaker_hawk", "leaker_dove"] }
 text = "One of them."
 [[dilemma.callbacks]]
 requires = { flags = ["leak_clue_hawk"] }
-text = "It sounds like Hawk."
+text = "It sounds like {minister:hawk}."
 [[dilemma.callbacks]]
 requires = { flags = ["leak_clue_dove"] }
-text = "It sounds like Dove."
+text = "It sounds like {minister:dove}."
 [[dilemma.options]]
-label = "Sack Hawk"
+label = "Sack the minister of money"
 confidence = { hawk = -100 }
 [[dilemma.options.advice]]
 advisor = "hawk"
@@ -116,7 +116,7 @@ in_turns = 1
 requires = { flags = ["leaker_dove"] }
 text = "Wrong."
 [[dilemma.options]]
-label = "Sack Dove"
+label = "Sack the minister of kindness"
 confidence = { dove = -100 }
 [[dilemma.options.advice]]
 advisor = "dove"

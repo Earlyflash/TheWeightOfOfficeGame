@@ -9,13 +9,13 @@
 id = "varn_flood"
 title = "The River at Varn"
 deferrable = false   # a crisis: it cannot wait
-urgent = { seconds = 30, default_option = 2, text = "Nightfall came before your answer. Brand gave the order he could give on his own authority: get the people out." }
+urgent = { seconds = 30, default_option = 2, text = "Nightfall came before your answer. {minister:interior} gave the one order that didn't need yours: get the people out." }
 advisor = "interior"
 requires = { min_turn = 4 }
 weight = 14
 tags = ["environment", "rural", "arc:flood"]
 text = """
-After the wettest spring in a century the Varn is a metre from the top of the levees above Harl, a mill town of thirty thousand. Engineers can open the sluices and send the water across the valley farms, or let the town take it. Tomas Brand needs an answer before nightfall.
+After the wettest spring in a century the Varn is a metre from the top of the levees above Harl, a mill town of thirty thousand. Engineers can open the sluices and send the water across the valley farms, or let the town take it. {minister:interior} needs an answer before nightfall.
 """
 
 [[dilemma.callbacks]]
@@ -24,7 +24,7 @@ text = "The engineers point out, without quite looking at you, that levee mainte
 
 [[dilemma.callbacks]]
 requires = { flags = ["durmark_channel"] }
-text = "Mira Castell mentions that the back channel to Durmark is still open, and Durmark controls the reservoirs upstream."
+text = "{minister:foreign} mentions that the back channel to Durmark is still open, and Durmark controls the reservoirs upstream."
 
 [[dilemma.callbacks]]
 requires = { flags = ["inherited_state_flood_cover"] }
@@ -131,7 +131,7 @@ effects = { press = -4 }
 [[dilemma.options]]
 label = "Ask Durmark to hold back its reservoirs"
 lean = -1
-outcome = "Mira Castell spends the night on the phone to Durmark's water ministry. A favour asked is a favour owed."
+outcome = "{minister:foreign} spends the night on the phone to Durmark's water ministry. A favour asked is a favour owed."
 effects = { standing = -4, stability = -2, security = -3 }
 set_flags = ["varn_flood", "owe_durmark"]
 followup = "flood_insurance"
@@ -176,12 +176,12 @@ weight = 10
 tags = ["environment", "economy", "arc:flood"]
 requires = { not_flags = ["inherited_state_flood_cover", "inherited_managed_retreat"] }
 text = """
-The Varn has gone down. The insurers have looked at the valley and decided it can no longer be insured: renewals are being refused across the floodplain, and the banks will not lend on homes without cover. Ines Moravec wants to know who carries the risk now.
+The Varn has gone down. The insurers have looked at the valley and decided it can no longer be insured: renewals are being refused across the floodplain, and the banks will not lend on homes without cover. {minister:finance} wants to know who carries the risk now.
 """
 
 [[dilemma.callbacks]]
 requires = { flags = ["flooded_farms"] }
-text = "Jonas Wilk brings a farmer whose family has worked the same land since 1790. Her loss adjuster told her the flooding was 'a government decision, not an act of God'."
+text = "{minister:agriculture} brings a farmer whose family has worked the same land since 1790. Her loss adjuster told her the flooding was 'a government decision, not an act of God'."
 
 [[dilemma.callbacks]]
 requires = { flags = ["planning_deregulated"] }
@@ -448,7 +448,7 @@ The High Court rules that fertiliser from the lower Varn farms is choking the Os
 
 [[dilemma.callbacks]]
 requires = { flags = ["flooded_farms"] }
-text = "Wilk: 'You flooded these farms to save Harl. Now you want their land too?'"
+text = "{surname:agriculture}: 'You flooded these farms to save Harl. Now you want their land too?'"
 
 [[dilemma.callbacks]]
 requires = { flags = ["wetlands_restored"] }
@@ -622,7 +622,7 @@ requires = { flags = ["farm_buyouts"] }
 weight = 20
 tags = ["environment", "rural", "unrest", "arc:nature"]
 text = """
-Three thousand tractors have blocked the capital's ring road for four days, protesting the buyouts. Supermarket shelves are thinning and commuters are walking. A new farmers' movement, the Furrow, is polling fourteen percent in the rural regions. Tomas Brand wants a decision.
+Three thousand tractors have blocked the capital's ring road for four days, protesting the buyouts. Supermarket shelves are thinning and commuters are walking. A new farmers' movement, the Furrow, is polling fourteen percent in the rural regions. {minister:interior} wants a decision.
 """
 
 [dilemma.deferred]
@@ -840,7 +840,7 @@ requires = { flags = ["varn_drought"], min_turn = 8 }
 weight = 30
 tags = ["environment", "rural", "arc:climate"]
 text = """
-For the third summer running the Varn reservoirs are below a fifth of capacity, and the hydrologists no longer call it a drought. They call it the climate. The capital has eight weeks of drinking water left. Tomas Brand has four plans on the table and none of them is cheap.
+For the third summer running the Varn reservoirs are below a fifth of capacity, and the hydrologists no longer call it a drought. They call it the climate. The capital has eight weeks of drinking water left. {minister:interior} has four plans on the table and none of them is cheap.
 """
 
 [[dilemma.callbacks]]
@@ -849,11 +849,11 @@ text = "The capital remembers whose fields got the water last time. The city pap
 
 [[dilemma.callbacks]]
 requires = { flags = ["water_rationed"] }
-text = "Rationing worked once. Brand says people will put up with it again, but not forever."
+text = "Rationing worked once. {surname:interior} says people will put up with it again, but not forever."
 
 [[dilemma.callbacks]]
 requires = { flags = ["drought_compensated"] }
-text = "Ines Moravec reminds you that the last drought's crop payments are still being claimed. 'We can't buy every dry summer.'"
+text = "{minister:finance} reminds you that the last drought's crop payments are still being claimed. 'We can't buy every dry summer.'"
 
 [[dilemma.callbacks]]
 requires = { flags = ["wetlands_restored"] }
@@ -958,7 +958,7 @@ effects = { farmers = -2, press = -2 }
 [[dilemma.options]]
 label = "Buy water from Durmark's reservoirs"
 lean = -1
-outcome = "Mira Castell agrees a price for Durmark to release water down the Varn. The capital's taps keep running on a neighbour's goodwill."
+outcome = "{minister:foreign} agrees a price for Durmark to release water down the Varn. The capital's taps keep running on a neighbour's goodwill."
 effects = { standing = -3, treasury = -3, stability = 3, security = -3 }
 set_flags = ["water_crisis", "durmark_water"]
 [dilemma.options.why]
@@ -997,7 +997,7 @@ requires = { flags = ["water_crisis"] }
 weight = 40
 tags = ["environment", "rural", "economy", "arc:climate"]
 text = """
-The water board has set this year's allocation from the Varn, and it is a third smaller than last year's. Farms, factories and households cannot all keep their share. Jonas Wilk wants it settled before planting; Petra Halloran wants it settled before the factory rosters are drawn up.
+The water board has set this year's allocation from the Varn, and it is a third smaller than last year's. Farms, factories and households cannot all keep their share. {minister:agriculture} wants it settled before planting; {minister:labour} wants it settled before the factory rosters are drawn up.
 """
 
 [[dilemma.callbacks]]
@@ -1102,7 +1102,7 @@ requires = { flags = ["water_crisis"], min_turn = 13 }
 weight = 25
 tags = ["environment", "economy", "arc:climate"]
 text = """
-Three dry summers and a hundred-year flood in four years. The climate scientists' report lands on your desk: Calder will be two degrees warmer by 2050, with the Varn losing a quarter of its flow. Dr. Lind wants a plan before the next summer, and every minister has a different one.
+Three dry summers and a hundred-year flood in four years. The climate scientists' report lands on your desk: Calder will be two degrees warmer by 2050, with the Varn losing a quarter of its flow. {minister:health} wants a plan before the next summer, and every minister has a different one.
 """
 
 [[dilemma.callbacks]]
@@ -1135,14 +1135,14 @@ text = "The capital's hotels and breweries are still counting the cost of the wa
 
 [[dilemma.callbacks]]
 requires = { flags = ["durmark_water"] }
-text = "Durmark has written to say that next summer's water will cost twice as much. Mira Castell thinks they've read the same report."
+text = "Durmark has written to say that next summer's water will cost twice as much. {minister:foreign} thinks they've read the same report."
 
 [[dilemma.callbacks]]
 requires = { flags = ["water_creditors_hit"] }
 text = "No bank will lend to Calder's water firms for new reservoirs since Varn Water's creditors were left to take the loss. Any new works will have to be paid for by the state."
 
 [dilemma.deferred]
-text = "Another summer came and went without a plan. The reservoirs closed the season lower than ever, and Dr. Lind has stopped returning the Treasury's calls."
+text = "Another summer came and went without a plan. The reservoirs closed the season lower than ever, and {minister:health} has stopped returning the Treasury's calls."
 escalate = 2.0
 
 [[dilemma.callbacks]]

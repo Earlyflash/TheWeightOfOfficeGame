@@ -1401,7 +1401,9 @@ struct VoiceLine {
 fn voice_lines(content: &Content) -> Vec<VoiceLine> {
     let mut out = Vec::new();
     let mut add = |file: String, text: &str| {
-        let text = text.trim().to_string();
+        // Read with the first cabinet's names; the game stays silent once
+        // the words on the screen name someone else.
+        let text = content.name_first_ministers(text.trim());
         if !text.is_empty() {
             out.push(VoiceLine { file, text });
         }

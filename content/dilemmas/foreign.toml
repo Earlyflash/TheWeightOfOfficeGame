@@ -398,12 +398,12 @@ The Northern Trade Bloc has invited Calder to join. Tariff-free access to a mark
 """
 [[dilemma.callbacks]]
 requires = { flags = ["allied_guarantee"] }
-text = "Castell notes that the security guarantee Calder accepted during the Durmark crisis came with an expectation: that Calder would say yes to this."
+text = "{surname:foreign} notes that the security guarantee Calder accepted during the Durmark crisis came with an expectation: that Calder would say yes to this."
 [[dilemma.callbacks]]
 requires = { flags = ["marriage_bill_killed"] }
 text = "The bloc's rights commissioner has asked, politely and in writing, why Calder's marriage bill died in committee. The letter sits at the top of the negotiating file."
 [[dilemma.callbacks]]
-requires = { flags = ["castell_sacked"] }
+requires = { flags = ["castell_sacked"], out_of_post = ["foreign"] }
 text = "Castell's replacement is still learning the bloc's acronyms. The bloc's negotiators, who liked Castell, have noticed."
 
 # Two accounts of what staying out would mean: see docs/CONTENT.md, "Conflicting briefings".
@@ -569,7 +569,7 @@ Grain from the bloc's mega-farms is undercutting Calder's farmers by a third. Tr
 """
 [[dilemma.callbacks]]
 requires = { flags = ["summit_snubbed"] }
-text = "Because you turned down the Strait Summit, the bloc's farm commissioner is in no hurry to return Wilk's calls."
+text = "Because you turned down the Strait Summit, the bloc's farm commissioner is in no hurry to return {surname:agriculture}'s calls."
 
 [[dilemma.options]]
 label = "Subsidise our farmers"
@@ -806,11 +806,11 @@ requires = { flags = ["durmark_channel"], min_turn = 7 }
 weight = 30
 tags = ["foreign", "economy", "arc:durmark"]
 text = """
-Castell's back channel has borne fruit. Durmark offers a fifteen-year gas contract at a third below market price — enough to cut every household's heating bill. The price: Calder must recognise Durmark's claim to the high pastures of the Kessel valley, where the border shooting happened.
+Your back channel to Durmark has borne fruit. Its government offers a fifteen-year gas contract at a third below market price — enough to cut every household's heating bill. The price: Calder must recognise Durmark's claim to the high pastures of the Kessel valley, where the border shooting happened.
 """
 [[dilemma.callbacks]]
 requires = { flags = ["summit_attended"] }
-text = "Because you went to Vessa, the Durmark premier opens the talks by recalling your dinner at the Strait Summit. Castell reads that as a good sign; Brand reads it as a man who thinks you owe him."
+text = "Because you went to Vessa, the Durmark premier opens the talks by recalling your dinner at the Strait Summit. {surname:foreign} reads that as a good sign; {surname:interior} reads it as a man who thinks you owe him."
 
 [[dilemma.options]]
 label = "Accept: cheap heat for a few pastures"
@@ -837,7 +837,7 @@ text = "A soldier died on that ground. Sell it and the army will never trust you
 [[dilemma.options]]
 label = "Take the gas, refuse the land"
 lean = 0
-outcome = "Castell counters. Durmark withdraws the offer — and the back channel goes quiet."
+outcome = "{surname:foreign} counters. Durmark withdraws the offer — and the back channel goes quiet."
 effects = { standing = -2, military = 2, security = 3 }
 [dilemma.options.why]
 standing = "A failed negotiation."
@@ -883,14 +883,14 @@ requires = { any_flags = ["mobilised", "durmark_standoff", "durmark_appeased"], 
 weight = 25
 tags = ["security", "society", "arc:durmark"]
 text = """
-General Ashby Kerr tells Tomas Brand the army could hold Kessel Pass for a week, not a month. Calder ended compulsory service twenty years ago; Durmark drafts every eighteen-year-old for a year. Kerr wants the same here. The students' union has already booked Liberty Square, and parents with sons and daughters in their last year of school are writing to you in their thousands.
+General Ashby Kerr tells {minister:interior} the army could hold Kessel Pass for a week, not a month. Calder ended compulsory service twenty years ago; Durmark drafts every eighteen-year-old for a year. Kerr wants the same here. The students' union has already booked Liberty Square, and parents with sons and daughters in their last year of school are writing to you in their thousands.
 """
 [[dilemma.callbacks]]
 requires = { flags = ["mobilised"] }
 text = "Kerr points out that the reservists you sent to the border are mostly over forty, and their employers want them back."
 [[dilemma.callbacks]]
 requires = { flags = ["allied_guarantee"] }
-text = "Castell reminds you the bloc's guarantee came with a condition: Calder must carry its share of its own defence."
+text = "{surname:foreign} reminds you the bloc's guarantee came with a condition: Calder must carry its share of its own defence."
 
 [[dilemma.options]]
 label = "Compulsory service for all eighteen-year-olds"

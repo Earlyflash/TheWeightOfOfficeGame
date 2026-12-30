@@ -272,7 +272,7 @@ effects = { press = -4 }
 id = "the_photograph"
 title = "The Photograph"
 advisor = "chief_of_staff"
-requires = { min_turn = 5, not_flags = ["resigned_chief_of_staff"] }
+requires = { min_turn = 5, in_post = ["chief_of_staff"] }
 weight = 9
 tags = ["scandal", "press", "arc:dirty_money"]
 text = """

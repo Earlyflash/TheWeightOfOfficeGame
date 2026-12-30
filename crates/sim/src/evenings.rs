@@ -261,6 +261,10 @@ impl Game {
             let Some(d) = content.dilemma(&id) else {
                 continue;
             };
+            // Your decision may have removed the minister this one is about.
+            if !self.posts_hold(&d.requires) {
+                continue;
+            }
             let Some(seat) = self.decides(d).map(str::to_string) else {
                 continue;
             };
