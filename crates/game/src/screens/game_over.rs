@@ -408,6 +408,10 @@ fn verdict(ui: &mut egui::Ui, game: &Game, body: &str, news: Option<&News>) {
         ))
         .color(palette().muted),
     );
+    if let Some(packs) = crate::packs::played_with(game) {
+        let text = format!("Played with {packs}, so it earns no medals, unlocks or daily score.");
+        ui.label(RichText::new(text).color(palette().muted));
+    }
     for el in &game.state.elections {
         ui.horizontal(|ui| {
             ui.label(
@@ -511,6 +515,13 @@ fn seed_and_score(ui: &mut egui::Ui, game: &Game, profile: &Profile) {
     if game.state.inheritance.is_some() {
         let why = "It won't replay this game: you began in the country an earlier career left.";
         body(ui, why.into());
+        return;
+    }
+    if let Some(packs) = crate::packs::played_with(game) {
+        let why = format!(
+            "It won't replay this game, played with {packs}: picked seeds leave packs out."
+        );
+        body(ui, why);
         return;
     }
     let start = game.content.active_scenario();

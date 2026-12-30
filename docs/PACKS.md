@@ -4,10 +4,19 @@ A pack is a folder of dilemmas that somebody other than us wrote. It can add
 dilemmas, street voices and pictures to the game, and nothing else: it can't
 change or replace what is already there, and it holds no code.
 
-**What works today** (#628, first step): the rules (`crates/sim/src/packs.rs`)
-and `polsim`, which checks a pack and plays it in the terminal. The desktop
-game doesn't look for packs yet. That is the second step: a "Player packs"
-card, and a `packs/` folder beside the saves.
+## Playing with packs
+
+Choose **Player packs** on the title menu, then **Open the packs folder**, and
+put the pack's folder in there. It appears on the card with a tick box. Every
+pack is off until you tick it, and what is ticked joins the next new game you
+start. The folder is `packs/`, beside your saves:
+
+- Windows: `%APPDATA%\the-weight-of-office\packs\`
+- Linux: `~/.local/share/the-weight-of-office/packs/`
+
+A game with a pack in it earns no medals or unlocks and has no daily score,
+and nothing about it is sent to us. Daily challenges and picked seeds leave
+packs out, because they are the same game for everyone.
 
 ## Try the example
 
@@ -77,7 +86,8 @@ packs carry on without it:
 ERROR dilemmas/lighthouse.toml: dilemma 'last_keepers': flag 'blanket_pardon' belongs to the main game: a pack can read it, not change it
 ```
 
-`polsim validate --pack` prints every problem at once. Warnings (`warn`) don't
+The card shows the start of what is wrong; `polsim validate --pack` prints
+every problem at once. Warnings (`warn`) don't
 stop a pack from playing. `--strict` counts them as mistakes, and `--json` is
 for scripts.
 

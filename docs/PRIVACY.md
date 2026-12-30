@@ -103,7 +103,8 @@ earlier one.
 
 If a game leaves out subjects you chose to skip (Options, Access), neither
 file is sent for it, not even with a crash report. Which subjects you skip is
-never sent.
+never sent. Nothing at all is sent about a game with player packs in it, not
+even a crash report, nor which packs you have.
 
 ## If you choose "Send crash reports"
 
