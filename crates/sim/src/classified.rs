@@ -11,7 +11,8 @@
 //! of its own seeded by the game's seed and the dilemma, so nothing here
 //! moves the game's random stream. While the reason is a secret the flag
 //! `secret_<dilemma id>` is set, for question time and the history books to
-//! read; it goes when the reason is out.
+//! read; it goes when the reason is out. A later option can give the reason
+//! itself by clearing that flag.
 
 use crate::briefing::fnv;
 use crate::content::{Choice, Content, Dilemma, Effects, Reasons};
@@ -168,6 +169,16 @@ impl Game {
         self.state.flags.insert(secret_flag(&d.id));
         let text = choice.unexplained.as_ref()?.text.trim();
         Some(self.name_ministers(text))
+    }
+
+    /// An option that clears a secret briefing's flag tells the country the
+    /// reason itself, so nothing is left to come out later.
+    pub(crate) fn tell_secrets(&mut self, cleared: &[String]) {
+        for k in &mut self.state.kept {
+            if cleared.contains(&secret_flag(&k.origin.dilemma)) {
+                k.out = true;
+            }
+        }
     }
 
     /// Every reason due out by `turn` comes out.
