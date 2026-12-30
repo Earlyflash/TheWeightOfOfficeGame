@@ -428,6 +428,19 @@ deflect = "Ships arrive and ships depart. I understand that it's what they are f
 attack = "If the honourable member wants to run the harbour, there is a rope that needs holding!"
 concede = "There is a reason, and I can't give it to you. I know how that sounds from over there."
 
+# While nobody knows why you let Joss Tannen out (wrong_man.toml).
+[[question]]
+id = "tannen_pardon"
+topic = "The pardon"
+minister = "justice"
+weight = 8
+requires = { flags = ["secret_wrong_man", "tannen_pardoned"] }
+text = "A watchman died in Selm. The man convicted of killing him is at home tonight, because the {leader} signed a piece of paper. What will {they} say to the watchman's daughter?"
+truth = "It was a fair question. There is something you could say to her, and you've written it down twice and burnt it twice."
+deflect = "The power of pardon is an old one, and it has never come with a form to fill in."
+attack = "The honourable member found out where Selm was this morning, and has been weeping for it since lunch!"
+concede = "I had a reason, and I can't give it to her or to you. She has every right to be angry with me."
+
 # After the attack in zero_hour.toml, once a judge has the files.
 [[question]]
 id = "zero_hour_judge"
@@ -517,6 +530,31 @@ truth = "It was a fair question. The Treasury has worked it out, and rounded it 
 deflect = "I've always been told that I speak too long. I thank the honourable member for the figures."
 attack = "He'd have kept it quiet, and told his friends. The whole country heard me!"
 concede = "It cost more than keeping quiet would have. I thought that people had a right to hear it first."
+
+# While the envoys in lake_house.toml are meeting, and after a peace.
+[[question]]
+id = "kessel_no_plan"
+topic = "Kessel Pass"
+minister = "interior"
+weight = 8
+requires = { flags = ["secret_lake_house", "lake_house_talks"] }
+text = "Every month there is a list of names from Kessel Pass. Has the {leader} any plan at all to end it, or do we only buy more wreaths?"
+truth = "It was a fair question. There is a plan, and you could count the people who know it on your fingers."
+deflect = "I would ask the House to think of the families this evening, and not of the honourable member."
+attack = "He was in office for six years, and the list was longer. I've read it. Has he?"
+concede = "I have no plan that I can tell you about. I read the list as well, and I know how that sounds."
+
+[[question]]
+id = "kessel_pastures"
+topic = "The Kessel pastures"
+minister = "agriculture"
+weight = 8
+requires = { flags = ["kessel_peace"] }
+text = "Forty families at Kessel have sheep, and no grass. They were told to be glad of the peace. What are the sheep to be told?"
+truth = "It was a fair question. The families have been offered other land, and it's mostly stones."
+deflect = "I can report that the pass has been quiet for another week. I never tire of saying it."
+attack = "He'd have the war back for the sake of a good headline and a leg of lamb!"
+concede = "They paid for a peace that all of us have. We owe them more than we've given them."
 
 # The Finance Minister (between_us.toml). While she is in her seat and nobody
 # else knows what she told you.

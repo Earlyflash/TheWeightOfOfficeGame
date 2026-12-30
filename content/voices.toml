@@ -959,6 +959,36 @@ place = "Selm"
 region = "selm_coast"
 text = "We've got a flag, a chamber and a gavel. I've been to auctions with more power."
 
+[[line]]
+faction = "workers"
+dilemma = "wrong_man"
+choice = "Pardon him, and give no reason"
+name = "Gerda"
+job = "night cleaner"
+place = "Selm"
+region = "selm_coast"
+text = "I used to share a flask with that watchman. Nobody has rung me to say why."
+
+[[line]]
+faction = "retirees"
+dilemma = "wrong_man"
+choice = "Have the court find a fault in the papers"
+name = "Pavel"
+job = "retired clerk"
+place = "the capital"
+region = "capital"
+text = "Forty years I signed every page. I thought that I was just being fussy."
+
+[[line]]
+faction = "workers"
+dilemma = "wrong_man_letter"
+choice = "Move Joss Tannen to an open prison"
+name = "Ruud"
+job = "crane driver"
+place = "Selm"
+region = "selm_coast"
+text = "My flat looks out on a wall. What do I have to do to get a garden?"
+
 # What your Finance Minister asked you not to say: nobody outside the room knows.
 [[line]]
 faction = "business"

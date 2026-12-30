@@ -251,6 +251,50 @@ biographer = "{They} told everyone at once that the crown would fall. It fell fu
 opposition = "Any clerk in the Treasury could have told {them} what would happen. {They} announced the devaluation first, and the crown lost a third of its value by midnight."
 textbook = "The {leader} announced a devaluation before it took effect. The crown lost a third of its value in one night, and economists have used the example ever since."
 
+# The talks at the house by the lake (lake_house.toml): the peace, the lost
+# chance, and the one that nobody heard about for thirty years.
+[[fragment]]
+id = "dec_kessel_peace"
+weight = 13
+requires = { flags = ["kessel_peace"] }
+biographer = "The peace at Kessel Pass was made in somebody's kitchen. The {leader} gave up a hillside for it, and never pretended that it was {theirs} to give."
+opposition = "{They} gave Durmark three hundred years of Kessel's grazing, and the families who had lived on it heard about it on the evening news."
+textbook = "The Kessel agreement ended four decades of fighting on the border with Durmark. In return {country} gave up the valley's summer pastures."
+
+[[fragment]]
+id = "dec_kessel_peace_lost"
+weight = 10
+requires = { flags = ["kessel_peace_lost"], not_flags = ["kessel_peace", "secret_lake_house"] }
+biographer = "There was once a peace to be had at Kessel Pass. The {leader} came nearer to it than anyone had, and it was the thing {they} least liked to be asked about."
+opposition = "{They} had a peace with Durmark within reach, and let go of it. The shooting at Kessel Pass went on without {them}."
+textbook = "Talks with Durmark in Talvara came to nothing, and the border at Kessel Pass was still disputed when the {leader} left office."
+
+[[fragment]]
+id = "dec_lake_house_sealed"
+weight = 14
+requires = { flags = ["kessel_peace_lost", "secret_lake_house"], not_flags = ["kessel_peace"] }
+biographer = "The papers were opened thirty years later. {They} had once had an envoy in a kitchen in Talvara, an agreement away from peace with Durmark, and had never told a soul how near it was."
+opposition = "It took thirty years to learn that Durmark had offered {country} a peace. {They} turned it down, and let the country go on burying people without a word."
+textbook = "Papers opened thirty years later showed that {country} and Durmark had held secret peace talks in Talvara. The government had never mentioned them."
+
+# Joss Tannen (wrong_man.toml): the country never learned that he hadn't
+# done it, whether you let him out or left him there.
+[[fragment]]
+id = "dec_tannen_pardoned_sealed"
+weight = 14
+requires = { flags = ["secret_wrong_man", "tannen_pardoned"] }
+biographer = "{They} pardoned Joss Tannen, never said why, and lost Selm over it. The papers were opened thirty years later. He had been innocent, and {they} had been protecting the officer who could prove it."
+opposition = "{They} let a killer out and wouldn't tell us why. Thirty years later we learned that he wasn't a killer. {They} could have said so to the watchman's daughter, at least, and never did."
+textbook = "Papers opened thirty years later showed that Joss Tannen, pardoned without explanation, had been innocent. The government had kept silent to protect a police officer."
+
+[[fragment]]
+id = "dec_tannen_inside_sealed"
+weight = 14
+requires = { flags = ["secret_wrong_man", "tannen_inside"] }
+biographer = "The papers were opened thirty years later. Joss Tannen had been innocent, and the {leader} had known it, and had left him in his cell to keep a police officer alive. The file had been read more often than any other in {their} office."
+opposition = "It took thirty years to learn that {they} had kept an innocent man in prison, and had known it. The file had {their} initials on every page."
+textbook = "Papers opened thirty years later showed that the government had known Joss Tannen to be innocent of the Selm warehouse fire, and had left him in prison to protect a police officer."
+
 # The Finance Minister's illness (between_us.toml): never known, found out
 # after she had stayed or been moved, or told by the {leader}.
 [[fragment]]

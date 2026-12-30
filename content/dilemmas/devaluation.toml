@@ -19,7 +19,7 @@
 id = "crown_friday"
 title = "Until Friday"
 advisor = "finance"
-weight = 26
+weight = 30
 deferrable = false   # Friday won't wait
 requires = { min_turn = 10, max = { economy = 80, crisis_severity = 0 } }
 tags = ["economy", "arc:devaluation"]

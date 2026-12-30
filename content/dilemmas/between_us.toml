@@ -18,7 +18,7 @@
 id = "moravec_ill"
 title = "Between Us"
 advisor = "finance"
-weight = 32
+weight = 26
 deferrable = false   # she is in the room
 requires = { min_turn = 13, max_turn = 17, in_post = ["finance"] }
 tags = ["cabinet", "arc:between_us"]
@@ -82,12 +82,13 @@ headline = "Finance Minister to stay in her job"
 headline_left = "One wrong figure, and no questions allowed"
 headline_right = "Another chance for the minister who misread the deficit"
 outcome = "A man from the audit office gets a desk near hers. He is to say that he's there about the heating."
-effects = { economy = 3, treasury = -2 }
+effects = { economy = 2, business = 2, treasury = -2 }
 set_flags = ["moravec_year", "moravec_checked"]
 followup = "moravec_last_budget"
 followup_in = 3
 [dilemma.options.why]
 economy = "Three wrong figures are put right in time."
+business = "Lenders stop hearing wrong ones."
 treasury = "Every table in the Treasury is now done twice."
 [dilemma.options.unexplained]
 text = "The mistakes stop. The jokes don't."
