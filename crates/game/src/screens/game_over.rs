@@ -1,6 +1,7 @@
 //! The game-over card: how your time in office ended.
 
 use super::compare;
+use super::own_memoir::{self, Desk, Written};
 use crate::portraits::Portraits;
 use crate::profile::{News, Profile};
 use crate::seeds::{self, Score};
@@ -12,7 +13,7 @@ use crate::widgets::{
     section, truth_page, when,
 };
 use eframe::egui::{self, RichText};
-use sim::{Ending, Game, ScenarioResult};
+use sim::{Ending, Game, Memoir, ScenarioResult};
 
 /// The card's margin under its buttons, and a gap to the window's edge.
 const CARD_FOOT: f32 = 36.0;
@@ -100,6 +101,10 @@ impl OverPage {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum OverChoice {
     Stay,
+    /// Busy writing, so Enter doesn't leave.
+    Writing,
+    /// Your memoirs are out (#627).
+    Published(Memoir),
     Title,
     /// Lead the opposition after a lost election (#205).
     Opposition,
@@ -115,7 +120,7 @@ pub(crate) fn game_over_card(
     ui: &mut egui::Ui,
     game: &Game,
     portraits: &mut Portraits,
-    (briefed, news, profile): (bool, Option<&News>, &Profile),
+    (briefed, news, profile, confirm): (bool, Option<&News>, &Profile, bool),
 ) -> OverChoice {
     let mut choice = OverChoice::Stay;
     card(ui, |ui| {
@@ -141,6 +146,17 @@ pub(crate) fn game_over_card(
         }
         crate::memory::game(ui.ctx()).set(id, page);
         ui.add_space(6.0);
+        let desk = match page {
+            OverPage::History => own_memoir::desk(ui.ctx(), game, profile),
+            _ => Desk::Books(None),
+        };
+        if desk == Desk::Writing {
+            choice = match own_memoir::write(ui, game, confirm) {
+                Written::Nothing => OverChoice::Writing,
+                Written::Published(book) => OverChoice::Published(book),
+            };
+            return;
+        }
         let election = &game.content.world.election;
         let offer = election
             .opposition
@@ -158,7 +174,15 @@ pub(crate) fn game_over_card(
             }
             OverPage::Score => seed_and_score(ui, game, profile),
             OverPage::Truth => truth(ui, game, briefed),
-            OverPage::History => history_books(ui, game, foot(ui, pitch.clone())),
+            OverPage::History => match &desk {
+                Desk::Reviews(book) => own_memoir::reviews(ui, book, foot(ui, pitch.clone())),
+                Desk::Books(Some(label)) => {
+                    let below = foot(ui, pitch.clone()) + own_memoir::button_room(ui);
+                    history_books(ui, game, below);
+                    own_memoir::open_button(ui, label);
+                }
+                _ => history_books(ui, game, foot(ui, pitch.clone())),
+            },
             OverPage::Record => record(ui, game, profile),
             OverPage::Legacy => defining(ui, game),
             OverPage::Politics => politics(ui, game),

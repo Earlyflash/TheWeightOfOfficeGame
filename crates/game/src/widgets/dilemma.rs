@@ -76,11 +76,15 @@ pub(crate) fn dilemma_card(
     let mut picked = None;
     // A narrow packed desk files the title on the tab instead (#173).
     let tab = if view.compact && view.narrow {
-        format!("No. {} · {}", game.state.turn + 1, d.title)
-    } else if let Some(tab) = super::crisis::paper_tab(game) {
-        tab
+        title_tab(ui, game, &d.title)
     } else {
-        format!("CABINET PAPER · No. {}", game.state.turn + 1)
+        let label = super::crisis::paper_tab(game)
+            .unwrap_or_else(|| format!("CABINET PAPER · No. {}", game.state.turn + 1));
+        Tab {
+            label,
+            tip: None,
+            vote: VOTE_LABELS[0],
+        }
     };
     let body = |ui: &mut egui::Ui| {
         if super::breaking::breaking_news(ui, game, view) {
@@ -154,11 +158,13 @@ pub(crate) fn dilemma_card(
                 }
                 if view.compact {
                     briefing(ui);
+                    not_to_be_told(ui, d);
                 }
             });
         });
         if !view.compact {
             briefing(ui);
+            not_to_be_told(ui, d);
         }
         let gap = if view.compact { 4.0 } else { 10.0 };
         ui.add_space(gap);
@@ -206,9 +212,9 @@ pub(crate) fn dilemma_card(
                         .max_rect(strip)
                         .layout(Layout::right_to_left(Align::Center)),
                 );
-                footer(&mut row, game, &options, selected, view, false)
+                footer(&mut row, game, &options, selected, view, Some(tab.vote))
             }
-            _ => footer(ui, game, &options, selected, view, true),
+            _ => footer(ui, game, &options, selected, view, None),
         };
         if let Some(d) = decided {
             picked = Some(d);
@@ -249,6 +255,47 @@ pub(crate) fn dilemma_card(
     picked
 }
 
+/// On a secret briefing (#632): the stamp, why the reason can't be told, and
+/// what the country sees instead.
+fn not_to_be_told(ui: &mut egui::Ui, d: &sim::Dilemma) {
+    let Some(s) = &d.classified else {
+        return;
+    };
+    // In large text the whole marking would leave the lines too little width.
+    let marking = if large_text() {
+        "Secret"
+    } else {
+        "Secret: not to leave this room"
+    };
+    ui.add_space(4.0);
+    ui.horizontal_top(|ui| {
+        // Printed on the paper, not slanted like the stamp on a slip: a line
+        // this long would run into the text around it.
+        egui::Frame::new()
+            .fill(palette().parchment)
+            .stroke(Stroke::new(1.5, palette().stamp))
+            .inner_margin(egui::Margin::symmetric(6, 1))
+            .show(ui, |ui| {
+                ui.label(
+                    RichText::new(marking)
+                        .ty(Type::Label)
+                        .color(palette().stamp),
+                );
+            });
+        ui.vertical(|ui| {
+            ui.spacing_mut().item_spacing.y = 2.0;
+            ui.label(RichText::new(s.reason.trim()).ty(Type::Small));
+            let sees = format!("What the country sees: {}", s.public.trim());
+            ui.label(
+                RichText::new(sees)
+                    .ty(Type::Small)
+                    .italics()
+                    .color(palette().echo),
+            );
+        });
+    });
+}
+
 /// Whether this paper recalls so much of your past that a short desk has to
 /// pack it tighter (#480). Large text gets there a line sooner (#488).
 fn long_memory(game: &Game) -> bool {
@@ -266,9 +313,15 @@ fn slips(game: &Game) -> usize {
     game.available_options().len() + game.closed_options().len()
 }
 
-/// Whether the briefing is long and so is the list of options (#565).
+/// Whether the briefing is long and so is the list of options (#565). What
+/// is printed under a secret briefing counts too.
 fn wordy(game: &Game) -> bool {
-    slips(game) > 3 && (game.briefing().first()).is_some_and(|t| t.chars().count() > LONG_BRIEFING)
+    let len = |t: &str| t.chars().count();
+    let secret = (game.current_dilemma())
+        .and_then(|d| d.classified.as_ref())
+        .map_or(0, |s| len(&s.reason) + len(&s.public));
+    let told = game.briefing().first().map_or(0, |t| len(t));
+    slips(game) > 3 && told + secret > LONG_BRIEFING
 }
 
 /// Whether a long list of options ends with raiding your great project (#578).
@@ -287,11 +340,18 @@ fn past_shown(game: &Game) -> bool {
 /// Whether a short desk has to pack this paper tighter: it recalls a lot, a
 /// full list of options has a line about your past, or in large text it has
 /// the row for whose account you believe (#210), a long briefing over a long
-/// list of options, or an offer to raid your great project at the end of one.
+/// list of options, an offer to raid your great project at the end of one, or
+/// a secret briefing's stamp and lines.
 pub(crate) fn full_paper(game: &Game) -> bool {
     long_memory(game)
         || (past_shown(game) && slips(game) > if large_text() { 3 } else { 4 })
-        || (large_text() && (!game.accounts().is_empty() || wordy(game) || raided(game)))
+        || (large_text()
+            && (!game.accounts().is_empty()
+                || wordy(game)
+                || raided(game)
+                || game
+                    .current_dilemma()
+                    .is_some_and(|d| d.classified.is_some())))
 }
 
 /// The briefing and the lines that recall your past, two or more of those
@@ -343,19 +403,77 @@ fn capital_on_tab(ui: &egui::Ui, game: &Game, view: View) -> bool {
     let Some(strip) = crate::memory::sitting(ui.ctx()).get::<Rect>(tab_strip_id()) else {
         return false;
     };
-    let mut words = vec!["Decide"];
-    if game.vote().is_some() {
-        words = vec!["Carry it out"];
-    }
+    let capital = super::capital::widest_label(ui, game) + button_gaps(ui);
+    tab_buttons(ui, game, VOTE_LABELS[0]) + capital <= strip.width()
+}
+
+/// What the cabinet vote's button says, longest first: a long title on the
+/// folder's tab leaves less room beside it (#605).
+const VOTE_LABELS: [&str; 3] = ["Put it to cabinet", "Cabinet vote", "Vote"];
+
+/// What a button takes up beyond its words: its padding and the gap after it.
+fn button_gaps(ui: &egui::Ui) -> f32 {
+    2.0 * ui.spacing().button_padding.x + ui.spacing().item_spacing.x
+}
+
+/// The width of the buttons filed beside the folder's tab, with `vote` on
+/// the cabinet's.
+fn tab_buttons(ui: &egui::Ui, game: &Game, vote: &str) -> f32 {
+    let mut words = vec![match game.vote() {
+        Some(_) => "Carry it out",
+        None => "Decide",
+    }];
     if game.can_defer() {
         words.push("Sleep on it");
     }
     if game.can_put_to_cabinet() {
-        words.push("Put it to cabinet");
+        words.push(vote);
     }
-    let gaps = 2.0 * ui.spacing().button_padding.x + ui.spacing().item_spacing.x;
-    let buttons: f32 = words.iter().map(|w| text_width(ui, w) + gaps).sum();
-    buttons + super::capital::widest_label(ui, game) + gaps <= strip.width()
+    words
+        .iter()
+        .map(|w| text_width(ui, w) + button_gaps(ui))
+        .sum()
+}
+
+/// What the folder's tab says.
+struct Tab {
+    label: String,
+    /// The whole title, shown on hover when the label had to cut it short.
+    tip: Option<String>,
+    /// The cabinet vote button's words, when the buttons sit beside the tab.
+    vote: &'static str,
+}
+
+/// The paper's title on the folder's tab, fitted beside the buttons there
+/// (#605). When they would meet, the paper's number goes first, then the
+/// vote's button shortens, and only then does the title lose its last words.
+fn title_tab(ui: &egui::Ui, game: &Game, title: &str) -> Tab {
+    let width = ui.available_width().min(super::DILEMMA_WIDTH);
+    let room = |vote| width - TAB_CHROME - tab_buttons(ui, game, vote);
+    let fits = |label: &str, vote| text_width(ui, label) <= room(vote);
+    let tab = |label: String, vote| Tab {
+        label,
+        tip: None,
+        vote,
+    };
+    let numbered = format!("No. {} · {title}", game.state.turn + 1);
+    if fits(&numbered, VOTE_LABELS[0]) {
+        return tab(numbered, VOTE_LABELS[0]);
+    }
+    if let Some(vote) = VOTE_LABELS.into_iter().find(|v| fits(title, v)) {
+        return tab(title.to_string(), vote);
+    }
+    let vote = VOTE_LABELS[VOTE_LABELS.len() - 1];
+    let mut words: Vec<&str> = title.split(' ').collect();
+    let cut = |words: &[&str]| format!("{}…", words.join(" ").trim_end_matches([',', ':']));
+    while words.len() > 1 && !fits(&cut(&words), vote) {
+        words.pop();
+    }
+    Tab {
+        label: cut(&words),
+        tip: Some(title.to_string()),
+        vote,
+    }
 }
 
 fn option_list(
@@ -567,17 +685,19 @@ fn figures(game: &Game, advisor: &str, view: View) -> Option<String> {
 /// "Sleep on it" (when the dilemma can be put off) beside the button that
 /// commits the selected option. One row of fixed height whether or not an
 /// option is picked, so picking one never pushes the button off a short
-/// screen (#343). Without `hint` (filed beside the folder's tab on a narrow
-/// desk) the keys are left out and the buttons are slimmer to fit the tab's
-/// height. Returns the decision once a button is clicked.
+/// screen (#343). Filed beside the folder's tab on a narrow desk, `on_tab`
+/// says what the cabinet vote's button is called there; the keys are left
+/// out and the buttons are slimmer to fit the tab's height. Returns the
+/// decision once a button is clicked.
 fn footer(
     ui: &mut egui::Ui,
     game: &Game,
     options: &[(usize, &Choice)],
     selected: Option<usize>,
     view: View,
-    hint: bool,
+    on_tab: Option<&str>,
 ) -> Option<Decision> {
+    let hint = on_tab.is_none();
     let chosen = selected.and_then(|s| options.iter().find(|(i, _)| *i == s));
     let mut picked = None;
     if view.compact {
@@ -613,7 +733,7 @@ fn footer(
             if sleep_on_it(ui, game) {
                 picked = Some(Decision::Defer);
             }
-            if put_to_cabinet(ui, game) {
+            if put_to_cabinet(ui, game, on_tab.unwrap_or(VOTE_LABELS[0])) {
                 picked = Some(Decision::Vote);
             }
             if let Some(&(index, c)) = chosen.filter(|_| !hint && capital_on_tab(ui, game, view))
@@ -704,7 +824,7 @@ fn price(game: &Game, cost: &Effects) -> String {
 
 /// "Put it to cabinet" (#447), when a vote is open. Returns true when
 /// clicked.
-fn put_to_cabinet(ui: &mut egui::Ui, game: &Game) -> bool {
+fn put_to_cabinet(ui: &mut egui::Ui, game: &Game, label: &str) -> bool {
     if !game.can_put_to_cabinet() {
         return false;
     }
@@ -719,9 +839,7 @@ fn put_to_cabinet(ui: &mut egui::Ui, game: &Game) -> bool {
          in charge. {left}",
         price(game, &game.content.world.cabinet.vote_effects)
     );
-    ui.add(quiet_button("Put it to cabinet"))
-        .on_hover_text(hint)
-        .clicked()
+    ui.add(quiet_button(label)).on_hover_text(hint).clicked()
 }
 
 /// The secondary "Sleep on it" pixel button beside Decide, when the dilemma can be
@@ -1098,28 +1216,38 @@ fn stamp(ui: &mut egui::Ui, text: &str) {
         .add(TextShape::new(text_pos, galley, ink).with_angle(angle));
 }
 
+/// The folder's border around its sheet.
+const EDGE: i8 = 12;
+/// How far in the folder's tab starts.
+const TAB_INSET: f32 = 18.0;
+/// The tab's width beyond its words.
+const TAB_PAD: f32 = 28.0;
+/// The wall between the tab and the buttons beside it.
+const TAB_GAP: f32 = 12.0;
+/// Everything across the folder's top but the tab's words and the buttons.
+const TAB_CHROME: f32 = TAB_INSET + TAB_PAD + TAB_GAP + EDGE as f32;
+
 /// An opened manila folder: a labelled tab and back cover around the dark
 /// sheet that holds the dilemma.
 fn folder(
     ui: &mut egui::Ui,
     max_width: f32,
-    tab: &str,
+    tab: &Tab,
     sheet_margin: f32,
     add: impl FnOnce(&mut egui::Ui),
 ) {
-    const EDGE: i8 = 12;
     const TAB_H: f32 = 24.0;
     let width = ui.available_width().min(max_width);
     let galley = ui
         .painter()
-        .layout_no_wrap(tab.to_string(), Type::Label.font(), palette().ink);
+        .layout_no_wrap(tab.label.clone(), Type::Label.font(), palette().ink);
     ui.vertical_centered(|ui| {
         let back = ui.painter().add(Shape::Noop);
         // The wall beside the tab, for what the paper files up there.
         let left = ui.max_rect().center().x - width / 2.0;
         let top = ui.cursor().min.y;
         let strip = Rect::from_min_max(
-            Pos2::new(left + 18.0 + galley.size().x + 28.0 + 12.0, top),
+            Pos2::new(left + TAB_INSET + galley.size().x + TAB_PAD + TAB_GAP, top),
             Pos2::new(left + width - f32::from(EDGE), top + TAB_H),
         );
         crate::memory::sitting(ui.ctx()).set(tab_strip_id(), strip);
@@ -1145,8 +1273,8 @@ fn folder(
             .rect;
         let painter = ui.painter();
         let tab_rect = Rect::from_min_size(
-            outer.min + Vec2::new(18.0, 0.0),
-            Vec2::new(galley.size().x + 28.0, TAB_H + 6.0),
+            outer.min + Vec2::new(TAB_INSET, 0.0),
+            Vec2::new(galley.size().x + TAB_PAD, TAB_H + 6.0),
         );
         let body = Rect::from_min_max(outer.min + Vec2::new(0.0, TAB_H), outer.max);
         let paper = Pixel::new(Kind::Paper);
@@ -1165,6 +1293,14 @@ fn folder(
         let label = tab_rect.min + Vec2::new(14.0, (TAB_H - galley.size().y) / 2.0 + 1.0);
         shapes.push(Shape::galley(label, galley, palette().ink));
         painter.set(back, Shape::Vec(shapes));
+        if let Some(tip) = &tab.tip {
+            ui.interact(
+                tab_rect,
+                ui.scope_id().with("tab-title"),
+                egui::Sense::hover(),
+            )
+            .on_hover_text(tip);
+        }
     });
 }
 
@@ -1178,6 +1314,95 @@ mod tests {
         assert_eq!(p(1), ["Line 0."]);
         assert_eq!(p(2), ["Line 0.", "Line 1."]);
         assert_eq!(p(4), ["Line 0.", "Line 1. Line 2. Line 3."]);
+    }
+
+    /// The words drawn in `shapes` and where, once each shape is unpacked.
+    fn words(shape: &Shape, out: &mut Vec<(String, Rect)>) {
+        match shape {
+            Shape::Vec(shapes) => shapes.iter().for_each(|s| words(s, out)),
+            Shape::Text(t) => out.push((t.galley.text().to_string(), t.visual_bounding_rect())),
+            _ => {}
+        }
+    }
+
+    /// #605: the folder's tab and the buttons beside it never meet, whatever
+    /// the paper is called and whichever buttons it has.
+    #[test]
+    fn no_title_on_the_tab_runs_under_the_buttons() {
+        let ctx = egui::Context::default();
+        crate::style::setup_style(&ctx);
+        let dir = sim::find_content_dir().expect("content");
+        let content = std::sync::Arc::new(sim::Content::load_dir(dir).expect("loads"));
+        let mut portraits = Portraits::new(None);
+        let view = View {
+            compact: true,
+            narrow: true,
+            still: true,
+            ..View::default()
+        };
+        let paper = |id: &str| {
+            let mut game = Game::new(content.clone(), 1);
+            // Two digits: the widest number, and late enough for every button.
+            game.state.turn = 20;
+            game.state.current = Some(id.to_string());
+            game
+        };
+        // A 1280-point window (alone or as 1080p at 150%) with both side
+        // panels open leaves the paper 792 points, the narrowest in the UI
+        // walk; 560 is about the smallest window's.
+        for (width, whole) in [(792.0, true), (1000.0, true), (560.0, false)] {
+            let input = || egui::RawInput {
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(width, 700.0))),
+                ..Default::default()
+            };
+            // Every title leaves room for its paper's own buttons.
+            let mut tightest: Vec<(f32, &str)> = Vec::new();
+            let mut out = ctx.run_ui(input(), |ui| {
+                tightest.clear();
+                for d in &content.dilemmas {
+                    let game = paper(&d.id);
+                    let tab = title_tab(ui, &game, &d.title);
+                    if whole {
+                        assert!(tab.label.contains(&d.title), "{} at {width}", tab.label);
+                    }
+                    let spare = width
+                        - TAB_CHROME
+                        - text_width(ui, &tab.label)
+                        - tab_buttons(ui, &game, tab.vote);
+                    assert!(spare >= 0.0, "{} at {width}: {spare}", tab.label);
+                    tightest.push((spare, &d.id));
+                }
+            });
+            out.textures_delta.clear();
+            // Drawing takes far longer, so draw only the closest calls, to
+            // check that the sums above are what reaches the screen.
+            tightest.sort_by(|a, b| a.0.total_cmp(&b.0));
+            for (_, id) in tightest.into_iter().take(3) {
+                let game = paper(id);
+                let mut label = String::new();
+                let mut out = ctx.run_ui(input(), |ui| {
+                    let title = &game.current_dilemma().expect("a paper").title;
+                    label = title_tab(ui, &game, title).label;
+                    dilemma_card(ui, &game, &mut portraits, view, Keys::default());
+                });
+                out.textures_delta.clear();
+                let mut drawn = Vec::new();
+                out.shapes.iter().for_each(|s| words(&s.shape, &mut drawn));
+                drawn.retain(|(_, r)| r.top() < 30.0);
+                let (_, tab) = drawn.iter().find(|(t, _)| *t == label).expect("a tab");
+                let end = tab.right() + TAB_PAD / 2.0;
+                let pad = ctx.global_style().spacing.button_padding.x;
+                let mut buttons = 0;
+                for (button, r) in drawn.iter().filter(|(t, _)| *t != label) {
+                    buttons += 1;
+                    assert!(
+                        end <= r.left() - pad,
+                        "{label} runs under {button} at {width}"
+                    );
+                }
+                assert!(buttons > 0, "{id} has no buttons by its tab");
+            }
+        }
     }
 
     #[test]

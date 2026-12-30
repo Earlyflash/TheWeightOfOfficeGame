@@ -243,7 +243,7 @@ mod tests {
         let mut g = new_game();
         let d = g.current_dilemma().expect("a paper").clone();
         let clip = format!("{}/briefing", d.id);
-        let dir = Install::new("voice-mute", &[(&clip, d.text.trim())]);
+        let dir = Install::new("voice-mute", &[(&clip, &g.briefing()[0])]);
         let (mixer, mut out) = mixer();
         let mut voice = dir.voice(&mixer).expect("a voice");
         let loud = |out: &mut rodio::mixer::MixerSource| {
@@ -273,7 +273,10 @@ mod tests {
         let pick = g.available_options()[0].0;
         let report = g.choose(pick).expect("an open option");
         let clip = format!("{}/option-{}", d.id, pick + 1);
-        let dir = Install::new("voice-outcome", &[(&clip, d.options[pick].outcome.trim())]);
+        let dir = Install::new(
+            "voice-outcome",
+            &[(&clip, &g.name_ministers(d.options[pick].outcome.trim()))],
+        );
         let (mixer, _out) = mixer();
         let mut voice = dir.voice(&mixer).expect("a voice");
         assert!(voice.update(&Screen::Report(Box::new(report)), Some(&g), 1.0, false));

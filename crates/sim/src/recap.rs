@@ -66,37 +66,48 @@ fn size(fx: &Effects) -> i32 {
     fx.values().map(|v| v.abs()).sum()
 }
 
+/// A decision and everything that traced back to it.
+pub fn outcome(game: &Game, o: &Origin) -> Defining {
+    let log = &game.state.log;
+    let text = o.log_text();
+    let immediate = log
+        .iter()
+        .find(|e| e.turn == o.turn && e.origin.is_none() && e.text == text)
+        .map(|e| e.changes.clone())
+        .unwrap_or_default();
+    let echoes: Vec<(u32, String, Effects)> = log
+        .iter()
+        .filter(|e| e.origin.as_ref() == Some(o))
+        .map(|e| (e.turn, e.text.clone(), e.changes.clone()))
+        .collect();
+    let weight = size(&immediate) + echoes.iter().map(|(_, _, c)| size(c)).sum::<i32>();
+    Defining {
+        origin: o.clone(),
+        immediate,
+        echoes,
+        weight,
+    }
+}
+
+impl Defining {
+    /// Every change above added up, meter by meter.
+    pub fn total(&self) -> Effects {
+        let mut out = self.immediate.clone();
+        for (meter, v) in self.echoes.iter().flat_map(|(_, _, fx)| fx) {
+            *out.entry(meter.clone()).or_default() += v;
+        }
+        out.retain(|_, v| *v != 0);
+        out
+    }
+}
+
 /// Builds the recap of a game (normally a finished one).
 pub fn recap(game: &Game) -> Recap {
     let st = &game.state;
-    let decision_entry = |o: &Origin| -> Option<&LogEntry> {
-        let text = o.log_text();
-        st.log
-            .iter()
-            .find(|e| e.turn == o.turn && e.origin.is_none() && e.text == text)
-    };
-
     let mut defining: Vec<Defining> = st
         .history
         .iter()
-        .map(|o| {
-            let immediate = decision_entry(o)
-                .map(|e| e.changes.clone())
-                .unwrap_or_default();
-            let echoes: Vec<(u32, String, Effects)> = st
-                .log
-                .iter()
-                .filter(|e| e.origin.as_ref() == Some(o))
-                .map(|e| (e.turn, e.text.clone(), e.changes.clone()))
-                .collect();
-            let weight = size(&immediate) + echoes.iter().map(|(_, _, c)| size(c)).sum::<i32>();
-            Defining {
-                origin: o.clone(),
-                immediate,
-                echoes,
-                weight,
-            }
-        })
+        .map(|o| outcome(game, o))
         .filter(|d| d.weight > 0)
         .collect();
     // Heaviest first; ties go to the earlier decision. Stable sort keeps

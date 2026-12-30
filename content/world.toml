@@ -917,6 +917,8 @@ carry = [
 served = "I put off retiring to see {last_leader} out. Half this building calls those years steady, the other half calls them slow. Now, the people round your table. I have been wrong about people before."
 voted_out = "The voters retired {last_leader} before I could retire myself. Some in this building wept, and some brought cake. Now, the people round your table. I have been wrong about people before."
 fell = "I meant to retire under {last_leader}, but that government went first. Some here call it brave, others say it never listened. Now, the people round your table. I have been wrong about people before."
+# Under it, when the last leader wrote memoirs (own_memoir.toml).
+memoirs = 'On the shelf: "{title}", the memoirs of {last_leader}. A school history says of it: "{line}"'
 
 [politics]
 press_bias_left = 0.75

@@ -428,6 +428,8 @@ pub enum ReshuffleError {
     SameSeat,
     /// The grudge from being moved would make a minister resign.
     WouldResign,
+    /// A paper on the desk is about them.
+    OnDesk,
 }
 
 impl std::fmt::Display for ReshuffleError {
@@ -444,6 +446,7 @@ impl std::fmt::Display for ReshuffleError {
             ReshuffleError::NotACandidate => write!(f, "they are not in line for that seat"),
             ReshuffleError::SameSeat => write!(f, "pick two different ministers"),
             ReshuffleError::WouldResign => write!(f, "being moved would make them resign"),
+            ReshuffleError::OnDesk => write!(f, "the paper on your desk is about them"),
         }
     }
 }
@@ -581,6 +584,9 @@ pub struct GameState {
     /// The subjects this game leaves out (see [`crate::subjects`]).
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub skipped: BTreeSet<String>,
+    /// The player packs it is played with (see [`crate::packs`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub packs: Vec<crate::packs::PackRef>,
     /// The scenario wins this game was started with, which decide what
     /// extra content is in it (see [`crate::unlocks`]). `None` = everything.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -616,6 +622,10 @@ pub struct GameState {
     pub log: Vec<LogEntry>,
     /// Every decision taken, in order.
     pub history: Vec<Origin>,
+    /// Who spoke on the decisions you took yourself, for your memoirs (see
+    /// [`crate::own_memoir`]). Empty in saves made before it existed.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub heard: Vec<crate::own_memoir::Heard>,
     /// Every poll commissioned, oldest first.
     #[serde(default)]
     pub polls: Vec<Poll>,
@@ -728,6 +738,10 @@ pub struct GameState {
     /// Decisions taken on conflicting accounts, oldest first.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub conflicts: Vec<crate::accounts::Conflict>,
+    /// Decisions whose reason you kept from the country, oldest first (see
+    /// [`crate::classified`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub kept: Vec<crate::classified::Kept>,
     /// dilemma id -> which account of it is true, from when it reaches the
     /// desk until you decide it (see [`crate::clues`]). Never show it.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -833,6 +847,7 @@ impl Game {
                 leader: content.leader.clone(),
                 background: content.active_background().map(|b| b.id.clone()),
                 skipped: content.skipped.clone(),
+                packs: content.packs.clone(),
                 unlocks,
                 inheritance,
                 turn: 0,
@@ -849,6 +864,7 @@ impl Game {
                 ending: None,
                 log,
                 history: Vec::new(),
+                heard: Vec::new(),
                 polls: Vec::new(),
                 low_quarters: BTreeMap::new(),
                 high_quarters: BTreeMap::new(),
@@ -880,6 +896,7 @@ impl Game {
                 backing: None,
                 notes: BTreeMap::new(),
                 conflicts: Vec::new(),
+                kept: Vec::new(),
                 facts: BTreeMap::new(),
                 overruled: BTreeMap::new(),
                 last_leak: None,
@@ -1284,7 +1301,7 @@ impl Game {
                 .filter(|c| self.meets(&c.requires))
                 .map(|c| c.text.trim().to_string()),
         );
-        out
+        out.iter().map(|p| self.name_ministers(p)).collect()
     }
 
     /// Options the player may pick right now, with their original indices.
@@ -1438,6 +1455,9 @@ impl Game {
         add(&self.option_effects(c), 1.0);
         for d in &c.delayed {
             add(&d.effects, d.chance as f64);
+        }
+        if let Some((h, chance)) = self.hindsight(c) {
+            add(&h.effects, chance as f64);
         }
         for cb in self.active_callbacks(c) {
             add(&cb.effects, 1.0);
@@ -1793,8 +1813,8 @@ impl Game {
     /// the dilemma was put off earlier.
     pub fn option_effects(&self, c: &Choice) -> Effects {
         match self.escalation() {
-            f if f > 1.0 => Self::escalate(&c.effects, f),
-            _ => c.effects.clone(),
+            f if f > 1.0 => Self::escalate(&c.at_once(), f),
+            _ => c.at_once(),
         }
     }
 
@@ -1998,7 +2018,7 @@ impl Game {
     /// its outcome. The GUI calls this; bots and `polsim` always choose.
     pub fn time_out(&mut self) -> Result<TurnReport, GameError> {
         let u = self.urgent().ok_or(GameError::NotUrgent)?;
-        let text = u.text.trim().to_string();
+        let text = self.name_ministers(u.text.trim());
         let option = u.default_option.saturating_sub(1);
         let mut report = self.choose(option)?;
         report.outcome = format!("{text}\n\n{}", report.outcome);
@@ -2208,7 +2228,8 @@ impl Game {
         let mut outcome = if choice.outcome.trim().is_empty() {
             choice.label.clone()
         } else {
-            choice.outcome.trim().to_string()
+            // Before the choice changes who is in the cabinet.
+            self.name_ministers(choice.outcome.trim())
         };
 
         // Callbacks and cabinet reactions are judged against the past,
@@ -2224,6 +2245,16 @@ impl Game {
         };
         let warned = self.spoke(choice, Stance::Against);
         let backed = self.spoke(choice, Stance::For);
+        let names = |stance| -> Vec<String> {
+            (self.advice(choice).filter(|a| a.stance == stance))
+                .map(|a| self.minister_name(&a.advisor).to_string())
+                .collect()
+        };
+        let mut heard = crate::own_memoir::Heard {
+            decision: 0,
+            backed: names(Stance::For),
+            warned: names(Stance::Against),
+        };
         if by_you && vote.is_none() {
             let who = |stance| -> Vec<String> {
                 self.held_advice(choice)
@@ -2238,6 +2269,9 @@ impl Game {
         if let Some(line) = self.note_conflict(dilemma, option, &origin) {
             outcome = format!("{outcome} {line}");
         }
+        if let Some(line) = self.keep_secret(dilemma, option, &origin) {
+            outcome = format!("{outcome} {line}");
+        }
 
         if let Some(s) = spend {
             let line = self.pay_capital(s, &dilemma.title, shielded.as_deref());
@@ -2247,12 +2281,13 @@ impl Game {
             self.change_capital(g.gain as i32, g.why.trim().to_string());
         }
         let direct = self.apply(&effects);
+        let reasons = choice.reasons();
         let mut consequences: Vec<Consequence> = direct
             .iter()
             .map(|(k, v)| Consequence {
                 meter: k.clone(),
                 delta: *v,
-                why: self.content.reason(k, *v, &effects, &choice.why),
+                why: self.name_ministers(&self.content.reason(k, *v, &effects, &reasons)),
             })
             .collect();
         let mut changes = direct;
@@ -2269,6 +2304,7 @@ impl Game {
         for f in &choice.clear_flags {
             self.state.flags.remove(f);
         }
+        self.tell_secrets(&choice.clear_flags);
         if let Some(p) = &choice.promise {
             self.state.flags.insert(p.flag.clone());
         }
@@ -2289,7 +2325,7 @@ impl Game {
             self.schedule(&cb.delayed, &origin, &warned, &backed);
             callbacks.push(LogEntry {
                 turn,
-                text: cb.text.trim().to_string(),
+                text: self.name_ministers(cb.text.trim()),
                 changes: c,
                 origin: None,
                 proven_right: Vec::new(),
@@ -2328,6 +2364,10 @@ impl Game {
             proven_right: Vec::new(),
         });
         self.state.log.extend(callbacks.iter().cloned());
+        if by_you {
+            heard.decision = self.state.history.len();
+            self.state.heard.push(heard);
+        }
         self.state.history.push(origin.clone());
         self.state.lean_total += choice.lean;
         self.state.current = None;
@@ -2804,6 +2844,9 @@ impl Game {
         if !self.in_cabinet(advisor) {
             return Err(ReshuffleError::Vacant);
         }
+        if self.on_desk(advisor) {
+            return Err(ReshuffleError::OnDesk);
+        }
         if self.candidates(advisor).is_empty() {
             return Err(ReshuffleError::NoReplacement);
         }
@@ -2909,6 +2952,9 @@ impl Game {
         }
         if a == b {
             return Err(ReshuffleError::SameSeat);
+        }
+        if self.on_desk(a) || self.on_desk(b) {
+            return Err(ReshuffleError::OnDesk);
         }
         for id in [a, b] {
             if self.confidence(id) + self.move_grudge(id) <= cab.resign_below {
@@ -3076,6 +3122,8 @@ impl Game {
 
             let settled = self.settle_conflicts(turn);
             report.events.extend(settled);
+            let out = self.reasons_come_out(turn);
+            report.events.extend(out);
 
             self.newsroom(turn, report);
             self.leaks(turn, report);
@@ -3517,9 +3565,12 @@ impl Game {
             } else {
                 origin.turn + d.in_turns.max(1)
             };
+            // It names whoever you dealt with, even if they have gone since.
+            let mut delayed = d.clone();
+            delayed.text = self.name_ministers(&delayed.text);
             self.state.scheduled.push(Scheduled {
                 due,
-                delayed: d.clone(),
+                delayed,
                 origin: origin.clone(),
                 warned: warned.to_vec(),
                 backed: backed.to_vec(),
@@ -3562,7 +3613,7 @@ impl Game {
     /// Net effect of `changes` on the meters in `cares` (all of them when
     /// `cares` is empty), counting a meter with only a `fail_above` line
     /// the other way. Negative means it hurt.
-    fn harm(&self, changes: &Effects, cares: &[String]) -> i32 {
+    pub(crate) fn harm(&self, changes: &Effects, cares: &[String]) -> i32 {
         changes
             .iter()
             .filter(|(k, _)| cares.is_empty() || cares.contains(k))
@@ -3726,6 +3777,7 @@ impl Game {
             && (r.any_flags.is_empty() || r.any_flags.iter().any(|f| self.state.flags.contains(f)))
             && r.min.iter().all(|(k, v)| value(k) >= *v)
             && r.max.iter().all(|(k, v)| value(k) <= *v)
+            && self.posts_hold(r)
     }
 
     pub(crate) fn eligible(&self, d: &Dilemma) -> bool {
@@ -3793,10 +3845,17 @@ impl Game {
                     })
                 })
         };
+        // Nor does one about a minister who has left the post, even if you
+        // slept on it.
+        let gone = |g: &Self, id: &str| {
+            g.content
+                .dilemma(id)
+                .is_some_and(|d| !g.posts_hold(&d.requires))
+        };
         let stale: Vec<usize> = (0..self.state.queued.len())
             .filter(|&i| {
                 let (due, id) = &self.state.queued[i];
-                skipped(self, id) || (*due <= turn && recent(self, id))
+                skipped(self, id) || (*due <= turn && (recent(self, id) || gone(self, id)))
             })
             .collect();
         for i in stale.into_iter().rev() {

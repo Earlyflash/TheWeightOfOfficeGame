@@ -3,6 +3,11 @@
 All game content lives in `content/`. Files are TOML and unknown fields are
 rejected, so typos fail loudly. Run `polsim validate` after every edit.
 
+Players can write dilemmas too, in packs of their own that only add to the
+game: see `docs/PACKS.md`. A new field that holds flags has to be known to
+`crates/sim/src/packs.rs`, which puts a pack's id in front of its flags; a test
+fails until it is.
+
 ## `world.toml`
 
 ```toml
@@ -504,6 +509,21 @@ two accounts from different ministers, an option missing an `if_right` entry
 or with the same effects for both, and briefings on campaign, speech or
 urgent dilemmas.
 
+**Whose truth it was, for later dilemmas** (#633). An account can set flags
+when it proves right, whatever the player chose:
+
+```toml
+[[dilemma.briefings.accounts]]
+advisor = "finance"
+set_flags = ["zero_hour_banks"]  # set as the truth comes out
+```
+
+A dilemma that reads one has to arrive after the truth: `followup_in` no
+smaller than `in_turns` (news lands before the next paper is drawn). With one
+of the two seats empty nobody is proved right and no flag is set, so write the
+other case as "not set" (`not_flags`) rather than with a second flag.
+`content/dilemmas/zero_hour.toml` is the example.
+
 #### In writing (`[briefings.writing]`)
 
 Once per disputed dilemma, before deciding, the player may ask one of the
@@ -563,6 +583,59 @@ The game never tells the player that a line is a clue. When the truth comes
 out, the news names one of them with `clue_text`, whose `{clue}` is
 `noticed`. The validator wants clues on both accounts or neither, and at
 least two for each, from different sources. Bots don't read them.
+
+### Secret briefings (`[dilemma.classified]`)
+
+On some dilemmas the player can't say *why* they decided what they did
+(#632, `crates/sim/src/classified.rs`): the country sees the decision and
+takes it at face value, because the reason would burn whoever gave it.
+`content/dilemmas/secret_briefings.toml` is the example.
+
+```toml
+[dilemma.classified]             # on a dilemma, before its options
+reason = "One of four people in Durmark wrote that letter. ..."  # why it can't be told
+public = "Three ships of cheap grain, and queues for bread."
+                                 # what the country sees; 110 characters each
+hush = ["mould", "clerk"]        # lower case: words that would give it away
+comes_out = { in_turns = 4, chance = 0.5 }  # whether and when it gets out
+revealed = "The clerk reaches safety abroad and tells the whole story: ..."
+
+[dilemma.options.unexplained]    # on every option that keeps the secret
+text = "Nobody can think why you'd send bread away. ..."
+effects = { workers = -4, press = -3 }  # applied at once, with the option's own
+why = { workers = "...", press = "..." }  # no meter may be in both
+[dilemma.options.comes_out]      # how it looks once the reason is known
+text = "You took the blame for a year to keep one frightened person safe ..."
+effects = { press = 5 }          # vindication, or worse
+
+[[dilemma.options]]
+label = "Tell the country everything"
+tells = true                     # instead of both: nothing is left to come out
+```
+
+- An option that `tells` sets the flag `source_burned`; its costs are its own
+  `effects`. While a reason is a secret the sim keeps the flag
+  `secret_<dilemma id>` set, and clears it when the reason comes out. Read it
+  in a `[[question]]` (conceding means "there is a reason and I can't give
+  it"), in the `requires` of a delayed effect that only makes sense until
+  then, and in a `history.toml` fragment ("the papers were opened thirty
+  years later").
+- A later option can tell the country instead: put `secret_<dilemma id>` in
+  its `clear_flags`, and nothing is left to come out. Gate it on that flag.
+- The news is `revealed`, then the option's `comes_out` text, "because of" the
+  decision. Whether it comes is drawn from its own Rng (game seed and
+  dilemma) as you decide.
+- An option that keeps the secret writes `headline`, `headline_left` and
+  `headline_right`: the decision as it looks from outside. The papers judge
+  it by its `lean` as usual, and an opening's `{choice}` is the `headline`,
+  since the label may say too much. The Courier puts the rest under "For your
+  eyes only" until the reason is out.
+- The validator looks for the `hush` words in the title, `public`, the
+  headlines, the `unexplained` texts, street voices for the dilemma and
+  questions that read its flag. Part of a word counts, so avoid short ones.
+- Such a paper is never left to a minister, and can't be a campaign, speech or
+  urgent card. The stamp and its two lines take room: keep `text` to about 220
+  characters with four options.
 
 ### Handover file (`[dossier]`)
 
@@ -640,7 +713,8 @@ carry = [
   dilemma's; one that holds puts them in the pool with the others.
 - `[inheritance.handover]` (`served`, `voted_out`, `fell`; at most 240
   characters each) replaces the handover file's `intro`, by how the last
-  career ended.
+  career ended. `memoirs` (optional, at most 120 characters, with `{title}`
+  and `{line}`) goes under it when the last leader wrote their memoirs.
 - `content/dilemmas/inherited.toml` holds the dilemmas only an heir meets.
 - Scenarios, shared seeds and the daily challenge never inherit. Saves and
   replays keep the inheritance; replays leave the old leader's name out.
@@ -1274,6 +1348,8 @@ followup_only = false           # true = only reachable via `followup`
 text = """2-4 sentences. A real dilemma: people on both sides have a point."""
 requires = { min_turn = 3, flags = ["x"], not_flags = ["y"], min = { stability = 20 } }
                                 # also any_flags = ["a", "b"]: at least one set
+                                # and in_post / out_of_post = ["finance"]: see
+                                # "Naming a minister" below
 unlock = "the_border"           # optional: only once that scenario is beaten
 deferrable = true               # default; false = a crisis that can't wait
 urgent = { seconds = 30, default_option = 2, text = "Events overtook you." }
@@ -1293,7 +1369,8 @@ lean = -2                       # hidden: -3 left .. +3 right
 headline_left = "..."           # optional: the left paper's headline
 headline_right = "..."          # optional: the right paper's (press.toml)
 secret = false                  # true: nobody outside the room knows (see press.toml)
-headline = "..."                # secret options only: the Courier's headline
+headline = "..."                # secret options, and those that keep a secret
+                                # briefing's reason: the Courier's headline
 outcome = "Narrative shown after choosing."
 effects = { treasury = -8, workers = 10 }
 set_flags = ["caved_selm"]      # remember this decision
@@ -1325,6 +1402,28 @@ requires = { flags = ["dorn_coverup"] }
 text = "Because you buried the Dorn report, Velorum leaks it."
 effects = { press = -12 }
 ```
+
+**Naming a minister.** The cabinet changes hands: ministers resign, are
+sacked, swap seats, or make way for a coalition partner's. So a text never
+simply says "Ines Moravec".
+
+- About the *job*: `{minister:finance}` is the holder's full name and
+  `{surname:finance}` their surname, filled in when the text is shown (a
+  `delayed` text when the decision is made, so it means the person you dealt
+  with). An empty seat reads "the acting Minister of Finance". The holder may
+  be anyone, so write around "he" and "she". They work in `text` (the
+  dilemma's, and its `deferred`, `urgent`, `callbacks` and `delayed` ones),
+  `outcome` and `why`. Titles and labels are also listed outside a game: say
+  "your Chief of Staff" there.
+- About the *person*: use the name, and say when it is true with
+  `requires.in_post = ["finance"]` (the minister `world.toml` puts in the seat
+  still holds it) or `out_of_post = ["finance"]` (they have left the cabinet),
+  on the dilemma or on the callback. A paper about someone who has left the
+  post is dropped, even if you slept on it, and nobody can sack or move a
+  minister while a paper about them is on the desk.
+
+The validator rejects a minister's surname with neither, any successor's full
+name, and a placeholder where it isn't filled in.
 
 ### Mechanics notes
 
@@ -1487,6 +1586,46 @@ wants three different texts per fragment, real flags, meters and endings, an
 unconditional opening for every ending kind and an unconditional verdict, so
 no account is ever empty. Reading a flag here doesn't stop it counting as
 dangling: a dilemma must still read it.
+
+## `own_memoir.toml`
+
+Your own memoirs, written from the History page once a game is over
+(`sim::own_memoir`). A chapter for each of the first three decisions in
+`history.toml`'s account that you took yourself; you stand by it, own the
+mistake or blame a minister who spoke on it. Three reviewers answer from the
+record. Story only: it changes nothing in the game.
+
+```toml
+[by]                          # who reviews it, in the three history voices
+biographer = "Your biographer"
+
+[passages]                    # what you write: stand, own, blame
+blame = "I was badly advised. {minister} sat at that table, ..."
+
+[titles]                      # by how most of it is told: stand, own, blame, mixed
+stand = ["No Regrets", "..."]
+
+[[review]]                    # several per finding take turns by seed
+finding = "blamed_warner"     # blamed_warner | blamed_backer | stood_wrongly |
+                              # stood_rightly | owned_wrongly | owned_rightly
+biographer = '... "{paper}" ... {minister} ...'
+opposition = "..."
+textbook = "..."
+
+[[closing]]                   # the last word on the whole book
+record = "some"               # the record backs all | some | none of it
+biographer = "..."
+opposition = "..."
+textbook = "..."              # kept in Your record and the next handover file
+```
+
+"Wrongly" and "rightly" mean whether the record backs you: a decision did
+harm when everything that came of it, on the day and later, adds up to a loss.
+`{paper}` is the decision's title and has to be in every review, `{minister}`
+in every one that blames. The leader's placeholders work as in
+`history.toml`. The validator wants every finding and every closing covered,
+and lines short enough to fit (135 characters a review line, 80 a closing,
+28 a title).
 
 ## `press.toml`
 

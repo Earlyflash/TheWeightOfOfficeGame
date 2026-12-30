@@ -196,7 +196,7 @@ requires = { flags = ["velorum_full"], min_turn = 5 }
 weight = 30
 tags = ["health", "environment", "arc:velorum"]
 text = """
-Forty children in Dorn have been treated for rashes and nosebleeds. Oskar Lind's department has a report linking it to solvent in the groundwater near the Velorum plant. The link is probable, not proven. Velorum employs half the town, including most of the children's parents.
+Forty children in Dorn have been treated for rashes and nosebleeds. {minister:health}'s department has a report linking it to solvent in the groundwater near the Velorum plant. The link is probable, not proven. Velorum employs half the town, including most of the children's parents.
 """
 
 [[dilemma.options]]
@@ -247,7 +247,7 @@ headline = "Dorn parents still waiting for answers"
 headline_left = "What is making the children of Dorn ill?"
 headline_right = "Dorn plant at full capacity as health studies go on"
 lean = 2
-outcome = "The report is classified 'preliminary'. Lind is told to commission further studies. He looks at you for a long time."
+outcome = "The report is classified 'preliminary'. {surname:health} is told to commission further studies, and looks at you for a long time."
 effects = { economy = 2, business = 3 }
 set_flags = ["dorn_coverup"]
 confidence = { health = -20 }
@@ -283,7 +283,7 @@ requires = { flags = ["dorn_exposed"] }
 weight = 200
 tags = ["scandal", "arc:velorum"]
 text = """
-Parliament has convened an inquiry into the Dorn report. The committee wants to know who decided to classify it. Lind has been called to testify first, and has asked whether he should tell the truth or 'the government's position'.
+Parliament has convened an inquiry into the Dorn report. The committee wants to know who decided to classify it. {minister:health} has been called to testify first, and has asked whether to tell the truth or 'the government's position'.
 """
 
 [[dilemma.options]]
@@ -307,9 +307,9 @@ stance = "against"
 text = "You'll give the opposition a clip they'll play every day until the election."
 
 [[dilemma.options]]
-label = "Let Lind take the fall"
+label = "Let the Health Minister take the fall"
 lean = 1
-outcome = "Lind testifies that the decision was his. He leaves the committee room and does not come back to the cabinet."
+outcome = "{surname:health} testifies that the ministry decided it alone, and leaves the committee room without looking at you."
 effects = { press = -3 }
 confidence = { health = -60 }
 [dilemma.options.why]

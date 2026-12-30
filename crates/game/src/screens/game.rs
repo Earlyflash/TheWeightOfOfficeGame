@@ -101,6 +101,7 @@ impl LeaderApp {
                 .unwrap_or(false);
             let full_width = ui.available_width();
             let view = &mut self.view;
+            let over = matches!(self.screen, Screen::Over);
             let mut open_menu = false;
             let mut right = |ui: &mut egui::Ui, compact: bool| -> f32 {
                 // The view settings (classic, chronicle, hidden stats,
@@ -123,76 +124,20 @@ impl LeaderApp {
                     open_menu = true;
                 }
                 ui.separator();
-                // Right to left: the words, then the swingometer.
-                let now = game.projected_election(0.0);
-                let outlook = Outlook::of(game);
-                let hidden = view.hidden_stats;
-                let (reading, needle, color) = if hidden {
-                    // Needle and colour both come from the word, so neither
-                    // gives away which side of 50% the hidden chance is on.
-                    let word = vote_word(game);
-                    let (needle, color) = vote_word_look(word);
-                    (word.to_string(), needle, color)
+                // Once the game is over there is no re-election left to win
+                // (#641). The final report still shows it: hiding it there
+                // would give the ending away.
+                let words = if over {
+                    0.0
                 } else {
-                    let color = if outlook.chance >= 50.0 {
-                        palette().good
-                    } else {
-                        palette().bad
-                    };
-                    let reading = format!("{:.0}%", outlook.chance);
-                    (reading, outlook.needle(), color)
-                };
-                let mut why = vec![if hidden {
-                    "Whether you would keep office if the country voted now, \
-                     allowing for how far the vote could still swing."
-                        .to_string()
-                } else {
-                    format!(
-                        "{:.0}% chance of keeping office: the share of swings up to \
-                         {:.0} points either way (the campaign plus {} {} still to \
-                         play) in which you could govern. The needle shows {} seats \
-                         against the {} needed; the line at the top is a majority.",
-                        outlook.chance,
-                        outlook.spread,
-                        outlook.turns_left,
-                        plural_turns(&cfg.turn_label, outlook.turns_left),
-                        outlook.seats,
-                        outlook.majority
-                    )
-                }];
-                if !hidden {
-                    why.push(String::new());
-                    why.push(format!(
-                        "If the election were held now: {:.1}% of the vote.",
-                        now.yours().votes
-                    ));
-                    why.extend(now.explain(&game.content));
-                }
-                let promises = game.promises();
-                if !promises.is_empty() {
-                    why.push(String::new());
-                    why.push("Your campaign promises (break one and its voters remember):".into());
-                    why.extend(promises.iter().map(|p| format!("• {}", p.name)));
-                }
-                let why = why.join("\n");
-                ui.label(
-                    RichText::new(reading.to_uppercase())
-                        .chrome(Type::Label)
-                        .color(color),
-                )
-                .on_hover_text(&why);
-                swingometer(ui, needle).on_hover_text(&why);
-                let before = ui.min_rect().width();
-                if !compact {
-                    ui.label(RichText::new("RE-ELECTION CHANCE").chrome(Type::Label))
-                        .on_hover_text(&why);
-                }
-                let words = ui.min_rect().width() - before;
-                if content.world.capital.max > 0 {
+                    let words = reelection_chance(ui, game, view.hidden_stats, compact);
                     ui.separator();
+                    words
+                };
+                if content.world.capital.max > 0 {
                     crate::widgets::capital_pips(ui, game);
+                    ui.separator();
                 }
-                ui.separator();
                 // Spell it out on the first turn; after that the mark is enough.
                 let party = &content.world.election.party;
                 let text = if game.state.turn == 0 {
@@ -225,7 +170,9 @@ impl LeaderApp {
                         (ui.min_rect().width(), words)
                     })
                     .inner;
-                // Compact leaves the words out, so keep their last width.
+                // Compact leaves the words out, so keep their last width. A
+                // finished game has none to leave out.
+                let compact = compact && !over;
                 let words = match (compact, measured) {
                     (true, Some(m)) => m.words,
                     _ => words,
@@ -349,12 +296,18 @@ impl LeaderApp {
         }
 
         let portraits = &mut self.portraits;
-        let seen = (self.view.briefed, self.news.as_ref(), &self.profile);
+        let seen = (
+            self.view.briefed,
+            self.news.as_ref(),
+            &self.profile,
+            keys.confirm,
+        );
         let shown_turn = &mut self.shown_turn;
         let handover = &mut self.handover;
         let mut next: Option<Screen> = None;
         let mut play_next: Option<String> = None;
         let mut old_country = false;
+        let mut book = None;
         let mut appointed = false;
         let mut voted = false;
         let mut backed = false;
@@ -557,6 +510,8 @@ impl LeaderApp {
                     Screen::Over => match game_over_card(ui, game, portraits, seen) {
                         OverChoice::Scenario(id) => play_next = Some(id),
                         OverChoice::Country => old_country = true,
+                        OverChoice::Published(b) => book = Some(b),
+                        OverChoice::Writing => {}
                         OverChoice::Opposition if game.lead_opposition().is_ok() => {
                             next = Some(Screen::Playing);
                         }
@@ -788,6 +743,9 @@ impl LeaderApp {
         {
             self.autosave();
         }
+        if let Some(book) = book {
+            self.keep_memoir(book);
+        }
         if old_country {
             self.return_to_country();
             return;
@@ -902,6 +860,77 @@ const NARROW_WINDOW: f32 = 1400.0;
 const NARROW_BELOW: f32 = 800.0;
 /// The least space kept between the date and the party label (#299).
 const TOP_BAR_GAP: f32 = 24.0;
+
+/// The top bar's re-election outlook, laid out right to left: the reading,
+/// the swingometer and, unless `compact`, the "Re-election chance" words.
+/// Returns the words' width.
+fn reelection_chance(ui: &mut egui::Ui, game: &sim::Game, hidden: bool, compact: bool) -> f32 {
+    let cfg = &game.content.world.game;
+    // Right to left: the words, then the swingometer.
+    let now = game.projected_election(0.0);
+    let outlook = Outlook::of(game);
+    let (reading, needle, color) = if hidden {
+        // Needle and colour both come from the word, so neither
+        // gives away which side of 50% the hidden chance is on.
+        let word = vote_word(game);
+        let (needle, color) = vote_word_look(word);
+        (word.to_string(), needle, color)
+    } else {
+        let color = if outlook.chance >= 50.0 {
+            palette().good
+        } else {
+            palette().bad
+        };
+        let reading = format!("{:.0}%", outlook.chance);
+        (reading, outlook.needle(), color)
+    };
+    let mut why = vec![if hidden {
+        "Whether you would keep office if the country voted now, \
+         allowing for how far the vote could still swing."
+            .to_string()
+    } else {
+        format!(
+            "{:.0}% chance of keeping office: the share of swings up to \
+             {:.0} points either way (the campaign plus {} {} still to \
+             play) in which you could govern. The needle shows {} seats \
+             against the {} needed; the line at the top is a majority.",
+            outlook.chance,
+            outlook.spread,
+            outlook.turns_left,
+            plural_turns(&cfg.turn_label, outlook.turns_left),
+            outlook.seats,
+            outlook.majority
+        )
+    }];
+    if !hidden {
+        why.push(String::new());
+        why.push(format!(
+            "If the election were held now: {:.1}% of the vote.",
+            now.yours().votes
+        ));
+        why.extend(now.explain(&game.content));
+    }
+    let promises = game.promises();
+    if !promises.is_empty() {
+        why.push(String::new());
+        why.push("Your campaign promises (break one and its voters remember):".into());
+        why.extend(promises.iter().map(|p| format!("• {}", p.name)));
+    }
+    let why = why.join("\n");
+    ui.label(
+        RichText::new(reading.to_uppercase())
+            .chrome(Type::Label)
+            .color(color),
+    )
+    .on_hover_text(&why);
+    swingometer(ui, needle).on_hover_text(&why);
+    let before = ui.min_rect().width();
+    if !compact {
+        ui.label(RichText::new("RE-ELECTION CHANCE").chrome(Type::Label))
+            .on_hover_text(&why);
+    }
+    ui.min_rect().width() - before
+}
 
 /// The measured widths of the top bar's right-hand group (menu button, vote
 /// outlook, party): all of it, and the "Re-election chance" words alone.

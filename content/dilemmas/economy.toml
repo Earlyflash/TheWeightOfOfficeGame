@@ -11,17 +11,17 @@ cooldown = 4
 weight = 16
 tags = ["economy", "recurring"]
 text = """
-The year's budget has stopped adding up. Ines Moravec has brought the bills nobody planned for, and they come to more than the reserve. Something has to give before the books close, and every option has a constituency that will never forgive you for it.
+The year's budget has stopped adding up. {minister:finance} has brought the bills nobody planned for, and they come to more than the reserve. Something has to give before the books close, and every option has a constituency that will never forgive you for it.
 """
 [[dilemma.callbacks]]
 requires = { flags = ["leaned_on_bank"] }
-text = "Since your clash with the central bank, Calder pays a 'political risk' premium on its borrowing. Moravec has a chart. It goes up."
+text = "Since your clash with the central bank, Calder pays a 'political risk' premium on its borrowing. {surname:finance} has a chart. It goes up."
 [[dilemma.callbacks]]
 requires = { flags = ["price_cap"] }
-text = "The energy price cap is now the third-largest line in the budget. Moravec has circled it twice."
+text = "The energy price cap is now the third-largest line in the budget. {surname:finance} has circled it twice."
 [[dilemma.callbacks]]
 requires = { flags = ["fiscal_rule"] }
-text = "The fiscal rule you gave Moravec binds this budget. Whatever you choose has to fit under her cap, and she reminds you of it twice."
+text = "The fiscal rule you gave the Treasury binds this budget. Whatever you choose has to fit under the cap, and {surname:finance} reminds you of it twice."
 [[dilemma.callbacks]]
 requires = { flags = ["union_seat"] }
 text = "The union leaders you invited to the budget table are in the room. They have read every line, and they have a list."
@@ -33,7 +33,7 @@ requires = { flags = ["minority_government"] }
 text = "You govern without a majority, so this budget has to pass with votes from the other benches. The whips have a list of what each of them wants."
 [[dilemma.callbacks]]
 requires = { flags = ["bank_failed"] }
-text = "The collapse of Ostrand Bank still has its own page in the accounts. Moravec turns it without a word."
+text = "The collapse of Ostrand Bank still has its own page in the accounts. {surname:finance} turns it without a word."
 
 [[dilemma.callbacks]]
 requires = { flags = ["inherited_public_homes"] }
@@ -41,7 +41,7 @@ text = "The homes {last_leader} began to build have a line of their own in the a
 
 [[dilemma.callbacks]]
 requires = { flags = ["bank_saved"] }
-text = "Ostrand Bank pays its first dividend to the state. Moravec has framed the slip."
+text = "Ostrand Bank pays its first dividend to the state. {surname:finance} has framed the slip."
 
 [[dilemma.callbacks]]
 requires = { flags = ["inherited_imf_program"] }
@@ -49,7 +49,7 @@ text = "The International Monetary Fund is still being repaid for its loan to th
 
 [[dilemma.callbacks]]
 requires = { any_flags = ["selm_purse", "selm_home_powers"] }
-text = "Selm keeps its harbour dues now. Moravec has left the line in, with a nought beside it."
+text = "Selm keeps its harbour dues now. {surname:finance} has left the line in, with a nought beside it."
 
 [[dilemma.callbacks]]
 requires = { flags = ["selm_vote_refused"] }
@@ -165,7 +165,7 @@ raids_project = true
 headline_left = "The future postponed to balance the books"
 headline_right = "Grand designs wait while bills are paid"
 lean = 1
-outcome = "Moravec moves one number from one column to another. On the site, somebody turns off a generator."
+outcome = "{surname:finance} moves one number from one column to another. On the site, somebody turns off a generator."
 effects = { treasury = 7, press = -1 }
 [dilemma.options.why]
 treasury = "A year of the great project's money fills the hole."
@@ -898,7 +898,7 @@ text = "The IMF calls the takeover a breach of the programme's terms and delays 
 effects = { treasury = -2, standing = -2 }
 [[dilemma.options.callbacks]]
 requires = { flags = ["fiscal_rule"] }
-text = "Moravec says the takeover breaks the fiscal rule you gave her, and the Treasury has to find cuts elsewhere."
+text = "{surname:finance} says the takeover breaks the fiscal rule you agreed, and the Treasury has to find cuts elsewhere."
 effects = { treasury = 2, workers = -2 }
 
 [[dilemma.options]]

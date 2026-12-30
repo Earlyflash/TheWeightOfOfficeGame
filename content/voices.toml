@@ -701,6 +701,68 @@ place = "Harl"
 region = "varn_valley"
 text = "I've worked out which room I can live in. It's the kitchen. The books will have to manage without me."
 
+# After the ships at Selm, whose reason nobody outside the room knows.
+[[line]]
+faction = "workers"
+dilemma = "three_ships"
+choice = "Turn the ships away and give no reason"
+name = "Mirela"
+job = "hotel cleaner"
+place = "Selm"
+region = "selm_coast"
+text = "I could see the ships from the bread queue. We all could. Then we couldn't."
+
+[[line]]
+faction = "farmers"
+dilemma = "three_ships"
+choice = "Let them dock, and test the grain while it sells"
+name = "Anders"
+job = "grain farmer"
+place = "the Varn valley"
+region = "varn_valley"
+text = "My barn's full and Selm is eating Durmark's bread. Somebody might have asked what was in mine."
+
+# Zero hour: before it, nobody outside the room knows why.
+[[line]]
+faction = "workers"
+dilemma = "zero_hour_warning"
+choice = "Black out towns to patch the power grid"
+name = "Pavla"
+job = "school cook"
+place = "Harl"
+region = "varn_valley"
+text = "Eighty lunches, and no power until ten. The leaflet says maintenance. It doesn't say sandwiches."
+
+[[line]]
+faction = "retirees"
+dilemma = "zero_hour_warning"
+choice = "Close the banks for four days"
+name = "Ignaz"
+job = "retired tram driver"
+place = "the capital"
+region = "capital"
+text = "My wife took out two hundred to be safe. Now we lie awake in case somebody knows about it."
+
+[[line]]
+faction = "workers"
+dilemma = "zero_hour"
+choice = "Homes first. Hospitals manage"
+name = "Dunja"
+job = "ward sister"
+place = "the capital"
+region = "capital"
+text = "We counted the hours on a blackboard. It was good news every time somebody rubbed one out."
+
+[[line]]
+faction = "young"
+dilemma = "zero_hour_after"
+choice = "Deny it"
+name = "Milo"
+job = "student"
+place = "the capital"
+region = "capital"
+text = "I bought the mug. I haven't decided yet if it's a joke."
+
 # ── About the last leader ─────────────────────────────────────────────────
 # Only in a career that inherits another's country, where they join the
 # pools above. Some people miss {last_leader}, and some don't.

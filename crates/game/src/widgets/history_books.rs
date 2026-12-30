@@ -90,7 +90,7 @@ fn heights(ui: &egui::Ui, a: &Account) -> Vec<f32> {
 
 /// The paragraphs on each page: all on one if they fit in `room`, or else
 /// as few pages as leave room for the page buttons, evenly filled.
-fn split(heights: &[f32], room: f32) -> Vec<Range<usize>> {
+pub(crate) fn split(heights: &[f32], room: f32) -> Vec<Range<usize>> {
     if heights.iter().sum::<f32>() <= room {
         return std::iter::once(0..heights.len()).collect();
     }

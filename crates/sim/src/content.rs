@@ -961,6 +961,13 @@ pub struct Requirements {
     /// meter id -> value must be <= this
     #[serde(default)]
     pub max: BTreeMap<String, i32>,
+    /// Seats still held by the minister `world.toml` puts in them: for texts
+    /// that name that person (see [`crate::posts`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub in_post: Vec<String>,
+    /// Seats whose minister in `world.toml` has left the cabinet.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub out_of_post: Vec<String>,
 }
 
 impl Requirements {
@@ -972,6 +979,8 @@ impl Requirements {
             && self.any_flags.is_empty()
             && self.min.is_empty()
             && self.max.is_empty()
+            && self.in_post.is_empty()
+            && self.out_of_post.is_empty()
     }
 
     /// Whether only a career in an inherited country can meet this (see
@@ -1102,7 +1111,8 @@ pub struct Choice {
     /// `headline_right` (see [`crate::press`]).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub secret: bool,
-    /// The Courier's headline the morning after a `secret` option.
+    /// The Courier's headline the morning after a `secret` option, or one
+    /// that keeps a secret briefing's reason.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub headline: Option<String>,
     /// An election promise this option makes (campaign cards only): the sim
@@ -1129,6 +1139,16 @@ pub struct Choice {
     /// whose account turns out to be true.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub if_right: BTreeMap<String, crate::accounts::Reckoning>,
+    /// On a secret briefing: how the country takes this with no reason
+    /// given (see [`crate::classified`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unexplained: Option<crate::classified::Unexplained>,
+    /// On a secret briefing: how this looks once the reason is known.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub comes_out: Option<crate::classified::Hindsight>,
+    /// On a secret briefing: you tell the country why, and lose the source.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub tells: bool,
     /// On a crisis's paper: what this does to it (see [`crate::crisis`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub crisis: Option<crate::crisis::CrisisMove>,
@@ -1224,6 +1244,10 @@ pub struct Dilemma {
     /// [`crate::accounts`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub briefings: Option<crate::accounts::Briefings>,
+    /// A secret briefing: you can't tell the country why you decided what
+    /// you did (see [`crate::classified`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub classified: Option<crate::classified::Classified>,
     pub options: Vec<Choice>,
     /// Filled in by the loader, not authored.
     #[serde(skip)]
@@ -1369,7 +1393,7 @@ impl Difficulty {
 
 #[derive(Debug, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct DilemmaFile {
+pub(crate) struct DilemmaFile {
     /// For every dilemma in the file that doesn't name its own.
     #[serde(default)]
     unlock: Option<crate::unlocks::Key>,
@@ -1380,7 +1404,7 @@ struct DilemmaFile {
 }
 
 impl DilemmaFile {
-    fn into_dilemmas(self) -> impl Iterator<Item = Dilemma> {
+    pub(crate) fn into_dilemmas(self) -> impl Iterator<Item = Dilemma> {
         let unlock = self.unlock;
         self.dilemma.into_iter().map(move |mut d| {
             d.unlock = d.unlock.or_else(|| unlock.clone());
@@ -1416,6 +1440,9 @@ pub struct Content {
     /// `history.toml`: how the history books remember a finished game
     /// (see [`crate::legacy`]). Text only, so not part of the version.
     pub history: crate::legacy::History,
+    /// `own_memoir.toml`: what you can write about it yourself (see
+    /// [`crate::own_memoir`]). Text only, so not part of the version.
+    pub own_memoir: crate::own_memoir::OwnMemoir,
     /// `press.toml`: the papers that report each decision (see
     /// [`crate::press`]). Text only, so not part of the version.
     pub press: crate::press::Press,
@@ -1439,6 +1466,10 @@ pub struct Content {
     /// The subjects games on this content leave out, by id (see
     /// [`Content::skipping`]).
     pub skipped: BTreeSet<String>,
+    /// The player packs added to it (see [`Content::with_packs`]).
+    pub packs: Vec<crate::packs::PackRef>,
+    /// Pictures from those packs: a dilemma's `image`, and the file it is.
+    pub art: BTreeMap<String, PathBuf>,
     /// The folder this content was loaded from (`None` for in-memory
     /// content). The validator checks referenced art exists under it.
     pub root: Option<PathBuf>,
@@ -1505,6 +1536,10 @@ impl Content {
         let history_path = dir.join("history.toml");
         if history_path.is_file() {
             content.history = parse_file(&history_path)?;
+        }
+        let memoir_path = dir.join("own_memoir.toml");
+        if memoir_path.is_file() {
+            content.own_memoir = parse_file(&memoir_path)?;
         }
         let press_path = dir.join("press.toml");
         if press_path.is_file() {
@@ -1574,6 +1609,7 @@ impl Content {
         let mut out = Self::from_parts(world, self.dilemmas.clone());
         out.scenarios = self.scenarios.clone();
         out.history = self.history.clone();
+        out.own_memoir = self.own_memoir.clone();
         out.press = self.press.clone();
         out.voices = self.voices.clone();
         out.leader_choices = self.leader_choices.clone();
@@ -1581,6 +1617,8 @@ impl Content {
         out.names_last_leader = self.names_last_leader;
         out.background = self.background.clone();
         out.skipped = self.skipped.clone();
+        out.packs = self.packs.clone();
+        out.art = self.art.clone();
         out.root = self.root.clone();
         out.scenario = Some(sc.id);
         out.refresh_version();
@@ -1634,12 +1672,17 @@ impl Content {
         })?;
         self.world.crisis.append(&mut parsed.crisis);
         for d in parsed.into_dilemmas() {
-            let i = self.dilemmas.len();
-            self.dilemma_index.entry(d.id.clone()).or_insert(i);
-            self.dilemmas.push(d);
+            self.add_dilemma(d);
         }
         self.refresh_version();
         Ok(self)
+    }
+
+    /// Add `d` to the deck. The caller refreshes the version.
+    pub(crate) fn add_dilemma(&mut self, d: Dilemma) {
+        let i = self.dilemmas.len();
+        self.dilemma_index.entry(d.id.clone()).or_insert(i);
+        self.dilemmas.push(d);
     }
 
     /// Build content from in-memory TOML strings (used by tests).
@@ -1689,6 +1732,7 @@ impl Content {
             scenarios: Vec::new(),
             scenario: None,
             history: Default::default(),
+            own_memoir: Default::default(),
             press: Default::default(),
             voices: Default::default(),
             leader_choices: Default::default(),
@@ -1696,6 +1740,8 @@ impl Content {
             names_last_leader: false,
             background: None,
             skipped: BTreeSet::new(),
+            packs: Vec::new(),
+            art: BTreeMap::new(),
             root: None,
             dilemma_index,
             meter_index,
@@ -1766,7 +1812,9 @@ impl Content {
             .iter()
             .flat_map(|d| &d.options)
             .flat_map(|c| {
-                std::iter::once(&c.effects).chain(c.callbacks.iter().map(|cb| &cb.effects))
+                (std::iter::once(&c.effects))
+                    .chain(c.unexplained.iter().map(|u| &u.effects))
+                    .chain(c.callbacks.iter().map(|cb| &cb.effects))
             })
             .filter_map(|e| e.get(&m.id))
             .filter(|v| v.signum() == toward)

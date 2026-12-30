@@ -436,6 +436,7 @@ mod tests {
                 ending,
                 values: [("treasury".to_string(), treasury)].into(),
                 carried: carried.iter().map(|f| f.to_string()).collect(),
+                memoir: None,
             },
             lean: -1.0,
         }

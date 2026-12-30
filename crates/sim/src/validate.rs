@@ -337,6 +337,9 @@ pub fn validate(c: &Content) -> Vec<Issue> {
     for (at, message) in crate::accounts::check(c) {
         err(at, message);
     }
+    for (at, message) in crate::classified::check(c) {
+        err(at, message);
+    }
     for (at, message) in crate::capital::check(c) {
         err(at, message);
     }
@@ -741,7 +744,8 @@ pub fn validate(c: &Content) -> Vec<Issue> {
         err("world.evenings".into(), m);
     }
     for d in &c.dilemmas {
-        let Some(img) = &d.image else {
+        // A pack's picture was checked as it loaded (see `crate::packs`).
+        let Some(img) = d.image.as_ref().filter(|i| !c.art.contains_key(*i)) else {
             continue;
         };
         let loc = format!("dilemma '{}'", d.id);
@@ -921,6 +925,9 @@ pub fn validate(c: &Content) -> Vec<Issue> {
     for d in &c.dilemmas {
         note_reads(&d.requires);
         d.callbacks.iter().for_each(|cb| note_reads(&cb.requires));
+        for a in d.briefings.iter().flat_map(|b| &b.accounts) {
+            settable.extend(a.set_flags.iter().cloned());
+        }
         for o in &d.options {
             note_reads(&o.requires);
             settable.extend(o.set_flags.iter().cloned());
@@ -944,6 +951,7 @@ pub fn validate(c: &Content) -> Vec<Issue> {
         note_reads(&q.fair);
     }
     settable.extend(crate::questions::flags(c).cloned());
+    settable.extend(crate::classified::flags(c));
     for st in &c.world.newsroom.story {
         note_reads(&st.requires);
         settable.extend(st.set_flags.iter().cloned());
@@ -989,6 +997,9 @@ pub fn validate(c: &Content) -> Vec<Issue> {
         }
     }
     crate::background::check(c, &settable, &mut err);
+    for (loc, m) in crate::posts::check(c) {
+        err(loc, m);
+    }
     for (loc, m) in crate::subjects::check(c) {
         err(loc, m);
     }
@@ -1401,7 +1412,7 @@ pub fn validate(c: &Content) -> Vec<Issue> {
 
             // No free lunches: some cost must exist, now, later or via the past.
             let has_cost = o.raids_project
-                || o.effects.values().any(|v| *v < 0)
+                || o.at_once().values().any(|v| *v < 0)
                 || all_delayed
                     .iter()
                     .any(|d| d.effects.values().any(|v| *v < 0))
@@ -1417,6 +1428,7 @@ pub fn validate(c: &Content) -> Vec<Issue> {
         }
     }
     check_history(c, &settable, &mut err, &mut warnings);
+    crate::own_memoir::check(c, &mut |m| err("own_memoir".into(), m));
     check_press(c, &mut err);
     check_leader(c, &mut err);
     check_voices(c, &mut err);
@@ -1456,6 +1468,7 @@ pub fn pareto_dominated(c: &Content, d: &crate::content::Dilemma) -> Vec<(usize,
             && o.promise.is_none()
             && o.breaks.is_empty()
             && o.if_right.is_empty()
+            && d.classified.is_none()
     };
     let mut out = Vec::new();
     for (i, a) in d.options.iter().enumerate() {
@@ -2000,8 +2013,20 @@ fn check_press(c: &Content, err: &mut impl FnMut(String, String)) {
                         .into(),
                 );
             }
-            if !o.secret && o.headline.is_some() {
-                err(loc.clone(), "`headline` is only for a secret option".into());
+            let kept = d.keeps_secret(o);
+            if kept && headlines.iter().any(|h| h.is_none()) {
+                err(
+                    loc.clone(),
+                    "a secret briefing's option needs `headline`, `headline_left` and \
+                     `headline_right`: what the public can see"
+                        .into(),
+                );
+            }
+            if !o.secret && !kept && o.headline.is_some() {
+                err(
+                    loc.clone(),
+                    "`headline` is only for a secret option or a secret briefing's".into(),
+                );
             }
             for h in headlines.into_iter().flatten() {
                 let label = o.label.trim().trim_end_matches('.').to_lowercase();

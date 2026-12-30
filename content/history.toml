@@ -216,6 +216,56 @@ biographer = "Taking the international loan was the hardest thing the {leader} e
 opposition = "{They} signed {country}'s budget over to a committee of foreign lenders and called it responsibility. Pensioners and nurses paid the conditions."
 textbook = "Facing a funding crisis, the government accepted an international loan with spending conditions attached, a decision still argued over by economists."
 
+# The reason never came out: the papers were opened thirty years later.
+[[fragment]]
+id = "dec_three_ships_sealed"
+weight = 14
+requires = { flags = ["secret_three_ships"] }
+biographer = "The {leader} never explained what {they} did about three grain ships at Selm. The papers were opened thirty years later. {They} had been protecting somebody in Durmark, and had let the country think the worse of {them}."
+opposition = "It took thirty years for the papers to be opened. They show that {they} knew the grain at Selm was mouldy, told nobody, and called that a difficult decision."
+textbook = "Papers opened thirty years later showed that the government had been told in secret that a cargo of grain at Selm was unsafe. It had never given its reasons in public."
+
+# Zero hour (zero_hour.toml): ready for the attack, or caught out by it.
+[[fragment]]
+id = "dec_zero_hour_grid_ready"
+weight = 12
+requires = { flags = ["grid_braced"], not_flags = ["zero_hour_banks"] }
+biographer = "{They} blacked out the country town by town to save its power grid, and for a while {they} couldn't say so. When the attack came, most of the lights stayed on."
+opposition = "{They} turned the lights off, and {were} later praised because they had not all gone out. Ask the people who sat in the dark that week what they were told."
+textbook = "Planned power cuts, not explained at the time, allowed engineers to protect the grid shortly before a large attack on it."
+
+[[fragment]]
+id = "dec_zero_hour_banks_ready"
+weight = 12
+requires = { flags = ["banks_braced", "zero_hour_banks"] }
+biographer = "{They} shut every bank in {country} for four days and took the blame for the queues. When the attack came, people were still paid."
+opposition = "{They} locked people out of their own money and wouldn't tell them why. That it turned out well doesn't make it right."
+textbook = "A four-day closure of the banks, not explained at the time, allowed engineers to protect the payments system shortly before a large attack on it."
+
+[[fragment]]
+id = "dec_zero_hour_grid_caught"
+weight = 12
+requires = { flags = ["banks_braced"], not_flags = ["zero_hour_banks"] }
+biographer = "{They} knew an attack was coming and had to guess where. {They} guarded the banks, and it was the lights that went out. {They} never stopped going over that guess."
+opposition = "{They} {were} told that an attack was coming, guarded the wrong thing and warned nobody. Most of {country} woke up in the dark."
+textbook = "The government had advance notice of the attack on the power grid, but had expected the banks to be the target."
+
+[[fragment]]
+id = "dec_zero_hour_banks_caught"
+weight = 12
+requires = { flags = ["grid_braced", "zero_hour_banks"] }
+biographer = "{They} knew an attack was coming and had to guess where. {They} guarded the power grid, and it was the banks that stopped. {They} never stopped going over that guess."
+opposition = "{They} {were} told that an attack was coming, guarded the wrong thing and warned nobody. For days nobody in {country} could be paid."
+textbook = "The government had advance notice of the attack on the payments system, but had expected the power grid to be the target."
+
+[[fragment]]
+id = "dec_zero_hour_inquiry"
+weight = 8
+requires = { flags = ["zero_hour_inquiry"] }
+biographer = "{They} gave the inquiry into the attack every file, including the ones that did {them} no good."
+opposition = "The inquiry took a year to establish what {they} could have said in a sentence."
+textbook = "A judge's inquiry into the attack examined what the government had known beforehand. Its report is still the main source."
+
 [[fragment]]
 id = "dec_fever_lockdown"
 weight = 8

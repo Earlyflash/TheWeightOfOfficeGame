@@ -44,6 +44,9 @@ pub(crate) struct Palette {
     /// The dilemma folder and the option slips on the desk.
     pub manila: Color32,
     pub manila_dark: Color32,
+    /// Quiet text on manila (captions, headings, asides). The newspaper's
+    /// [`Palette::ink_faded`] is too pale to read there (#637).
+    pub ink_aside: Color32,
     /// Dark text on paper, and its green and red for good and bad changes.
     pub ink: Color32,
     pub ink_good: Color32,
@@ -112,6 +115,7 @@ impl Palette {
         leather: Color32::from_rgb(104, 40, 44),
         manila: Color32::from_rgb(196, 160, 98),
         manila_dark: Color32::from_rgb(142, 108, 62),
+        ink_aside: Color32::from_rgb(70, 52, 34),
         ink: Color32::from_rgb(40, 32, 30),
         ink_good: Color32::from_rgb(30, 104, 52),
         ink_bad: Color32::from_rgb(160, 40, 32),
@@ -195,6 +199,7 @@ impl Palette {
         ink_good: Color32::from_rgb(0, 80, 30),
         ink_bad: Color32::from_rgb(140, 0, 0),
         ink_faded: Color32::from_rgb(56, 50, 48),
+        ink_aside: Color32::from_rgb(48, 34, 22),
         ink_echo: Color32::from_rgb(10, 36, 110),
         ..Palette::STANDARD
     };
@@ -1180,6 +1185,19 @@ mod tests {
         (x.max(y) + 0.05) / (x.min(y) + 0.05)
     }
 
+    /// The department on a coalition minister's name card, which is in their
+    /// party's colour (#646).
+    #[test]
+    fn a_department_is_readable_on_every_party_colour() {
+        for c in Colours::ALL {
+            let p = Palette::of(c);
+            for party in p.parties {
+                let dept = contrast(p.outline, party);
+                assert!(dept >= 4.5, "{c:?} {party:?}: {dept:.2} to 1");
+            }
+        }
+    }
+
     #[test]
     fn high_contrast_raises_contrast_where_text_sits() {
         let s = Palette::STANDARD;
@@ -1193,12 +1211,27 @@ mod tests {
             ("good on card", |p| contrast(p.good, p.card)),
             ("bad on card", |p| contrast(p.bad, p.card)),
             ("ink on manila", |p| contrast(p.ink, p.manila)),
+            ("quiet ink on manila", |p| contrast(p.ink_aside, p.manila)),
             ("faded ink on newsprint", |p| {
                 contrast(p.ink_faded, p.newsprint)
             }),
         ] {
             assert!(f(&h) > f(&s), "{name}: high contrast is no higher");
             assert!(f(&h) >= 4.5, "{name}: below WCAG AA");
+        }
+    }
+
+    /// Captions on the budget, great project and handover papers (#637), and
+    /// on the parchment row picked in the project list.
+    #[test]
+    fn quiet_ink_on_tan_paper_is_readable_but_quieter_than_ink() {
+        for c in Colours::ALL {
+            let p = Palette::of(c);
+            for paper in [p.manila, p.parchment] {
+                let quiet = contrast(p.ink_aside, paper);
+                assert!(quiet >= 4.5, "{c:?}: {quiet:.2} to 1 is too faint");
+                assert!(quiet < contrast(p.ink, paper), "{c:?}: as loud as ink");
+            }
         }
     }
 
