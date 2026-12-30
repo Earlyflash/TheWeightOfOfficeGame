@@ -3,6 +3,11 @@
 All game content lives in `content/`. Files are TOML and unknown fields are
 rejected, so typos fail loudly. Run `polsim validate` after every edit.
 
+Players can write dilemmas too, in packs of their own that only add to the
+game: see `docs/PACKS.md`. A new field that holds flags has to be known to
+`crates/sim/src/packs.rs`, which puts a pack's id in front of its flags; a test
+fails until it is.
+
 ## `world.toml`
 
 ```toml

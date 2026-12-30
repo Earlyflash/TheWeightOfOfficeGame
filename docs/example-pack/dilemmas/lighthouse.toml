@@ -1,0 +1,117 @@
+# Two linked dilemmas about the last lighthouse keepers. The first sets the
+# flag `keepers_gone` or `keepers_stay`, and the second reads it.
+
+[[dilemma]]
+id = "last_keepers"
+title = "The Last Keepers"
+advisor = "labour"
+requires = { min_turn = 3 }
+weight = 20
+tags = ["labour"]
+image = "events/lighthouse.png"
+text = """
+Eleven lighthouses on the Calder coast still have a keeper living in them. Machines could light all eleven for a tenth of the money. Last winter a keeper on the Skerrow rock heard shouting in the fog and pulled four people out of the sea.
+"""
+
+[[dilemma.options]]
+label = "Automate all eleven"
+lean = 1
+outcome = "The keepers hand in their keys one by one. The last of them leaves the kettle on the stove for whoever comes to service the machine."
+effects = { treasury = 3, workers = -4, press = -2 }
+set_flags = ["keepers_gone"]
+followup = "skerrow_fog"
+followup_in = 3
+[dilemma.options.why]
+treasury = "Eleven wages, eleven supply boats and eleven leaking roofs come off the books."
+workers = "Harbour towns hear that a lamp is worth paying for and a person isn't."
+press = "Every paper prints the photograph of the kettle."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "for"
+text = "We are paying people to watch a bulb. The bulb no longer needs it."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "against"
+text = "They do more than the lamp, and nobody has costed the rest. My department will be asked why."
+
+[[dilemma.options]]
+label = "Keep every keeper on"
+lean = -1
+outcome = "The keepers stay, and so does the bill. The supply boat goes out on Thursday as it has for a century."
+effects = { treasury = -3, workers = 3, press = 2 }
+set_flags = ["keepers_stay"]
+followup = "skerrow_fog"
+followup_in = 3
+[dilemma.options.why]
+treasury = "The wages were the cheap part. The roofs come due this year."
+workers = "The harbour towns keep eleven jobs, and feel seen."
+press = "It is a rare story with a happy ending and a boat in it."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "for"
+text = "Eleven jobs is nothing to the Treasury, and everything to eleven villages."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "Every service we run has a story like this one. I can't fund them all on the strength of the story."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.4
+text = "A roof comes down at the Orrin light. Nobody is hurt, but repairing it costs more than the machines would have."
+effects = { treasury = -2 }
+
+# ----------------------------------------------------------------------
+
+[[dilemma]]
+id = "skerrow_fog"
+title = "Fog at Skerrow"
+advisor = "labour"
+followup_only = true
+weight = 20
+tags = ["labour"]
+image = "events/lighthouse.png"
+text = """
+A fishing boat has struck the Skerrow rock in thick fog. The lamp was lit and the horn was sounding. Two of the crew swam ashore and one is missing. The families want to know who was listening.
+"""
+[[dilemma.callbacks]]
+requires = { flags = ["keepers_gone"] }
+text = "Nobody was. The keeper's house on Skerrow has been locked since you automated the lights."
+[[dilemma.callbacks]]
+requires = { flags = ["keepers_stay"] }
+text = "The keeper was, and heard nothing. He is sixty-eight, and the horn has taken most of his hearing."
+
+[[dilemma.options]]
+label = "Hold a public inquiry"
+lean = -1
+outcome = "A judge spends nine weeks in the harbour hall. Everyone who wants to speak is heard, and some of it is about you."
+effects = { stability = 2, treasury = -2, press = -2 }
+[dilemma.options.why]
+stability = "People who were ready to shout are given a chair and a microphone."
+treasury = "Nine weeks of lawyers, and a hall."
+press = "Each day of evidence is another day of headlines."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "for"
+text = "They have asked one question. Let them hear it answered in their own hall."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "Nine weeks of lawyers will tell us that fog is thick. I could put that money into boats."
+
+[[dilemma.options]]
+label = "Pay for a coastal rescue boat"
+lean = 0
+outcome = "The new boat is moored at Skerrow by the end of the season. Its crew are volunteers, and two of them swam ashore that night."
+effects = { treasury = -4, workers = 3, stability = -1 }
+[dilemma.options.why]
+treasury = "The boat, its slipway and a store of fuel."
+workers = "It is something they can see from the harbour wall."
+stability = "The question of who was listening is never answered, and it goes round."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "for"
+text = "A boat is an answer people can photograph."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "against"
+text = "It is a fine boat, crewed by people we won't pay. They will notice that before the paint is dry."

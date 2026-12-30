@@ -584,6 +584,9 @@ pub struct GameState {
     /// The subjects this game leaves out (see [`crate::subjects`]).
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub skipped: BTreeSet<String>,
+    /// The player packs it is played with (see [`crate::packs`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub packs: Vec<crate::packs::PackRef>,
     /// The scenario wins this game was started with, which decide what
     /// extra content is in it (see [`crate::unlocks`]). `None` = everything.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -840,6 +843,7 @@ impl Game {
                 leader: content.leader.clone(),
                 background: content.active_background().map(|b| b.id.clone()),
                 skipped: content.skipped.clone(),
+                packs: content.packs.clone(),
                 unlocks,
                 inheritance,
                 turn: 0,

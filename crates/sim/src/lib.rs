@@ -24,6 +24,7 @@ pub mod leaks;
 pub mod legacy;
 pub mod newsroom;
 pub mod own_memoir;
+pub mod packs;
 pub mod path;
 pub mod policies;
 pub mod posts;
@@ -61,6 +62,7 @@ pub use game::{
 pub use inheritance::{CarryDef, CarryKind, Inheritance};
 pub use leader::{Leader, LeaderChoices, Pronouns};
 pub use own_memoir::Memoir;
+pub use packs::{Pack, PackError, PackInfo, PackRef};
 pub use policies::{PolicyDef, PolicyError, PolicyLevel, PolicySetting};
 pub use projects::{ProjectDef, ProjectError, ProjectMove, ProjectOutcome, ProjectRun};
 pub use questions::{Answered, Asked, Question, QuestionDef, QuestionError, Tone};

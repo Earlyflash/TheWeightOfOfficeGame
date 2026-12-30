@@ -1378,7 +1378,7 @@ impl Difficulty {
 
 #[derive(Debug, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct DilemmaFile {
+pub(crate) struct DilemmaFile {
     /// For every dilemma in the file that doesn't name its own.
     #[serde(default)]
     unlock: Option<crate::unlocks::Key>,
@@ -1389,7 +1389,7 @@ struct DilemmaFile {
 }
 
 impl DilemmaFile {
-    fn into_dilemmas(self) -> impl Iterator<Item = Dilemma> {
+    pub(crate) fn into_dilemmas(self) -> impl Iterator<Item = Dilemma> {
         let unlock = self.unlock;
         self.dilemma.into_iter().map(move |mut d| {
             d.unlock = d.unlock.or_else(|| unlock.clone());
@@ -1451,6 +1451,10 @@ pub struct Content {
     /// The subjects games on this content leave out, by id (see
     /// [`Content::skipping`]).
     pub skipped: BTreeSet<String>,
+    /// The player packs added to it (see [`Content::with_packs`]).
+    pub packs: Vec<crate::packs::PackRef>,
+    /// Pictures from those packs: a dilemma's `image`, and the file it is.
+    pub art: BTreeMap<String, PathBuf>,
     /// The folder this content was loaded from (`None` for in-memory
     /// content). The validator checks referenced art exists under it.
     pub root: Option<PathBuf>,
@@ -1598,6 +1602,8 @@ impl Content {
         out.names_last_leader = self.names_last_leader;
         out.background = self.background.clone();
         out.skipped = self.skipped.clone();
+        out.packs = self.packs.clone();
+        out.art = self.art.clone();
         out.root = self.root.clone();
         out.scenario = Some(sc.id);
         out.refresh_version();
@@ -1651,12 +1657,17 @@ impl Content {
         })?;
         self.world.crisis.append(&mut parsed.crisis);
         for d in parsed.into_dilemmas() {
-            let i = self.dilemmas.len();
-            self.dilemma_index.entry(d.id.clone()).or_insert(i);
-            self.dilemmas.push(d);
+            self.add_dilemma(d);
         }
         self.refresh_version();
         Ok(self)
+    }
+
+    /// Add `d` to the deck. The caller refreshes the version.
+    pub(crate) fn add_dilemma(&mut self, d: Dilemma) {
+        let i = self.dilemmas.len();
+        self.dilemma_index.entry(d.id.clone()).or_insert(i);
+        self.dilemmas.push(d);
     }
 
     /// Build content from in-memory TOML strings (used by tests).
@@ -1714,6 +1725,8 @@ impl Content {
             names_last_leader: false,
             background: None,
             skipped: BTreeSet::new(),
+            packs: Vec::new(),
+            art: BTreeMap::new(),
             root: None,
             dilemma_index,
             meter_index,

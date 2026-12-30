@@ -1,6 +1,7 @@
 //! `polsim` — headless tooling. Used by humans, CI and the automation loop.
 //!
 //!   polsim validate            static checks (exit 1 on errors)
+//!   polsim validate --pack F   check a player pack (docs/PACKS.md)
 //!   polsim balance --check     Monte-Carlo bots vs balance.toml targets
 //!   polsim play --seed 7       play in the terminal
 //!   polsim list                content inventory
@@ -34,6 +35,10 @@ struct Cli {
     /// in content/leader.toml), for `balance` and `play`.
     #[arg(long, global = true)]
     background: Option<String>,
+    /// A player pack's folder (docs/PACKS.md), once for each. `validate`
+    /// checks the pack; every other command plays with it.
+    #[arg(long, global = true, value_name = "FOLDER")]
+    pack: Vec<PathBuf>,
     #[command(subcommand)]
     cmd: Cmd,
 }
@@ -158,6 +163,16 @@ fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
+    if let (Cmd::Validate { json, strict }, false) = (&cli.cmd, cli.pack.is_empty()) {
+        return cmd_validate_packs(&content, &cli.pack, *json, *strict);
+    }
+    let content = match with_packs(content, &cli.pack) {
+        Ok(c) => c,
+        Err(e) => {
+            eprintln!("error: {e}");
+            return ExitCode::FAILURE;
+        }
+    };
     let content = match cli.scenario.as_deref() {
         None => Arc::new(content),
         Some(id) => match content.with_scenario(id) {
@@ -274,13 +289,7 @@ fn cmd_validate(content: &Content, json: bool, strict: bool) -> ExitCode {
     if json {
         println!("{}", serde_json::to_string_pretty(&issues).unwrap());
     } else {
-        for i in &issues {
-            let tag = match i.severity {
-                Severity::Error => "ERROR",
-                Severity::Warning => "warn ",
-            };
-            println!("{tag} {}: {}", i.location, i.message);
-        }
+        print_issues(&issues);
         println!(
             "{} dilemmas, {errors} errors, {warnings} warnings",
             content.dilemmas.len()
@@ -290,6 +299,67 @@ fn cmd_validate(content: &Content, json: bool, strict: bool) -> ExitCode {
         ExitCode::FAILURE
     } else {
         ExitCode::SUCCESS
+    }
+}
+
+/// `content` with the packs named by `--pack`.
+fn with_packs(content: Content, folders: &[PathBuf]) -> Result<Content, String> {
+    let packs = folders
+        .iter()
+        .map(|f| sim::packs::load(f, &content).map_err(|e| e.to_string()))
+        .collect::<Result<Vec<_>, _>>()?;
+    let out = content.with_packs(&packs);
+    // Added one for each id, so a second one with the same id is dropped.
+    match out.packs.len() == packs.len() {
+        true => Ok(out),
+        false => Err("two of these packs have the same id".into()),
+    }
+}
+
+/// `validate --pack`: what is wrong with each pack, by file.
+fn cmd_validate_packs(
+    content: &Content,
+    folders: &[PathBuf],
+    json: bool,
+    strict: bool,
+) -> ExitCode {
+    let mut all = Vec::new();
+    let mut failed = false;
+    for folder in folders {
+        let (summary, issues) = match sim::packs::load(folder, content) {
+            Ok(p) => {
+                let (n, v) = (p.dilemmas.len(), p.voices.len());
+                let what = format!("{} is ready to play: {n} dilemmas, {v} voices", p.info.name);
+                (what, p.warnings)
+            }
+            Err(b) => {
+                failed = true;
+                (format!("{} can't be used", folder.display()), b.issues)
+            }
+        };
+        failed |= strict && !issues.is_empty();
+        if !json {
+            print_issues(&issues);
+            println!("{summary}, {} problems or warnings", issues.len());
+        }
+        all.extend(issues);
+    }
+    if json {
+        println!("{}", serde_json::to_string_pretty(&all).unwrap());
+    }
+    match failed {
+        true => ExitCode::FAILURE,
+        false => ExitCode::SUCCESS,
+    }
+}
+
+fn print_issues(issues: &[sim::validate::Issue]) {
+    for i in issues {
+        let tag = match i.severity {
+            Severity::Error => "ERROR",
+            Severity::Warning => "warn ",
+        };
+        println!("{tag} {}: {}", i.location, i.message);
     }
 }
 
