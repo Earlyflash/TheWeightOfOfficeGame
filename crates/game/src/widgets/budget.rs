@@ -337,7 +337,7 @@ fn policy_box(
                         ui.label(
                             RichText::new(&p.description)
                                 .ty(Type::Caption)
-                                .color(palette().ink_faded),
+                                .color(palette().ink_aside),
                         );
                     });
                 }
@@ -379,7 +379,7 @@ const NEUTRAL: &str = "It moves nothing by itself.";
 /// Those lines, each with its arrow.
 pub(super) fn reasons(ui: &mut egui::Ui, lines: &[(&MeterDef, i32, String)], ty: Type) {
     if lines.is_empty() {
-        ui.label(RichText::new(NEUTRAL).ty(ty).color(palette().ink_faded));
+        ui.label(RichText::new(NEUTRAL).ty(ty).color(palette().ink_aside));
     }
     for (m, change, text) in lines {
         let mark = (arrow(*change), ink(m, *change));
@@ -455,17 +455,17 @@ fn slider(ui: &mut egui::Ui, p: &PolicyDef, at: usize, stands: usize) -> Option<
     paint.rect_filled(
         Rect::from_x_y_ranges(x0..=x1, y - 2.0..=y + 2.0),
         0.0,
-        c.ink_faded,
+        c.ink_aside,
     );
     for i in 0..=top {
-        paint.rect_filled(bar(x0 + step * i as f32, 2.0, 12.0), 0.0, c.ink_faded);
+        paint.rect_filled(bar(x0 + step * i as f32, 2.0, 12.0), 0.0, c.ink_aside);
     }
     let here = bar(x0 + step * stands as f32, KNOB, 16.0);
     paint.rect_filled(here, 0.0, c.manila);
     paint.rect_stroke(
         here,
         0.0,
-        Stroke::new(2.0, c.ink_faded),
+        Stroke::new(2.0, c.ink_aside),
         egui::StrokeKind::Inside,
     );
     let knob = bar(x0 + step * at as f32, KNOB, TRACK_H - 2.0);
@@ -496,7 +496,7 @@ fn year_ahead(ui: &mut egui::Ui, game: &Game, d: &Draft, hidden: bool, width: f3
     ui.label(
         RichText::new("THE YEAR AHEAD")
             .ty(Type::Label)
-            .color(palette().ink_faded),
+            .color(palette().ink_aside),
     )
     .on_hover_text(WHAT);
     if !packed {
@@ -539,7 +539,7 @@ fn year_ahead(ui: &mut egui::Ui, game: &Game, d: &Draft, hidden: bool, width: f3
 /// A meter's projected change: arrows for its rough size, or the number.
 pub(super) fn projection(ui: &mut egui::Ui, m: &MeterDef, change: i32, hidden: bool, ty: Type) {
     if change == 0 {
-        ui.label(RichText::new("–").ty(ty).color(palette().ink_faded));
+        ui.label(RichText::new("–").ty(ty).color(palette().ink_aside));
     } else if hidden {
         let (icon, n) = trend::arrows(change, true);
         for _ in 0..n {
