@@ -337,6 +337,9 @@ pub fn validate(c: &Content) -> Vec<Issue> {
     for (at, message) in crate::accounts::check(c) {
         err(at, message);
     }
+    for (at, message) in crate::classified::check(c) {
+        err(at, message);
+    }
     for (at, message) in crate::capital::check(c) {
         err(at, message);
     }
@@ -945,6 +948,7 @@ pub fn validate(c: &Content) -> Vec<Issue> {
         note_reads(&q.fair);
     }
     settable.extend(crate::questions::flags(c).cloned());
+    settable.extend(crate::classified::flags(c));
     for st in &c.world.newsroom.story {
         note_reads(&st.requires);
         settable.extend(st.set_flags.iter().cloned());
@@ -1405,7 +1409,7 @@ pub fn validate(c: &Content) -> Vec<Issue> {
 
             // No free lunches: some cost must exist, now, later or via the past.
             let has_cost = o.raids_project
-                || o.effects.values().any(|v| *v < 0)
+                || o.at_once().values().any(|v| *v < 0)
                 || all_delayed
                     .iter()
                     .any(|d| d.effects.values().any(|v| *v < 0))
@@ -1461,6 +1465,7 @@ pub fn pareto_dominated(c: &Content, d: &crate::content::Dilemma) -> Vec<(usize,
             && o.promise.is_none()
             && o.breaks.is_empty()
             && o.if_right.is_empty()
+            && d.classified.is_none()
     };
     let mut out = Vec::new();
     for (i, a) in d.options.iter().enumerate() {
@@ -2005,8 +2010,20 @@ fn check_press(c: &Content, err: &mut impl FnMut(String, String)) {
                         .into(),
                 );
             }
-            if !o.secret && o.headline.is_some() {
-                err(loc.clone(), "`headline` is only for a secret option".into());
+            let kept = d.keeps_secret(o);
+            if kept && headlines.iter().any(|h| h.is_none()) {
+                err(
+                    loc.clone(),
+                    "a secret briefing's option needs `headline`, `headline_left` and \
+                     `headline_right`: what the public can see"
+                        .into(),
+                );
+            }
+            if !o.secret && !kept && o.headline.is_some() {
+                err(
+                    loc.clone(),
+                    "`headline` is only for a secret option or a secret briefing's".into(),
+                );
             }
             for h in headlines.into_iter().flatten() {
                 let label = o.label.trim().trim_end_matches('.').to_lowercase();
