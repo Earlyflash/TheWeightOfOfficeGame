@@ -1401,6 +1401,8 @@ requires = { max = { economy = 40 } }  # checked when due, not when chosen
 text = "Shown with 'because of: <this decision>'"
 effects = { economy = -4 }
 set_flags = []
+leaves = "finance"              # optional: that minister leaves the cabinet; see
+                                # "Naming a minister" below
 [[dilemma.options.callbacks]]   # extra consequences only if the past matches
 requires = { flags = ["dorn_coverup"] }
 text = "Because you buried the Dorn report, Velorum leaks it."
@@ -1425,6 +1427,15 @@ simply says "Ines Moravec".
   on the dilemma or on the callback. A paper about someone who has left the
   post is dropped, even if you slept on it, and nobody can sack or move a
   minister while a paper about them is on the desk.
+
+- When the person *goes* for reasons of their own, put `leaves = "finance"` on
+  a `delayed` effect. As it lands, the minister `world.toml` puts in that seat
+  leaves the cabinet, from whichever seat they hold by then, and the next in
+  line takes over. It is no resignation: no cost beyond the effect's own, no
+  `resigned_` flag, nothing towards the cabinet's collapse, and none of their
+  `resign_text`, so the delayed text has to be the news. If they have already
+  gone, nothing in it happens. `in_turns = 1` puts it in the same report as
+  the decision. `content/dilemmas/between_us.toml` is the example.
 
 The validator rejects a minister's surname with neither, any successor's full
 name, and a placeholder where it isn't filled in.

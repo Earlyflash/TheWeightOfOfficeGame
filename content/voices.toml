@@ -958,3 +958,24 @@ job = "crane driver"
 place = "Selm"
 region = "selm_coast"
 text = "We've got a flag, a chamber and a gavel. I've been to auctions with more power."
+
+# What your Finance Minister asked you not to say: nobody outside the room knows.
+[[line]]
+faction = "business"
+dilemma = "moravec_ill"
+choice = "Keep her, and say she has your full confidence"
+name = "Joran"
+job = "bond trader"
+place = "the capital"
+region = "capital"
+text = "She got one line wrong. I get one line wrong before breakfast. But nobody lends money to me."
+
+[[line]]
+faction = "workers"
+dilemma = "moravec_ill"
+choice = "Move her out, 'to be with her family'"
+name = "Pia"
+job = "canteen cook at the Treasury"
+place = "the capital"
+region = "capital"
+text = "Nineteen years she's had the soup, and always the one chair. I never saw any family."
