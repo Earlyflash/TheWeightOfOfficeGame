@@ -134,8 +134,11 @@ text = "Durmark says Calder attacked it first, and is showing reporters the dama
 requires = { flags = ["durmark_standoff"] }
 text = "With troops still facing each other on the border, every word you say will be read as a threat."
 [[dilemma.callbacks]]
-requires = { flags = ["durmark_appeased"] }
+requires = { flags = ["durmark_appeased"], not_flags = ["kessel_peace"] }
 text = "Durmark's hawks say this proves your earlier concessions bought nothing."
+[[dilemma.callbacks]]
+requires = { flags = ["kessel_peace"] }
+text = "You signed a peace with these people. They'd rented the office before it, and they've kept it since."
 
 [[dilemma.options]]
 label = "Accuse Durmark publicly"
