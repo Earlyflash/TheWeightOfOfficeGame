@@ -428,6 +428,31 @@ deflect = "Ships arrive and ships depart. I understand that it's what they are f
 attack = "If the honourable member wants to run the harbour, there is a rope that needs holding!"
 concede = "There is a reason, and I can't give it to you. I know how that sounds from over there."
 
+# While nobody knows what you knew about Elise Marrin (good_servant.toml).
+[[question]]
+id = "marrin_top_job"
+topic = "The top job"
+minister = "interior"
+weight = 8
+requires = { flags = ["secret_good_servant", "marrin_promoted"], not_flags = ["marrin_exposed"] }
+text = "I never thought I'd say this, but the {leader} has made a good appointment. Will {they} tell the House what it was about Elise Marrin that decided it?"
+truth = "It was a fair question. Something about her did decide it, and you'd rather nobody asked what."
+deflect = "I'm glad that the honourable member has found something to like. I shall have it framed."
+attack = "The honourable member can't pay a public servant a compliment without looking for a catch in it!"
+concede = "There was more to it than I can tell the House today. I'll leave it there."
+
+[[question]]
+id = "marrin_exposed"
+topic = "Elise Marrin"
+minister = "interior"
+weight = 12
+requires = { flags = ["secret_good_servant", "marrin_exposed"] }
+text = "We have all read whom Elise Marrin was working for. The {leader} gave her the top job in the civil service. Did nobody in this government think to check?"
+truth = "It was a fair question. Somebody had checked. You had the answer in your desk before you shook her hand."
+deflect = "The matter is with the proper authorities, and they do their best work when it's quiet."
+attack = "She sat in the Cabinet Office for years while the honourable member's party ran it. Did they check?"
+concede = "I gave her the job, and I answer for it. There's more to say, and I can't say it here."
+
 # After the attack in zero_hour.toml, once a judge has the files.
 [[question]]
 id = "zero_hour_judge"

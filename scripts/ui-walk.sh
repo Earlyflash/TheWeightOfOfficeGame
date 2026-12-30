@@ -199,6 +199,8 @@ screens=(
   "secret-docked|--seed 27 --autoplay 9 --select 2 --expect dilemma:three_ships"
   "report-secret|--seed 27 --autoplay 10 --report --report-page front --expect kept"
   "report-revealed|--seed 27 --autoplay 14 --report --report-page inside --form-default --expect revealed"
+  "good-servant|--seed 152 --autoplay 10 --select 0 --estimates --form-default --expect dilemma:good_servant"
+  "good-servant-price|--seed 237 --autoplay 17 --select 3 --estimates --form-default --expect dilemma:good_servant_price"
   "zero-hour-warning|--seed 48 --autoplay 10 --select 0 --estimates --expect dilemma:zero_hour_warning"
   "zero-hour|--seed 483 --autoplay 16 --select 2 --estimates --form-default --expect dilemma:zero_hour"
   "zero-hour-after|--seed 174 --autoplay 16 --select 1 --estimates --form-default --expect dilemma:zero_hour_after"

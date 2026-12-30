@@ -225,6 +225,24 @@ biographer = "The {leader} never explained what {they} did about three grain shi
 opposition = "It took thirty years for the papers to be opened. They show that {they} knew the grain at Selm was mouldy, told nobody, and called that a difficult decision."
 textbook = "Papers opened thirty years later showed that the government had been told in secret that a cargo of grain at Selm was unsafe. It had never given its reasons in public."
 
+# Elise Marrin (good_servant.toml): the country never learned why she was
+# promoted, or learned what she was and not that you had known.
+[[fragment]]
+id = "dec_marrin_sealed"
+weight = 14
+requires = { flags = ["secret_good_servant", "marrin_promoted"], not_flags = ["marrin_exposed"] }
+biographer = "The papers were opened thirty years later. Elise Marrin, the best-loved official of her day, had worked for Durmark. The {leader} had known it when {they} promoted her, and had gone to her retirement party."
+opposition = "It took thirty years to learn that {they} had put Durmark's spy in charge of the civil service, and had done it on purpose. We had praised the appointment at the time."
+textbook = "Papers opened thirty years later showed that the head of {country}'s civil service had spied for Durmark. The government had promoted her so that it could pass false papers through her."
+
+[[fragment]]
+id = "dec_marrin_exposed"
+weight = 14
+requires = { flags = ["secret_good_servant", "marrin_exposed"] }
+biographer = "{They} let the country think that {they} had promoted a spy by mistake. The papers were opened thirty years later. {They} had known all along, and had never said so in {their} own defence."
+opposition = "{They} gave Durmark's spy the top job in the civil service, and told us that {they} had no idea. Thirty years later we learned that even that wasn't true."
+textbook = "Elise Marrin, the head of {country}'s civil service, was exposed as a spy for Durmark. Papers opened thirty years later showed that the government had known when it appointed her."
+
 # An ally's strikes (ally_strikes.toml): what Calder did about the war, or
 # the truce, and what it told the inquiry afterwards.
 [[fragment]]
