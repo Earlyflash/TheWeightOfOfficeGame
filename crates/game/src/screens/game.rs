@@ -263,7 +263,17 @@ impl LeaderApp {
         }
         let column = meters.show(ui, |ui| {
             let slot = (ui.layer_id(), ui.painter().add(egui::Shape::Noop));
-            let ask = meters_panel(ui, game, view.hidden_stats, view.classic, view.briefed);
+            // Not by `game.is_over()`: the final report must not give the
+            // ending away.
+            let over = matches!(self.screen, Screen::Over);
+            let ask = meters_panel(
+                ui,
+                game,
+                view.hidden_stats,
+                view.classic,
+                view.briefed,
+                over,
+            );
             (slot, ask)
         });
         let ((layer, idx), ask) = column.inner;
