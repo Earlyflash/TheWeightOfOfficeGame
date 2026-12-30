@@ -9,7 +9,7 @@
 # zero_hour_inquiry: read by the history books. Reads from other arcs:
 # source_burned, paid_ransom, hacked_back, named_durmark, cyber_retaliation.
 # Nobody ever learns who did it: who_did_it (digital.toml) is another gang.
-# It starts at turn 9 so that it doesn't move the UI walk's seeds.
+# It starts at turn 10 so that it doesn't move the UI walk's seeds.
 
 [[dilemma]]
 id = "zero_hour_warning"
@@ -17,7 +17,7 @@ title = "Routine Maintenance"
 advisor = "interior"
 weight = 14
 deferrable = false   # it is weeks away
-requires = { min_turn = 9 }
+requires = { min_turn = 10 }
 tags = ["security", "economy", "arc:zero_hour"]
 text = """
 The services are reading the messages of a group that will attack Calder's computers within weeks. Warn anyone, and it will strike unseen.
