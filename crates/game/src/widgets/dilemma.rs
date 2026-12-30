@@ -340,8 +340,8 @@ fn past_shown(game: &Game) -> bool {
 /// Whether a short desk has to pack this paper tighter: it recalls a lot, a
 /// full list of options has a line about your past, or in large text it has
 /// the row for whose account you believe (#210), a long briefing over a long
-/// list of options, an offer to raid your great project at the end of one, or
-/// a secret briefing's stamp and lines.
+/// list of options, an offer to raid your great project at the end of one,
+/// a secret briefing's stamp and lines, or breaking news over a long list.
 pub(crate) fn full_paper(game: &Game) -> bool {
     long_memory(game)
         || (past_shown(game) && slips(game) > if large_text() { 3 } else { 4 })
@@ -349,6 +349,7 @@ pub(crate) fn full_paper(game: &Game) -> bool {
             && (!game.accounts().is_empty()
                 || wordy(game)
                 || raided(game)
+                || (game.urgent().is_some() && slips(game) > 3)
                 || game
                     .current_dilemma()
                     .is_some_and(|d| d.classified.is_some())))
