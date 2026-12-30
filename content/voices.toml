@@ -701,6 +701,27 @@ place = "Harl"
 region = "varn_valley"
 text = "I've worked out which room I can live in. It's the kitchen. The books will have to manage without me."
 
+# After the ships at Selm, whose reason nobody outside the room knows.
+[[line]]
+faction = "workers"
+dilemma = "three_ships"
+choice = "Turn the ships away and give no reason"
+name = "Mirela"
+job = "hotel cleaner"
+place = "Selm"
+region = "selm_coast"
+text = "I could see the ships from the bread queue. We all could. Then we couldn't."
+
+[[line]]
+faction = "farmers"
+dilemma = "three_ships"
+choice = "Let them dock, and test the grain while it sells"
+name = "Anders"
+job = "grain farmer"
+place = "the Varn valley"
+region = "varn_valley"
+text = "My barn's full and Selm is eating Durmark's bread. Somebody might have asked what was in mine."
+
 # ── About the last leader ─────────────────────────────────────────────────
 # Only in a career that inherits another's country, where they join the
 # pools above. Some people miss {last_leader}, and some don't.

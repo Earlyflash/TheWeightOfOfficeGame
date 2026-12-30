@@ -158,11 +158,13 @@ pub(crate) fn dilemma_card(
                 }
                 if view.compact {
                     briefing(ui);
+                    not_to_be_told(ui, d);
                 }
             });
         });
         if !view.compact {
             briefing(ui);
+            not_to_be_told(ui, d);
         }
         let gap = if view.compact { 4.0 } else { 10.0 };
         ui.add_space(gap);
@@ -253,6 +255,47 @@ pub(crate) fn dilemma_card(
     picked
 }
 
+/// On a secret briefing (#632): the stamp, why the reason can't be told, and
+/// what the country sees instead.
+fn not_to_be_told(ui: &mut egui::Ui, d: &sim::Dilemma) {
+    let Some(s) = &d.classified else {
+        return;
+    };
+    // In large text the whole marking would leave the lines too little width.
+    let marking = if large_text() {
+        "Secret"
+    } else {
+        "Secret: not to leave this room"
+    };
+    ui.add_space(4.0);
+    ui.horizontal_top(|ui| {
+        // Printed on the paper, not slanted like the stamp on a slip: a line
+        // this long would run into the text around it.
+        egui::Frame::new()
+            .fill(palette().parchment)
+            .stroke(Stroke::new(1.5, palette().stamp))
+            .inner_margin(egui::Margin::symmetric(6, 1))
+            .show(ui, |ui| {
+                ui.label(
+                    RichText::new(marking)
+                        .ty(Type::Label)
+                        .color(palette().stamp),
+                );
+            });
+        ui.vertical(|ui| {
+            ui.spacing_mut().item_spacing.y = 2.0;
+            ui.label(RichText::new(s.reason.trim()).ty(Type::Small));
+            let sees = format!("What the country sees: {}", s.public.trim());
+            ui.label(
+                RichText::new(sees)
+                    .ty(Type::Small)
+                    .italics()
+                    .color(palette().echo),
+            );
+        });
+    });
+}
+
 /// Whether this paper recalls so much of your past that a short desk has to
 /// pack it tighter (#480). Large text gets there a line sooner (#488).
 fn long_memory(game: &Game) -> bool {
@@ -270,9 +313,15 @@ fn slips(game: &Game) -> usize {
     game.available_options().len() + game.closed_options().len()
 }
 
-/// Whether the briefing is long and so is the list of options (#565).
+/// Whether the briefing is long and so is the list of options (#565). What
+/// is printed under a secret briefing counts too.
 fn wordy(game: &Game) -> bool {
-    slips(game) > 3 && (game.briefing().first()).is_some_and(|t| t.chars().count() > LONG_BRIEFING)
+    let len = |t: &str| t.chars().count();
+    let secret = (game.current_dilemma())
+        .and_then(|d| d.classified.as_ref())
+        .map_or(0, |s| len(&s.reason) + len(&s.public));
+    let told = game.briefing().first().map_or(0, |t| len(t));
+    slips(game) > 3 && told + secret > LONG_BRIEFING
 }
 
 /// Whether a long list of options ends with raiding your great project (#578).
@@ -291,11 +340,18 @@ fn past_shown(game: &Game) -> bool {
 /// Whether a short desk has to pack this paper tighter: it recalls a lot, a
 /// full list of options has a line about your past, or in large text it has
 /// the row for whose account you believe (#210), a long briefing over a long
-/// list of options, or an offer to raid your great project at the end of one.
+/// list of options, an offer to raid your great project at the end of one, or
+/// a secret briefing's stamp and lines.
 pub(crate) fn full_paper(game: &Game) -> bool {
     long_memory(game)
         || (past_shown(game) && slips(game) > if large_text() { 3 } else { 4 })
-        || (large_text() && (!game.accounts().is_empty() || wordy(game) || raided(game)))
+        || (large_text()
+            && (!game.accounts().is_empty()
+                || wordy(game)
+                || raided(game)
+                || game
+                    .current_dilemma()
+                    .is_some_and(|d| d.classified.is_some())))
 }
 
 /// The briefing and the lines that recall your past, two or more of those
