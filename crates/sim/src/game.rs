@@ -738,6 +738,10 @@ pub struct GameState {
     /// Decisions taken on conflicting accounts, oldest first.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub conflicts: Vec<crate::accounts::Conflict>,
+    /// Decisions whose reason you kept from the country, oldest first (see
+    /// [`crate::classified`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub kept: Vec<crate::classified::Kept>,
     /// dilemma id -> which account of it is true, from when it reaches the
     /// desk until you decide it (see [`crate::clues`]). Never show it.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -892,6 +896,7 @@ impl Game {
                 backing: None,
                 notes: BTreeMap::new(),
                 conflicts: Vec::new(),
+                kept: Vec::new(),
                 facts: BTreeMap::new(),
                 overruled: BTreeMap::new(),
                 last_leak: None,
@@ -1451,6 +1456,9 @@ impl Game {
         for d in &c.delayed {
             add(&d.effects, d.chance as f64);
         }
+        if let Some((h, chance)) = self.hindsight(c) {
+            add(&h.effects, chance as f64);
+        }
         for cb in self.active_callbacks(c) {
             add(&cb.effects, 1.0);
             for d in &cb.delayed {
@@ -1805,8 +1813,8 @@ impl Game {
     /// the dilemma was put off earlier.
     pub fn option_effects(&self, c: &Choice) -> Effects {
         match self.escalation() {
-            f if f > 1.0 => Self::escalate(&c.effects, f),
-            _ => c.effects.clone(),
+            f if f > 1.0 => Self::escalate(&c.at_once(), f),
+            _ => c.at_once(),
         }
     }
 
@@ -2261,6 +2269,9 @@ impl Game {
         if let Some(line) = self.note_conflict(dilemma, option, &origin) {
             outcome = format!("{outcome} {line}");
         }
+        if let Some(line) = self.keep_secret(dilemma, option, &origin) {
+            outcome = format!("{outcome} {line}");
+        }
 
         if let Some(s) = spend {
             let line = self.pay_capital(s, &dilemma.title, shielded.as_deref());
@@ -2270,12 +2281,13 @@ impl Game {
             self.change_capital(g.gain as i32, g.why.trim().to_string());
         }
         let direct = self.apply(&effects);
+        let reasons = choice.reasons();
         let mut consequences: Vec<Consequence> = direct
             .iter()
             .map(|(k, v)| Consequence {
                 meter: k.clone(),
                 delta: *v,
-                why: self.name_ministers(&self.content.reason(k, *v, &effects, &choice.why)),
+                why: self.name_ministers(&self.content.reason(k, *v, &effects, &reasons)),
             })
             .collect();
         let mut changes = direct;
@@ -3109,6 +3121,8 @@ impl Game {
 
             let settled = self.settle_conflicts(turn);
             report.events.extend(settled);
+            let out = self.reasons_come_out(turn);
+            report.events.extend(out);
 
             self.newsroom(turn, report);
             self.leaks(turn, report);

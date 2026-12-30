@@ -286,6 +286,9 @@ tags = ["security", "foreign", "arc:durmark"]
 text = """
 A patrol from neighbouring Durmark crossed into Calder at Kessel Pass. Shots were exchanged; one of our conscripts, 19, is dead. Durmark claims a map error. Its president is facing an election, and nationalism is polling well there.
 """
+[[dilemma.callbacks]]
+requires = { flags = ["source_burned"] }
+text = "Nobody in Durmark writes to us now. They saw what became of the last one who did."
 
 # Two accounts of the same night: see docs/CONTENT.md, "Conflicting briefings".
 [dilemma.briefings]

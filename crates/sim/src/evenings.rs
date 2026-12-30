@@ -107,14 +107,15 @@ impl Dilemma {
     }
 
     /// Whether a minister may decide this in your place: it has a minister,
-    /// it isn't an election card, breaking news or a followup, and no option
-    /// sends you abroad.
+    /// it isn't an election card, breaking news, a followup or a secret
+    /// briefing, and no option sends you abroad.
     pub fn delegable(&self) -> bool {
         self.advisor.is_some()
             && !self.campaign
             && !self.speech
             && !self.followup_only
             && self.urgent.is_none()
+            && self.classified.is_none()
             && !self.options.iter().any(|c| c.away)
     }
 }

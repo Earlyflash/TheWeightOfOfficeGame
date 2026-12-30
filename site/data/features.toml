@@ -87,6 +87,14 @@ area = "Decisions"
 version = "0.0.8"
 
 [[feature]]
+title = "Reasons you can't give"
+text = "Sometimes you'll know why you must act, and won't be able to say. The country sees only the decision. Explain yourself, and somebody else pays for it."
+shot = "secret-briefing.png"
+alt = "A cabinet paper about three grain ships, marked as secret, with what the country sees printed under the reason."
+area = "Decisions"
+version = "unreleased"
+
+[[feature]]
 title = "Seen through your ministers"
 text = "You never see the true numbers. Each minister briefs you on their own patch, and some of them shade the truth."
 shot = "briefed-meters.png"

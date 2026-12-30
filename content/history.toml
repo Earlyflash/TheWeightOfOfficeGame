@@ -216,6 +216,15 @@ biographer = "Taking the international loan was the hardest thing the {leader} e
 opposition = "{They} signed {country}'s budget over to a committee of foreign lenders and called it responsibility. Pensioners and nurses paid the conditions."
 textbook = "Facing a funding crisis, the government accepted an international loan with spending conditions attached, a decision still argued over by economists."
 
+# The reason never came out: the papers were opened thirty years later.
+[[fragment]]
+id = "dec_three_ships_sealed"
+weight = 14
+requires = { flags = ["secret_three_ships"] }
+biographer = "The {leader} never explained what {they} did about three grain ships at Selm. The papers were opened thirty years later. {They} had been protecting somebody in Durmark, and had let the country think the worse of {them}."
+opposition = "It took thirty years for the papers to be opened. They show that {they} knew the grain at Selm was mouldy, told nobody, and called that a difficult decision."
+textbook = "Papers opened thirty years later showed that the government had been told in secret that a cargo of grain at Selm was unsafe. It had never given its reasons in public."
+
 [[fragment]]
 id = "dec_fever_lockdown"
 weight = 8

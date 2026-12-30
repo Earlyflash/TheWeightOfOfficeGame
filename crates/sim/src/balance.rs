@@ -814,11 +814,11 @@ fn should_defer(game: &Game, opts: &[(usize, &Choice)], pick: usize, policy: Pol
         return false;
     };
     let now =
-        score(game, chosen, &chosen.effects, policy) + cabinet_score(game, pick, policy, None);
+        score(game, chosen, &chosen.at_once(), policy) + cabinet_score(game, pick, policy, None);
     let later = opts
         .iter()
         .map(|(i, c)| {
-            score(game, c, &Game::escalate(&c.effects, factor), policy)
+            score(game, c, &Game::escalate(&c.at_once(), factor), policy)
                 + cabinet_score(game, *i, policy, None)
         })
         .fold(f64::NEG_INFINITY, f64::max);
@@ -933,6 +933,9 @@ fn score(game: &Game, c: &Choice, effects: &Effects, policy: Policy) -> f64 {
     }
     for r in c.if_right.values() {
         s += add(&r.effects, 0.6 * 0.5, &mut projected);
+    }
+    if let Some((h, chance)) = game.hindsight(c) {
+        s += add(&h.effects, 0.6 * chance as f64, &mut projected);
     }
     for cb in game.active_callbacks(c) {
         s += add(&cb.effects, 1.0, &mut projected);

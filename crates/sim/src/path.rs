@@ -115,6 +115,9 @@ fn choice_sets(c: &Choice) -> BTreeSet<String> {
     if let Some(p) = &c.promise {
         out.insert(p.flag.clone());
     }
+    if c.tells {
+        out.insert(crate::classified::SOURCE_BURNED.into());
+    }
     out
 }
 
