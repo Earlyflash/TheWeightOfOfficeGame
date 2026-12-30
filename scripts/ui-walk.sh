@@ -196,7 +196,7 @@ screens=(
   "report-secret|--seed 27 --autoplay 10 --report --report-page front --expect kept"
   "report-revealed|--seed 27 --autoplay 14 --report --report-page inside --form-default --expect revealed"
   "zero-hour-warning|--seed 48 --autoplay 10 --select 0 --estimates --expect dilemma:zero_hour_warning"
-  "zero-hour|--seed 48 --autoplay 11 --select 2 --estimates --expect dilemma:zero_hour"
+  "zero-hour|--seed 5 --autoplay 16 --select 2 --estimates --form-default --expect dilemma:zero_hour"
   "zero-hour-after|--seed 367 --autoplay 16 --select 1 --estimates --form-default --expect dilemma:zero_hour_after"
   "report-truth|--seed 2 --autoplay 2 --report --report-page inside --expect record"
   "pause|--seed 3 --autoplay 2 --pause"
