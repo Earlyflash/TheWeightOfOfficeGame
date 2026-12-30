@@ -251,6 +251,24 @@ biographer = "The papers were opened thirty years later. {They} had once had an 
 opposition = "It took thirty years to learn that Durmark had offered {country} a peace. {They} turned it down, and let the country go on burying people without a word."
 textbook = "Papers opened thirty years later showed that {country} and Durmark had held secret peace talks in Talvara. The government had never mentioned them."
 
+# Joss Tannen (wrong_man.toml): the country never learned that he hadn't
+# done it, whether you let him out or left him there.
+[[fragment]]
+id = "dec_tannen_pardoned_sealed"
+weight = 14
+requires = { flags = ["secret_wrong_man", "tannen_pardoned"] }
+biographer = "{They} pardoned Joss Tannen, never said why, and lost Selm over it. The papers were opened thirty years later. He had been innocent, and {they} had been protecting the officer who could prove it."
+opposition = "{They} let a killer out and wouldn't tell us why. Thirty years later we learned that he wasn't a killer. {They} could have said so to the watchman's daughter, at least, and never did."
+textbook = "Papers opened thirty years later showed that Joss Tannen, pardoned without explanation, had been innocent. The government had kept silent to protect a police officer."
+
+[[fragment]]
+id = "dec_tannen_inside_sealed"
+weight = 14
+requires = { flags = ["secret_wrong_man", "tannen_inside"] }
+biographer = "The papers were opened thirty years later. Joss Tannen had been innocent, and the {leader} had known it, and had left him in his cell to keep a police officer alive. The file had been read more often than any other in {their} office."
+opposition = "It took thirty years to learn that {they} had kept an innocent man in prison, and had known it. The file had {their} initials on every page."
+textbook = "Papers opened thirty years later showed that the government had known Joss Tannen to be innocent of the Selm warehouse fire, and had left him in prison to protect a police officer."
+
 # An ally's strikes (ally_strikes.toml): what Calder did about the war, or
 # the truce, and what it told the inquiry afterwards.
 [[fragment]]

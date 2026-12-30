@@ -1,0 +1,322 @@
+# ARC: The wrong man (#685). Joss Tannen is serving life for a fire he didn't
+# set. The police know, because their own officer was undercover with the gang
+# that did, and still is. Two papers:
+#   wrong_man (a secret briefing) -> wrong_man_letter, if he is still inside.
+# Not informant_murder (conscience.toml), where the source is the guilty one:
+# here the source is an officer and the prisoner is innocent.
+# Flags:
+# tannen_pardoned: you freed him and gave no reason. Read by question time and
+#   the history books.
+# tannen_inside: you left him in his cell. Cleared if you let him out later.
+#   Read by delayed news and the history books.
+# tannen_waits: asked to wait, he agreed. Only tells its own two endings apart.
+# Also reads informant_kept, gang_truce and state_of_exception. Telling the
+# country sets source_burned: the officer's cover is gone, though she is safe.
+# The Courier prints callbacks and delayed news even for a secret option, so
+# those may not say what you knew.
+# It starts at turn 10 so that it doesn't move the UI walk's seeds.
+
+[[dilemma]]
+id = "wrong_man"
+title = "Cell Forty"
+advisor = "interior"
+weight = 24
+image = "events/justice.png"
+requires = { min_turn = 10 }
+tags = ["justice", "security", "arc:wrong_man"]
+text = """
+Joss Tannen is four years into a life sentence for a warehouse fire in Selm that killed the watchman. He didn't set it. The police know, because one of theirs was with the gang that did. She is with them still.
+"""
+[[dilemma.callbacks]]
+requires = { flags = ["informant_kept"] }
+text = "They asked for your silence over Dario Kell, too. He was guilty."
+[[dilemma.callbacks]]
+requires = { flags = ["gang_truce"], not_flags = ["informant_kept"] }
+text = "It's one of the gangs in your Selm truce. Nobody mentioned her then."
+[[dilemma.callbacks]]
+requires = { flags = ["state_of_exception"], not_flags = ["informant_kept", "gang_truce"] }
+text = "Your emergency powers could hold the whole gang, but not for long."
+
+[dilemma.classified]
+reason = "Clear his name, and the gang would need about a minute to work out who saw them."
+public = "Another appeal from a convicted killer."
+hush = ["innocent", "undercover", "officer", "infiltrat", "informant", "informer", "wrong man", "didn't set", "didn't do it", "witness"]
+comes_out = { in_turns = 6, chance = 0.5 }
+revealed = "The officer is out at last, and tells a court who was at the Selm warehouse that night. Joss Tannen wasn't."
+
+[[dilemma.options]]
+label = "Leave him there until the officer is out"
+lean = 2
+headline = "Warehouse killer loses his appeal"
+headline_left = "Four years in, and no hearing for Joss Tannen"
+headline_right = "Life means life for the Selm warehouse killer"
+outcome = "The appeal goes back with a stamp on it. Nobody can say when she'll be out, or when he will."
+effects = { security = 3, fairness = -6, stability = -3 }
+confidence = { justice = -5 }
+set_flags = ["tannen_inside"]
+followup = "wrong_man_letter"
+followup_in = 2
+[dilemma.options.why]
+security = "The police can still see into the gang."
+fairness = "A man is in prison, and you know that he shouldn't be."
+stability = "Six people know now, and none of them sleeps."
+[dilemma.options.unexplained]
+text = "The watchman's daughter writes to thank you."
+effects = { retirees = 1 }
+[dilemma.options.unexplained.why]
+retirees = "A killer stays where a court put him."
+[dilemma.options.comes_out]
+text = "You knew, and you left him in there. The papers print the date that you were told."
+effects = { press = -7, workers = -5, stability = -3 }
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "for"
+text = "He's cold and he's angry, and he's alive. If I get this wrong, she's only one of those things."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "against"
+text = "We have a word for holding a man we know did nothing, and it isn't 'sentence'. Until when? Nobody has told me until when."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.55
+requires = { flags = ["secret_wrong_man", "tannen_inside"] }
+text = "A retired judge says on the radio that the Tannen verdict has always bothered her. She asks why nobody in government will talk about it."
+effects = { press = -4, young = -3 }
+
+[[dilemma.options]]
+label = "Pardon him, and give no reason"
+lean = -1
+headline = "Selm warehouse killer pardoned without a word"
+headline_left = "Mercy for Joss Tannen, and silence for everybody else"
+headline_right = "A killer walks free, and a daughter asks why"
+outcome = "He stands outside the gate with a paper bag, and looks back in case it's a mistake."
+effects = { fairness = 5, security = -1 }
+set_flags = ["tannen_pardoned"]
+[dilemma.options.why]
+fairness = "He slept at home."
+security = "Selm's gangs ask each other what you know."
+[dilemma.options.unexplained]
+text = "You have freed a killer, as far as anybody knows."
+effects = { press = -4, workers = -5, retirees = -3 }
+[dilemma.options.unexplained.why]
+press = "There was a reason, and you kept it."
+workers = "The watchman was one of theirs."
+retirees = "Life used to mean something longer."
+[dilemma.options.comes_out]
+text = "So that was why. You were called a killer's friend for a year, and never said a word to defend yourself."
+effects = { press = 7, workers = 6, stability = 2 }
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "for"
+text = "They'll hate you for it in every canteen in Selm. He'll be at home with his boy. I know which one I'd rather explain, one day."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "against"
+text = "The watchman's daughter will be on the news by six. She'll ask you why, and you'll look at your shoes."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.6
+requires = { flags = ["secret_wrong_man"] }
+text = "The watchman's daughter has read her father's name out below your window every morning for a month. The crowd says it with her now."
+effects = { stability = -3, press = -2 }
+
+[[dilemma.options]]
+label = "Have the court find a fault in the papers"
+lean = 0
+headline = "Tannen freed over a page that nobody signed"
+headline_left = "Four years inside on a conviction that didn't stand"
+headline_right = "Selm warehouse killer walks free on a technicality"
+outcome = "Three judges find a page that nobody signed. None of them asks how you knew where to look."
+effects = { fairness = 1, stability = -4 }
+confidence = { justice = -6 }
+[dilemma.options.why]
+fairness = "He's free, by a door that you had to bend."
+stability = "Three judges have done you a favour, and they know it."
+[dilemma.options.unexplained]
+text = "People blame the courts, and ask who's out next."
+effects = { workers = -3, retirees = -3 }
+[dilemma.options.unexplained.why]
+workers = "A man died, and it came down to a signature."
+retirees = "Killers have better lawyers than they do."
+[dilemma.options.comes_out]
+text = "You were right about him, and you leaned on a court to say so. Two of the three judges resign."
+effects = { workers = 3, press = -3, stability = -3 }
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "for"
+text = "There's a mistake in every set of trial papers ever printed. We'd only be asking them to read slowly."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "against"
+text = "You want me to ring three judges at home. The next leader who does that won't be doing it for somebody like Tannen."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.55
+text = "Eleven prisoners have found unsigned pages of their own. Two are out by Friday, and one of those was exactly where he belonged."
+effects = { stability = -3, workers = -2, security = -2 }
+
+[[dilemma.options]]
+label = "Free Joss Tannen, and tell the country why"
+lean = -1
+tells = true
+headline_left = "Innocent, and they knew: Joss Tannen walks free"
+headline_right = "An innocent man goes free, and so does a gang"
+outcome = "She's out by two in the morning, and he's out by nine. By ten the gang has burnt its papers."
+effects = { press = 3, workers = 2, fairness = 5, stability = -5, military = -4 }
+confidence = { interior = -6 }
+[dilemma.options.why]
+press = "You said it first."
+workers = "An ordinary man got his name back."
+fairness = "He was owed the truth, and so was she."
+stability = "The gang has no trial now."
+military = "The next one will say no."
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "for"
+text = "Two people are locked up for this, and one volunteered. Get them both out."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "against"
+text = "Five years she's sat at their table. You'd bring her home with nothing, and leave the table where it is."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.6
+text = "Another warehouse burns in Selm. The police are fairly sure who did it, and this time they had nobody in the room."
+effects = { stability = -3, business = -3 }
+
+# ----------------------------------------------------------------------
+
+[[dilemma]]
+id = "wrong_man_letter"
+title = "Visiting Hours"
+advisor = "justice"
+followup_only = true
+deferrable = false   # the school starts on Monday
+image = "events/justice.png"
+requires = { flags = ["secret_wrong_man", "tannen_inside"] }   # nobody has heard yet
+tags = ["justice", "arc:wrong_man"]
+text = """
+Joss Tannen has written to you from Cell Forty. He doesn't know that you know. He doesn't even say he's innocent any more. His son starts at a new school on Monday, and he asks if he could walk him to the gate.
+"""
+
+[[dilemma.options]]
+label = "Pardon Joss Tannen now"
+lean = -1
+headline_left = "Out at last: Joss Tannen walks his son to school"
+headline_right = "A killer at the school gate, and no reason given"
+outcome = "He's out by the evening, in the suit he was sentenced in. On Monday he walks his son to school, and a photographer follows them all the way."
+effects = { fairness = 4, press = -5, workers = -5, retirees = -2, security = -1 }
+set_flags = ["tannen_pardoned"]
+clear_flags = ["tannen_inside"]
+[dilemma.options.why]
+fairness = "He got to the gate on time."
+press = "You turned him down, then freed him, and won't say why."
+workers = "The watchman was one of theirs."
+retirees = "Life used to mean something longer."
+security = "Selm's gangs ask each other what you know."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "for"
+text = "He has asked for one morning. I'd like to be able to read a letter in this job without looking at the door."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "against"
+text = "You said no, and now you say yes. The only people who'll wonder what changed are the ones she has dinner with."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.55
+requires = { flags = ["secret_wrong_man"] }
+text = "The watchman's daughter has a child at the same school. She has moved him to another one, and told the evening news why."
+effects = { workers = -3, press = -2 }
+
+[[dilemma.options]]
+label = "Tell him why, and ask him to wait"
+secret = true
+headline = "Prison visits to be longer at weekends"
+headline_left = "Who looks after the families of prisoners?"
+headline_right = "What a night in a cell costs the taxpayer"
+lean = 0
+outcome = "You go yourself, after lock-up. He asks what she's like, and you don't know. He's quiet for a long time, and then he says that he'll wait. He asks you to stay for a bit."
+effects = { security = 2, fairness = -2, stability = -2 }
+confidence = { interior = -4 }
+[dilemma.options.why]
+security = "She's still in the room, for now."
+fairness = "You let him choose, from inside a cell."
+stability = "One more person has to carry it, and he has the least room."
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "for"
+text = "He's being used either way. He could at least be asked. It's the only thing in that cell you can still give him."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "against"
+text = "You'd be putting her life in the hands of a man with every reason to shout. I wouldn't blame him. I'd bury her."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.55
+requires = { flags = ["secret_wrong_man"] }
+text = "Joss Tannen has dropped his appeal. His lawyer has never known a man to do that, and says that he won't tell her why."
+effects = { young = -2, stability = -1 }
+set_flags = ["tannen_waits"]
+[[dilemma.options.delayed]]
+in_turns = 3
+requires = { flags = ["secret_wrong_man"], not_flags = ["tannen_waits"] }
+text = "Joss Tannen asked for a journalist, and then sent her away at the door. She writes about it. She'd like to know what he had been going to say."
+effects = { press = -5, stability = -2 }
+
+[[dilemma.options]]
+label = "Move Joss Tannen to an open prison"
+headline_left = "An open prison for Tannen. Why not an open hearing?"
+headline_right = "A garden and a sea view for the warehouse killer"
+lean = 0
+outcome = "He gets a window, a garden, and his son on Sundays. He writes again, to thank you, and that's the harder letter to read."
+effects = { fairness = -1, workers = -4, retirees = -2, treasury = -1 }
+[dilemma.options.why]
+fairness = "It's a kinder place to be kept."
+workers = "The watchman didn't get a garden."
+retirees = "Some of them live in worse."
+treasury = "The prison service had to find him a bed."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "for"
+text = "It's a bed by the sea, and nobody has to resign. I know what it isn't. It's what we can do by Monday."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "against"
+text = "You'll make his cell nicer so that you can stop thinking about it. Selm will only see a killer with a view."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.55
+requires = { flags = ["secret_wrong_man"] }
+text = "The watchman's daughter sees Joss Tannen in a photograph of a prison garden. She asks why the man who killed her father is growing tomatoes."
+effects = { workers = -3, press = -2 }
+
+[[dilemma.options]]
+label = "Don't answer the letter"
+secret = true
+headline = "Prison post takes six weeks, inspectors find"
+headline_left = "Nobody reads the letters that come out of our prisons"
+headline_right = "Six weeks for a letter: another office that doesn't work"
+lean = 1
+outcome = "It goes in the bottom drawer. On Monday you look up from your papers, and it's ten to nine."
+effects = { security = 1, fairness = -5, stability = -2, young = -2 }
+confidence = { justice = -5 }
+[dilemma.options.why]
+security = "Nothing has changed, which is what she needs."
+fairness = "He asked for one morning, and you let it go by."
+stability = "Your private office has read it too."
+young = "The prisons look like a place where letters go to die."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "for"
+text = "Any answer is a clue. Leaders don't write to prisoners. Let it look as if you never saw it."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "against"
+text = "It has a date stamp on it, and your initials. One day somebody will ask me if you read it."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.6
+requires = { flags = ["secret_wrong_man"] }
+text = "A teacher in Selm writes to the papers about a boy in her class. She had asked them all to draw their fathers, and Joss Tannen's son drew a door."
+effects = { young = -3, press = -3 }
