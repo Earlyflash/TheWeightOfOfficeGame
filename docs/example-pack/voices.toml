@@ -1,0 +1,31 @@
+# People in the street. The first two only speak after this pack's own
+# dilemma; the last joins everyone else who is worried in the harbour towns.
+
+[[line]]
+dilemma = "last_keepers"
+choice = "Automate all eleven"
+faction = "workers"
+name = "Ivo"
+job = "net mender"
+place = "Selm"
+region = "selm_coast"
+text = "A machine will light the rock. It won't put its boots on and come down to look."
+
+[[line]]
+dilemma = "last_keepers"
+choice = "Keep every keeper on"
+faction = "workers"
+name = "Tilde"
+job = "supply boat skipper"
+place = "Selm"
+region = "selm_coast"
+text = "Thursday's run stays on, then. I'd already told my mate to look for work inland."
+
+[[line]]
+faction = "workers"
+mood = "worried"
+name = "Corin"
+job = "harbour pilot"
+place = "Selm"
+region = "selm_coast"
+text = "I know where every rock is out there. It's the ones in the capital I can't see."

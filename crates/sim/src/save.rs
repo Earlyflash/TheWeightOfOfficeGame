@@ -14,6 +14,7 @@
 
 use crate::content::Content;
 use crate::game::{Game, GameState};
+use crate::packs::PackError;
 use serde::{Deserialize, Serialize};
 use std::fmt;
 use std::sync::Arc;
@@ -39,6 +40,8 @@ pub enum SaveError {
     UnknownFormat { found: u32 },
     /// The game's content has changed since this save was made.
     ContentChanged { saved: String, current: String },
+    /// The player packs it was played with aren't the ones in `content`.
+    Packs(PackError),
     /// The save refers to things the content doesn't have.
     Inconsistent(String),
 }
@@ -55,6 +58,7 @@ impl fmt::Display for SaveError {
                 f,
                 "the save was made with different game content ({saved}, now {current})"
             ),
+            SaveError::Packs(e) => write!(f, "{e}"),
             SaveError::Inconsistent(e) => write!(f, "the save doesn't match the content ({e})"),
         }
     }
@@ -99,8 +103,10 @@ impl Game {
     /// Resume a saved game. Refuses saves made against other content.
     /// `content` may be the plain content: a save from a scenario game
     /// re-applies its scenario, and one with a leader their names and
-    /// background.
+    /// background. Its player packs have to be in `content` already: see
+    /// [`Content::with_packs_of`].
     pub fn from_save(content: Arc<Content>, save: SaveGame) -> Result<Game, SaveError> {
+        crate::packs::same_packs(&save.state.packs, &content.packs).map_err(SaveError::Packs)?;
         let content = for_scenario(content, save.state.scenario.as_deref())
             .ok_or_else(|| SaveError::Inconsistent("unknown scenario".into()))?;
         let content = match &save.state.leader {

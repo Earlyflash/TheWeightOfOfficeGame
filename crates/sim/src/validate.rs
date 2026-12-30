@@ -744,7 +744,8 @@ pub fn validate(c: &Content) -> Vec<Issue> {
         err("world.evenings".into(), m);
     }
     for d in &c.dilemmas {
-        let Some(img) = &d.image else {
+        // A pack's picture was checked as it loaded (see `crate::packs`).
+        let Some(img) = d.image.as_ref().filter(|i| !c.art.contains_key(*i)) else {
             continue;
         };
         let loc = format!("dilemma '{}'", d.id);
