@@ -504,6 +504,21 @@ two accounts from different ministers, an option missing an `if_right` entry
 or with the same effects for both, and briefings on campaign, speech or
 urgent dilemmas.
 
+**Whose truth it was, for later dilemmas** (#633). An account can set flags
+when it proves right, whatever the player chose:
+
+```toml
+[[dilemma.briefings.accounts]]
+advisor = "finance"
+set_flags = ["zero_hour_banks"]  # set as the truth comes out
+```
+
+A dilemma that reads one has to arrive after the truth: `followup_in` no
+smaller than `in_turns` (news lands before the next paper is drawn). With one
+of the two seats empty nobody is proved right and no flag is set, so write the
+other case as "not set" (`not_flags`) rather than with a second flag.
+`content/dilemmas/zero_hour.toml` is the example.
+
 #### In writing (`[briefings.writing]`)
 
 Once per disputed dilemma, before deciding, the player may ask one of the
@@ -600,6 +615,8 @@ tells = true                     # instead of both: nothing is left to come out
   it"), in the `requires` of a delayed effect that only makes sense until
   then, and in a `history.toml` fragment ("the papers were opened thirty
   years later").
+- A later option can tell the country instead: put `secret_<dilemma id>` in
+  its `clear_flags`, and nothing is left to come out. Gate it on that flag.
 - The news is `revealed`, then the option's `comes_out` text, "because of" the
   decision. Whether it comes is drawn from its own Rng (game seed and
   dilemma) as you decide.

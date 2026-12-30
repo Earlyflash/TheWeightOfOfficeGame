@@ -1435,6 +1435,10 @@ fn cmd_graph(content: &Content) -> ExitCode {
     use std::collections::{BTreeMap, BTreeSet};
     let mut setters: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
     for d in &content.dilemmas {
+        let accounts = d.briefings.iter().flat_map(|b| &b.accounts);
+        for f in accounts.flat_map(|a| &a.set_flags) {
+            setters.entry(f).or_default().insert(d.id.as_str());
+        }
         for o in &d.options {
             let mut flags: Vec<&str> = o.set_flags.iter().map(String::as_str).collect();
             for dl in &o.delayed {
