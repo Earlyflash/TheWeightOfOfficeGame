@@ -13,8 +13,9 @@ things enforce that:
   files an Idea issue for anything it finds. The nightly walks next again
   with each accessibility setting on (`--settings dyslexic`,
   `wide-spacing`, `high-contrast`, `colourblind`, or `all`), because larger
-  text is where panels overflow first; walk a UI change with `--settings
-  dyslexic --quick` too.
+  text is where panels overflow first. The PR's own checks walk every screen
+  in standard and wide-spacing text, so while building walk only the screens
+  you changed: `--only <name> --settings wide-spacing`.
 
 ## The rules the lint can't see
 
