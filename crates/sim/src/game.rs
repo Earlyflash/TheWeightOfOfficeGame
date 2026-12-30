@@ -619,6 +619,10 @@ pub struct GameState {
     pub log: Vec<LogEntry>,
     /// Every decision taken, in order.
     pub history: Vec<Origin>,
+    /// Who spoke on the decisions you took yourself, for your memoirs (see
+    /// [`crate::own_memoir`]). Empty in saves made before it existed.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub heard: Vec<crate::own_memoir::Heard>,
     /// Every poll commissioned, oldest first.
     #[serde(default)]
     pub polls: Vec<Poll>,
@@ -852,6 +856,7 @@ impl Game {
                 ending: None,
                 log,
                 history: Vec::new(),
+                heard: Vec::new(),
                 polls: Vec::new(),
                 low_quarters: BTreeMap::new(),
                 high_quarters: BTreeMap::new(),
@@ -2228,6 +2233,16 @@ impl Game {
         };
         let warned = self.spoke(choice, Stance::Against);
         let backed = self.spoke(choice, Stance::For);
+        let names = |stance| -> Vec<String> {
+            (self.advice(choice).filter(|a| a.stance == stance))
+                .map(|a| self.minister_name(&a.advisor).to_string())
+                .collect()
+        };
+        let mut heard = crate::own_memoir::Heard {
+            decision: 0,
+            backed: names(Stance::For),
+            warned: names(Stance::Against),
+        };
         if by_you && vote.is_none() {
             let who = |stance| -> Vec<String> {
                 self.held_advice(choice)
@@ -2332,6 +2347,10 @@ impl Game {
             proven_right: Vec::new(),
         });
         self.state.log.extend(callbacks.iter().cloned());
+        if by_you {
+            heard.decision = self.state.history.len();
+            self.state.heard.push(heard);
+        }
         self.state.history.push(origin.clone());
         self.state.lean_total += choice.lean;
         self.state.current = None;
@@ -3575,7 +3594,7 @@ impl Game {
     /// Net effect of `changes` on the meters in `cares` (all of them when
     /// `cares` is empty), counting a meter with only a `fail_above` line
     /// the other way. Negative means it hurt.
-    fn harm(&self, changes: &Effects, cares: &[String]) -> i32 {
+    pub(crate) fn harm(&self, changes: &Effects, cares: &[String]) -> i32 {
         changes
             .iter()
             .filter(|(k, _)| cares.is_empty() || cares.contains(k))

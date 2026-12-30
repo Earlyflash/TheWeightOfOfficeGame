@@ -59,7 +59,7 @@ pub(crate) use handover::{
     Handover, handover_card, handover_file, handover_verdict, take_handover_request, truth_page,
 };
 pub(crate) use hemicycle::{fix_seat_progress, set_reduced_motion};
-pub(crate) use history_books::history_books;
+pub(crate) use history_books::{history_books, split};
 pub(crate) use log::{log_panel, notebook_frame};
 pub(crate) use meters::{MeterList, MetersAsk, meters_panel};
 pub(crate) use ministries::{ministries_section, request_ministries, take_ministries_request};

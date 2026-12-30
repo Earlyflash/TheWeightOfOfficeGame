@@ -1425,6 +1425,9 @@ pub struct Content {
     /// `history.toml`: how the history books remember a finished game
     /// (see [`crate::legacy`]). Text only, so not part of the version.
     pub history: crate::legacy::History,
+    /// `own_memoir.toml`: what you can write about it yourself (see
+    /// [`crate::own_memoir`]). Text only, so not part of the version.
+    pub own_memoir: crate::own_memoir::OwnMemoir,
     /// `press.toml`: the papers that report each decision (see
     /// [`crate::press`]). Text only, so not part of the version.
     pub press: crate::press::Press,
@@ -1515,6 +1518,10 @@ impl Content {
         if history_path.is_file() {
             content.history = parse_file(&history_path)?;
         }
+        let memoir_path = dir.join("own_memoir.toml");
+        if memoir_path.is_file() {
+            content.own_memoir = parse_file(&memoir_path)?;
+        }
         let press_path = dir.join("press.toml");
         if press_path.is_file() {
             content.press = parse_file(&press_path)?;
@@ -1583,6 +1590,7 @@ impl Content {
         let mut out = Self::from_parts(world, self.dilemmas.clone());
         out.scenarios = self.scenarios.clone();
         out.history = self.history.clone();
+        out.own_memoir = self.own_memoir.clone();
         out.press = self.press.clone();
         out.voices = self.voices.clone();
         out.leader_choices = self.leader_choices.clone();
@@ -1698,6 +1706,7 @@ impl Content {
             scenarios: Vec::new(),
             scenario: None,
             history: Default::default(),
+            own_memoir: Default::default(),
             press: Default::default(),
             voices: Default::default(),
             leader_choices: Default::default(),

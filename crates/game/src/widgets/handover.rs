@@ -97,7 +97,14 @@ pub(crate) fn handover_file(
     };
     let intro = game.handover_intro().trim();
     let tight = tight(ui);
-    let margin = if tight { 12.0 } else { MARGIN };
+    // The widest text in a short window needs every point.
+    let widest =
+        line_spacing() == LineSpacing::Wide && ui.ctx().content_rect().height() < SHORT_BELOW;
+    let margin = match tight {
+        true if widest => 7.0,
+        true => 12.0,
+        false => MARGIN,
+    };
     let width = ui.available_width().min(WIDTH) - 2.0 * margin - 12.0;
     let notes = game.dossier();
     Pixel::new(Kind::Paper).margin(margin as i8).show(ui, |ui| {
@@ -109,12 +116,21 @@ pub(crate) fn handover_file(
                 ui.label(RichText::new(title).ty(Type::Heading));
                 ui.add_space(if tight { 0.0 } else { 4.0 });
             }
-            ui.label(RichText::new(intro).ty(Type::Small));
+            let intro = ui.label(RichText::new(intro).ty(Type::Small));
             ui.label(
                 RichText::new(&cfg.signed)
                     .ty(Type::Small)
                     .color(palette().ink_faded),
             );
+            if let Some(book) = game.handover_memoirs() {
+                // There it only has room on hover, over the introduction.
+                if widest {
+                    intro.on_hover_text(book);
+                } else {
+                    ui.add_space(if tight { 0.0 } else { 4.0 });
+                    ui.label(RichText::new(book).ty(Type::Small));
+                }
+            }
             ui.add_space(if tight { 2.0 } else { 12.0 });
             let column = (width - GAP) / 2.0;
             for pair in notes.chunks(2) {

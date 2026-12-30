@@ -1,0 +1,151 @@
+# Your own memoirs (#627): once the history books have judged you, you can
+# write your side of the same decisions, and three reviewers answer it from
+# the record. See crates/sim/src/own_memoir.rs and docs/CONTENT.md. Story
+# only: nothing here touches the score or the balance.
+#
+# Placeholders: {paper} (the decision's title), {minister} (whoever the
+# chapter blames; only where someone is blamed), {country}, {party},
+# {leader} and the leader's pronouns, as in history.toml. A minister's
+# pronouns aren't known, so use their name again.
+
+# Who reviews it.
+[by]
+biographer = "Your biographer"
+opposition = "The Harl Clarion"
+textbook = "A school history, a generation later"
+
+# What you write in a chapter, in your own voice.
+[passages]
+stand = "I would take the same decision tomorrow. It was mine, and I will not pretend to be sorry for it."
+own = "I got this one wrong, and other people had to live with it. I would give a good deal to have that day back."
+blame = "I was badly advised. {minister} sat at that table, and I listened when I should not have."
+
+# The book's title, by how most of its chapters are told. "mixed" is for a
+# book with no one way in the majority.
+[titles]
+stand = ["No Regrets", "I Would Do It Again", "Standing Firm"]
+own = ["What I Got Wrong", "Errors and Omissions", "The Fault Was Mine"]
+blame = ["Badly Advised", "The Others in the Room", "What I Was Told"]
+mixed = ["A Fair Hearing", "In My Own Words", "The View from the Desk"]
+
+# ── What a reviewer says about one chapter ────────────────────────────────
+# `finding` is how the chapter was told, and whether the record backs it:
+#   stood_rightly   stood by a decision that did no harm on balance
+#   stood_wrongly   stood by one that did
+#   owned_rightly   admitted a mistake that did harm
+#   owned_wrongly   apologised for something that did none
+#   blamed_backer   blamed a minister who argued for it
+#   blamed_warner   blamed a minister who warned against it
+
+[[review]]
+finding = "stood_rightly"
+biographer = 'On "{paper}" {they} would do it all again, and having read the files I would want {them} to.'
+opposition = 'We opposed "{paper}" at the time. The chapter defending it is, annoyingly, the one the figures support.'
+textbook = 'The account of "{paper}" is usually accepted: on balance the country was no worse for it, as the author claims.'
+
+[[review]]
+finding = "stood_rightly"
+biographer = 'The chapter on "{paper}" does not plead. It says what was done and what followed, and the record agrees.'
+opposition = '{They} {were} always proud of "{paper}". We looked for the hole in the story and have to report that there is none.'
+textbook = 'Later studies of "{paper}" broadly agree with the author. It is the chapter most often set in schools.'
+
+[[review]]
+finding = "stood_wrongly"
+biographer = 'I admire the loyalty to "{paper}", but I have seen the files. It cost the country more than this chapter admits.'
+opposition = 'Of "{paper}" the book says "I would do it again". Those who paid for it will be glad there is no again.'
+textbook = 'The defence of "{paper}" is not supported by the evidence. On balance it left the country worse off.'
+
+[[review]]
+finding = "stood_wrongly"
+biographer = 'On "{paper}" {they} stood firm, then and now. A better friend would have told {them} the damage is on the record.'
+opposition = 'No regrets over "{paper}", it says here. There is a chapter of damage it forgets to mention.'
+textbook = 'Students should compare the chapter on "{paper}" with the official figures, which are less flattering.'
+
+[[review]]
+finding = "owned_rightly"
+biographer = 'The chapter on "{paper}" is the finest in the book. It did harm, and {they} wrote that down without an excuse.'
+opposition = 'Credit where it is due: the book admits "{paper}" was a mistake. We said so at the time, free of charge.'
+textbook = 'The admission over "{paper}" is rare among leaders of the period, and the figures bear it out.'
+
+[[review]]
+finding = "owned_rightly"
+biographer = 'It takes courage to write "I got this one wrong" about "{paper}", and to be right about it.'
+opposition = 'The apology for "{paper}" is accurate. It is also years too late for the people who needed it.'
+textbook = 'The author judged that "{paper}" did harm, and most historians have since agreed.'
+
+[[review]]
+finding = "owned_wrongly"
+biographer = 'The apology for "{paper}" is far too modest. I have looked for the harm {they} confessed to and cannot find it.'
+opposition = 'An odd confession over "{paper}", which did no great damage. We wonder what it is meant to distract us from.'
+textbook = 'The regret over "{paper}" puzzles historians, since on balance the country was no worse for it.'
+
+[[review]]
+finding = "owned_wrongly"
+biographer = '{They} took the blame for "{paper}", of all things. It was one of the better days, and somebody should have said so.'
+opposition = 'Sorry for "{paper}"? It is the one thing we were prepared to let {them} off.'
+textbook = 'The chapter on "{paper}" apologises for a decision that the record treats more kindly than its author does.'
+
+[[review]]
+finding = "blamed_backer"
+biographer = 'It is true that {minister} argued for "{paper}". The minutes say so, and an author may quote the minutes.'
+opposition = 'Yes, {minister} pushed for "{paper}". We checked. But advisers only advise, and we know who was in charge.'
+textbook = 'The minutes confirm that {minister} spoke in favour of "{paper}", though the government answered for it.'
+
+[[review]]
+finding = "blamed_backer"
+biographer = 'Nobody can say {minister} was misquoted over "{paper}". The advice was given, and here it is in print.'
+opposition = 'Blaming {minister} for "{paper}" is poor manners, but it is not a lie. The advice is there in the minutes.'
+textbook = 'On "{paper}" the author points to the advice of {minister}, and the cabinet papers support that.'
+
+[[review]]
+finding = "blamed_warner"
+biographer = 'I wish the chapter on "{paper}" were not here. {minister} warned against it, and the minutes are open to anyone.'
+opposition = 'The book blames {minister} for "{paper}". The minutes have {minister} arguing against. This is an alibi, not a memoir.'
+textbook = 'The claim that {minister} was behind "{paper}" is false. Cabinet minutes record {minister} advising against it.'
+
+[[review]]
+finding = "blamed_warner"
+biographer = 'Memory is kind to us all, but {minister} spoke against "{paper}", on the record, and the book says otherwise.'
+opposition = '{minister} said not to do it. On "{paper}" the book tells it the other way round, and the minutes give it away.'
+textbook = 'The chapter on "{paper}" is used to teach the checking of sources: {minister}, whom it blames, had argued against.'
+
+# ── The last word on the whole book ───────────────────────────────────────
+# `record`: whether the record backs all of its chapters, some or none. The
+# textbook's line is kept with the title in Your record, and the next leader's
+# handover file can quote it, so it has to make sense on its own.
+
+[[closing]]
+record = "all"
+biographer = "An honest book, which is rarer than a good one."
+opposition = "We came to bury it, and it turns out to be true. This is very inconvenient."
+textbook = "Historians regard it as a reliable account."
+
+[[closing]]
+record = "all"
+biographer = "I would not change a line of it."
+opposition = "Full marks for candour. We would still have voted the other way."
+textbook = "It remains the best first-hand source for the period."
+
+[[closing]]
+record = "some"
+biographer = "Every memoir leaves something out. This one leaves out less than most."
+opposition = "Half a confession and half a press release."
+textbook = "It is best read with the cabinet minutes to hand."
+
+[[closing]]
+record = "some"
+biographer = "Not every page stands up, but the voice is unmistakable."
+opposition = "Some of it is true. We enjoyed working out which."
+textbook = "It is a useful source, if a partial one."
+
+[[closing]]
+record = "none"
+biographer = "It is beautifully written, and I will leave it there."
+opposition = "Shelve it under fiction."
+textbook = "Historians no longer rely on it."
+
+[[closing]]
+record = "none"
+biographer = "The photographs are very good."
+opposition = "The index is the most reliable part."
+textbook = "It is studied today mainly for what it leaves out."

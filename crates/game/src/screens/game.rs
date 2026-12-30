@@ -349,12 +349,18 @@ impl LeaderApp {
         }
 
         let portraits = &mut self.portraits;
-        let seen = (self.view.briefed, self.news.as_ref(), &self.profile);
+        let seen = (
+            self.view.briefed,
+            self.news.as_ref(),
+            &self.profile,
+            keys.confirm,
+        );
         let shown_turn = &mut self.shown_turn;
         let handover = &mut self.handover;
         let mut next: Option<Screen> = None;
         let mut play_next: Option<String> = None;
         let mut old_country = false;
+        let mut book = None;
         let mut appointed = false;
         let mut voted = false;
         let mut backed = false;
@@ -557,6 +563,8 @@ impl LeaderApp {
                     Screen::Over => match game_over_card(ui, game, portraits, seen) {
                         OverChoice::Scenario(id) => play_next = Some(id),
                         OverChoice::Country => old_country = true,
+                        OverChoice::Published(b) => book = Some(b),
+                        OverChoice::Writing => {}
                         OverChoice::Opposition if game.lead_opposition().is_ok() => {
                             next = Some(Screen::Playing);
                         }
@@ -787,6 +795,9 @@ impl LeaderApp {
             && next.is_none()
         {
             self.autosave();
+        }
+        if let Some(book) = book {
+            self.keep_memoir(book);
         }
         if old_country {
             self.return_to_country();

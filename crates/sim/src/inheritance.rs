@@ -24,6 +24,7 @@
 use crate::content::{Content, MeterDef};
 use crate::game::{Ending, Game};
 use crate::leader::{Leader, reword};
+use crate::own_memoir::Shelved;
 use crate::unlocks::Unlocks;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -77,6 +78,10 @@ pub struct Handover {
     pub voted_out: String,
     /// Their government fell.
     pub fell: String,
+    /// Under it, when they wrote their memoirs: names the book (`{title}`)
+    /// and quotes a review of it (`{line}`).
+    #[serde(default)]
+    pub memoirs: String,
 }
 
 impl Handover {
@@ -126,6 +131,10 @@ pub struct Inheritance {
     /// The decisions that still stand, by the flag they set.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub carried: BTreeSet<String>,
+    /// The book the last leader wrote about it (see [`crate::own_memoir`]).
+    /// Left out of replays with the leader.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub memoir: Option<Shelved>,
 }
 
 impl InheritanceConfig {
@@ -160,6 +169,7 @@ impl Inheritance {
                 .filter(stands)
                 .map(|c| c.flag.clone())
                 .collect(),
+            memoir: None,
         })
     }
 
@@ -167,6 +177,7 @@ impl Inheritance {
     pub(crate) fn anonymous(&self) -> Self {
         Self {
             leader: None,
+            memoir: None,
             ..self.clone()
         }
     }
@@ -255,6 +266,17 @@ impl Game {
             (Some(i), Some(cfg)) => cfg.handover.after(&i.ending),
             _ => world.dossier.as_ref().map_or("", |d| &d.intro),
         }
+    }
+
+    /// What the handover file says of the last leader's memoirs, if they
+    /// wrote any.
+    pub fn handover_memoirs(&self) -> Option<String> {
+        let book = self.state.inheritance.as_ref()?.memoir.as_ref()?;
+        let text = &self.content.world.inheritance.as_ref()?.handover.memoirs;
+        let said = text
+            .replace("{title}", &book.title)
+            .replace("{line}", &book.line);
+        (!said.is_empty()).then_some(said)
     }
 
     /// A new career in the country `inheritance` left behind. `None` when
@@ -360,6 +382,14 @@ pub(crate) fn check(c: &Content, settable: &BTreeSet<String>, err: &mut impl FnM
                 "handover {key} needs 1 to {MAX_HANDOVER_CHARS} characters, not {chars}"
             ));
         }
+    }
+    let memoirs = &cfg.handover.memoirs;
+    let chars = memoirs.chars().count();
+    let missing = !memoirs.contains("{title}") || !memoirs.contains("{line}");
+    if !memoirs.is_empty() && (missing || chars > MAX_TEXT_CHARS) {
+        err(format!(
+            "handover memoirs needs {{title}}, {{line}} and at most {MAX_TEXT_CHARS} characters, not {chars}"
+        ));
     }
     if cfg.years == 0 {
         err("years must be at least 1".into());
