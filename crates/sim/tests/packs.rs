@@ -328,6 +328,7 @@ fn names_that_could_pass_for_the_games_own_are_refused() {
         "mine_",
         "inherited",
         "project_canal",
+        "secret",
         "",
     ] {
         let packs = Packs::new("names");
