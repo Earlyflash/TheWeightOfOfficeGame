@@ -8,7 +8,7 @@
 //! the (de)serialising; this module only moves text to and from disk.
 
 use crate::LeaderApp;
-use sim::{Content, Game, SaveGame};
+use sim::{Content, Game, Pack, SaveGame};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::SystemTime;
@@ -50,8 +50,8 @@ pub(crate) struct Careers {
 }
 
 impl Careers {
-    fn load(dir: &Path, content: &Arc<Content>) -> Careers {
-        let slots = std::array::from_fn(|i| match read(&slot_path(dir, i), content) {
+    fn load(dir: &Path, content: &Arc<Content>, packs: &[Pack]) -> Careers {
+        let slots = std::array::from_fn(|i| match read(&slot_path(dir, i), content, packs) {
             None => SaveSlot::Empty,
             Some(Ok(g)) if g.is_over() => SaveSlot::Empty,
             Some(Ok(g)) => SaveSlot::Ready(Career::of(&g)),
@@ -109,6 +109,10 @@ impl Career {
             Some(_) => format!(" · {}", crate::screens::OLD_COUNTRY),
             None => start,
         };
+        let start = match g.uses_packs() {
+            true => format!("{start} · with player packs"),
+            false => start,
+        };
         let who = named.map_or(String::new(), |_| {
             format!("{} · ", g.content.leader_address())
         });
@@ -151,13 +155,21 @@ fn played_at(path: &Path) -> SystemTime {
         .unwrap_or(SystemTime::UNIX_EPOCH)
 }
 
-fn read(path: &Path, content: &Arc<Content>) -> Option<Result<Game, String>> {
+/// The game saved in `path`, on `content` and those of `packs` it was played
+/// with.
+fn read(path: &Path, content: &Arc<Content>, packs: &[Pack]) -> Option<Result<Game, String>> {
     let text = std::fs::read_to_string(path).ok()?;
-    Some(
-        SaveGame::from_json(&text)
-            .and_then(|s| Game::from_save(Arc::clone(content), s))
-            .map_err(|e| e.to_string()),
-    )
+    let save = SaveGame::from_json(&text).map_err(|e| e.to_string());
+    Some(save.and_then(|s| {
+        let content = match s.state.packs.is_empty() {
+            true => Arc::clone(content),
+            false => {
+                let with = content.with_packs_of(&s.state.packs, packs);
+                Arc::new(with.map_err(|e| e.to_string())?)
+            }
+        };
+        Game::from_save(content, s).map_err(|e| e.to_string())
+    }))
 }
 
 /// Move the single save of earlier versions into the first free slot. With
@@ -194,7 +206,7 @@ impl LeaderApp {
     /// Look at the save slots (for the title screen).
     pub(crate) fn refresh_careers(&mut self) {
         self.careers = match (&self.content, save_dir()) {
-            (Some(content), Some(dir)) => Careers::load(&dir, content),
+            (Some(content), Some(dir)) => Careers::load(&dir, content, &self.packs.packs),
             _ => Careers::default(),
         };
     }
@@ -204,7 +216,7 @@ impl LeaderApp {
         let (Some(content), Some(dir)) = (&self.content, save_dir()) else {
             return false;
         };
-        match read(&slot_path(&dir, slot), content) {
+        match read(&slot_path(&dir, slot), content, &self.packs.packs) {
             Some(Ok(g)) if !g.is_over() => {
                 // Carrying on with the game just left keeps its screens as
                 // they were, so a trip to the title can't reset a countdown.
@@ -312,7 +324,7 @@ mod tests {
     }
 
     fn seed_in(dir: &Path, slot: usize, c: &Arc<Content>) -> u64 {
-        let game = read(&slot_path(dir, slot), c).expect("a save");
+        let game = read(&slot_path(dir, slot), c, &[]).expect("a save");
         game.expect("resumes").state.seed
     }
 
@@ -322,7 +334,7 @@ mod tests {
         std::fs::write(dir.join(OLD_FILE), json(&c, 7)).unwrap();
         migrate(&dir);
         assert!(!dir.join(OLD_FILE).exists());
-        let careers = Careers::load(&dir, &c);
+        let careers = Careers::load(&dir, &c, &[]);
         assert_eq!(careers.latest, Some(0));
         assert_eq!(careers.first_empty(), Some(1));
         assert_eq!(seed_in(&dir, 0, &c), 7);
@@ -359,14 +371,33 @@ mod tests {
             let file = std::fs::File::options().write(true).open(&path).unwrap();
             file.set_modified(now - Duration::from_secs(ago)).unwrap();
         }
-        assert_eq!(Careers::load(&dir, &c).latest, Some(1));
+        assert_eq!(Careers::load(&dir, &c, &[]).latest, Some(1));
         // A save that can't be read keeps its slot, but isn't continued.
         std::fs::write(slot_path(&dir, 1), "{").unwrap();
-        let careers = Careers::load(&dir, &c);
+        let careers = Careers::load(&dir, &c, &[]);
         assert_eq!(careers.latest, Some(2));
         assert_eq!(careers.first_empty(), None);
         assert!(matches!(careers.slots[1], SaveSlot::Unusable(_)));
         assert_eq!(careers.trouble(), None);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_career_with_a_pack_needs_it_back() {
+        let (c, dir) = (content(), folder("packs"));
+        let pack = crate::packs::tests::example(&c);
+        let with = Arc::new(c.with_packs([&pack]));
+        std::fs::write(slot_path(&dir, 0), json(&with, 7)).unwrap();
+        let careers = Careers::load(&dir, &c, std::slice::from_ref(&pack));
+        let SaveSlot::Ready(career) = &careers.slots[0] else {
+            panic!("{:?}", careers.slots[0]);
+        };
+        assert!(career.lines[1].contains("player packs"));
+        // Taken out of the folder, the slot says which one it was.
+        let careers = Careers::load(&dir, &c, &[]);
+        assert_eq!(careers.latest, None);
+        let why = careers.trouble().expect("a reason");
+        assert!(why.contains(&pack.info.name), "{why}");
         let _ = std::fs::remove_dir_all(&dir);
     }
 

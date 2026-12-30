@@ -299,6 +299,29 @@ fn skipped_subjects_are_never_sent() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// A game with player packs (#628) is nobody's business: no event, file or
+/// crash report is about it.
+#[test]
+fn nothing_is_sent_about_a_game_with_packs() {
+    let mock = Mock::start(503);
+    let dir = temp_dir("packs");
+    let mut t = Telemetry::start(Some(dir.clone()), Some(mock.config()), yes(), identity());
+    let plain = game();
+    let pack = crate::packs::tests::example(&plain.content);
+    let mut g = sim::Game::new(Arc::new(plain.content.with_packs([&pack])), 7);
+    // Even straight after a game that is followed.
+    t.game_start(&plain);
+    let before = serde_json::to_string(&queued(&t)).unwrap();
+    t.game_start(&g);
+    play(&mut t, &mut g, 3);
+    t.game_resumed(&g);
+    play(&mut t, &mut g, 400);
+    assert!(g.is_over(), "the test game should end");
+    t.session_end(Some(&g));
+    assert_eq!(serde_json::to_string(&queued(&t)).unwrap(), before);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 #[test]
 fn builds_without_an_endpoint_or_key_never_queue() {
     let dir = temp_dir("nokey");
@@ -501,6 +524,7 @@ fn leave_a_crash(dir: &Path, t: &mut Telemetry) {
         turn: Some(g.state.turn),
         panic: "no file /home/alice/.config/leader/x".into(),
         replay: g.to_replay().map(|r| r.to_json()),
+        packs: false,
     };
     std::fs::write(
         dir.join("crash-1.json"),
