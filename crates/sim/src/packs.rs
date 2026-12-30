@@ -14,6 +14,7 @@
 //! saves and its replays. With no packs, nothing here changes the content,
 //! its version or any seed.
 
+use crate::classified::{SECRET_PREFIX, secret_flag};
 use crate::content::{Content, Dilemma, DilemmaFile};
 use crate::game::Game;
 use crate::validate::{Issue, Severity, is_ident, validate};
@@ -673,6 +674,12 @@ impl Own<'_> {
 
     /// The full name of a flag the pack reads.
     fn read(&self, flag: &str) -> Result<String, String> {
+        // Set by the game while the reason behind a dilemma is a secret.
+        if let Some(id) = flag.strip_prefix(SECRET_PREFIX)
+            && self.ids.contains(id)
+        {
+            return Ok(secret_flag(&self.prefixed(id)));
+        }
         if self.main.has_flag(flag) {
             return Ok(flag.to_string());
         }

@@ -300,6 +300,34 @@ fn a_pack_reads_the_main_games_flags_but_never_sets_them() {
 }
 
 #[test]
+fn a_pack_can_ask_whether_its_own_secret_is_still_kept() {
+    let packs = Packs::new("secret");
+    let classified = r#"
+[dilemma.classified]
+reason = "The harbour master would lose his job."
+public = "The country hears only that the ferry is under review."
+hush = ["harbour master"]
+revealed = "It comes out that the harbour master had warned you."
+comes_out = { in_turns = 2, chance = 0.5 }
+"#;
+    let kept = r#"
+headline = "Ferry under review"
+headline_left = "Islanders wait on the ferry"
+headline_right = "The ferry's bill is read again"
+unexplained = { text = "People ask why.", effects = { press = -1 }, why = { press = "No reason given." } }
+comes_out = { text = "Now they know.", effects = { press = 1 } }
+"#;
+    let ferry = dilemma("ferry", classified, kept).replace(
+        "outcome = \"It doesn't.\"",
+        &format!("outcome = \"It doesn't.\"{kept}"),
+    );
+    let dock = dilemma("dock", "requires = { flags = [\"secret_ferry\"] }", "");
+    let p = load(&packs.pack("mine", &(ferry + &dock)), &BASE);
+    let p = p.unwrap_or_else(|b| panic!("{}", said(&b)));
+    assert_eq!(p.dilemmas[1].requires.flags, ["secret_mine__ferry"]);
+}
+
+#[test]
 fn a_pack_only_adds_dilemmas_voices_and_pictures() {
     let crisis = "[[crisis]]\nid = \"c\"\n";
     assert!(problems("crisis", crisis).starts_with("dilemmas/one.toml"));
