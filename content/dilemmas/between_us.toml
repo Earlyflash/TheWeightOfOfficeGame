@@ -18,7 +18,7 @@
 id = "moravec_ill"
 title = "Between Us"
 advisor = "finance"
-weight = 26
+weight = 22
 deferrable = false   # she is in the room
 requires = { min_turn = 13, max_turn = 17, in_post = ["finance"] }
 tags = ["cabinet", "arc:between_us"]
