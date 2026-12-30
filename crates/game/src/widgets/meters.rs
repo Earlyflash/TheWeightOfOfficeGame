@@ -122,13 +122,15 @@ pub(crate) enum MetersAsk {
 /// the classic layout the nation's stats are dial gauges, two to a row, and
 /// the factions are a donut sliced by share of the vote (#71). While a
 /// section is open, or a minister's warning needs the room, the stats are one
-/// slim row each.
+/// slim row each. Beside the game-over card (`over`) nobody is left to resign,
+/// so the resignation warning and limit give way to how many did (#668).
 pub(crate) fn meters_panel(
     ui: &mut egui::Ui,
     game: &Game,
     hidden: bool,
     classic: bool,
     briefed: bool,
+    over: bool,
 ) -> Option<MetersAsk> {
     let content = &game.content;
     // With "Ministers brief the numbers" on, every meter shows what its
@@ -390,7 +392,8 @@ pub(crate) fn meters_panel(
             .advisors
             .iter()
             .filter(|a| {
-                game.in_cabinet(&a.id)
+                !over
+                    && game.in_cabinet(&a.id)
                     && in_danger(game.confidence(&a.id), Some(cab.resign_below))
             })
             .map(|a| game.minister_name(&a.id))
@@ -427,10 +430,14 @@ pub(crate) fn meters_panel(
                 game.confidence(&a.id),
                 100,
                 Some(cab.resign_below),
-                &format!(
-                    "{}\n\nTheir confidence in you. At {} or below they resign; {} resignations bring the government down.",
-                    a.role, cab.resign_below, cab.max_resignations
-                ),
+                &if over {
+                    format!("{}\n\nTheir confidence in you at the end.", a.role)
+                } else {
+                    format!(
+                        "{}\n\nTheir confidence in you. At {} or below they resign; {} resignations bring the government down.",
+                        a.role, cab.resign_below, cab.max_resignations
+                    )
+                },
                 hidden.then(|| {
                     let index = band_index(
                         game.confidence(&a.id),
@@ -500,23 +507,29 @@ pub(crate) fn meters_panel(
             }
         }
         let (most, so_far) = (cab.max_resignations, game.state.resigned.len());
-        let fits = |s: &str| {
-            let font = Type::Caption.font();
-            ui.painter().layout_no_wrap(s.to_owned(), font, palette().muted).size().x
-                <= ui.available_width()
-        };
-        ui.label(
-            RichText::new(resign_limit(most, so_far, fits))
-                .ty(Type::Caption)
-                .color(if game.state.resigned.is_empty() {
-                    palette().muted
-                } else {
-                    palette().bad
-                }),
-        )
-        .on_hover_text(format!(
-            "The government falls at {most} resignations. {so_far} so far."
-        ));
+        if over {
+            if let Some(line) = resigned_in_all(so_far) {
+                ui.label(RichText::new(line).ty(Type::Caption).color(palette().muted));
+            }
+        } else {
+            let fits = |s: &str| {
+                let font = Type::Caption.font();
+                ui.painter().layout_no_wrap(s.to_owned(), font, palette().muted).size().x
+                    <= ui.available_width()
+            };
+            ui.label(
+                RichText::new(resign_limit(most, so_far, fits))
+                    .ty(Type::Caption)
+                    .color(if game.state.resigned.is_empty() {
+                        palette().muted
+                    } else {
+                        palette().bad
+                    }),
+            )
+            .on_hover_text(format!(
+                "The government falls at {most} resignations. {so_far} so far."
+            ));
+        }
         if !game.state.history.is_empty() {
             ui.label(
                 RichText::new(format!("Seen as: {}", game.lean_label()))
@@ -548,6 +561,16 @@ fn resign_limit(most: u32, so_far: usize, fits: impl Fn(&str) -> bool) -> String
     .into_iter()
     .find(|s| fits(s))
     .unwrap_or_else(|| format!("Resignations: {so_far} of {most}"))
+}
+
+/// How many ministers resigned, once the game is over: a fact, not a count
+/// towards a fall. Nothing when nobody did.
+fn resigned_in_all(count: usize) -> Option<String> {
+    match count {
+        0 => None,
+        1 => Some("1 minister resigned".into()),
+        many => Some(format!("{many} ministers resigned")),
+    }
 }
 
 fn surname(name: &str) -> &str {
@@ -690,7 +713,7 @@ fn slim_row(
 
 #[cfg(test)]
 mod tests {
-    use super::{MeterList, RowName, fold_dials, resign_limit, resign_warning};
+    use super::{MeterList, RowName, fold_dials, resign_limit, resign_warning, resigned_in_all};
 
     #[test]
     fn cabinet_rows_all_take_the_longest_form_that_fits() {
@@ -717,6 +740,13 @@ mod tests {
         );
         assert_eq!(text(SurnameAndDepartment, wilk), "Wilk · Agriculture");
         assert_eq!(text(Full, castell), "Mira Castell");
+    }
+
+    #[test]
+    fn a_finished_game_only_counts_who_resigned() {
+        assert_eq!(resigned_in_all(0), None);
+        assert_eq!(resigned_in_all(1).unwrap(), "1 minister resigned");
+        assert_eq!(resigned_in_all(3).unwrap(), "3 ministers resigned");
     }
 
     #[test]
