@@ -7,8 +7,8 @@
 //! the phone to the pollsters). The "Countdown timers" option turns it off.
 
 use super::View;
-use crate::style::palette;
 use crate::style::{Type, TypeExt, pixel_font};
+use crate::style::{large_text, palette};
 use eframe::egui::{self, Color32, FontId, Pos2, Rect, Shape, Stroke, Vec2};
 use eframe::egui::{epaint::TextShape, vec2};
 use sim::Game;
@@ -20,6 +20,9 @@ const PAPER_H: f32 = 74.0;
 /// Its height on the packed layout for short windows (#289): the rules
 /// under the headline close up, the type stays the same size.
 const PAPER_H_COMPACT: f32 = 64.0;
+/// Its height in large text on a narrow packed desk: the rules under the
+/// headline go too (#672).
+const PAPER_H_TIGHT: f32 = 52.0;
 
 /// Draws the newspaper and the countdown for an urgent dilemma. Returns true
 /// once time has run out. Does nothing for an ordinary dilemma.
@@ -47,10 +50,10 @@ pub(crate) fn breaking_news(ui: &mut egui::Ui, game: &Game, view: View) -> bool 
     }
 
     let width = ui.available_width();
-    let paper_h = if view.compact {
-        PAPER_H_COMPACT
-    } else {
-        PAPER_H
+    let paper_h = match (view.compact, view.narrow && large_text()) {
+        (true, true) => PAPER_H_TIGHT,
+        (true, false) => PAPER_H_COMPACT,
+        _ => PAPER_H,
     };
     let (rect, _) = ui.allocate_exact_size(vec2(width, paper_h), egui::Sense::hover());
     let t = (elapsed / SPIN).clamp(0.0, 1.0);
@@ -125,7 +128,8 @@ fn newspaper(painter: &egui::Painter, c: Pos2, size: Vec2, angle: f32, headline:
         palette().ink,
         Stroke::NONE,
     ));
-    for y in [hh - 14.0 * k, hh - 8.0 * k] {
+    let rules = [hh - 14.0 * k, hh - 8.0 * k];
+    for y in rules.into_iter().filter(|_| size.y >= PAPER_H_COMPACT * k) {
         painter.line_segment(
             [at(-hw + 10.0 * k, y), at(hw - 10.0 * k, y)],
             Stroke::new(1.5 * k, palette().ink.gamma_multiply(0.35)),
@@ -182,9 +186,13 @@ fn text(
     painter.add(TextShape::new(corner, galley, color).with_angle(angle));
 }
 
+/// The shortest the countdown bar may be with its words beside it.
+const SHORTEST_BAR: f32 = 160.0;
+
 /// The countdown bar: full at the start, empty when events decide. The
 /// packed layout (#289) sets the words beside the bar instead of under it,
-/// a line less, unless the desk is narrow too.
+/// a line less, unless the desk is so narrow that they leave the bar too
+/// little room.
 fn countdown(ui: &mut egui::Ui, game: &Game, frac: f32, left: f32, view: View) {
     let fallback = game
         .urgent()
@@ -197,7 +205,18 @@ fn countdown(ui: &mut egui::Ui, game: &Game, frac: f32, left: f32, view: View) {
     ))
     .ty(Type::Small)
     .color(palette().muted);
-    if view.compact && !view.narrow {
+    let words = egui::WidgetText::from(words);
+    let wide = (words.clone())
+        .into_galley(
+            ui,
+            Some(egui::TextWrapMode::Extend),
+            f32::INFINITY,
+            Type::Small.font(),
+        )
+        .size()
+        .x;
+    let beside = ui.available_width() - wide - ui.spacing().item_spacing.x >= SHORTEST_BAR;
+    if view.compact && (!view.narrow || beside) {
         ui.horizontal(|ui| {
             ui.label(words);
             bar(ui, frac);
