@@ -225,6 +225,48 @@ biographer = "The {leader} never explained what {they} did about three grain shi
 opposition = "It took thirty years for the papers to be opened. They show that {they} knew the grain at Selm was mouldy, told nobody, and called that a difficult decision."
 textbook = "Papers opened thirty years later showed that the government had been told in secret that a cargo of grain at Selm was unsafe. It had never given its reasons in public."
 
+# An ally's strikes (ally_strikes.toml): what Calder did about the war, or
+# the truce, and what it told the inquiry afterwards.
+[[fragment]]
+id = "dec_strikes_shells"
+weight = 9
+requires = { flags = ["strikes_shells"] }
+biographer = "When Talvene ran out of shells, {they} sent eleven trains of them. {They} never claimed that it was a clean war. {They} said that it was a friend's."
+opposition = "Nine minutes became nine weeks, and the {leader} paid for the tenth. The shells went east past the people who were running from them."
+textbook = "{country} supplied its ally Talvene with ammunition during the war in Brask. Historians disagree about whether this shortened the war or widened it."
+
+[[fragment]]
+id = "dec_strikes_sanctions"
+weight = 9
+requires = { flags = ["strikes_sanctions"] }
+biographer = "{They} closed the crossings to {country}'s oldest friend, and paid the price in jobs at home. {They} thought that a friend was the one person who couldn't ignore you."
+opposition = "Talvene had been shelled for a month before it fired back. {They} answered by cutting off its trade, and Selm's packers went without wages."
+textbook = "The {leader} halted trade with Talvene, an old ally, over its war in Brask. The two countries took several years to repair their relations."
+
+[[fragment]]
+id = "dec_strikes_trains"
+weight = 9
+requires = { flags = ["strikes_trains"] }
+biographer = "The trains that {they} sent to the edge of the war in Brask came back with forty thousand people. Some of their grandchildren have read this chapter, and corrected it."
+opposition = "{They} emptied the morning trains to fill the village halls of the east, and didn't ask the east until lunchtime."
+textbook = "During the war in Brask, {country} brought out some forty thousand people by rail. Many of them settled in the eastern provinces."
+
+[[fragment]]
+id = "dec_strikes_line"
+weight = 8
+requires = { any_flags = ["strikes_soldiers", "strikes_rebuilt"] }
+biographer = "Two enemies could agree on nothing except {country}. {They} thought that this was worth more than winning an argument, and sent people to help."
+opposition = "Talvene and Brask made the mess, and {they} sent {country} to clear it up, at {country}'s expense."
+textbook = "After the truce between Talvene and Brask, {country} helped to keep the peace there. The arrangement was meant to be temporary."
+
+[[fragment]]
+id = "dec_strikes_damp"
+weight = 10
+requires = { flags = ["strikes_files_kept"] }
+biographer = "{They} told an inquiry that the files on the Brask raid were lost to damp. It wasn't true. {They} thought that a friend's secret was still a promise."
+opposition = "Thirty-one families asked what {they} knew. {They} blamed the damp. The basement is open to visitors now, and it is very dry."
+textbook = "The government told an inquiry into the Brask raid that its files had been lost. They were found later, on the second shelf."
+
 # Zero hour (zero_hour.toml): ready for the attack, or caught out by it.
 [[fragment]]
 id = "dec_zero_hour_grid_ready"
