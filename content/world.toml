@@ -89,6 +89,62 @@ text = "You stay on as leader of the opposition. Your old office is being repain
 dilemma = "opposition_first_budget"
 ending_text = "The first weeks on the opposition benches are behind you. What comes next, a long road back or a quiet exit, is a story still to be written."
 
+# By-elections (#242, crates/sim/src/byelection.rs): once a term one of your
+# party's seats falls vacant and its region votes, on a turn drawn from
+# `turns` (counted from 1). `midterm` is what any government loses at one, in
+# approval points; `noise` is how far the day itself can swing. Two ministers
+# tell you your chances first, bent by up to `spin` points (times how far each
+# bends their briefings). It moves no meter and can't bring you down; the sim
+# sets byelection_won or byelection_lost.
+[election.byelection]
+turns = [5, 8]
+dilemma = "byelection"
+midterm = -4.0
+noise = 5.0
+rally = 0.5           # of the smaller parties' voters back whoever can beat you
+transfer = 0.8        # of your voters follow you to a partner's candidate
+spin = 16.0
+ballots = [17000, 29000]
+independent = "An independent member promises to vote with you whenever the government's life is at stake."
+[[election.byelection.forecasts]]   # worst news first
+advisor = "interior"
+lines = [
+  "{minister:interior} has read the police reports from the doorsteps. You'll lose this one badly.",
+  "{minister:interior} says the mood there has turned. You'll lose it, but not by much.",
+  "{minister:interior} won't call it. The two camps are level, and tempers are short.",
+  "{minister:interior} thinks you'll hold it, if nothing goes wrong in the last week.",
+  "{minister:interior}, who enjoys bad news, has none. You'll hold it comfortably.",
+]
+[[election.byelection.forecasts]]
+advisor = "chief_of_staff"
+lines = [
+  "{minister:chief_of_staff} closes the door before speaking. The party's own canvass says you'll lose it badly.",
+  "{minister:chief_of_staff} admits the canvass has you behind, 'but not so far that we should stop smiling'.",
+  "{minister:chief_of_staff} calls it neck and neck, and says so twice.",
+  "{minister:chief_of_staff} has the party's canvass, and says you'll hold it.",
+  "{minister:chief_of_staff} has the party's canvass, and says you'll hold it comfortably.",
+]
+[[election.byelection.seats]]
+name = "Capital South"
+region = "capital"
+vacancy = "Your member for Capital South has resigned to run a bank."
+[[election.byelection.seats]]
+name = "Selm Harbour"
+region = "selm_coast"
+vacancy = "Your member for Selm Harbour died in his sleep on Sunday, after thirty years in the job."
+[[election.byelection.seats]]
+name = "Upper Varn"
+region = "varn_valley"
+vacancy = "Your member for Upper Varn has gone home to nurse her husband."
+[[election.byelection.seats]]
+name = "Northmill"
+region = "north"
+vacancy = "Your member for Northmill has quit over two train tickets she claimed for and never used."
+[[election.byelection.seats]]
+name = "Kessel East"
+region = "kessel"
+vacancy = "Your member for Kessel East was killed when his car left the pass road in fog."
+
 [[election.parties]]
 id = "common_cause"
 name = "Common Cause"

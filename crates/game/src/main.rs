@@ -149,6 +149,9 @@ struct Args {
     /// sits, with these answers given and the last one's landing on show.
     /// An automated run otherwise stays away.
     questions: Option<Vec<sim::Tone>>,
+    /// `--byelections`: hold them (#242). An automated run otherwise has
+    /// none, so its seeds keep showing what they were picked for.
+    byelections: bool,
     /// `--projects [N]`: stop on the sheet of great projects (#578), with
     /// the Nth picked.
     projects: Option<Option<usize>>,
@@ -212,12 +215,12 @@ struct Args {
     /// screenshots.
     meters: Option<widgets::MeterList>,
     /// Open the turn report on this page (`resignation`, `front`, `memo`,
-    /// `note`, `note-2`, `papers`, `inside`, `cabinet`, `appointment` or
+    /// `note`, `note-2`, `byelection`, `papers`, `inside`, `cabinet`, `appointment` or
     /// `street`), for
     /// screenshots. An "Error:" line if the report has no such page.
     report_page: Option<Result<widgets::ReportPage, String>>,
     /// Print an "Error:" line unless this is where autoplay stops
-    /// (`--expect dilemma:ID|raid:ID|papers:N|crisis:N|warning|record|kept|revealed|government|budget|projects|questions|over|win`, #548).
+    /// (`--expect dilemma:ID|raid:ID|papers:N|crisis:N|warning|record|kept|revealed|government|budget|projects|questions|independent|over|win`, #548).
     expect: Vec<expect::Expect>,
     /// `--find-seed`: instead of opening the window, look for a seed that
     /// gives `--report-page` and `--expect` what they ask for.
@@ -345,6 +348,7 @@ impl Args {
                     a.expect.push(expect::Expect::parse(&what));
                 }
                 "--find-seed" => a.find_seed = true,
+                "--byelections" => a.byelections = true,
                 "--over-page" => a.over_page = it.next().and_then(|p| screens::OverPage::parse(&p)),
                 "--memoirs" => a.memoirs = it.next().and_then(|v| screens::MemoirShot::parse(&v)),
                 "--hardest" => {
@@ -493,7 +497,7 @@ impl Args {
                 },
                 "--help" | "-h" => {
                     println!(
-                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER[:region|wealth]] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N [--spend cabinet|voters]] [--back ID] [--write ID] [--chronicle] [--classic] [--no-timers] [--meters factions|cabinet] [--phone] [--tray] [--ministries] [--bulletin] [--moods] [--crisis [--crisis-folder]] [--budget [ID:LEVEL,..]] [--projects [N]] [--fund ID[:MOVE]] [--questions [TONE,..]] [--papers [N]] [--handover] [--sleep N] [--vote] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--unlock-all] [--choose-start] [--your-leader] [--leader] [--background ID] [--memoirs write|blame|reviews] [--hardest legacy|ask|pick|card|secret|story] [--guide [N]] [--how-to-play] [--credits] [--record [endings|dilemmas|career]] [--past-games N [--inherit]] [--seeds] [--packs] [--use-packs] [--careers [new|delete]] [--slot N] [--crash] [--consent [SHARE,CRASHES|again]] [--privacy] [--replay FILE] [--seats F] [--to-election] [--form-default] [--partners N] [--expect-over] [--report-page NAME] [--expect dilemma:ID|raid:ID|papers:N|crisis:N|warning|record|kept|revealed|government|budget|projects|questions|over|win] [--find-seed] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
+                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER[:region|wealth]] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N [--spend cabinet|voters]] [--back ID] [--write ID] [--chronicle] [--classic] [--no-timers] [--meters factions|cabinet] [--phone] [--tray] [--ministries] [--bulletin] [--moods] [--crisis [--crisis-folder]] [--budget [ID:LEVEL,..]] [--projects [N]] [--fund ID[:MOVE]] [--questions [TONE,..]] [--byelections] [--papers [N]] [--handover] [--sleep N] [--vote] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--unlock-all] [--choose-start] [--your-leader] [--leader] [--background ID] [--memoirs write|blame|reviews] [--hardest legacy|ask|pick|card|secret|story] [--guide [N]] [--how-to-play] [--credits] [--record [endings|dilemmas|career]] [--past-games N [--inherit]] [--seeds] [--packs] [--use-packs] [--careers [new|delete]] [--slot N] [--crash] [--consent [SHARE,CRASHES|again]] [--privacy] [--replay FILE] [--seats F] [--to-election] [--form-default] [--partners N] [--expect-over] [--report-page NAME] [--expect dilemma:ID|raid:ID|papers:N|crisis:N|warning|record|kept|revealed|government|budget|projects|questions|independent|over|win] [--find-seed] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
                     );
                     println!(
                         "Hidden stats are on by default; --show-stats starts with exact numbers."
@@ -504,6 +508,12 @@ impl Args {
             }
         }
         a
+    }
+
+    /// Whether this run leaves out by-elections. A replay has whatever the
+    /// game it replays had.
+    fn skips_byelections(&self) -> bool {
+        self.automated() && self.replay.is_none() && !self.byelections
     }
 
     /// Autoplay, screenshot and replay runs: no saving, no settings file.
@@ -1290,6 +1300,10 @@ impl LeaderApp {
             .and_then(|c| match args.crisis {
                 true => c.with_file(CRISIS_FIXTURE).map_err(|e| e.to_string()),
                 false => Ok(c),
+            })
+            .map(|c| match args.skips_byelections() {
+                true => c.without_byelections(),
+                false => c,
             });
         match loaded {
             Ok(c) => Self {

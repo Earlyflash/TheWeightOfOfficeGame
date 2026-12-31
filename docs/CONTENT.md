@@ -154,6 +154,50 @@ dilemma = "opposition_first_budget"
 ending_text = "The ending's paragraph."
 ```
 
+**By-elections** (#242, `crates/sim/src/byelection.rs`). With
+`[election.byelection]` set, one of your party's seats falls vacant once a
+term, on a seeded turn, and its region votes. The seat changes hands in
+`Game::parliament` until the next general election, but losing it never ends
+a game. There are none in a scenario with a goal.
+
+```toml
+[election.byelection]
+turns = [5, 8]            # first and last turn of the term (from 1) it can fall on
+dilemma = "byelection"    # its paper; followups due that turn wait a quarter
+midterm = -4.0            # approval points any government loses at one
+noise = 5.0               # its own swing, up to this many points either way
+rally = 0.5               # share of the smaller parties' vote that goes to
+                          # whoever can beat you
+transfer = 0.8            # share of your vote that follows you to a partner
+spin = 16.0               # points of your lead an utterly crooked minister bends
+ballots = [17000, 29000]  # fewest and most people who vote
+independent = "Added to the result when the seat costs you your majority."
+
+[[election.byelection.forecasts]]   # exactly two, from different ministers
+advisor = "interior"
+lines = ["...", "...", "...", "...", "..."]  # you lose badly, lose, too close,
+                                             # hold, hold comfortably
+[[election.byelection.seats]]       # another seat each term
+name = "Selm Harbour"
+region = "selm_coast"
+vacancy = "Your member for Selm Harbour died ..."  # opens the paper
+```
+
+The paper is `followup_only`, repeatable, not `deferrable` and has no
+`requires`. `{seat}` and `{partner}` are filled in there, wherever a
+minister's placeholder would be. Every option says how you fight:
+
+```toml
+[dilemma.options.byelection]
+lift = 5.0                # approval points it is worth in that region
+stand_aside = true        # or: back a partner's candidate (coalition only)
+```
+
+The sim sets `byelection_won` or `byelection_lost` (never both, and neither
+when you stood aside) until the next by-election. Automated runs of the game
+hold none unless `--byelections` is given, so seeds in `scripts/ui-walk.sh`
+don't move; `--expect independent` finds one that cost a majority.
+
 Election night's results map comes from `[[election.regions]]` and
 `[election] map`:
 

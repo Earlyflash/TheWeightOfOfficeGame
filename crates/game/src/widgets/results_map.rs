@@ -44,9 +44,9 @@ pub(super) fn declare_order(regions: &[RegionResult]) -> Vec<usize> {
     order
 }
 
-/// The pixel map, at most `max` in size. `counting` is the region still
-/// counting, outlined in a pulsing white (`pulse` 0..1). Returns true when
-/// clicked.
+/// Election night's map, at most `max` in size. `counting` is the region
+/// still counting, outlined in a pulsing white (`pulse` 0..1). Returns true
+/// when clicked.
 pub(super) fn draw_map(
     ui: &mut egui::Ui,
     game: &Game,
@@ -56,6 +56,40 @@ pub(super) fn draw_map(
     pulse: f32,
     max: Vec2,
 ) -> bool {
+    let world = &game.content.world.election;
+    let colour = |ri: usize| {
+        let in_yet = declared.contains(&ri);
+        in_yet.then(|| party_colour(el.regions[ri].winner()))
+    };
+    let resp = paint_map(ui, game, colour, counting, pulse, max);
+    let resp = resp.on_hover_ui(|ui| {
+        for (i, def) in world.regions.iter().enumerate() {
+            let r = &el.regions[i];
+            let text = if declared.contains(&i) {
+                let p = r.winner();
+                format!("{}: {} {:.0}%", def.name, party_name(game, p), r.votes[p])
+            } else if counting == Some(i) {
+                format!("{}: counting now", def.name)
+            } else {
+                format!("{}: still counting", def.name)
+            };
+            ui.label(text);
+        }
+    });
+    resp.clicked()
+}
+
+/// The pixel map of Calder, at most `max` in size, each region in the
+/// `colour` it has, if any, and one of them (`lit`) outlined in white,
+/// `pulse` (0..1) bright.
+pub(super) fn paint_map(
+    ui: &mut egui::Ui,
+    game: &Game,
+    colour: impl Fn(usize) -> Option<Color32>,
+    lit: Option<usize>,
+    pulse: f32,
+    max: Vec2,
+) -> egui::Response {
     let world = &game.content.world.election;
     let rows: Vec<Vec<char>> = world.map.iter().map(|r| r.chars().collect()).collect();
     let (w, h) = (rows[0].len(), rows.len());
@@ -69,13 +103,7 @@ pub(super) fn draw_map(
     painter.rect_filled(rect, 0.0, palette().night);
 
     let region_of = |ch: char| world.regions.iter().position(|r| r.key == ch);
-    let fill = |ri: usize| -> Color32 {
-        if declared.contains(&ri) {
-            party_colour(el.regions[ri].winner())
-        } else {
-            palette().wall
-        }
-    };
+    let fill = |ri: usize| colour(ri).unwrap_or(palette().wall);
     let at = |x: usize, y: usize| {
         Rect::from_min_size(
             rect.min + Vec2::new(x as f32, y as f32) * cell,
@@ -91,7 +119,7 @@ pub(super) fn draw_map(
             };
             let r = at(x, y);
             painter.rect_filled(r, 0.0, fill(ri));
-            if !declared.contains(&ri) {
+            if colour(ri).is_none() {
                 painter.rect_stroke(
                     r.shrink(cell * 0.3),
                     0.0,
@@ -116,7 +144,7 @@ pub(super) fn draw_map(
             .copied()
             .unwrap_or('.')
     };
-    let latest_key = counting.map(|i| world.regions[i].key);
+    let latest_key = lit.map(|i| world.regions[i].key);
     for (y, row) in rows.iter().enumerate() {
         for (x, &ch) in row.iter().enumerate() {
             if ch == '.' {
@@ -142,22 +170,7 @@ pub(super) fn draw_map(
             }
         }
     }
-
-    let resp = resp.on_hover_ui(|ui| {
-        for (i, def) in world.regions.iter().enumerate() {
-            let r = &el.regions[i];
-            let text = if declared.contains(&i) {
-                let p = r.winner();
-                format!("{}: {} {:.0}%", def.name, party_name(game, p), r.votes[p])
-            } else if counting == Some(i) {
-                format!("{}: counting now", def.name)
-            } else {
-                format!("{}: still counting", def.name)
-            };
-            ui.label(text);
-        }
-    });
-    resp.clicked()
+    resp
 }
 
 /// The colour of the election-night swingometer at `off` from its hub (y up

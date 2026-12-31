@@ -33,6 +33,12 @@ text = "New Dawn wants a date for closing the last coal plant. Their youth wing 
 requires = { flags = ["speech_shared_stage"] }
 text = "You let their leader speak first on election night. They took it as a promise of equal billing."
 [[dilemma.callbacks]]
+requires = { flags = ["byelection_lost"] }
+text = "They mention, twice, the by-election you lost."
+[[dilemma.callbacks]]
+requires = { flags = ["byelection_won"] }
+text = "They had counted on you losing that by-election. You didn't, and the letter is politer for it."
+[[dilemma.callbacks]]
 requires = { flags = ["speech_red_lines"] }
 text = "Their letter is careful to stay just outside the red lines you drew on election night, and to say so."
 [[dilemma.callbacks]]
@@ -127,6 +133,14 @@ chance = 0.5
 text = "Your partners abstain on a routine bill to make a point. It falls by three votes."
 effects = { stability = -3 }
 [[dilemma.options.callbacks]]
+requires = { flags = ["byelection_lost"] }
+text = "Because you lost the by-election, they think your voters are there for the taking, and they start asking for them by name."
+effects = { stability = -1 }
+[[dilemma.options.callbacks]]
+requires = { flags = ["byelection_won"] }
+text = "Because you held the by-election, they don't fancy an election just now."
+effects = { stability = 1 }
+[[dilemma.options.callbacks]]
 requires = { flags = ["coalition_courted"] }
 text = "Because you courted a party whose voters never wanted the deal, its backbenchers take the refusal as their excuse and stop turning up to vote."
 effects = { stability = -2 }
@@ -144,6 +158,9 @@ The partners' minister has blocked your police powers bill at cabinet: it was in
 [[dilemma.callbacks]]
 requires = { flags = ["coalition_strained"] }
 text = "Relations were already raw. Their leader tells a lunch that you 'have form' for going it alone."
+[[dilemma.callbacks]]
+requires = { flags = ["byelection_stood_aside"] }
+text = "They haven't forgotten that you once stood aside for their candidate. It is why they told you before they told the papers."
 [[dilemma.callbacks]]
 requires = { flags = ["partner_appeased"] }
 text = "They got their flagship last time. They have noticed that threats work."

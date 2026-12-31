@@ -383,7 +383,9 @@ fn switched_off_every_paper_comes_alone() {
 
 #[test]
 fn the_real_game_brings_two_papers_about_one_turn_in_three() {
-    let content = real(true);
+    // Without by-elections, whose paper always comes alone.
+    let content = Content::clone(&real(true)).without_byelections();
+    let content = Arc::new(content);
     let (mut turns, mut shared, mut thirds) = (0, 0, 0);
     for seed in 0..60 {
         let mut g = Game::new(Arc::clone(&content), seed);
