@@ -62,7 +62,7 @@ list="$(gh api "$API/pulls?state=closed&base=next&sort=updated&direction=desc&pe
       | sort_by(.number)
       | map("- #\(.number) \(.title)" + (
           ([.body // "" | scan("(?i)(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?) +#([0-9]+)") | .[0]] | unique
-           | if length > 0 then " (closed " + (map("#" + .) | join(", ")) + ")" else "" end)))
+           | if length > 0 then " (closes " + (map("#" + .) | join(", ")) + ")" else "" end)))
       | join("\n")')"
 count="$(grep -c '^- ' <<<"$list" || true)"
 body="$(cat <<BODY
@@ -74,7 +74,7 @@ Batch merge of \`next\` into \`main\`: $count build PR(s), $files file(s) change
 
 ${list:-"- (direct pushes to next only)"}
 
-Each PR above passed CI on Linux and Windows before it merged into \`next\`, and its idea issue was closed then. Review the combined diff, or open the PRs one by one. To drop one before merging, revert its commit on \`next\` with a PR into \`next\`.
+Each PR above passed CI on Linux and Windows before it merged into \`next\`, and its idea issue closes when this PR merges. Review the combined diff, or open the PRs one by one. To drop one before merging, revert its commit on \`next\` with a PR into \`next\`.
 
 ## Checks
 

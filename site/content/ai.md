@@ -36,7 +36,8 @@ rules, missing arguments and choices that are too obviously the best one. They
 don't catch everything, so if something reads badly or seems unfair, please
 [tell us](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/new?template=feedback.yml).
 
-You can see the work itself: the
+[How we build the game](/how-we-build/) shows the whole route from an idea to a
+release. You can see the work itself: the
 [code and its full history](https://github.com/Earlyflash/TheWeightOfOfficeGame)
 are public, and so are
 [the instructions we give the AI](https://github.com/Earlyflash/TheWeightOfOfficeGame/blob/main/CLAUDE.md).
