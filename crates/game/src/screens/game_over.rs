@@ -120,7 +120,7 @@ pub(crate) fn game_over_card(
     ui: &mut egui::Ui,
     game: &Game,
     portraits: &mut Portraits,
-    (briefed, news, profile, confirm): (bool, Option<&News>, &Profile, bool),
+    (briefed, news, profile, confirm, timed): (bool, Option<&News>, &Profile, bool, bool),
 ) -> OverChoice {
     let mut choice = OverChoice::Stay;
     card(ui, |ui| {
@@ -184,7 +184,7 @@ pub(crate) fn game_over_card(
                 _ => history_books(ui, game, foot(ui, pitch.clone())),
             },
             OverPage::Record => record(ui, game, profile),
-            OverPage::Legacy => defining(ui, game),
+            OverPage::Legacy => defining(ui, game, timed),
             OverPage::Politics => politics(ui, game),
             OverPage::Road => decision_map(ui, game),
         }
@@ -651,12 +651,20 @@ fn truth(ui: &mut egui::Ui, game: &Game, briefed: bool) {
 }
 
 /// The legacy recap, first half: the decisions that moved the country most
-/// and what came of them.
-fn defining(ui: &mut egui::Ui, game: &Game) {
+/// and what came of them. `timed`: some were timed, so one was the hardest.
+fn defining(ui: &mut egui::Ui, game: &Game, timed: bool) {
     let r = sim::recap::recap(game);
     let pal = palette();
     let inks = (pal.good, pal.bad);
-    section(ui, "THE DECISIONS THAT DEFINED YOU");
+    let heading = "THE DECISIONS THAT DEFINED YOU";
+    if timed {
+        ui.horizontal(|ui| {
+            section(ui, heading);
+            super::hardest::open_button(ui);
+        });
+    } else {
+        section(ui, heading);
+    }
     for d in &r.defining {
         let o = &d.origin;
         ui.label(
