@@ -60,6 +60,9 @@ get past `main`'s ruleset and a tag it pushes doesn't start other workflows.
 5. Test it: **Actions -> Weekly release -> Run workflow**. With nothing new on
    `main` it reports "No release this week" and stops; that proves the token.
 
+`.github/workflows/update-behind-prs.yml` uses the same app (Contents only)
+to merge `next` into PRs that have fallen behind it.
+
 ## Release candidate soak
 
 `.github/workflows/rc-soak.yml` tries the build before you release it. Every
