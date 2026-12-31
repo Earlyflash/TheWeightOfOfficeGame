@@ -39,6 +39,9 @@ pub(crate) enum Expect {
     Government,
     /// `budget`: the year's budget is still to be set (`--budget`, #203).
     Budget,
+    /// `independent`: the by-election just held cost you your majority
+    /// (#242).
+    Independent,
     /// `questions`: the chamber is sitting (`--questions`, #208).
     Questions,
     /// `projects`: the great projects are laid out to choose from (#578).
@@ -61,6 +64,7 @@ impl Expect {
             "government" => Expect::Government,
             "budget" => Expect::Budget,
             "questions" => Expect::Questions,
+            "independent" => Expect::Independent,
             "projects" => Expect::Projects,
             "over" => Expect::Over,
             "win" => Expect::Win,
@@ -145,6 +149,11 @@ impl Expect {
             Expect::Questions => (
                 game.question().is_some() || !game.asked_today().is_empty(),
                 "--expect questions".into(),
+            ),
+            Expect::Independent => (
+                (game.state.byelections.last())
+                    .is_some_and(|b| b.independent && b.turn + 1 == game.state.turn),
+                "--expect independent".into(),
             ),
             Expect::Projects => (game.project_due(), "--expect projects".into()),
             Expect::Over => (game.is_over(), "--expect over".into()),

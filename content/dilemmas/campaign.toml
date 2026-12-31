@@ -19,6 +19,12 @@ The election is weeks away and the campaign team wants one big promise on the fr
 [[dilemma.callbacks]]
 requires = { any_flags = ["promise_no_tax", "promise_pensions", "promise_services"] }
 text = "Your last manifesto promise still stands, and the opposition has a researcher counting every vote you cast against it."
+[[dilemma.callbacks]]
+requires = { flags = ["byelection_lost"] }
+text = "The candidates are nervous. They saw what happened at the by-election."
+[[dilemma.callbacks]]
+requires = { flags = ["byelection_bought"] }
+text = "In every town now, somebody asks when they get their clinic, and whether they have to lose a member first."
 
 [[dilemma.options]]
 label = "Pledge: no new taxes"

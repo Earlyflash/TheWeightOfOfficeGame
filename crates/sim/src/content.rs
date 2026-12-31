@@ -710,6 +710,10 @@ pub struct ElectionConfig {
     /// Leading the opposition after a lost election (#205). None = a lost
     /// election simply ends the game.
     pub opposition: Option<OppositionConfig>,
+    /// A mid-term vote in one region (see [`crate::byelection`]). None =
+    /// no by-elections.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub byelection: Option<crate::byelection::ByelectionConfig>,
 }
 
 /// `[election.opposition]`: after an election loss that leaves your party
@@ -796,6 +800,7 @@ impl Default for ElectionConfig {
             map: Vec::new(),
             forming: None,
             opposition: None,
+            byelection: None,
         }
     }
 }
@@ -1140,6 +1145,10 @@ pub struct Choice {
     /// [`crate::projects`]). Only offered while there is some to take.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub raids_project: bool,
+    /// On the by-election's paper: how you fight it (see
+    /// [`crate::byelection`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub byelection: Option<crate::byelection::ByelectionMove>,
     /// On a dilemma with `briefings`: what this leads to, by the minister
     /// whose account turns out to be true.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]

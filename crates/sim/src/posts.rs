@@ -76,15 +76,17 @@ impl Content {
     /// `text` with the ministers named as on the first day: everyone from
     /// `world.toml` in their own seat.
     pub fn name_first_ministers(&self, text: &str) -> String {
-        fill(text, |seat| Some(self.advisor(seat)?.name.clone()))
+        let text = self.name_first_seat(text);
+        fill(&text, |seat| Some(self.advisor(seat)?.name.clone()))
     }
 }
 
 impl Game {
     /// `text` with `{minister:<seat>}` and `{surname:<seat>}` filled in with
-    /// whoever holds the seat now ("the acting ..." if nobody does).
+    /// whoever holds the seat now ("the acting ..." if nobody does), and the
+    /// by-election's tags (see [`crate::byelection`]) with the vacant one.
     pub fn name_ministers(&self, text: &str) -> String {
-        fill(text, |seat| {
+        fill(&self.name_seat(text), |seat| {
             let role = &self.content.advisor(seat)?.role;
             Some(if self.in_cabinet(seat) {
                 self.minister_name(seat).to_string()

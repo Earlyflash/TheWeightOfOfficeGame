@@ -1,0 +1,143 @@
+# ARC: The by-election (#242). Once a term, on a turn the sim draws, one of
+# your party's seats falls vacant (see [election.byelection] in world.toml,
+# which also has the vacancies and what two ministers make of your chances).
+# `byelection` on an option says how you fight it: `lift` in approval points,
+# or `stand_aside` for a coalition partner's candidate.
+# {seat} and {partner} are filled in here and nowhere else.
+# Flags: the sim sets byelection_won or byelection_lost; standing aside sets
+# byelection_stood_aside. Read here, by the manifesto (campaign.toml) and by
+# the coalition talks (coalition.toml). byelection_bought is read by the
+# manifesto.
+
+[[dilemma]]
+id = "byelection"
+title = "One Empty Seat"
+advisor = "chief_of_staff"
+followup_only = true
+deferrable = false
+once = false
+cooldown = 4
+tags = ["politics", "arc:byelection"]
+text = """
+The vote is in three weeks, and both front pages will call it a verdict on you. Your candidate, a school caretaker, has never made a speech. The posters have your face on them.
+"""
+[[dilemma.callbacks]]
+requires = { flags = ["byelection_lost"] }
+text = "You lost the last one. The party still brings it up."
+[[dilemma.callbacks]]
+requires = { flags = ["byelection_won"] }
+text = "You held the last one. The party thinks that was you."
+
+[[dilemma.options]]
+label = "Campaign there yourself"
+lean = 0
+headline_left = "Three weeks on doorsteps, and who is running the country?"
+headline_right = "The leader leaves the office empty for one small seat"
+outcome = "You knock on four hundred doors in {seat}. A man shows you the damp in his daughter's bedroom, and you write his name down. The papers for the capital wait in a car, then in two cars."
+effects = { treasury = -2, stability = -1, press = 2 }
+[dilemma.options.byelection]
+lift = 5.0
+[dilemma.options.why]
+treasury = "Every visit comes with an escort, and with something small you agreed to mend."
+stability = "Three weeks of decisions wait, or are taken by people who guess."
+press = "The cameras like a leader in the rain."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "for"
+text = "They'll put your name on the result whether you go or not. Then go."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "Three weeks of escorts, and you'll promise a roof on every street. I'll be the one who pays for the roofs."
+[[dilemma.options.advice]]
+advisor = "foreign"
+stance = "against"
+text = "Two ambassadors are waiting to see you. I can't tell them you're out delivering leaflets."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.5
+text = "The man in {seat} still has damp in his daughter's bedroom. He has kept the leaflet you signed, and he shows it to a reporter."
+effects = { press = -3 }
+
+[[dilemma.options]]
+label = "Stay at your desk"
+lean = 0
+headline_left = "The caretaker fights alone"
+headline_right = "No help from the top for the party's own candidate"
+outcome = "You ring your candidate once, to say good luck. The government gets a full day's work out of you for three weeks. The posters with your face on them stay up."
+effects = { stability = 3, press = -2 }
+[dilemma.options.byelection]
+lift = 0.0
+[dilemma.options.why]
+stability = "Everybody can find you, and things get signed."
+press = "The papers print the caretaker beside an empty chair."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "against"
+text = "Your own members are out there in the rain. They'll look round for you, and they'll remember who wasn't there."
+[[dilemma.options.advice]]
+advisor = "foreign"
+stance = "for"
+text = "It is one seat. Abroad, nobody will hear of it, unless you make it matter by going."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.5
+text = "The caretaker from {seat} tells a Sunday paper about the three weeks, and about your one phone call. It lasted a minute and a half."
+effects = { press = -3, stability = -1 }
+
+[[dilemma.options]]
+label = "Give the town its clinic early"
+lean = -1
+headline_left = "A clinic at last, and just before a vote"
+headline_right = "How much does a seat cost? Ask the clinic"
+outcome = "The clinic in {seat} was due in four years. It is now due in one, and you say so from its car park. The women waiting for the bus clap. The town that was ahead of them in the queue hears it on the radio."
+effects = { treasury = -4, workers = 2, press = -1 }
+set_flags = ["byelection_bought"]
+[dilemma.options.byelection]
+lift = 8.0
+[dilemma.options.why]
+treasury = "Four years' building money has to be found this year."
+workers = "The clinic is real, and people there needed it."
+press = "Nobody at the papers believes in the date."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "against"
+text = "There was a list, and it was fair. If you move one name on it for votes, I can't defend the list again."
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "for"
+text = "I have asked for that clinic every year. I don't much mind why I get it."
+[[dilemma.options.delayed]]
+in_turns = 4
+chance = 0.5
+text = "The auditors ask why {seat} jumped the queue for a clinic. The town that lost its place sends them a photograph of its own waiting room, with people standing."
+effects = { press = -3, retirees = -2 }
+
+[[dilemma.options]]
+label = "Stand aside for your partners"
+lean = 0
+headline_left = "The governing party gives away a seat"
+headline_right = "Not a name of their own on the ballot"
+outcome = "You ask your voters in {seat} to back {partner}. The caretaker takes your posters down himself, on a ladder he brought from the school. He is polite about it."
+effects = { stability = 4, press = -2 }
+confidence = { chief_of_staff = -4 }
+set_flags = ["byelection_stood_aside"]
+requires = { flags = ["coalition"] }
+[dilemma.options.byelection]
+stand_aside = true
+[dilemma.options.why]
+stability = "{partner} didn't expect it, and stops counting your votes for a while."
+press = "A party that won't fight for its own seat looks tired."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "against"
+text = "People in this party gave their weekends to that seat for thirty years. You'd be giving it away over breakfast."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "for"
+text = "We govern because they let us. One seat is a cheap way to say thank you."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.5
+text = "Eleven of your members in {seat} have joined {partner}. They say nobody else asked them to do anything."
+effects = { stability = -2, press = -1 }

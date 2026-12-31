@@ -7,6 +7,7 @@ pub mod background;
 pub mod balance;
 pub mod briefing;
 pub mod bureau;
+pub mod byelection;
 pub mod calendar;
 pub mod capital;
 pub mod classified;
@@ -47,6 +48,7 @@ pub mod vote;
 pub use accounts::{Account, Briefings, Conflict, Note, Reckoning};
 pub use background::Background;
 pub use bureau::{Bulletin, Figure};
+pub use byelection::{Byelection, ByelectionConfig, Forecast};
 pub use capital::{CapitalChange, Spend};
 pub use clues::{Clue, ClueSource};
 pub use content::{

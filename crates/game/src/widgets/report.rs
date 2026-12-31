@@ -63,6 +63,8 @@ pub(crate) enum ReportPage {
     /// from the second when you left two.
     Note,
     SecondNote,
+    /// The by-election you just fought (#242).
+    Byelection,
     Papers,
     Inside,
     /// Cabinet corridors and any new appointment (#420: split from Inside
@@ -97,7 +99,7 @@ const LETTERS: [&str; 8] = [
 ];
 
 impl ReportPage {
-    pub(crate) const ALL: [ReportPage; 18] = [
+    pub(crate) const ALL: [ReportPage; 19] = [
         ReportPage::Resignation(0),
         ReportPage::Resignation(1),
         ReportPage::Resignation(2),
@@ -110,6 +112,7 @@ impl ReportPage {
         ReportPage::Memo,
         ReportPage::Note,
         ReportPage::SecondNote,
+        ReportPage::Byelection,
         ReportPage::Papers,
         ReportPage::Inside,
         ReportPage::Cabinet,
@@ -125,6 +128,7 @@ impl ReportPage {
             ReportPage::Memo => "Your deputy",
             ReportPage::Note => "The paper you left",
             ReportPage::SecondNote => "The other paper you left",
+            ReportPage::Byelection => "Polling day",
             ReportPage::Papers => "The papers",
             ReportPage::Street => "The street",
             ReportPage::Elsewhere => "Elsewhere",
@@ -142,6 +146,7 @@ impl ReportPage {
             ReportPage::Memo => "memo",
             ReportPage::Note => "note",
             ReportPage::SecondNote => "note-2",
+            ReportPage::Byelection => "byelection",
             ReportPage::Papers => "papers",
             ReportPage::Street => "street",
             ReportPage::Elsewhere => "elsewhere",
@@ -173,6 +178,7 @@ impl ReportPage {
                 ReportPage::Memo => r.deputy.is_some(),
                 ReportPage::Note => !r.delegated.is_empty(),
                 ReportPage::SecondNote => r.delegated.len() > 1,
+                ReportPage::Byelection => r.byelection.is_some(),
                 ReportPage::Papers => papers,
                 ReportPage::Street => street,
                 ReportPage::Elsewhere => apart && !r.clues.is_empty(),
@@ -323,6 +329,12 @@ fn page_body(
             let n = usize::from(page == ReportPage::SecondNote);
             if let Some(m) = r.delegated.get(n) {
                 memo_page(ui, game, portraits, m, hidden);
+            }
+        }
+        ReportPage::Byelection => {
+            if let Some(b) = &r.byelection {
+                page_rule(ui);
+                super::byelection::byelection_page(ui, game, b);
             }
         }
         ReportPage::Papers => {
@@ -1813,6 +1825,7 @@ mod tests {
                 "memo",
                 "note",
                 "note-2",
+                "byelection",
                 "papers",
                 "inside",
                 "cabinet",
@@ -1952,22 +1965,27 @@ mod tests {
 
     #[test]
     fn the_paper_before_election_night_keeps_the_result_to_itself() {
-        let mut g = game(11);
-        let n = g.content.world.game.turns_per_term;
-        for _ in 0..n {
-            let r = g.choose(0).expect("choice");
-            let Some(el) = r.election.as_ref().filter(|e| e.count.is_some()) else {
-                continue;
-            };
-            let (term, date) = clock(&g, Some(&r));
-            assert_eq!((term, el.term), (1, 1));
-            assert_eq!(date, "December, Year 3");
-            assert_eq!(edition(&g, &r), "December, Year 3 edition");
-            // Once the night is over the clock moves on.
-            assert_eq!(clock(&g, None).1, g.date_label());
-            return;
+        // Not every game lasts until its first election, so look for one.
+        for seed in 0..40 {
+            let mut g = game(seed);
+            for _ in 0..g.content.world.game.turns_per_term {
+                if g.is_over() {
+                    break;
+                }
+                let r = g.choose(0).expect("choice");
+                let Some(el) = r.election.as_ref().filter(|e| e.count.is_some()) else {
+                    continue;
+                };
+                let (term, date) = clock(&g, Some(&r));
+                assert_eq!((term, el.term), (1, 1));
+                assert_eq!(date, "December, Year 3");
+                assert_eq!(edition(&g, &r), "December, Year 3 edition");
+                // Once the night is over the clock moves on.
+                assert_eq!(clock(&g, None).1, g.date_label());
+                return;
+            }
         }
-        panic!("seed 11 no longer reaches the election");
+        panic!("no seed reached an election");
     }
 
     #[test]

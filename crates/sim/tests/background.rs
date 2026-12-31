@@ -156,7 +156,7 @@ fn every_past_opens_five_options_and_closes_one() {
         let (open, closed) = touched(&c, &b.id);
         assert_eq!((open.len(), closed.len()), (5, 1), "{}", b.id);
         // The random bot takes each of them, and never a closed one.
-        let r = sim::balance::run(with(&c, &b.id), sim::balance::Policy::Random, 250, 5);
+        let r = sim::balance::run(with(&c, &b.id), sim::balance::Policy::Random, 400, 5);
         for (d, i) in &open {
             assert!(r.dilemmas[d].pick_share[*i] > 0.0, "{}: {d}", b.id);
         }

@@ -901,6 +901,10 @@ pub fn validate(c: &Content) -> Vec<Issue> {
             settable.insert(format!("partner_{}", p.id));
         }
     }
+    if c.world.election.byelection.is_some() {
+        settable.insert(crate::byelection::WON.into());
+        settable.insert(crate::byelection::LOST.into());
+    }
     // Set when you form a government after a hung parliament.
     if let Some(f) = &c.world.election.forming {
         settable.extend(f.court_flags.iter().cloned());
@@ -1000,6 +1004,7 @@ pub fn validate(c: &Content) -> Vec<Issue> {
     for (loc, m) in crate::posts::check(c) {
         err(loc, m);
     }
+    crate::byelection::check(c, &mut err);
     for (loc, m) in crate::subjects::check(c) {
         err(loc, m);
     }
@@ -1027,6 +1032,7 @@ pub fn validate(c: &Content) -> Vec<Issue> {
                 .iter()
                 .map(|o| o.dilemma.as_str()),
         )
+        .chain((c.world.election.byelection.iter()).map(|b| b.dilemma.as_str()))
         .chain(cab.leaks.pairs.iter().map(|p| p.dilemma.as_str()))
         .chain((cab.leaks.overruled > 0).then_some(cab.leaks.caught.as_str()))
         .collect();

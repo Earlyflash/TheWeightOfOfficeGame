@@ -1022,6 +1022,9 @@ fn cmd_replay(content: Arc<Content>, file: &std::path::Path, turns: Option<usize
                 for e in report.callbacks.iter().chain(&report.events) {
                     println!("  • {}  {}", e.text, fmt_fx(&content, &e.changes));
                 }
+                if let Some(b) = &report.byelection {
+                    println!("  *** BY-ELECTION: {} ***", b.headline(&content));
+                }
                 if let Some(el) = &report.election {
                     println!(
                         "  *** ELECTION: {:.1}% — {} ***",
@@ -1330,6 +1333,12 @@ fn play_loop(content: &Arc<Content>, game: &mut Game, reveal: bool) -> ExitCode 
                 m.outcome,
                 fmt_fx(content, &m.changes)
             );
+        }
+        if let Some(b) = &report.byelection {
+            println!("\n*** BY-ELECTION: {} ***", b.headline(content));
+            for line in [b.reckoning(), b.arithmetic(content)] {
+                println!("  {line}");
+            }
         }
         for p in &report.papers {
             println!("   📰 {}: “{}”", p.paper, p.headline);
