@@ -24,6 +24,9 @@ text = "To be announced. No adverts, DLC or paid extras"
 name = "Release date"
 text = "To be announced"
 [[fact]]
+name = "Use of AI"
+text = "Made largely with Claude, an AI model. No AI runs in the game"
+[[fact]]
 name = "Language"
 text = "English"
 [[fact]]
@@ -92,17 +95,26 @@ alt = "The end of a game: a biography of the President describes how their gover
 
 # Scenes drawn by the game with no text over them: `file` is renders/<file>.png.
 [[scene]]
-file = "title"
-alt = "The title screen: a domed parliament at sunset with the game's menu."
+file = "parliament-high-senate"
+alt = "The High Senate: one of Calder's parliament buildings at dusk."
+[[scene]]
+file = "parliament-spire-palace"
+alt = "The Spire Palace: one of Calder's parliament buildings at dusk."
+[[scene]]
+file = "parliament-river-hall"
+alt = "The River Hall: one of Calder's parliament buildings at dusk."
+[[scene]]
+file = "parliament-glass-forum"
+alt = "The Glass Forum: one of Calder's parliament buildings at dusk."
+[[scene]]
+file = "parliament-old-assembly"
+alt = "The Old Assembly: one of Calder's parliament buildings at dusk."
 [[scene]]
 file = "office-spring-day"
 alt = "The President's office on a spring day."
 [[scene]]
-file = "office-summer-night"
-alt = "The President's office on a summer night."
-[[scene]]
 file = "office-autumn-dusk"
 alt = "The President's office at dusk in autumn."
 [[scene]]
-file = "office-winter-dawn"
-alt = "The President's office at dawn in winter."
+file = "office-winter-night"
+alt = "The President's office on a winter night."

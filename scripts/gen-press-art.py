@@ -90,8 +90,8 @@ def main():
     save(wordmark(wide, 14, colours), "logo-wide.png")
     save(wordmark(stacked, 20, colours), "logo-stacked.png")
     if KEY_SCENE.exists():
-        key_art("key-art-wide.png", (1920, 1080), wordmark(wide, 10, colours), 90, (0.5, 0.5))
-        key_art("key-art-square.png", (1080, 1080), wordmark(stacked, 11, colours), 70, (0.5, 0.5))
+        key_art("key-art-wide.png", (1920, 1080), wordmark(wide, 10, colours), 90, (0.5, 0.3))
+        key_art("key-art-square.png", (1080, 1080), wordmark(stacked, 11, colours), 45, (0.5, 0.3))
     world = tomllib.loads((ROOT / "content/world.toml").read_text())
     for minister in world["advisors"]:
         face = Image.open(ROOT / f"content/portraits/{minister['id']}.png").convert("RGBA")

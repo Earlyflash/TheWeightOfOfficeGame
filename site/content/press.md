@@ -63,7 +63,10 @@ balance openly. The [vision](/vision/) page says more.
 
 ## Was AI used to make it?
 
-Yes, and openly. The [AI statement](/ai/) says what it did.
+Yes. The game would never have happened without it. One developer decides what
+the game is, and Claude, an AI model, does most of the making. No AI runs
+inside the game itself. The [AI statement](/ai/) lists where it was used and
+where it wasn't.
 
 ## What does the game collect about players?
 
