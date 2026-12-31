@@ -1029,3 +1029,34 @@ job = "canteen cook at the Treasury"
 place = "the capital"
 region = "capital"
 text = "Nineteen years she's had the soup, and always the one chair. I never saw any family."
+
+# Eleven days of tablets: nobody outside knows why the shelves are thin.
+[[line]]
+faction = "workers"
+dilemma = "eleven_days"
+choice = "Hand out half a box each, and blame the lorries"
+name = "Dorte"
+job = "lorry driver"
+place = "Selm"
+region = "selm_coast"
+text = "I was early. I'm always early. I had a sandwich in the car park and waited for them to open."
+
+[[line]]
+faction = "retirees"
+dilemma = "eleven_days"
+choice = "Tell the country, and ask people to share"
+name = "Halvard"
+job = "retired baker"
+place = "the Varn valley"
+region = "varn_valley"
+text = "I took one box. The man behind me took one box. I'd like to meet the man in front."
+
+[[line]]
+faction = "workers"
+dilemma = "eleven_days_after"
+choice = "Pay everyone who went without tablets"
+name = "Osk"
+job = "bus mechanic"
+place = "Selm"
+region = "selm_coast"
+text = "We've kept his cap on the hook. He came in for it, and then he left it there."
