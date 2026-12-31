@@ -379,9 +379,8 @@ impl Row {
             Row::Bind(_) => "Press Enter or click, then press the key you want for this.",
             Row::ResetKeys => "Puts every key back to how the game came.",
             Row::SharePlay => {
-                "On: sends anonymous details of how games go, to balance the game. \
-                 Totals across all players appear on the game's website. \
-                 \"Exactly what we collect\" lists every field."
+                "On: sends anonymous details of how games go, to balance the game and \
+                 for totals on its website. \"Exactly what we collect\" lists them."
             }
             Row::SendCrashes => "On: sends a report if the game crashes, so it can be fixed.",
             Row::InstallId => {
