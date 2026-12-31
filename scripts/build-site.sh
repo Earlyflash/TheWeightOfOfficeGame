@@ -72,7 +72,7 @@ printf 'dilemmas = %s\noptions = %s\n' \
 # Press kit: check that its pictures exist, then zip them in folders with
 # the page's words. Not docs/screenshots/, which grows with every UI PR and
 # passed Cloudflare's file limit.
-BASE=${SITE_BASE_URL:-https://site.weight-of-office.workers.dev}
+BASE=${SITE_BASE_URL:-https://theweightofoffice.com}
 kit=$(mktemp -d)
 dir="$kit/the-weight-of-office-press-kit"
 gen="$SITE/static/generated"
