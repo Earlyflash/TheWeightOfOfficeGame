@@ -328,6 +328,9 @@ impl Game {
         report.appointments.extend(r.appointments);
         report.events.extend(r.events);
         report.delegated.extend(r.delegated);
+        if r.byelection.is_some() {
+            report.byelection = r.byelection;
+        }
         if r.election.is_some() {
             report.election = r.election;
         }

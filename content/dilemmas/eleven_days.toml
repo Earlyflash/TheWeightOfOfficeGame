@@ -1,0 +1,335 @@
+# ARC: Eleven days of tablets (#686). A secret with nobody to protect: the
+# truth itself does the damage, because people who hear that a medicine is
+# short stock up, and then it is. Two papers:
+#   eleven_days (a secret briefing; docs/CONTENT.md, "Secret briefings")
+#   -> eleven_days_after, whatever you chose.
+# Not the port strike (labour.toml), which holds up insulin: this is another
+# medicine, and the factory abroad has burned down.
+# What you did, one flag for each option, all read by eleven_days_after:
+#   tablets_half: half a box each, and the lorries got the blame.
+#   tablets_doctors: only the doctors and chemists were told.
+#   tablets_bought: you bought the boxes that Brask was waiting for.
+#   tablets_told: you told the country, and some people stocked up.
+# Question time and the history books read them too.
+# secret_eleven_days (set by the sim): nobody knows that there was a shortage.
+# While it is set, nothing public in the second paper may say so: outcomes,
+# whys, "for" advice, callbacks and delayed news are printed; "against" advice
+# is not.
+# No doses and no medical advice anywhere in here.
+# It starts at turn 13 so that it moves few of the UI walk's seeds.
+
+[[dilemma]]
+id = "eleven_days"
+title = "Eleven Days"
+advisor = "health"
+weight = 24
+deferrable = false   # there are eleven days
+image = "events/health.png"
+requires = { min_turn = 13 }
+tags = ["health", "arc:eleven_days"]
+text = """
+The only factory that makes our epilepsy tablets has burned down, in Velorum. We have eleven days of them, and three weeks to wait. Shared out thinly, they nearly last. If people stock up, they're gone by Thursday.
+"""
+[[dilemma.callbacks]]
+requires = { any_flags = ["selm_deal", "army_selm", "selm_martyr"] }
+text = "In the dock strike it was insulin, and everybody could see why."
+
+[dilemma.classified]
+burns_source = false   # nobody told us in confidence: anyone could have rung the factory
+reason = "Say 'shortage' and the shelves are empty by evening. Going without is dangerous."
+public = "Some chemists are asking people to come back tomorrow."
+hush = ["shortage", "epilep", "burned", "burnt", "only factory", "run out", "running out", "three weeks"]
+comes_out = { in_turns = 4, chance = 0.5 }
+revealed = "A wholesaler's letter is printed. Calder once had eleven days of epilepsy tablets left, and you had been told."
+
+[[dilemma.options]]
+label = "Hand out half a box each, and blame the lorries"
+lean = 0
+headline = "Late lorries leave gaps on chemists' shelves"
+headline_left = "Half a box and an apology: who runs our chemists?"
+headline_right = "One late lorry, and the ministry can't fill a shelf"
+outcome = "Every box is cut in two. The lorries get the blame, and nobody asks a driver."
+effects = { stability = 5, fairness = -4 }
+confidence = { labour = -3 }
+set_flags = ["tablets_half"]
+followup = "eleven_days_after"
+followup_in = 1
+[dilemma.options.why]
+stability = "There are no queues, and nobody runs."
+fairness = "They weren't told that half was all there was."
+[dilemma.options.unexplained]
+text = "People grumble, and go home with half."
+effects = { workers = -3, press = -2 }
+[dilemma.options.unexplained.why]
+workers = "Two trips to the chemist, on unpaid time."
+press = "The lorries they rang were all on time."
+[dilemma.options.comes_out]
+text = "No lorry had been late. People had been sent home with half a box and a story."
+effects = { press = -6, workers = -4, retirees = -3 }
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "for"
+text = "Shared out, it nearly lasts. I've done the sum nine times, and that's the only way it comes out."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "against"
+text = "Some of them drive for a living. They'd want to know why it's half, and we'll have told them it's traffic."
+
+[[dilemma.options]]
+label = "Tell the doctors and chemists, and nobody else"
+lean = 0
+headline = "Doctors and chemists called to evening meetings"
+headline_left = "The ministry talks to doctors. Who talks to patients?"
+headline_right = "Another evening of meetings for our busiest doctors"
+outcome = "Sixty thousand people are told, and asked to keep it to themselves. Most of them do."
+effects = { stability = 3, fairness = -2 }
+set_flags = ["tablets_doctors"]
+followup = "eleven_days_after"
+followup_in = 1
+[dilemma.options.why]
+stability = "The boxes go to whoever can't wait."
+fairness = "It helped to know a doctor."
+[dilemma.options.unexplained]
+text = "Doctors get very careful with their pens."
+effects = { retirees = -2, press = -1 }
+[dilemma.options.unexplained.why]
+retirees = "The doctor is short with them, and won't say why."
+press = "Every doctor they ring is in a meeting."
+[dilemma.options.comes_out]
+text = "Sixty thousand people had known, and none of their own families had gone short."
+effects = { workers = -5, press = -3, fairness = -2 }
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "for"
+text = "They know who can wait a day and who can't. Let them choose. It's what they're for."
+[[dilemma.options.advice]]
+advisor = "interior"
+stance = "against"
+text = "I couldn't keep sixty people quiet. You want sixty thousand, and every one of them has a mother."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.55
+requires = { flags = ["secret_eleven_days"] }
+text = "A nurse writes to the Beacon. She was asked to keep something from her patients last season, and she'd like to know if she did right. She doesn't say what."
+effects = { press = -3, stability = -1 }
+
+[[dilemma.options]]
+label = "Buy another country's boxes, at any price"
+lean = 1
+headline = "Health ministry's medicine bill doubles"
+headline_left = "At last, somebody spends money on medicines"
+headline_right = "Twice the price, and no questions asked"
+outcome = "A ship bound for Brask turns round at sea. You paid double, and didn't ask who was waiting."
+effects = { treasury = -4, stability = 5, standing = -2, fairness = -2 }
+confidence = { foreign = -3 }
+set_flags = ["tablets_bought"]
+followup = "eleven_days_after"
+followup_in = 1
+[dilemma.options.why]
+treasury = "The seller could hear that you were in a hurry."
+stability = "Nobody is sent home without."
+standing = "The wholesalers talk, and not kindly."
+fairness = "Somebody in Brask has an empty shelf."
+[dilemma.options.unexplained]
+text = "Nobody writes in about a full shelf."
+effects = { press = -1 }
+[dilemma.options.unexplained.why]
+press = "They'd like to see the receipt."
+[dilemma.options.comes_out]
+text = "The boxes had been on their way to Brask, and you had known that when you paid."
+effects = { standing = -6, press = -3, workers = 1 }
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "for"
+text = "You were elected to look after these people. Brask has a leader of its own, and he'd have done it by lunch."
+[[dilemma.options.advice]]
+advisor = "foreign"
+stance = "against"
+text = "Those boxes have a hospital's name on them. I'll be asked to dinner there one day, and I'll have to eat it."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.55
+requires = { flags = ["secret_eleven_days"] }
+text = "A hospital in Brask says that somebody paid double for its medicines while they were still at sea. It would like to know who, and so would its neighbours."
+effects = { standing = -4, press = -1 }
+
+[[dilemma.options]]
+label = "Tell the country, and ask people to share"
+tells = true
+lean = -1
+headline_left = "Told the truth, and trusted to share it"
+headline_right = "'Don't hurry,' says the {leader}, and the queues begin"
+outcome = "Most people take what they need. The rest are at the door by six."
+effects = { press = 2, fairness = 3, stability = -6, workers = -3, retirees = -2 }
+confidence = { health = -4 }
+set_flags = ["tablets_told"]
+followup = "eleven_days_after"
+followup_in = 1
+[dilemma.options.why]
+press = "They were told, and didn't have to dig."
+fairness = "The people at risk knew first."
+stability = "There were fights in two queues."
+workers = "By Thursday a third of them had none."
+retirees = "They can't stand in line all night."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "for"
+text = "It's their illness. They could stay off ladders, and ring a sister. They can't do any of it if we don't say."
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "against"
+text = "Most people will be decent. It only takes one in twenty, and I haven't got one in twenty to spare."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.5
+text = "In a village in the Varn valley they had put every box on the church table, and shared them out by name. Nobody there went without. Other villages ask how they did it."
+effects = { stability = 2, workers = 2 }
+
+# ----------------------------------------------------------------------
+
+[[dilemma]]
+id = "eleven_days_after"
+title = "The Empty Box"
+advisor = "health"
+followup_only = true
+deferrable = false   # he is on the evening news tonight
+image = "events/health.png"
+tags = ["health", "arc:eleven_days"]
+text = """
+The new tablets are here, and every shelf is full. Milo Harde drives the number nine bus in Selm. Last month he went without his, and had a seizure at the wheel. He's alive, and so are his passengers. He won't drive again.
+"""
+[[dilemma.callbacks]]
+requires = { flags = ["tablets_half"] }
+text = "He'd been given half a box and told to come back. He would have stayed at home, he says, if anyone had told him why."
+[[dilemma.callbacks]]
+requires = { flags = ["tablets_doctors"] }
+text = "His doctor was at the meeting. She told him to take it easy, and couldn't tell him why. He would have stayed at home, he says."
+[[dilemma.callbacks]]
+requires = { flags = ["tablets_bought"] }
+text = "Your ship reached the capital first, and his chemist four days later. He would have stayed at home, he says, if anyone had told him."
+[[dilemma.callbacks]]
+requires = { flags = ["tablets_told"] }
+text = "His chemist ran out on the second day. She had sold her last nine boxes to people who had plenty."
+
+[[dilemma.options]]
+label = "Tell the country what you knew"
+requires = { flags = ["secret_eleven_days"] }
+lean = -1
+headline_left = "The {leader} knew, and says so, a month late"
+headline_right = "They kept it quiet, and now they want thanks"
+outcome = "You read out the date that you were told. Milo Harde watches from his bed, and turns the sound down."
+effects = { press = 3, fairness = 5, workers = -4, stability = -2 }
+clear_flags = ["secret_eleven_days"]
+[dilemma.options.why]
+press = "You said it before they found it."
+fairness = "He knows why now."
+workers = "He drove their bus."
+stability = "What else is short?"
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "for"
+text = "He has asked one question, and you're the only person who can answer it."
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "against"
+text = "The next time I ask a chemist to keep calm, she'll shut the shop and ring a newspaper."
+[[dilemma.options.callbacks]]
+requires = { flags = ["tablets_half"] }
+text = "Because the lorries had taken the blame, forty lorry drivers park outside your office, all of them on time."
+effects = { workers = -1, press = -1 }
+[[dilemma.options.callbacks]]
+requires = { flags = ["tablets_bought"] }
+text = "Because the boxes had been meant for Brask, a hospital there now knows where they went."
+effects = { standing = -4 }
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.5
+text = "Cough syrup is a day late one Tuesday. You say that there's plenty, and there is. By noon there's a queue outside every chemist in the capital."
+effects = { stability = -4, press = -1 }
+
+[[dilemma.options]]
+label = "Make it a crime to stock up on medicines"
+requires = { flags = ["tablets_told"] }
+lean = -2
+headline_left = "Nine boxes in a cupboard, and now a fine to match"
+headline_right = "The state wants to look in your bathroom cabinet"
+outcome = "Every sale goes in a book, with a name beside it. The chemists say that they aren't the police."
+effects = { fairness = 2, workers = 3, business = -5, stability = -4 }
+[dilemma.options.why]
+fairness = "The next box goes to whoever needs it."
+workers = "Somebody had nine boxes, and Milo Harde had none."
+business = "Chemists have to turn customers away."
+stability = "People start to count each other's boxes."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "for"
+text = "You asked nicely, and it cost a man his job. Next time, don't ask."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "against"
+text = "They were frightened, and it was legal. You want me to fine people for hearing you and being scared."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.5
+text = "The first person fined under the new law was collecting for four neighbours who can't manage the stairs. The street has paid it for her."
+effects = { retirees = -3, press = -3 }
+
+[[dilemma.options]]
+label = "Pay everyone who went without tablets"
+lean = -1
+headline_left = "A cheque for the bus driver, and for everyone like him"
+headline_right = "A public cheque for every missed trip to the chemist"
+outcome = "Four hundred people get a cheque. The letter with it says that their tablets came late, and that somebody is sorry."
+effects = { treasury = -3, stability = 3, workers = 4, fairness = 1 }
+[dilemma.options.why]
+treasury = "Four hundred cheques, and a new office to post them."
+workers = "Milo Harde can pay his rent."
+stability = "People stop asking what happens next time."
+fairness = "It's money. It isn't an answer."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "for"
+text = "He's forty-four, and driving is what he knows. Pay him first, and let the lawyers read it afterwards."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "A government that pays before it's asked is telling people to ask. They'll want to know what for."
+[[dilemma.options.callbacks]]
+requires = { flags = ["secret_eleven_days"] }
+text = "Because the letter gives no reason, people read it out to each other on the number nine bus, and look for one."
+effects = { press = -2 }
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.5
+text = "The four hundred who went without tablets are now four thousand. Some of them live in Velorum."
+effects = { treasury = -3, press = -2 }
+
+[[dilemma.options]]
+label = "Keep six months of medicines in store"
+lean = 0
+headline_left = "Medicines in store, and a bus driver still waiting"
+headline_right = "Six months of pills in a warehouse, at your expense"
+outcome = "A warehouse in Selm is painted white and filled to the roof. The ministry calls it routine. Milo Harde isn't invited."
+effects = { treasury = -4, stability = 5, business = 2, fairness = -1 }
+[dilemma.options.why]
+treasury = "Six months of everything, bought at once."
+stability = "The next late ship is only a late ship."
+business = "The medicine firms have never sold so much."
+fairness = "He lost his job, and got a warehouse."
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "for"
+text = "I'd like to open a cupboard and find something in it. It's a dull thing to want. I want it very much."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "Pills go out of date. I'd be buying a warehouse of them every year, to throw away the one before."
+[[dilemma.options.callbacks]]
+requires = { flags = ["tablets_told"] }
+text = "Because people remember the queues, some of them drive out to look at the warehouse, and go home happier."
+effects = { retirees = 2 }
+[[dilemma.options.delayed]]
+in_turns = 4
+chance = 0.5
+text = "A quarter of the medicine store is out of date, and is burnt behind the warehouse at night. Somebody films the smoke."
+effects = { treasury = -2, press = -3 }

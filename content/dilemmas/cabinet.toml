@@ -2,7 +2,8 @@
 # long enough turns disloyal (the sim sets disloyal_<id>); one who stays
 # content becomes a loyal ally (loyal_<id>). See [cabinet] in world.toml.
 # Flags: fiscal_rule, union_seat (read by budget_review), party_vote,
-# leak_hunt, vos_took_fall, winter_plan, leadership_won.
+# leak_hunt, vos_took_fall, winter_plan, leadership_won, moravec_briefed
+# (read by moravec_ill).
 
 [[dilemma]]
 id = "finance_briefing"
@@ -28,6 +29,9 @@ text = "She dates it, privately, to the night you gave the hospitals their winte
 [[dilemma.callbacks]]
 requires = { flags = ["leadership_won"] }
 text = "You won the leadership contest your Chief of Staff's friends forced on you. Moravec voted for you, and wants you to remember it."
+[[dilemma.callbacks]]
+requires = { flags = ["secret_moravec_ill"] }
+text = "You know something about her that the papers don't. It hasn't slowed her down."
 
 [[dilemma.options]]
 label = "Sack her"
@@ -56,10 +60,10 @@ effects = { business = -4, press = -3 }
 label = "Bring her back in: a binding fiscal rule"
 lean = 2
 outcome = "You give Moravec what she has wanted for two years: a legal cap on borrowing. She tells the morning programmes the government is 'serious again'."
-effects = { treasury = 3, business = 3, workers = -5, retirees = -2, young = -2, fairness = -4 }
-confidence = { finance = 30 }
+effects = { treasury = 1, business = 2, workers = -6, retirees = -2, young = -2, fairness = -4 }
+confidence = { finance = 15 }
 clear_flags = ["disloyal_finance"]
-set_flags = ["fiscal_rule"]
+set_flags = ["fiscal_rule", "moravec_briefed"]
 [dilemma.options.why]
 fairness = "The rule protects the books before it protects anyone who needs them."
 treasury = "Borrowing capped by law."
@@ -80,12 +84,12 @@ text = "A cap means the hospitals' winter money is the first thing cut, every ye
 label = "Call a confidence vote in the party"
 lean = 0
 outcome = "You make every minister and MP choose. You win, 212 to 41, and Moravec votes for you with a face like thunder."
-effects = { stability = -3, press = -2 }
+effects = { stability = 1, press = -3 }
 confidence = { finance = -5 }
 clear_flags = ["disloyal_finance"]
-set_flags = ["party_vote"]
+set_flags = ["party_vote", "moravec_briefed"]
 [dilemma.options.why]
-stability = "A governing party at war with itself, in public."
+stability = "The party has had to choose, and it chose you."
 press = "A week of 'leadership crisis' headlines."
 [[dilemma.options.advice]]
 advisor = "chief_of_staff"
@@ -106,6 +110,7 @@ label = "Say nothing and carry on"
 lean = 0
 outcome = "You refuse to dignify it. Moravec keeps her job, and keeps talking."
 effects = { press = -3, business = -1 }
+set_flags = ["moravec_briefed"]
 [dilemma.options.why]
 press = "'Too weak to sack her.'"
 business = "Investors wonder who is really running the economy."

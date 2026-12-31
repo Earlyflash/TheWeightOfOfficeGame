@@ -302,6 +302,9 @@ pub struct TurnReport {
     /// saying what they are, and never `noticed`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub clues: Vec<crate::clues::Clue>,
+    /// The by-election this decision was about, now counted.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub byelection: Option<crate::byelection::Byelection>,
     /// You were away (an `away` option): your deputy decided the next
     /// dilemma too. Its net effects are already in `changes`, its events,
     /// cabinet moves and any election in the rest of this report; its
@@ -650,6 +653,10 @@ pub struct GameState {
     /// Ministers sacked in reshuffles, oldest first.
     #[serde(default)]
     pub sacked: Vec<Sacking>,
+    /// Ministers who left without resigning or being sacked (a delayed
+    /// effect's `leaves`), oldest first.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub departed: Vec<Sacking>,
     /// Reshuffle night swaps, oldest first.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub swaps: Vec<Swap>,
@@ -766,6 +773,9 @@ pub struct GameState {
     /// (see [`crate::crisis`]).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub crises: Vec<crate::crisis::CrisisRun>,
+    /// Every by-election so far, oldest first (see [`crate::byelection`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub byelections: Vec<crate::byelection::Byelection>,
     scheduled: Vec<Scheduled>,
     /// (due turn, dilemma id)
     queued: Vec<(u32, String)>,
@@ -872,6 +882,7 @@ impl Game {
                 appointed: BTreeMap::new(),
                 picks: BTreeMap::new(),
                 sacked: Vec::new(),
+                departed: Vec::new(),
                 swaps: Vec::new(),
                 votes: Vec::new(),
                 seated: Vec::new(),
@@ -903,6 +914,7 @@ impl Game {
                 records: BTreeMap::new(),
                 bureau: Vec::new(),
                 crises: Vec::new(),
+                byelections: Vec::new(),
                 scheduled: Vec::new(),
                 queued,
                 rng: Rng::new(seed),
@@ -1023,10 +1035,8 @@ impl Game {
 
     pub fn in_cabinet(&self, advisor: &str) -> bool {
         let gone = self.state.resigned.iter().filter(|r| *r == advisor).count()
-            + self
-                .state
-                .sacked
-                .iter()
+            + (self.state.sacked.iter())
+                .chain(&self.state.departed)
                 .filter(|s| s.advisor == advisor)
                 .count();
         gone as u32 <= self.state.appointed.get(advisor).copied().unwrap_or(0)
@@ -1184,10 +1194,8 @@ impl Game {
             .iter()
             .map(|id| {
                 let nth = seen.entry(id).or_default();
-                while self
-                    .state
-                    .sacked
-                    .iter()
+                while (self.state.sacked.iter())
+                    .chain(&self.state.departed)
                     .any(|s| &s.advisor == id && s.holder == *nth)
                 {
                     *nth += 1;
@@ -1285,7 +1293,12 @@ impl Game {
         let Some(d) = self.current_dilemma() else {
             return Vec::new();
         };
-        let mut out = vec![d.text.trim().to_string()];
+        let (vacancy, forecasts) = self.byelection_briefing();
+        let text = d.text.trim();
+        let mut out = vec![match vacancy {
+            Some(v) => format!("{v} {text}"),
+            None => text.to_string(),
+        }];
         if self.is_returning() {
             let own = d.deferred.as_ref().map_or("", |x| x.text.trim());
             let text = if own.is_empty() {
@@ -1303,6 +1316,7 @@ impl Game {
                 .filter(|c| self.meets(&c.requires))
                 .map(|c| c.text.trim().to_string()),
         );
+        out.extend(forecasts);
         out.iter().map(|p| self.name_ministers(p)).collect()
     }
 
@@ -1318,6 +1332,10 @@ impl Game {
             .enumerate()
             .filter(|(_, c)| self.background_allows(c) && self.meets(&c.requires))
             .filter(|(_, c)| !c.raids_project || self.can_raid_project())
+            .filter(|(_, c)| {
+                !c.byelection.as_ref().is_some_and(|m| m.stand_aside)
+                    || self.standing_partner().is_some()
+            })
             .collect();
         if avail.is_empty() {
             d.options.iter().enumerate().collect()
@@ -1559,17 +1577,25 @@ impl Game {
         let before = match self.state.elections.iter().rfind(|e| e.term < el.term) {
             Some(last) => last.groups.clone(),
             None => {
-                let Some(start) = self.state.trend.first() else {
+                if self.state.trend.is_empty() {
                     return Vec::new();
-                };
-                // Nobody had judged your record yet.
-                let meter = |id: &str| start.values.get(id).copied().unwrap_or(0);
-                let neutral = [RECORD_START; TRAITS.len()];
-                let approval = self.content.group_approvals(meter, &neutral);
-                election::your_votes(&self.content, &approval, 0.0)
+                }
+                election::your_votes(&self.content, &self.opening_approvals(), 0.0)
             }
         };
         election::moved_most(&self.content, &before, &el.groups)
+    }
+
+    /// The groups' approval when you took office, before anyone had judged
+    /// your record.
+    pub(crate) fn opening_approvals(&self) -> Vec<f32> {
+        let start = self.state.trend.first();
+        let meter = |id: &str| {
+            let v = start.and_then(|s| s.values.get(id));
+            v.copied().unwrap_or(0)
+        };
+        let neutral = [RECORD_START; TRAITS.len()];
+        self.content.group_approvals(meter, &neutral)
     }
 
     /// [`Game::moved_most`] in words. `None` when nobody moved.
@@ -2268,6 +2294,10 @@ impl Game {
             self.count_overruled(&against, &heeded);
         }
         let broken = self.broken_promises(choice);
+        let polling = choice.byelection.as_ref().map(|stance| {
+            let told = self.byelection_forecasts();
+            (stance, self.standing_partner(), told)
+        });
         if let Some(line) = self.note_conflict(dilemma, option, &origin) {
             outcome = format!("{outcome} {line}");
         }
@@ -2394,6 +2424,9 @@ impl Game {
         };
         if !self.state.opposition {
             self.apply_cabinet(cabinet, &mut report);
+        }
+        if let Some((stance, partner, forecasts)) = polling {
+            self.hold_byelection(stance, partner, forecasts, &mut report);
         }
         if on_crisis {
             let changes = report.changes.clone();
@@ -2624,7 +2657,12 @@ impl Game {
     /// about to collapse anyway. The newcomer starts a fresh relationship:
     /// their own starting confidence, no loyalty or disloyalty streak and
     /// no `loyal_`/`disloyal_` flag. Everything else carries on.
-    fn appoint_successor(&mut self, advisor: &str, replaces: String, report: &mut TurnReport) {
+    pub(crate) fn appoint_successor(
+        &mut self,
+        advisor: &str,
+        replaces: String,
+        report: &mut TurnReport,
+    ) {
         let max = self.content.world.cabinet.max_resignations;
         if max > 0 && self.state.resigned.len() as u32 >= max {
             return;
@@ -3106,6 +3144,10 @@ impl Game {
                 if roll >= s.delayed.chance || !self.meets(&s.delayed.requires) {
                     continue;
                 }
+                let leaves = s.delayed.leaves.as_deref();
+                if leaves.is_some_and(|seat| self.out_of_post(seat)) {
+                    continue;
+                }
                 let changes = self.apply(&s.delayed.effects);
                 for f in &s.delayed.set_flags {
                     self.state.flags.insert(f.clone());
@@ -3120,6 +3162,9 @@ impl Game {
                 };
                 self.state.log.push(entry.clone());
                 report.events.push(entry);
+                if let Some(seat) = leaves {
+                    self.leave_office(seat, report);
+                }
             }
 
             let settled = self.settle_conflicts(turn);
@@ -3862,6 +3907,13 @@ impl Game {
             .collect();
         for i in stale.into_iter().rev() {
             self.state.queued.remove(i);
+        }
+
+        // Polling day doesn't move for a followup: those wait too.
+        if !campaign && let Some(id) = self.byelection_due() {
+            self.state.seen.insert(id.clone(), turn);
+            self.state.current = Some(id);
+            return true;
         }
 
         // Followups take priority, oldest first.

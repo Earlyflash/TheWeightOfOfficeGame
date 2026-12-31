@@ -7,6 +7,8 @@
 //! - `report` replays every game in such a folder, each on the content it
 //!   was played on, and writes a Markdown (or JSON) report next to the
 //!   balance bots' numbers.
+//! - `public` writes the few totals the website shows (#290); its rules are
+//!   in `public_stats.rs`.
 //! - `sample` writes a folder of bot-played games in the same layout, so
 //!   the report works and is tested without real data.
 //!
@@ -77,6 +79,15 @@ pub enum TelemetryCmd {
         #[arg(long, default_value_t = 300)]
         bot_runs: u64,
     },
+    /// Write the totals the website shows (see `public_stats`): only games
+    /// whose players agreed to it, with small groups hidden. Prints whether
+    /// the file changed, and nothing about the games.
+    Public {
+        /// A folder from `pull`.
+        dir: PathBuf,
+        #[arg(long, default_value = "site/data/play-stats.json")]
+        out: PathBuf,
+    },
     /// Write a folder of N bot-played games in `pull`'s layout.
     Sample {
         #[arg(long, default_value_t = 20)]
@@ -104,6 +115,24 @@ pub fn run(content: Arc<Content>, cmd: TelemetryCmd) -> ExitCode {
                 ExitCode::FAILURE
             }
         },
+        TelemetryCmd::Public { dir, out } => {
+            let result = crate::public_stats::from_folder(&content, &dir)
+                .and_then(|s| crate::public_stats::write(&s, &out));
+            match result {
+                Ok(true) => {
+                    println!("changed");
+                    ExitCode::SUCCESS
+                }
+                Ok(false) => {
+                    println!("unchanged");
+                    ExitCode::SUCCESS
+                }
+                Err(e) => {
+                    eprintln!("error: {e}");
+                    ExitCode::FAILURE
+                }
+            }
+        }
         TelemetryCmd::Sample { games, seed, out } => {
             match write_sample(&content, games, seed, &out) {
                 Ok(()) => ExitCode::SUCCESS,
@@ -670,15 +699,20 @@ fn percentile(sorted: &[f64], p: f64) -> f64 {
     sorted[rank - 1]
 }
 
-struct GameFiles {
+pub(crate) struct GameFiles {
     install: String,
     replay: PathBuf,
     timing: Option<PathBuf>,
-    game_version: String,
+    pub(crate) game_version: String,
+    /// The version that sent the timing file, if there is one.
+    pub(crate) timing_version: Option<String>,
 }
 
 /// Every game in the folder, sorted, at most [`MAX_GAMES_PER_INSTALL`] each.
-fn list_games(dir: &Path, dropped: &mut BTreeMap<String, u64>) -> Result<Vec<GameFiles>, String> {
+pub(crate) fn list_games(
+    dir: &Path,
+    dropped: &mut BTreeMap<String, u64>,
+) -> Result<Vec<GameFiles>, String> {
     let mut installs: Vec<(String, PathBuf)> = std::fs::read_dir(dir)
         .map_err(|e| format!("{}: {e}", dir.display()))?
         .filter_map(|e| e.ok())
@@ -705,32 +739,43 @@ fn list_games(dir: &Path, dropped: &mut BTreeMap<String, u64>) -> Result<Vec<Gam
         }
         for id in ids {
             let timing = folder.join(format!("{id}.timing.json"));
-            let game_version =
-                std::fs::read_to_string(folder.join(format!("{id}.replay.meta.json")))
+            let version = |kind: &str| {
+                std::fs::read_to_string(folder.join(format!("{id}.{kind}.meta.json")))
                     .ok()
                     .and_then(|t| serde_json::from_str::<FileMeta>(&t).ok())
                     .map(|m| m.game_version)
-                    .unwrap_or_default();
+            };
+            let timing = timing.is_file().then_some(timing);
             games.push(GameFiles {
                 install: install.clone(),
                 replay: folder.join(format!("{id}.replay.json")),
-                timing: timing.is_file().then_some(timing),
-                game_version,
+                game_version: version("replay").unwrap_or_default(),
+                timing_version: timing.as_ref().and_then(|_| version("timing")),
+                timing,
             });
         }
     }
     Ok(games)
 }
 
+/// What a git command prints, or `None` if it fails.
+pub(crate) fn git(args: &[&str]) -> Option<String> {
+    let out = Command::new("git").args(args).output().ok()?;
+    let text = String::from_utf8(out.stdout).ok()?;
+    out.status.success().then_some(text)
+}
+
+/// The hash of the content folder at a git ref: equal hashes, equal content.
+pub(crate) fn content_at_ref(git_ref: &str) -> Option<String> {
+    let path = format!("{git_ref}:content");
+    let hash = git(&["rev-parse", "--verify", "--end-of-options", &path])?;
+    hash.lines().last().map(str::to_string)
+}
+
 /// Content from a git ref, extracted into a temporary folder. `None` if the
 /// ref is unknown here or its content doesn't load with this build.
 fn content_at(git_ref: &str) -> Option<Arc<Content>> {
-    let top = Command::new("git")
-        .args(["rev-parse", "--show-toplevel"])
-        .output()
-        .ok()
-        .filter(|o| o.status.success())?;
-    let top = String::from_utf8(top.stdout).ok()?.trim().to_string();
+    let top = git(&["rev-parse", "--show-toplevel"])?.trim().to_string();
     let temp =
         std::env::temp_dir().join(format!("polsim-content-{}-{git_ref}", std::process::id()));
     let _ = std::fs::remove_dir_all(&temp);
@@ -784,13 +829,38 @@ struct Tally {
     lean: BTreeMap<u32, (f64, u64)>,
 }
 
-/// Replay one game into the tally, or say why it can't be used.
-fn replay_game(
+/// One option taken in a replayed game.
+#[derive(Debug, Clone)]
+pub(crate) struct Pick {
+    pub(crate) dilemma: String,
+    pub(crate) label: String,
+    pub(crate) lean: i32,
+    pub(crate) term: u32,
+}
+
+/// What a replayed game tells us.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct Played {
+    pub(crate) install: String,
+    pub(crate) picks: Vec<Pick>,
+    /// How it ended (`Ending::cause`), or `None` if it was left unfinished.
+    pub(crate) cause: Option<String>,
+    /// Months from the first day in office to the last.
+    pub(crate) months: u32,
+    pub(crate) content_version: String,
+    pub(crate) seconds: Vec<(String, f64)>,
+    pub(crate) turn: u32,
+    pub(crate) won: bool,
+    pub(crate) elections_won: u64,
+    pub(crate) elections_lost: u64,
+}
+
+/// Replay one game, or say why it can't be used.
+pub(crate) fn replay_game(
     current: &Arc<Content>,
     cache: &mut BTreeMap<String, Option<Arc<Content>>>,
     files: &GameFiles,
-    tally: &mut Tally,
-) -> Result<(), &'static str> {
+) -> Result<Played, &'static str> {
     let text = std::fs::read_to_string(&files.replay).map_err(|_| "unreadable")?;
     let replay = Replay::from_json(&text).map_err(|_| "corrupt")?;
     let timings: Vec<f64> = files
@@ -819,9 +889,7 @@ fn replay_game(
         Err(_) => return Err("corrupt"),
     };
 
-    // Collect into a scratch tally first, so a game that diverges part-way
-    // adds nothing.
-    let mut picks: Vec<(String, String, i32, u32)> = Vec::new();
+    let mut picks: Vec<Pick> = Vec::new();
     let mut seconds: Vec<(String, f64)> = Vec::new();
     // Time spent before calling a cabinet vote belongs to the decision that
     // carries it out.
@@ -834,7 +902,12 @@ fn replay_game(
             && let Some(d) = game.current_dilemma()
             && let Some(choice) = d.options.get(*option)
         {
-            picks.push((dilemma.clone(), choice.label.clone(), choice.lean, term));
+            picks.push(Pick {
+                dilemma: dilemma.clone(),
+                label: choice.label.clone(),
+                lean: choice.lean,
+                term,
+            });
         }
         if let Action::Choose { dilemma, .. } | Action::Defer { dilemma } = action
             && let Some(s) = timings.get(step)
@@ -848,42 +921,51 @@ fn replay_game(
         replay.apply(&mut game, step).map_err(|_| "diverged")?;
     }
 
-    tally.games += 1;
-    tally.installs.insert(files.install.clone());
-    *tally
-        .versions
-        .entry(game.content.version().to_string())
-        .or_default() += 1;
-    for (dilemma, label, lean, term) in picks {
-        let options = tally.picks.entry(dilemma).or_default();
-        match options.iter_mut().find(|(l, _)| *l == label) {
-            Some((_, n)) => *n += 1,
-            None => options.push((label, 1)),
+    let elections = &game.state.elections;
+    Ok(Played {
+        install: files.install.clone(),
+        picks,
+        cause: game.state.ending.as_ref().map(|e| e.cause()),
+        months: game.month(),
+        content_version: game.content.version().to_string(),
+        seconds,
+        turn: game.state.turn,
+        won: game.state.ending.as_ref().is_some_and(|e| e.is_win()),
+        elections_won: elections.iter().filter(|e| e.won).count() as u64,
+        elections_lost: elections.iter().filter(|e| !e.won).count() as u64,
+    })
+}
+
+impl Tally {
+    fn add(&mut self, game: Played) {
+        self.games += 1;
+        self.installs.insert(game.install);
+        *self.versions.entry(game.content_version).or_default() += 1;
+        for p in game.picks {
+            let options = self.picks.entry(p.dilemma).or_default();
+            match options.iter_mut().find(|(l, _)| *l == p.label) {
+                Some((_, n)) => *n += 1,
+                None => options.push((p.label, 1)),
+            }
+            let l = self.lean.entry(p.term).or_default();
+            l.0 += p.lean as f64;
+            l.1 += 1;
         }
-        let l = tally.lean.entry(term).or_default();
-        l.0 += lean as f64;
-        l.1 += 1;
-    }
-    for (dilemma, s) in seconds {
-        tally.seconds.entry(dilemma).or_default().push(s);
-    }
-    for e in &game.state.elections {
-        if e.won {
-            tally.elections_won += 1;
-        } else {
-            tally.elections_lost += 1;
+        for (dilemma, s) in game.seconds {
+            self.seconds.entry(dilemma).or_default().push(s);
+        }
+        self.elections_won += game.elections_won;
+        self.elections_lost += game.elections_lost;
+        match game.cause {
+            Some(cause) => {
+                self.finished += 1;
+                self.wins += game.won as u64;
+                self.turns.push(game.turn as f64);
+                *self.endings.entry(cause).or_default() += 1;
+            }
+            None => *self.abandoned_at.entry(game.turn).or_default() += 1,
         }
     }
-    match &game.state.ending {
-        Some(e) => {
-            tally.finished += 1;
-            tally.wins += e.is_win() as u64;
-            tally.turns.push(game.state.turn as f64);
-            *tally.endings.entry(e.cause()).or_default() += 1;
-        }
-        None => *tally.abandoned_at.entry(game.state.turn).or_default() += 1,
-    }
-    Ok(())
 }
 
 pub fn report(current: &Arc<Content>, dir: &Path, bot_runs: u64) -> Result<Report, String> {
@@ -892,8 +974,9 @@ pub fn report(current: &Arc<Content>, dir: &Path, bot_runs: u64) -> Result<Repor
     let mut cache = BTreeMap::new();
     let mut t = Tally::default();
     for g in &games {
-        if let Err(reason) = replay_game(current, &mut cache, g, &mut t) {
-            *dropped.entry(reason.to_string()).or_default() += 1;
+        match replay_game(current, &mut cache, g) {
+            Ok(played) => t.add(played),
+            Err(reason) => *dropped.entry(reason.to_string()).or_default() += 1,
         }
     }
 

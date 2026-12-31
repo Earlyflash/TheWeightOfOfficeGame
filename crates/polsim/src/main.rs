@@ -18,6 +18,7 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::Arc;
 
+mod public_stats;
 mod telemetry;
 
 #[derive(Parser)]
@@ -1021,6 +1022,9 @@ fn cmd_replay(content: Arc<Content>, file: &std::path::Path, turns: Option<usize
                 for e in report.callbacks.iter().chain(&report.events) {
                     println!("  • {}  {}", e.text, fmt_fx(&content, &e.changes));
                 }
+                if let Some(b) = &report.byelection {
+                    println!("  *** BY-ELECTION: {} ***", b.headline(&content));
+                }
                 if let Some(el) = &report.election {
                     println!(
                         "  *** ELECTION: {:.1}% — {} ***",
@@ -1330,6 +1334,12 @@ fn play_loop(content: &Arc<Content>, game: &mut Game, reveal: bool) -> ExitCode 
                 fmt_fx(content, &m.changes)
             );
         }
+        if let Some(b) = &report.byelection {
+            println!("\n*** BY-ELECTION: {} ***", b.headline(content));
+            for line in [b.reckoning(), b.arithmetic(content)] {
+                println!("  {line}");
+            }
+        }
         for p in &report.papers {
             println!("   📰 {}: “{}”", p.paper, p.headline);
             if !p.opening.is_empty() {
@@ -1518,7 +1528,7 @@ fn cmd_graph(content: &Content) -> ExitCode {
                 flags.extend(cb.set_flags.iter().map(String::as_str));
             }
             flags.extend(o.promise.iter().map(|p| p.flag.as_str()));
-            if o.tells {
+            if d.burns_source(o) {
                 flags.push(sim::classified::SOURCE_BURNED);
             }
             for f in flags {

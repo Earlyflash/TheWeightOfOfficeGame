@@ -29,8 +29,8 @@ Screenshots from v0.0.8.
 - **Briefings, not meters.** Finance, Interior, Labour and the rest report on
   their own brief, each slanted toward what they want you to do. Polls give an
   independent but noisy second opinion.
-- **Dilemmas with no right answer.** 46 hand-written dilemmas, each with 2 to
-  5 options. Real people get hurt whichever way you go.
+- **Dilemmas with no right answer.** More than 150 dilemmas, each with 2 to
+  5 options. Every option has a case for it, and a cost.
 - **A government, not a genie.** Ministers argue for and against every
   option. Overrule them too often and they resign; lose three and the
   government falls.
@@ -87,6 +87,13 @@ cargo run -p polsim -- play --reveal      # play in the terminal
 | `crates/game` | Desktop front-end (egui), binary `leader` |
 | `content/` | Dilemmas and world data in TOML ([schema](docs/CONTENT.md)) |
 | `docs/` | [Design](docs/DESIGN.md), [core pillar](docs/DESIGN_PILLAR.md), [prototypes](docs/PROTOTYPES.md) |
+
+## How it gets built
+
+[![Nine rooms in a parliament building show the route from an idea, through the queue, an AI agent's build, the checks, the next branch, Paul's decision and the closed issue, to the weekly release and its players](docs/images/how-we-build/route.png)](docs/HOW_WE_BUILD.md)
+
+[How we build the game](docs/HOW_WE_BUILD.md) follows an idea from a GitHub
+issue to a release, and says what happens to ideas from other people.
 
 ## Contributing
 

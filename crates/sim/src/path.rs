@@ -101,7 +101,7 @@ fn dilemma_reads(d: &Dilemma) -> BTreeSet<String> {
 
 /// Every flag a choice can set, directly or through its callbacks, delayed
 /// consequences and campaign promise.
-fn choice_sets(c: &Choice) -> BTreeSet<String> {
+fn choice_sets(d: &Dilemma, c: &Choice) -> BTreeSet<String> {
     let mut out: BTreeSet<String> = c.set_flags.iter().cloned().collect();
     for cb in &c.callbacks {
         out.extend(cb.set_flags.iter().cloned());
@@ -115,7 +115,7 @@ fn choice_sets(c: &Choice) -> BTreeSet<String> {
     if let Some(p) = &c.promise {
         out.insert(p.flag.clone());
     }
-    if c.tells {
+    if d.burns_source(c) {
         out.insert(crate::classified::SOURCE_BURNED.into());
     }
     out
@@ -159,9 +159,13 @@ pub fn decision_graph(game: &Game) -> DecisionGraph {
         .iter()
         .map(|o| chosen(content, &o.dilemma, &o.choice))
         .collect();
-    let sets: Vec<BTreeSet<String>> = picks
-        .iter()
-        .map(|c| c.map(choice_sets).unwrap_or_default())
+    let sets: Vec<BTreeSet<String>> = (st.history.iter().zip(&picks))
+        .map(|(o, c)| {
+            let d = content.dilemma(&o.dilemma);
+            d.zip(*c)
+                .map(|(d, c)| choice_sets(d, c))
+                .unwrap_or_default()
+        })
         .collect();
 
     // Links between decisions: the latest earlier decision that set each
@@ -250,7 +254,7 @@ pub fn decision_graph(game: &Game) -> DecisionGraph {
             if let Some(f) = other.followup.as_deref().and_then(|f| content.dilemma(f)) {
                 targets.push(f);
             }
-            for flag in choice_sets(other).difference(&sets[i]) {
+            for flag in choice_sets(d, other).difference(&sets[i]) {
                 if let Some(rs) = readers.get(flag.as_str()) {
                     targets.extend(rs.iter().copied());
                 }

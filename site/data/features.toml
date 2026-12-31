@@ -47,7 +47,7 @@ area = "Cabinet"
 version = "0.0.5"
 
 [[feature]]
-title = "Every choice hurts someone"
+title = "Difficult decisions"
 text = "Each quarter a folder lands on your desk: a strike, a flood, a scandal, a vote of conscience. No option is simply right."
 shot = "in-tray-open.png"
 alt = "The dilemma folder open on the desk, with its options as slips of paper."

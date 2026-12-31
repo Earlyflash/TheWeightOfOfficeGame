@@ -225,6 +225,196 @@ biographer = "The {leader} never explained what {they} did about three grain shi
 opposition = "It took thirty years for the papers to be opened. They show that {they} knew the grain at Selm was mouldy, told nobody, and called that a difficult decision."
 textbook = "Papers opened thirty years later showed that the government had been told in secret that a cargo of grain at Selm was unsafe. It had never given its reasons in public."
 
+# Elise Marrin (good_servant.toml): the country never learned why she was
+# promoted, or learned what she was and not that you had known.
+[[fragment]]
+id = "dec_marrin_sealed"
+weight = 14
+requires = { flags = ["secret_good_servant", "marrin_promoted"], not_flags = ["marrin_exposed"] }
+biographer = "The papers were opened thirty years later. Elise Marrin, the best-loved official of her day, had worked for Durmark. The {leader} had known it when {they} promoted her, and had gone to her retirement party."
+opposition = "It took thirty years to learn that {they} had put Durmark's spy in charge of the civil service, and had done it on purpose. We had praised the appointment at the time."
+textbook = "Papers opened thirty years later showed that the head of {country}'s civil service had spied for Durmark. The government had promoted her so that it could pass false papers through her."
+
+[[fragment]]
+id = "dec_marrin_exposed"
+weight = 14
+requires = { flags = ["secret_good_servant", "marrin_exposed"] }
+biographer = "{They} let the country think that {they} had promoted a spy by mistake. The papers were opened thirty years later. {They} had known all along, and had never said so in {their} own defence."
+opposition = "{They} gave Durmark's spy the top job in the civil service, and told us that {they} had no idea. Thirty years later we learned that even that wasn't true."
+textbook = "Elise Marrin, the head of {country}'s civil service, was exposed as a spy for Durmark. Papers opened thirty years later showed that the government had known when it appointed her."
+
+# The devaluation (devaluation.toml): the date never came out, it did, or the
+# {leader} told everyone.
+[[fragment]]
+id = "dec_crown_sealed"
+weight = 12
+requires = { flags = ["secret_crown_friday", "crown_cut"] }
+biographer = "Treasury papers opened thirty years later show that {they} had been told the crown must fall, and had told nobody. {They} never spoke of it, even to friends who had lost by it."
+opposition = "It took thirty years to learn that {they} knew the crown would fall. Everyone who had saved in crowns would have liked to know it too."
+textbook = "Papers opened thirty years later showed that the government had discussed a cut in the crown's value in secret, before the currency fell."
+
+[[fragment]]
+id = "dec_crown_denied"
+weight = 9
+requires = { flags = ["crown_denied"], not_flags = ["secret_crown_friday"] }
+biographer = "{They} told the country that the crown was safe, and cut it by a fifth that Friday. {They} said later that it was the one lie {they} had been elected to tell."
+opposition = "'The crown is safe,' {they} said, with the date already in the diary. Nine thousand families in debt remembered the sentence word for word."
+textbook = "The {leader} denied that the crown would be devalued a few days before it was. Governments had often done the same, for fear of a run on the currency."
+
+[[fragment]]
+id = "dec_crown_told"
+weight = 9
+requires = { flags = ["crown_told"] }
+biographer = "{They} told everyone at once that the crown would fall. It fell further for being told, and {they} never apologised for it."
+opposition = "Any clerk in the Treasury could have told {them} what would happen. {They} announced the devaluation first, and the crown lost a third of its value by midnight."
+textbook = "The {leader} announced a devaluation before it took effect. The crown lost a third of its value in one night, and economists have used the example ever since."
+
+# The talks at the house by the lake (lake_house.toml): the peace, the lost
+# chance, and the one that nobody heard about for thirty years.
+[[fragment]]
+id = "dec_kessel_peace"
+weight = 13
+requires = { flags = ["kessel_peace"] }
+biographer = "The peace at Kessel Pass was made in somebody's kitchen. The {leader} gave up a hillside for it, and never pretended that it was {theirs} to give."
+opposition = "{They} gave Durmark three hundred years of Kessel's grazing, and the families who had lived on it heard about it on the evening news."
+textbook = "The Kessel agreement ended four decades of fighting on the border with Durmark. In return {country} gave up the valley's summer pastures."
+
+[[fragment]]
+id = "dec_kessel_peace_lost"
+weight = 10
+requires = { flags = ["kessel_peace_lost"], not_flags = ["kessel_peace", "secret_lake_house"] }
+biographer = "There was once a peace to be had at Kessel Pass. The {leader} came nearer to it than anyone had, and it was the thing {they} least liked to be asked about."
+opposition = "{They} had a peace with Durmark within reach, and let go of it. The shooting at Kessel Pass went on without {them}."
+textbook = "Talks with Durmark in Talvara came to nothing, and the border at Kessel Pass was still disputed when the {leader} left office."
+
+[[fragment]]
+id = "dec_lake_house_sealed"
+weight = 14
+requires = { flags = ["kessel_peace_lost", "secret_lake_house"], not_flags = ["kessel_peace"] }
+biographer = "The papers were opened thirty years later. {They} had once had an envoy in a kitchen in Talvara, an agreement away from peace with Durmark, and had never told a soul how near it was."
+opposition = "It took thirty years to learn that Durmark had offered {country} a peace. {They} turned it down, and let the country go on burying people without a word."
+textbook = "Papers opened thirty years later showed that {country} and Durmark had held secret peace talks in Talvara. The government had never mentioned them."
+
+# Joss Tannen (wrong_man.toml): the country never learned that he hadn't
+# done it, whether you let him out or left him there.
+[[fragment]]
+id = "dec_tannen_pardoned_sealed"
+weight = 14
+requires = { flags = ["secret_wrong_man", "tannen_pardoned"] }
+biographer = "{They} pardoned Joss Tannen, never said why, and lost Selm over it. The papers were opened thirty years later. He had been innocent, and {they} had been protecting the officer who could prove it."
+opposition = "{They} let a killer out and wouldn't tell us why. Thirty years later we learned that he wasn't a killer. {They} could have said so to the watchman's daughter, at least, and never did."
+textbook = "Papers opened thirty years later showed that Joss Tannen, pardoned without explanation, had been innocent. The government had kept silent to protect a police officer."
+
+[[fragment]]
+id = "dec_tannen_inside_sealed"
+weight = 14
+requires = { flags = ["secret_wrong_man", "tannen_inside"] }
+biographer = "The papers were opened thirty years later. Joss Tannen had been innocent, and the {leader} had known it, and had left him in his cell to keep a police officer alive. The file had been read more often than any other in {their} office."
+opposition = "It took thirty years to learn that {they} had kept an innocent man in prison, and had known it. The file had {their} initials on every page."
+textbook = "Papers opened thirty years later showed that the government had known Joss Tannen to be innocent of the Selm warehouse fire, and had left him in prison to protect a police officer."
+
+# The Finance Minister's illness (between_us.toml): never known, found out
+# after she had stayed or been moved, or told by the {leader}.
+[[fragment]]
+id = "dec_moravec_sealed"
+weight = 9
+requires = { flags = ["secret_moravec_ill"] }
+biographer = "Ines Moravec's letters were opened thirty years later. They show that {they} had known she was ill, and had been asked to say nothing. {They} said nothing for the rest of {their} life."
+opposition = "It took thirty years to learn that the country's money had been in the hands of a very sick woman, that {they} knew it, and that {they} thought it was nobody's business."
+textbook = "Letters opened thirty years later showed that the Finance Minister, Ines Moravec, had been seriously ill in office. The {leader} had known, and had told nobody."
+
+[[fragment]]
+id = "dec_moravec_stayed"
+weight = 7
+requires = { any_flags = ["moravec_backed", "moravec_checked"], not_flags = ["secret_moravec_ill"] }
+biographer = "{They} let the country mock Ines Moravec's mistakes sooner than say that she was ill. When it came out, {they} said only that she had asked."
+opposition = "Lenders, voters and parliament were all entitled to know that the Finance Minister was gravely ill. {They} kept it to {themselves}, and called that loyalty."
+textbook = "The Finance Minister, Ines Moravec, stayed in office while seriously ill. It became known only later, and led to a debate about what ministers should disclose."
+
+[[fragment]]
+id = "dec_moravec_moved"
+weight = 7
+requires = { flags = ["moravec_moved"], not_flags = ["secret_moravec_ill"] }
+biographer = "Moving Ines Moravec out of the Treasury was the decision {they} spoke about least. {They} had thought that the work would kill her, and she had thought that it was what she had left."
+opposition = "Ines Moravec told {them} that she was ill. {They} dismissed her, let the papers call her a drunk, and wished her a pleasant time with a family she didn't have."
+textbook = "The Finance Minister, Ines Moravec, was moved out of office for what were called family reasons. It was later learned that she had been seriously ill."
+
+[[fragment]]
+id = "dec_moravec_told"
+weight = 7
+requires = { flags = ["moravec_told"] }
+biographer = "The papers were calling Ines Moravec a drunk, and {they} ended it in one evening by telling the truth. {They} never claimed that she had forgiven it."
+opposition = "Ines Moravec had asked {them} for one thing, which was silence. {They} told the whole country, and collected the sympathy."
+textbook = "The {leader} announced that the Finance Minister, Ines Moravec, was seriously ill. She hadn't agreed to it, and the case is still cited in debates about privacy in public life."
+
+# Eleven days of tablets (eleven_days.toml): it never came out, it did, or the
+# {leader} told everyone.
+[[fragment]]
+id = "dec_tablets_sealed"
+weight = 12
+requires = { flags = ["secret_eleven_days"] }
+biographer = "Papers opened thirty years later show that {country} had once come within eleven days of having no epilepsy tablets. {They} had told almost nobody. {They} had kept a bus driver's letter with the file."
+opposition = "It took thirty years to learn why the chemists had kept saying 'come back tomorrow'. {They} had known, and had let sick people find out for themselves."
+textbook = "Papers opened thirty years later showed that the government had kept a shortage of epilepsy tablets secret, for fear that people would stock up."
+
+[[fragment]]
+id = "dec_tablets_out"
+weight = 9
+requires = { any_flags = ["tablets_half", "tablets_doctors", "tablets_bought"], not_flags = ["secret_eleven_days"] }
+biographer = "{They} hid a shortage of tablets so that the tablets would last. They nearly did. {They} said later that 'nearly' was the word that kept {them} awake."
+opposition = "{They} knew that the tablets were short, and said nothing to the people who were taking them. A bus driver in Selm found out at the wheel."
+textbook = "The government hid a shortage of epilepsy tablets while it waited for new supplies. Doctors still disagree about whether this did more good than harm."
+
+[[fragment]]
+id = "dec_tablets_told"
+weight = 9
+requires = { flags = ["tablets_told"] }
+biographer = "{They} told the country that its epilepsy tablets were short, and asked it to share. Most people did. {They} always mentioned that first, and the queues second."
+opposition = "{They} announced a shortage on the evening news and was surprised to find one in the morning."
+textbook = "The {leader} announced a shortage of epilepsy tablets and asked people not to stock up. Many shared, but a third of chemists had none left within days."
+
+# An ally's strikes (ally_strikes.toml): what Calder did about the war, or
+# the truce, and what it told the inquiry afterwards.
+[[fragment]]
+id = "dec_strikes_shells"
+weight = 9
+requires = { flags = ["strikes_shells"] }
+biographer = "When Talvene ran out of shells, {they} sent eleven trains of them. {They} never claimed that it was a clean war. {They} said that it was a friend's."
+opposition = "Nine minutes became nine weeks, and the {leader} paid for the tenth. The shells went east past the people who were running from them."
+textbook = "{country} supplied its ally Talvene with ammunition during the war in Brask. Historians disagree about whether this shortened the war or widened it."
+
+[[fragment]]
+id = "dec_strikes_sanctions"
+weight = 9
+requires = { flags = ["strikes_sanctions"] }
+biographer = "{They} closed the crossings to {country}'s oldest friend, and paid the price in jobs at home. {They} thought that a friend was the one person who couldn't ignore you."
+opposition = "Talvene had been shelled for a month before it fired back. {They} answered by cutting off its trade, and Selm's packers went without wages."
+textbook = "The {leader} halted trade with Talvene, an old ally, over its war in Brask. The two countries took several years to repair their relations."
+
+[[fragment]]
+id = "dec_strikes_trains"
+weight = 9
+requires = { flags = ["strikes_trains"] }
+biographer = "The trains that {they} sent to the edge of the war in Brask came back with forty thousand people. Some of their grandchildren have read this chapter, and corrected it."
+opposition = "{They} emptied the morning trains to fill the village halls of the east, and didn't ask the east until lunchtime."
+textbook = "During the war in Brask, {country} brought out some forty thousand people by rail. Many of them settled in the eastern provinces."
+
+[[fragment]]
+id = "dec_strikes_line"
+weight = 8
+requires = { any_flags = ["strikes_soldiers", "strikes_rebuilt"] }
+biographer = "Two enemies could agree on nothing except {country}. {They} thought that this was worth more than winning an argument, and sent people to help."
+opposition = "Talvene and Brask made the mess, and {they} sent {country} to clear it up, at {country}'s expense."
+textbook = "After the truce between Talvene and Brask, {country} helped to keep the peace there. The arrangement was meant to be temporary."
+
+[[fragment]]
+id = "dec_strikes_damp"
+weight = 10
+requires = { flags = ["strikes_files_kept"] }
+biographer = "{They} told an inquiry that the files on the Brask raid were lost to damp. It wasn't true. {They} thought that a friend's secret was still a promise."
+opposition = "Thirty-one families asked what {they} knew. {They} blamed the damp. The basement is open to visitors now, and it is very dry."
+textbook = "The government told an inquiry into the Brask raid that its files had been lost. They were found later, on the second shelf."
+
 # Zero hour (zero_hour.toml): ready for the attack, or caught out by it.
 [[fragment]]
 id = "dec_zero_hour_grid_ready"

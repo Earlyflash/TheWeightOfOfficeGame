@@ -154,6 +154,50 @@ dilemma = "opposition_first_budget"
 ending_text = "The ending's paragraph."
 ```
 
+**By-elections** (#242, `crates/sim/src/byelection.rs`). With
+`[election.byelection]` set, one of your party's seats falls vacant once a
+term, on a seeded turn, and its region votes. The seat changes hands in
+`Game::parliament` until the next general election, but losing it never ends
+a game. There are none in a scenario with a goal.
+
+```toml
+[election.byelection]
+turns = [5, 8]            # first and last turn of the term (from 1) it can fall on
+dilemma = "byelection"    # its paper; followups due that turn wait a quarter
+midterm = -4.0            # approval points any government loses at one
+noise = 5.0               # its own swing, up to this many points either way
+rally = 0.5               # share of the smaller parties' vote that goes to
+                          # whoever can beat you
+transfer = 0.8            # share of your vote that follows you to a partner
+spin = 16.0               # points of your lead an utterly crooked minister bends
+ballots = [17000, 29000]  # fewest and most people who vote
+independent = "Added to the result when the seat costs you your majority."
+
+[[election.byelection.forecasts]]   # exactly two, from different ministers
+advisor = "interior"
+lines = ["...", "...", "...", "...", "..."]  # you lose badly, lose, too close,
+                                             # hold, hold comfortably
+[[election.byelection.seats]]       # another seat each term
+name = "Selm Harbour"
+region = "selm_coast"
+vacancy = "Your member for Selm Harbour died ..."  # opens the paper
+```
+
+The paper is `followup_only`, repeatable, not `deferrable` and has no
+`requires`. `{seat}` and `{partner}` are filled in there, wherever a
+minister's placeholder would be. Every option says how you fight:
+
+```toml
+[dilemma.options.byelection]
+lift = 5.0                # approval points it is worth in that region
+stand_aside = true        # or: back a partner's candidate (coalition only)
+```
+
+The sim sets `byelection_won` or `byelection_lost` (never both, and neither
+when you stood aside) until the next by-election. Automated runs of the game
+hold none unless `--byelections` is given, so seeds in `scripts/ui-walk.sh`
+don't move; `--expect independent` finds one that cost a majority.
+
 Election night's results map comes from `[[election.regions]]` and
 `[election] map`:
 
@@ -599,6 +643,8 @@ public = "Three ships of cheap grain, and queues for bread."
 hush = ["mould", "clerk"]        # lower case: words that would give it away
 comes_out = { in_turns = 4, chance = 0.5 }  # whether and when it gets out
 revealed = "The clerk reaches safety abroad and tells the whole story: ..."
+burns_source = true              # default; false when nobody told us and the
+                                 # secret is the government's own
 
 [dilemma.options.unexplained]    # on every option that keeps the secret
 text = "Nobody can think why you'd send bread away. ..."
@@ -613,8 +659,8 @@ label = "Tell the country everything"
 tells = true                     # instead of both: nothing is left to come out
 ```
 
-- An option that `tells` sets the flag `source_burned`; its costs are its own
-  `effects`. While a reason is a secret the sim keeps the flag
+- An option that `tells` sets the flag `source_burned`, unless the block says
+  `burns_source = false`; its costs are its own `effects`. While a reason is a secret the sim keeps the flag
   `secret_<dilemma id>` set, and clears it when the reason comes out. Read it
   in a `[[question]]` (conceding means "there is a reason and I can't give
   it"), in the `requires` of a delayed effect that only makes sense until
@@ -1239,6 +1285,8 @@ crisis = { back_out = true }     # ends it here
   Use them in `callbacks` so a paper or its consequences bring up what you have
   already sunk into it: `requires = { min = { crisis_spent = 15 } }`. Both read
   0 once it is over, which a `delayed` effect may outlive.
+  An ordinary paper that shouldn't come up beside a crisis can say
+  `requires = { max = { crisis_severity = 0 } }`: only when none is running.
 - **When it waits.** One crisis runs at a time, never from the first turn, and
   only with room for every stage before the game ends. While an `away` option
   has you abroad it waits, and your deputy never decides its papers.
@@ -1397,6 +1445,8 @@ requires = { max = { economy = 40 } }  # checked when due, not when chosen
 text = "Shown with 'because of: <this decision>'"
 effects = { economy = -4 }
 set_flags = []
+leaves = "finance"              # optional: that minister leaves the cabinet; see
+                                # "Naming a minister" below
 [[dilemma.options.callbacks]]   # extra consequences only if the past matches
 requires = { flags = ["dorn_coverup"] }
 text = "Because you buried the Dorn report, Velorum leaks it."
@@ -1421,6 +1471,15 @@ simply says "Ines Moravec".
   on the dilemma or on the callback. A paper about someone who has left the
   post is dropped, even if you slept on it, and nobody can sack or move a
   minister while a paper about them is on the desk.
+
+- When the person *goes* for reasons of their own, put `leaves = "finance"` on
+  a `delayed` effect. As it lands, the minister `world.toml` puts in that seat
+  leaves the cabinet, from whichever seat they hold by then, and the next in
+  line takes over. It is no resignation: no cost beyond the effect's own, no
+  `resigned_` flag, nothing towards the cabinet's collapse, and none of their
+  `resign_text`, so the delayed text has to be the news. If they have already
+  gone, nothing in it happens. `in_turns = 1` puts it in the same report as
+  the decision. `content/dilemmas/between_us.toml` is the example.
 
 The validator rejects a minister's surname with neither, any successor's full
 name, and a placeholder where it isn't filled in.

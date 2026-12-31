@@ -23,8 +23,26 @@ The game's developer collects it, to:
   make and where games end;
 - fix crashes.
 
-It is never sold, never shared with anyone else, and never used for
-advertising.
+It is never sold and never used for advertising. Nothing about one player or
+one game is ever shared with anyone else.
+
+## On the game's website
+
+If you share how you play, your games count towards **totals across all
+players** on the game's website: how many games were played, how they end,
+how long a career lasts, and the most and least popular choices in some
+well-known dilemmas.
+
+- Only totals appear, never anything about one player or one game.
+- A figure drawn from fewer than 10 games, or from fewer than 3 players, is
+  left out.
+- Only games started on a version of the game with this notice count, and
+  only if you said yes to sharing. If you said yes before totals went on the
+  website, the game asks you again, and shares nothing until you answer.
+- Crash reports are never part of it.
+- The totals change only when at least 10 games have been added or removed,
+  so no change shows one game. If you delete your data, your games drop out
+  then.
 
 ## If you choose "Share how I play"
 
@@ -144,7 +162,9 @@ is in it.
 - file paths on your computer (a crash log names only the game's own code
   files), other software on your computer, or the time of day (dates
   only);
-- anything you type.
+- anything you type;
+- the times the game keeps for "Which one was hardest for you?", your answer
+  and the cards you make from it. They stay on your computer.
 
 ## Your IDs
 

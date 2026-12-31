@@ -4,6 +4,11 @@
 # needs scrolling, any screen shows a content error or the game crashes.
 #
 #   scripts/ui-walk.sh [--exe PATH] [--out DIR] [--quick] [--settings NAME]
+#                      [--only NAME,NAME] [--part N/M]
+#
+# The whole walk takes many minutes, so CI does it, split over several
+# machines, on every PR (ci.yml). While building, walk only the screens you
+# added or changed: --only zero-hour,zero-hour-after --settings wide-spacing
 #
 # --exe      the game binary (default: builds and uses target/debug/leader)
 # --out      where the PNGs and summary.md go (default: target/ui-walk)
@@ -14,6 +19,9 @@
 #            colourblind, or all (each in turn, into DIR/<settings>/).
 #            They are set by command-line flags for the run only, never in
 #            the tester's settings file.
+# --only     just these screens (names from the list below)
+# --part     the Nth of M equal, consecutive shares of the list, so M
+#            machines together walk every screen once
 #
 # Panels that overflowed before this check existed are listed in
 # scripts/ui-walk-known.txt: they are reported as warnings, not failures, so
@@ -24,13 +32,18 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-exe="" out="target/ui-walk" quick=false settings="standard"
+exe="" out="target/ui-walk" quick=false settings="standard" only="" part=1 parts=1
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --exe) exe="$2"; shift 2 ;;
     --out) out="$2"; shift 2 ;;
     --quick) quick=true; shift ;;
     --settings) settings="$2"; shift 2 ;;
+    --only) only="$2"; shift 2 ;;
+    --part)
+      [[ "$2" =~ ^([1-9][0-9]*)/([1-9][0-9]*)$ ]] && part="${BASH_REMATCH[1]}" parts="${BASH_REMATCH[2]}" \
+        && [[ "$part" -le "$parts" ]] || { echo "--part wants N/M, e.g. 1/4, not $2"; exit 2; }
+      shift 2 ;;
     *) echo "unknown argument $1"; exit 2 ;;
   esac
 done
@@ -53,6 +66,8 @@ if [[ "$settings" == all ]]; then
   pass=()
   [[ -n "$exe" ]] && pass=(--exe "$exe")
   $quick && pass+=(--quick)
+  [[ -n "$only" ]] && pass+=(--only "$only")
+  pass+=(--part "$part/$parts")
   status=0
   for s in "${all_settings[@]}"; do
     echo "== UI walk with $s settings"
@@ -110,6 +125,7 @@ screens=(
   "options-access|--options access:7"
   "options-subjects|--options subjects:3 --skip-subjects terror_attacks,epidemics"
   "consent|--consent"
+  "consent-again|--consent again"
   "privacy|--privacy"
   "privacy-consent|--privacy --consent"
   "handover|--seed 3 --handover"
@@ -178,7 +194,7 @@ screens=(
   "report-note|--seed 4 --autoplay 4 --report --report-page note"
   "report-note-2|--seed 4 --autoplay 4 --report --report-page note-2"
   "report-resignation|--seed 4 --autoplay 8 --report --report-page resignation"
-  "report-resignation-2|--seed 755 --autoplay 12 --report --report-page resignation-2"
+  "report-resignation-2|--seed 549 --autoplay 9 --report --report-page resignation-2"
   "phone|--seed 3 --autoplay 2 --phone"
   "phone-poll-region|--seed 3 --autoplay 6 --phone --poll standard:region"
   "moods|--seed 3 --autoplay 6 --moods"
@@ -198,10 +214,32 @@ screens=(
   "secret-picked|--seed 27 --autoplay 9 --select 0 --estimates --expect dilemma:three_ships"
   "secret-docked|--seed 27 --autoplay 9 --select 2 --expect dilemma:three_ships"
   "report-secret|--seed 27 --autoplay 10 --report --report-page front --expect kept"
-  "report-revealed|--seed 27 --autoplay 14 --report --report-page inside --form-default --expect revealed"
-  "zero-hour-warning|--seed 48 --autoplay 10 --select 0 --estimates --expect dilemma:zero_hour_warning"
-  "zero-hour|--seed 5 --autoplay 16 --select 2 --estimates --form-default --expect dilemma:zero_hour"
-  "zero-hour-after|--seed 367 --autoplay 16 --select 1 --estimates --form-default --expect dilemma:zero_hour_after"
+  "report-revealed|--seed 133 --autoplay 14 --report --report-page inside --form-default --expect revealed"
+  "good-servant|--seed 87 --autoplay 10 --select 0 --estimates --form-default --expect dilemma:good_servant"
+  "good-servant-price|--seed 110 --autoplay 17 --select 3 --estimates --form-default --expect dilemma:good_servant_price"
+  "zero-hour-warning|--seed 540 --autoplay 10 --select 0 --estimates --expect dilemma:zero_hour_warning"
+  "zero-hour|--seed 949 --autoplay 16 --select 2 --estimates --form-default --expect dilemma:zero_hour"
+  "zero-hour-after|--seed 907 --autoplay 16 --select 1 --estimates --form-default --expect dilemma:zero_hour_after"
+  "ally-strikes|--seed 59 --autoplay 10 --select 0 --estimates --write interior --expect dilemma:ally_strikes"
+  "ally-strikes-war|--seed 3168 --autoplay 16 --select 0 --estimates --form-default --expect dilemma:strikes_war"
+  "ally-strikes-truce|--seed 187 --autoplay 16 --select 1 --estimates --form-default --expect dilemma:strikes_truce"
+  "ally-strikes-inquiry|--seed 187 --autoplay 19 --select 0 --estimates --form-default --expect dilemma:strikes_inquiry"
+  "lake-house|--seed 26 --autoplay 10 --select 0 --estimates --expect dilemma:lake_house"
+  "lake-house-funeral|--seed 85 --autoplay 16 --select 1 --estimates --form-default --expect dilemma:lake_house_funeral"
+  "lake-house-deal|--seed 85 --autoplay 18 --select 0 --estimates --form-default --expect dilemma:lake_house_deal"
+  "wrong-man|--seed 86 --autoplay 10 --select 2 --estimates --form-default --expect dilemma:wrong_man"
+  "wrong-man-letter|--seed 212 --autoplay 16 --select 1 --estimates --form-default --expect dilemma:wrong_man_letter"
+  "crown-friday|--seed 84 --autoplay 11 --select 0 --estimates --expect dilemma:crown_friday"
+  "crown-after|--seed 240 --autoplay 16 --select 1 --estimates --form-default --expect dilemma:crown_after"
+  "moravec-ill|--seed 327 --autoplay 14 --select 0 --estimates --form-default --expect dilemma:moravec_ill"
+  "moravec-last-budget|--seed 801 --autoplay 18 --select 0 --estimates --form-default --expect dilemma:moravec_last_budget"
+  "eleven-days|--seed 88 --autoplay 14 --select 1 --estimates --form-default --expect dilemma:eleven_days"
+  "eleven-days-after|--seed 294 --autoplay 17 --select 0 --estimates --form-default --expect dilemma:eleven_days_after"
+  "byelection|--byelections --seed 0 --autoplay 6 --select 0 --estimates --expect dilemma:byelection"
+  "byelection-partner|--byelections --seed 9 --autoplay 18 --select 3 --estimates --form-default --partners 2 --expect dilemma:byelection"
+  "report-byelection|--byelections --seed 0 --autoplay 7 --report --report-page byelection"
+  "report-byelection-partner|--byelections --seed 9 --autoplay 19 --report --form-default --partners 2 --report-page byelection"
+  "report-byelection-majority|--byelections --seed 288 --autoplay 20 --report --form-default --partners 1 --report-page byelection --expect independent"
   "report-truth|--seed 2 --autoplay 2 --report --report-page inside --expect record"
   "pause|--seed 3 --autoplay 2 --pause"
   "calendar|--seed 3 --autoplay 3 --calendar 1"
@@ -215,12 +253,20 @@ screens=(
   "game-over|--seed 3 --autoplay 30 --report --form-default --expect over"
   "game-over-score|--seed 3 --autoplay 30 --report --form-default --over-page score --expect over"
   "game-over-score-skipped|--seed 3 --autoplay 30 --report --form-default --over-page score --skip-subjects epidemics --expect over"
+  "hardest-ask|--seed 3 --autoplay 30 --form-default --hardest ask --expect over"
+  "hardest-pick|--seed 3 --autoplay 30 --form-default --hardest pick --expect over"
+  "hardest-card|--seed 3 --autoplay 30 --form-default --hardest card --expect over"
+  "hardest-card-secret|--seed 4 --autoplay 60 --form-default --hardest secret --expect over"
+  "hardest-card-story|--seed 4 --autoplay 60 --form-default --hardest story --expect over"
   "game-over-truth|--seed 3 --autoplay 30 --report --form-default --over-page truth --briefed --expect over"
   "game-over-history|--seed 3 --autoplay 30 --report --form-default --over-page history --expect over"
   "game-over-memoir|--seed 3 --autoplay 30 --report --form-default --over-page history --memoirs write --expect over"
   "game-over-memoir-blame|--seed 3 --autoplay 30 --report --form-default --over-page history --memoirs blame --expect over"
   "game-over-memoir-reviews|--seed 3 --autoplay 30 --report --form-default --over-page history --memoirs reviews --expect over"
   "game-over-record|--seed 3 --autoplay 30 --report --form-default --over-page record --expect over"
+  "game-over-legacy|--seed 3 --autoplay 30 --report --form-default --over-page legacy --expect over"
+  "game-over-politics|--seed 3 --autoplay 30 --report --form-default --over-page politics --expect over"
+  "game-over-road|--seed 3 --autoplay 30 --report --form-default --over-page road --expect over"
   "game-over-compare|--seed 3 --autoplay 30 --report --form-default --over-page record --compare --past-games 7 --expect over"
   "game-over-chart|--seed 3 --autoplay 30 --report --form-default --over-page record --past-games 7 --expect over"
   "game-over-unlock|--seed 5 --autoplay 30 --form-default --scenario after_the_crash --expect win"
@@ -228,6 +274,34 @@ screens=(
   "game-over-aim|--background doctor --seed 3 --autoplay 60 --form-default --over-page history --expect over"
   "game-over-leader|--seed 3 --autoplay 30 --report --form-default --leader --expect over"
 )
+args_of() { # screen name -> its arguments; fails if there's no such screen
+  local s
+  for s in "${screens[@]}"; do
+    [[ "${s%%|*}" == "$1" ]] && { echo "${s#*|}"; return 0; }
+  done
+  return 1
+}
+# Some screens show the careers that earlier shots saved. When --only or
+# --part leaves those shots out, they are played first, without being checked.
+saved_by() {
+  case "$1" in
+    title-continue | careers) echo "desk" ;;
+    careers-*) echo "desk desk-factions desk-cabinet" ;;
+  esac
+}
+walked=()
+if [[ -n "$only" ]]; then
+  IFS=, read -ra names <<< "$only"
+  for n in "${names[@]}"; do
+    a="$(args_of "$n")" || { echo "no screen called $n (see the list in scripts/ui-walk.sh)"; exit 2; }
+    walked+=("$n|$a")
+  done
+else
+  walked=("${screens[@]}")
+fi
+total=${#walked[@]}
+from=$((total * (part - 1) / parts)) to=$((total * part / parts))
+walked=("${walked[@]:from:to - from}")
 # label | arguments: a laptop, a full HD monitor, and full HD at 150% zoom
 # (--size is in points, so that is 1280x720 points scaled by 1.5).
 sizes=("1280x800|--size 1280x800" "1920x1080|--size 1920x1080" "1920x1080-150|--size 1280x720 --ui-scale 1.5")
@@ -248,11 +322,18 @@ sed -i.bak 's/^name = .*/name = "Quiet Streets and Other Short Stories"/' "$save
 sed -i.bak 's/set_flags = \[.*/set_flags = ["blanket_pardon"]/' "$save/packs/broken_tide/dilemmas/lighthouse.toml"
 echo 'id = "lost_ledger"' > "$save/packs/lost_ledger/pack.toml"
 
-fail=0 warn=0 runs=0
+fail=0 warn=0 runs=0 played=" "
 summary="$out/summary.md"
 { echo "# UI walk ($settings settings)"; echo; echo "| Screen | Size | Result |"; echo "|---|---|---|"; } > "$summary"
-for s in "${screens[@]}"; do
+for s in "${walked[@]}"; do
   name="${s%%|*}" args="${s#*|}"
+  for before in $(saved_by "$name"); do
+    [[ "$played" == *" $before "* ]] && continue
+    # shellcheck disable=SC2046 # word-splitting the argument list is the point
+    timeout 180 "$exe" $(args_of "$before") --screenshot "$save/before.png" > /dev/null 2>&1
+    played+="$before "
+  done
+  played+="$name "
   key="$name"
   [[ "$settings" == standard ]] || key="$settings/$name"
   for z in "${sizes[@]}"; do

@@ -1,5 +1,7 @@
 # Automation pipeline
 
+The same route in plain words and pictures: [HOW_WE_BUILD.md](HOW_WE_BUILD.md).
+
 Goal: a loop that finds ideas and implements them without a human in the
 loop, while keeping `main` always shippable. Humans set direction (design
 docs, `balance.toml` targets) and review merged results.
@@ -29,7 +31,8 @@ docs, `balance.toml` targets) and review merged results.
    small and concrete: "new dilemma chain about X", "rebalance dilemma Y
    whose option 2 is dominant", "new mechanic Z (engine)".
 2. **Pick** (`scripts/auto/next-idea.sh`) — the next idea is the open
-   Idea issue that is unclaimed and not in test, Overnight-Safe = Yes, whose
+   Idea issue opened by the repo's owner (never anyone else's; `ideas/README.md`,
+   "Ideas from other people") that is unclaimed and not in test, Overnight-Safe = Yes, whose
    `Depends on:` issues are all closed or in test, that no open PR closes or links and whose Area no
    open PR is working in, with the highest Priority, then the lowest issue
    number. Fields are read from the API (`issue_field_values`).
@@ -38,11 +41,11 @@ docs, `balance.toml` targets) and review merged results.
    the branch, then Claude Code implements that issue, runs
    `scripts/check.sh` until green, commits and opens a PR whose body says
    `Closes #<issue>`, with an `## Outcome` section and the before/after
-   balance numbers. Merging the PR closes the issue.
+   balance numbers. The issue closes when the work reaches `main`.
 4. **Gates** — CI re-runs `scripts/check.sh` on Linux and Windows. Failing
    PRs are never merged.
 5. **Merge** — build PRs target the integration branch `next` and merge
-   themselves (squash) once CI passes; a workflow closes their issues. Paul
+   themselves (squash) once CI passes; a workflow marks their issues in test. Paul
    reviews and merges `next` into `main` in batches through one PR that
    `scripts/auto/promote-next.sh` keeps current (CONTRIBUTING.md, "Batching
    through next"). Nothing auto-merges into `main`.
@@ -96,7 +99,8 @@ The project's own scheduled tasks are Claude Code cloud runs: an overnight
 build (01:05 and 03:05 London, no new build after 03:30, stop by 04:30) that
 picks the next idea issue by the rule above and opens one PR into `next`
 with auto-merge on, and a 06:05 tidy-up that rebases open PRs onto `next`,
-puts stuck or abandoned ideas back to Todo, and runs
+puts stuck or abandoned ideas back to Todo, writes our own issue from each
+outside idea Paul labelled `accepted`, and runs
 `scripts/auto/promote-next.sh` to refresh the batch PR into `main`. Neither
 ever merges into `main`.
 

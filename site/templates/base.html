@@ -17,7 +17,7 @@
     <nav aria-label="Site">
       <ul>
         {% set here = current_path | default(value="") %}
-        {% for item in [["/", "Home"], ["/features/", "Features"], ["/releases/", "Releases"], ["/testers/", "Testers"], ["/press/", "Press kit"], ["/privacy/", "Privacy"]] %}
+        {% for item in [["/", "Home"], ["/vision/", "Vision"], ["/features/", "Features"], ["/releases/", "Releases"], ["/testers/", "Testers"], ["/press/", "Press kit"], ["/statistics/", "Statistics"], ["/privacy/", "Privacy"]] %}
         <li><a href="{{ get_url(path=item[0]) }}"{% if here == item[0] %} aria-current="page"{% endif %}>{{ item[1] }}</a></li>
         {% endfor %}
       </ul>
@@ -39,7 +39,7 @@
       <label><input type="checkbox" id="dyslexic"> Dyslexia-friendly font</label>
     </form>
     <p>The Weight of Office is set in the fictional Republic of Calder. Any resemblance to real politicians is accidental.</p>
-    <p><a href="{{ config.extra.repo }}">Source on GitHub</a> · This site uses no cookies, trackers or third-party scripts.</p>
+    <p><a href="{{ config.extra.repo }}">Source on GitHub</a> · <a href="{{ get_url(path='/ai/') }}">How we use AI</a> · This site uses no cookies, trackers or third-party scripts.</p>
   </footer>
 </body>
 </html>

@@ -4,7 +4,8 @@
 //!
 //! `[dilemma.classified]` marks such a dilemma. Every option either `tells`
 //! the country (nothing is held back and nothing is left to come out, but
-//! the source is lost: flag [`SOURCE_BURNED`]) or says how the country takes
+//! the source is lost: flag [`SOURCE_BURNED`], unless `burns_source = false`
+//! because the secret was the government's own) or says how the country takes
 //! it `unexplained`, at once, and how it looks if the reason `comes_out`.
 //!
 //! Whether and when it comes out is settled as you decide, from an [`Rng`]
@@ -47,6 +48,14 @@ pub struct Classified {
     /// The news line that tells the country the reason, before the option's
     /// own `comes_out` text.
     pub revealed: String,
+    /// Whether telling the country gives somebody away, which sets
+    /// [`SOURCE_BURNED`]. `false` when the secret is the government's own.
+    #[serde(default = "yes")]
+    pub burns_source: bool,
+}
+
+fn yes() -> bool {
+    true
 }
 
 /// Whether and when the reason becomes public.
@@ -120,6 +129,12 @@ impl Dilemma {
     pub fn keeps_secret(&self, choice: &Choice) -> bool {
         self.classified.is_some() && !choice.tells
     }
+
+    /// Whether taking `choice` tells the country and gives away whoever told
+    /// you: it sets [`SOURCE_BURNED`].
+    pub fn burns_source(&self, choice: &Choice) -> bool {
+        choice.tells && self.classified.as_ref().is_none_or(|s| s.burns_source)
+    }
 }
 
 impl Game {
@@ -150,7 +165,9 @@ impl Game {
         let classified = d.classified.as_ref()?;
         let choice = &d.options[option];
         if choice.tells {
-            self.state.flags.insert(SOURCE_BURNED.into());
+            if classified.burns_source {
+                self.state.flags.insert(SOURCE_BURNED.into());
+            }
             return None;
         }
         let before = (self.state.kept.iter())
@@ -225,7 +242,8 @@ pub(crate) fn flags(c: &Content) -> Vec<String> {
         .filter(|d| d.classified.is_some())
         .map(|d| secret_flag(&d.id))
         .collect();
-    if c.dilemmas.iter().any(|d| d.options.iter().any(|o| o.tells)) {
+    let burns = |d: &Dilemma| d.options.iter().any(|o| d.burns_source(o));
+    if c.dilemmas.iter().any(burns) {
         out.push(SOURCE_BURNED.into());
     }
     out

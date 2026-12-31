@@ -1,0 +1,115 @@
+{% extends "page.html" %}
+{#- The Statistics page (#290): data/play-stats.json, written by
+    `polsim telemetry public`, which has already hidden every small group.
+    Anything missing there is "not enough games yet". -#}
+{% block content %}
+{{ super() }}
+{% set stats = load_data(path="data/play-stats.json") %}
+{% set many = stats.games and stats.games > 0 %}
+
+<div class="stats">
+{% if not many %}
+<section class="stats-empty frame" aria-labelledby="stats-empty-title">
+  <h2 id="stats-empty-title" class="nameplate">Not enough games yet</h2>
+  <p>We only show a number once at least 10 games from at least 3 players
+    are behind it, so that nobody can be picked out. The game is still with its
+    first testers, so there is nothing to show yet.</p>
+  <p>When there is, this page will show:</p>
+  <ul>
+    <li>how many games have been played;</li>
+    <li>how they end, and how long a career lasts;</li>
+    <li>the most and least popular choices in some well-known dilemmas.</li>
+  </ul>
+  <p><a class="button" href="{{ config.extra.download }}">Download the game</a></p>
+</section>
+{% else %}
+<section aria-labelledby="stats-headlines">
+  <h2 id="stats-headlines" class="visually-hidden">In short</h2>
+  <dl class="stat-tiles">
+    <div class="stat-tile frame">
+      <dt>Games played</dt>
+      <dd>{{ stats.games }}</dd>
+    </div>
+    <div class="stat-tile frame">
+      <dt>Average career</dt>
+      {% if stats.average_months %}
+      {% set years = stats.average_months // 12 %}
+      {% set months = stats.average_months % 12 %}
+      <dd>{% if years > 0 %}{{ years }} year{% if years != 1 %}s{% endif %}{% endif %}{% if months > 0 or years == 0 %} {{ months }} month{% if months != 1 %}s{% endif %}{% endif %}</dd>
+      {% else %}
+      <dd class="none">Not enough games yet</dd>
+      {% endif %}
+    </div>
+  </dl>
+</section>
+
+<section class="stat-block frame" aria-labelledby="stats-endings">
+  <h2 id="stats-endings" class="nameplate">How games end</h2>
+  {% if stats.endings | length > 0 %}
+  <ul class="bars">
+    {% for e in stats.endings %}
+    <li>
+      <span class="bar-label">{{ e.label }}</span>
+      <span class="bar-value">{{ e.percent }}%</span>
+      <span class="bar" aria-hidden="true"><span style="width: {{ e.percent }}%"></span></span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p>Not enough games yet.</p>
+  {% endif %}
+</section>
+
+<section aria-labelledby="stats-dilemmas">
+  <h2 id="stats-dilemmas" class="nameplate">What people chose</h2>
+  {% if stats.dilemmas | length > 0 %}
+  <ul class="stat-dilemmas">
+    {% for d in stats.dilemmas %}
+    <li class="frame">
+      <h3>{{ d.title }}</h3>
+      <ul class="bars">
+        <li>
+          <span class="bar-label"><span class="tag">Most popular</span> {{ d.most.label }}</span>
+          <span class="bar-value">{{ d.most.percent }}%</span>
+          <span class="bar" aria-hidden="true"><span style="width: {{ d.most.percent }}%"></span></span>
+        </li>
+        {% if d.least %}
+        <li>
+          <span class="bar-label"><span class="tag">Least popular</span> {{ d.least.label }}</span>
+          <span class="bar-value">{{ d.least.percent }}%</span>
+          <span class="bar" aria-hidden="true"><span style="width: {{ d.least.percent }}%"></span></span>
+        </li>
+        {% endif %}
+      </ul>
+      {% if not d.least %}
+      <p class="hint">Some other choices were picked too rarely to show.</p>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="frame stat-block">Not enough games yet.</p>
+  {% endif %}
+</section>
+{% endif %}
+
+<section class="page frame paper" aria-labelledby="stats-how">
+  <h2 id="stats-how">Where these numbers come from</h2>
+  <ul>
+    <li><strong>Only from players who said yes.</strong> The game asks before it
+      shares anything, and "Don't share" is as big a button as "Share".</li>
+    <li><strong>Totals only.</strong> Nothing here is about one player or one
+      game. Any number with fewer than 10 games or 3 players behind it is left
+      out, and so is anything that would let you work it out.</li>
+    <li><strong>No live connection.</strong> This page is a plain file. It
+      can't reach the games themselves.</li>
+    <li><strong>You can check.</strong> <a href="{{ get_url(path='/privacy/') }}">Everything
+      the game can send</a> is listed item by item, and the
+      <a href="{{ config.extra.repo }}/blob/main/crates/polsim/src/public_stats.rs">code
+      that makes these totals</a> is public, like the rest of the game.</li>
+    <li><strong>No bots in here.</strong> The simulated players that test each
+      release have <a href="{{ get_url(path='/test-bots/') }}">a page of their own</a>.</li>
+  </ul>
+</section>
+</div>
+{% endblock content %}

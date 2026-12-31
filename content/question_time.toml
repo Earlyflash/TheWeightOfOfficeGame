@@ -428,6 +428,44 @@ deflect = "Ships arrive and ships depart. I understand that it's what they are f
 attack = "If the honourable member wants to run the harbour, there is a rope that needs holding!"
 concede = "There is a reason, and I can't give it to you. I know how that sounds from over there."
 
+# While nobody knows what you knew about Elise Marrin (good_servant.toml).
+[[question]]
+id = "marrin_top_job"
+topic = "The top job"
+minister = "interior"
+weight = 8
+requires = { flags = ["secret_good_servant", "marrin_promoted"], not_flags = ["marrin_exposed"] }
+text = "I never thought I'd say this, but the {leader} has made a good appointment. Will {they} tell the House what it was about Elise Marrin that decided it?"
+truth = "It was a fair question. Something about her did decide it, and you'd rather nobody asked what."
+deflect = "I'm glad that the honourable member has found something to like. I shall have it framed."
+attack = "The honourable member can't pay a public servant a compliment without looking for a catch in it!"
+concede = "There was more to it than I can tell the House today. I'll leave it there."
+
+[[question]]
+id = "marrin_exposed"
+topic = "Elise Marrin"
+minister = "interior"
+weight = 12
+requires = { flags = ["secret_good_servant", "marrin_exposed"] }
+text = "We have all read whom Elise Marrin was working for. The {leader} gave her the top job in the civil service. Did nobody in this government think to check?"
+truth = "It was a fair question. Somebody had checked. You had the answer in your desk before you shook her hand."
+deflect = "The matter is with the proper authorities, and they do their best work when it's quiet."
+attack = "She sat in the Cabinet Office for years while the honourable member's party ran it. Did they check?"
+concede = "I gave her the job, and I answer for it. There's more to say, and I can't say it here."
+
+# While nobody knows why you let Joss Tannen out (wrong_man.toml).
+[[question]]
+id = "tannen_pardon"
+topic = "The pardon"
+minister = "justice"
+weight = 8
+requires = { flags = ["secret_wrong_man", "tannen_pardoned"] }
+text = "A watchman died in Selm. The man convicted of killing him is at home tonight, because the {leader} signed a piece of paper. What will {they} say to the watchman's daughter?"
+truth = "It was a fair question. There is something you could say to her, and you've written it down twice and burnt it twice."
+deflect = "The power of pardon is an old one, and it has never come with a form to fill in."
+attack = "The honourable member found out where Selm was this morning, and has been weeping for it since lunch!"
+concede = "I had a reason, and I can't give it to her or to you. She has every right to be angry with me."
+
 # After the attack in zero_hour.toml, once a judge has the files.
 [[question]]
 id = "zero_hour_judge"
@@ -440,3 +478,171 @@ truth = "It was a fair question. There is a page like that, and the judge has al
 deflect = "The judge has asked us all for patience. I recommend it to the honourable member."
 attack = "His party closed the last three inquiries it opened. I can see why a fourth alarms him!"
 concede = "There is such a page. She will print it, and I won't try to talk her out of it."
+
+# After the inquiry in ally_strikes.toml: what it was told about the raid.
+[[question]]
+id = "strikes_damp"
+topic = "The lost files"
+minister = "justice"
+weight = 6
+requires = { flags = ["strikes_files_kept"] }
+text = "The files on the raid in Brask were lost to damp, we hear. I have been down to that basement. May I ask the {leader} what is wet about it?"
+truth = "It was a fair question. The basement is dry, and the files are on the second shelf."
+deflect = "I am no expert on basements. I bow to the honourable member's experience."
+attack = "He has spent a whole week in a basement, and his voters would like him back!"
+concede = "It isn't wet. A friend asked for our silence, and I gave it. I know who was owed something better."
+
+[[question]]
+id = "strikes_van"
+topic = "Talvene's secrets"
+minister = "interior"
+weight = 6
+requires = { flags = ["strikes_files_given"] }
+text = "The {leader} gave a judge every secret that Talvene ever told us. What has Talvene told us since?"
+truth = "It was a fair question. Talvene has sent one message since, and it was a change of address."
+deflect = "The honourable member wouldn't expect me to discuss a friend's letters in here."
+attack = "Thirty-one families asked what we knew. He'd have told them to mind their own business!"
+concede = "Less than before. I knew that it would cost us, and I thought that the families came first."
+
+[[question]]
+id = "strikes_wreaths"
+topic = "The two wreaths"
+minister = "foreign"
+weight = 6
+requires = { flags = ["strikes_two_wreaths"] }
+text = "Two wreaths, and not one page of the files. Will the {leader} tell us what the flowers were meant to say?"
+truth = "It was a fair question. There were files, and the judge got flowers and a long talk."
+deflect = "I would hope that a wreath doesn't need a translator."
+attack = "He counted the wreaths. He might have asked about the people they were for!"
+concede = "That I was sorry in both places. The files say more, and I should have sent them as well."
+
+# Eleven days of tablets (eleven_days.toml): the lorries still have the blame,
+# or you told the country and people ran for the chemist.
+[[question]]
+id = "tablets_lorries"
+topic = "The late lorries"
+minister = "health"
+weight = 8
+requires = { flags = ["secret_eleven_days", "tablets_half"] }
+text = "My constituents went to the chemist and came home with half a box, because a lorry was late. I've rung every haulier in Calder. Will the {leader} name one lorry?"
+truth = "It was a fair question. You could have named a road, a driver and a day, and all three would have been made up."
+deflect = "I don't keep a list of lorries. I expect that they keep one of me."
+attack = "He has rung every haulier in Calder! I hope that he paid for the calls himself!"
+concede = "It wasn't the lorries, and I can't say more than that today. The drivers have my apology."
+
+[[question]]
+id = "tablets_queues"
+topic = "The queues at the chemists'"
+minister = "health"
+weight = 6
+requires = { flags = ["tablets_told"] }
+text = "The {leader} asked the country not to rush to the chemist, and by six the next morning it had. What did {they} think would happen?"
+truth = "It was a fair question. You thought that most people would share, and most people did. It wasn't enough."
+deflect = "I thought that people should know what was on the shelf. I still do."
+attack = "He'd have told nobody, and been first in the queue!"
+concede = "I thought that more of us would share. I'd still rather be wrong about that than have kept it quiet."
+
+# The devaluation (devaluation.toml). While the crown still holds: you called
+# the cut off, and only the cabinet knows that there was one to call off.
+[[question]]
+id = "crown_keep_value"
+topic = "The crown"
+minister = "finance"
+weight = 9
+requires = { flags = ["secret_crown_friday"], not_flags = ["crown_cut"] }
+text = "It is a simple question, and my constituents are paid in crowns. Will the {leader} say, here and now, that the crown will keep its value?"
+truth = "It was a fair question. A slow yes would have been heard as a no, and nobody in Calder can promise a quick one."
+deflect = "The crown was here before either of us, and I expect it will see us both out."
+attack = "He has talked the crown down all year. I wonder what he's saving in!"
+concede = "I can't promise that. No honest leader can, and I know what it costs to say so."
+
+# After the cut, if you had called the crown safe and nobody knows the rest.
+[[question]]
+id = "crown_what_changed"
+topic = "The crown"
+minister = "finance"
+weight = 9
+requires = { flags = ["secret_crown_friday", "crown_denied", "crown_cut"] }
+text = "That week the {leader} told us that the crown was safe. By the Saturday it wasn't. What happened in between?"
+truth = "It was a fair question. Very little happened in between, and that is the part you left out."
+deflect = "A great deal can happen in a week. I refer the honourable member to a calendar."
+attack = "The factories in his own town are hiring again. He might ask them what happened!"
+concede = "I gave an answer that week that I wouldn't like to hear played back. I'll say no more today."
+
+# After you told the country, and it rushed for the banks.
+[[question]]
+id = "crown_nine_minutes"
+topic = "The nine minutes"
+minister = "finance"
+weight = 6
+requires = { flags = ["crown_told"] }
+text = "The {leader} spoke for nine minutes, and the crown lost a third of its value. Would the {leader} care to tell us what each minute cost?"
+truth = "It was a fair question. The Treasury has worked it out, and rounded it down."
+deflect = "I've always been told that I speak too long. I thank the honourable member for the figures."
+attack = "He'd have kept it quiet, and told his friends. The whole country heard me!"
+concede = "It cost more than keeping quiet would have. I thought that people had a right to hear it first."
+
+# While the envoys in lake_house.toml are meeting, and after a peace.
+[[question]]
+id = "kessel_no_plan"
+topic = "Kessel Pass"
+minister = "interior"
+weight = 8
+requires = { flags = ["secret_lake_house", "lake_house_talks"] }
+text = "Every month there is a list of names from Kessel Pass. Has the {leader} any plan at all to end it, or do we only buy more wreaths?"
+truth = "It was a fair question. There is a plan, and you could count the people who know it on your fingers."
+deflect = "I would ask the House to think of the families this evening, and not of the honourable member."
+attack = "He was in office for six years, and the list was longer. I've read it. Has he?"
+concede = "I have no plan that I can tell you about. I read the list as well, and I know how that sounds."
+
+[[question]]
+id = "kessel_pastures"
+topic = "The Kessel pastures"
+minister = "agriculture"
+weight = 8
+requires = { flags = ["kessel_peace"] }
+text = "Forty families at Kessel have sheep, and no grass. They were told to be glad of the peace. What are the sheep to be told?"
+truth = "It was a fair question. The families have been offered other land, and it's mostly stones."
+deflect = "I can report that the pass has been quiet for another week. I never tire of saying it."
+attack = "He'd have the war back for the sake of a good headline and a leg of lamb!"
+concede = "They paid for a peace that all of us have. We owe them more than we've given them."
+
+# The Finance Minister (between_us.toml). While she is in her seat and nobody
+# else knows what she told you.
+[[question]]
+id = "moravec_wrong_figure"
+topic = "The Finance Minister"
+minister = "finance"
+weight = 9
+requires = { flags = ["secret_moravec_ill"], in_post = ["finance"] }
+text = "The Finance Minister stood there and read out the wrong figure. Will the {leader} tell us what is the matter with her?"
+truth = "It was a fair question. There is an answer, and it isn't yours to give."
+deflect = "I've checked the honourable member's own figures this morning. I'd leave the subject alone."
+attack = "She has forgotten more about this country's money than he has ever known!"
+concede = "She made a mistake, and she has my confidence. There's a little more to it, and I won't be saying what."
+
+# After you moved her out, while nobody knows why.
+[[question]]
+id = "moravec_family"
+topic = "The minister's family"
+minister = "finance"
+weight = 9
+requires = { flags = ["secret_moravec_ill", "moravec_moved"] }
+text = "The last Finance Minister went to be with her family. Can the {leader} name one member of it?"
+truth = "It was a fair question. You couldn't, and she had changed only the comma."
+deflect = "I don't discuss other people's families. I wish that were more widely done."
+attack = "She gave years to this country, and he wants to look through her windows!"
+concede = "It wasn't a good statement, and I wrote it. She deserved a better one."
+
+# After you told the country.
+[[question]]
+id = "moravec_asked"
+topic = "What she wanted"
+minister = "finance"
+weight = 6
+requires = { flags = ["moravec_told"] }
+text = "The {leader} told the whole country that Ines Moravec is ill. Did she ask for that?"
+truth = "It was a fair question. She had asked for the opposite."
+deflect = "I hope that the whole chamber will join me in wishing her well."
+attack = "His side called her a drunk for a week. Now he's worried about her feelings!"
+concede = "No, she didn't. I thought that it would stop the jokes. It did, and I'd no right to do it."

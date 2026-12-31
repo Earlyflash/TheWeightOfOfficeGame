@@ -5,9 +5,9 @@
 //! The settings pick one, or leave it to chance, with one picked at each
 //! launch. Like the rest of the scene, a building is a pure function of time.
 
-use super::title_scene::{Canvas, h2, lerp};
+use super::title_scene::{self, Canvas, h2, lerp};
 use crate::style::{art, palette, veil};
-use eframe::egui::Color32;
+use eframe::egui::{CentralPanel, Color32, Frame, Ui, Vec2};
 use serde::{Deserialize, Serialize};
 
 /// The middle of the scene, in front of the sun.
@@ -40,6 +40,14 @@ impl Building {
     pub(crate) fn pick(seed: u64) -> Building {
         let n = h2(seed as u32, (seed >> 32) as u32) as usize;
         Building::ALL[n % Building::ALL.len()]
+    }
+
+    /// Paint the building and its plaza into the whole window, held still.
+    pub(crate) fn show(self, ui: &mut Ui) {
+        CentralPanel::default().frame(Frame::NONE).show(ui, |ui| {
+            let t = super::title::SHOT_TIME as f32;
+            title_scene::draw(ui.painter(), ui.clip_rect(), self, t, Vec2::ZERO);
+        });
     }
 
     pub(super) fn draw(self, c: &Canvas, t: f32) {

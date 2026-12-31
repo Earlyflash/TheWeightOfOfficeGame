@@ -257,8 +257,8 @@ fn file(
 fn advice(ui: &mut egui::Ui, game: &Game, portraits: &mut Portraits, a: &Advice) {
     let (name, role) = advisor_name(game, &a.advisor);
     let (side, ink) = match a.stance {
-        Stance::For => ("for", palette().ink_good),
-        Stance::Against => ("against", palette().ink_bad),
+        Stance::For => ("for", palette().tan_good),
+        Stance::Against => ("against", palette().tan_bad),
     };
     ui.horizontal_top(|ui| {
         ui.spacing_mut().item_spacing.x = 10.0;
@@ -359,7 +359,7 @@ pub(super) fn strip(
                 ui.visuals_mut().override_text_color = ink;
                 // What that choice costs, before any stage is built.
                 let fx = year_effects(game, at);
-                let inks = (palette().ink_good, palette().ink_bad);
+                let inks = (palette().tan_good, palette().tan_bad);
                 changes_row_in(ui, &game.content, &fx, hidden, inks);
             });
         });

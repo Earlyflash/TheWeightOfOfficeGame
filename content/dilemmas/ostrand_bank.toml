@@ -17,7 +17,7 @@
 id = "ostrand_bank"
 title = "The Run on Ostrand Bank"
 advisor = "finance"
-requires = { min_turn = 3, not_flags = ["inherited_bank_public", "inherited_bank_failed"] }
+requires = { min_turn = 3, not_flags = ["inherited_bank_public", "inherited_bank_failed", "crown_weekend"] }
 chance = 0.08
 severity = 45
 drift = 5

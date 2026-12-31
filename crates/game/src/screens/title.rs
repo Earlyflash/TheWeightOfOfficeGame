@@ -23,7 +23,7 @@ use std::time::Duration;
 /// Seconds the splash takes to fade into the menu.
 const FADE: f64 = 0.35;
 /// The animation time used for `--screenshot`, so shots are byte-stable.
-const SHOT_TIME: f64 = 6.0;
+pub(super) const SHOT_TIME: f64 = 6.0;
 /// Width of the title menu's rows, inside its panel.
 const ROW_WIDTH: f32 = 288.0;
 /// Gap between Credits and Quit, which share the last row.

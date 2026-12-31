@@ -9,6 +9,12 @@ name: Telemetry report
 # and read replay/timing files through the dashboard, nothing else. No
 # Cloudflare credential is kept in GitHub (docs/TELEMETRY.md, "Daily report").
 #
+# On Mondays it also makes the public totals for the website's Statistics
+# page (#290) and, if they changed, opens a pull request into next with the
+# release app's token. That part runs only while the repo variable
+# PUBLIC_STATS_PR is "true", and the app needs the "Pull requests: Read and
+# write" permission (docs/TELEMETRY.md, "Public statistics").
+#
 # This repo is public, so its logs are too: nothing here prints player data,
 # the report or the key. The data lives only in the runner's temp folder.
 on:
@@ -72,6 +78,55 @@ jobs:
           ./target/release/polsim telemetry pull --dashboard "$DASHBOARD_URL" --out "$data"
           ./target/release/polsim telemetry report "$data" --json > "$report"
           node telemetry/dashboard/scripts/upload-report.mjs "$DASHBOARD_URL" "$report"
+      # The public totals. Only the finished file leaves this step, with
+      # small groups already hidden; the log says "changed" or "unchanged".
+      - name: Make the website's totals (Mondays)
+        id: totals
+        if: steps.key.outputs.set == 'true' && vars.PUBLIC_STATS_PR == 'true'
+        run: |
+          set -euo pipefail
+          echo "changed=false" >> "$GITHUB_OUTPUT"
+          [[ "$(date -u +%u)" == 1 ]] || exit 0
+          git fetch --quiet origin next
+          out="$RUNNER_TEMP/play-stats.json"
+          git show origin/next:site/data/play-stats.json > "$out"
+          result="$(./target/release/polsim telemetry public "$RUNNER_TEMP/telemetry-data" --out "$out")"
+          echo "Website totals: $result"
+          if [[ "$result" == changed ]]; then echo "changed=true" >> "$GITHUB_OUTPUT"; fi
       - name: Delete the pulled data
         if: always()
         run: rm -rf "$RUNNER_TEMP/telemetry-data" "$RUNNER_TEMP/report.json"
+      # The app's token, not the default one, so that CI runs on the PR.
+      - name: Get a release bot token
+        id: app
+        if: steps.totals.outputs.changed == 'true'
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+      - name: Check out next
+        if: steps.totals.outputs.changed == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: next
+          path: next
+      - name: Open a pull request into next
+        if: steps.totals.outputs.changed == 'true'
+        working-directory: next
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          set -euo pipefail
+          title="admin: update the website's play statistics"
+          open="$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&base=next&per_page=100" \
+            --jq "[.[] | select(.head.ref | startswith(\"admin/play-stats-\"))][0].number // empty")"
+          if [[ -n "$open" ]]; then
+            echo "#$open is still open: leaving it to merge first."; exit 0
+          fi
+          branch="admin/play-stats-$GITHUB_RUN_ID"
+          cp "$RUNNER_TEMP/play-stats.json" site/data/play-stats.json
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/heads/$branch" -f sha="$(git rev-parse HEAD)" --silent
+          scripts/auto/api-commit.sh "$branch" "$title"
+          gh api "repos/$GITHUB_REPOSITORY/pulls" -f base=next -f head="$branch" -f title="$title" \
+            -f body="New totals for the website's Statistics page (#290), made by the Telemetry report workflow. Totals only, with small groups hidden (docs/TELEMETRY.md, \"Public statistics\"). They go live when next is merged into main." \
+            --jq '"Opened #\(.number)"'

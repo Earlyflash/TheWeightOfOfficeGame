@@ -43,6 +43,26 @@
   <h2>What changed</h2>
   <div class="changes">{{ page.content | safe }}</div>
 
+  {#- How the test bots did in this release (#707). -#}
+  {% set bot_data = load_data(path="data/bot-results.json") %}
+  {% for result in bot_data.releases %}
+  {% if result.version == page.extra.version %}
+  <h2>How our test bots did</h2>
+  <p>Three bots played {{ result.games }} games each of this release. They are simulated players, not real ones.</p>
+  <table>
+    <thead><tr><th scope="col">Bot</th><th scope="col">Served both terms</th><th scope="col">Most common way to lose</th></tr></thead>
+    <tbody>
+      {% for bot in bot_data.bots %}
+      {% set r = result.results[bot.id] %}
+      {% if r.endings[0].label == "Served both terms" %}{% set worst = r.endings[1] %}{% else %}{% set worst = r.endings[0] %}{% endif %}
+      <tr><th scope="row">{{ bot.name }}</th><td>{{ r.won }}%</td><td>{{ worst.label }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p><a href="{{ get_url(path='/test-bots/') }}">What each bot does, and every release so far</a></p>
+  {% endif %}
+  {% endfor %}
+
   <nav class="pager" aria-label="Other releases">
     {#- Sorted newest first, so "higher" is the older release. -#}
     {% if page.higher %}<a class="button" href="{{ page.higher.permalink | safe }}" aria-label="Older release: {{ page.higher.title }}">&larr; {{ page.higher.title }}</a>{% endif %}

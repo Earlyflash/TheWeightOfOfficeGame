@@ -7,10 +7,11 @@
 //! surname. A text about the *person* written into `world.toml` names them
 //! outright, and says when it is true with `requires.in_post` (they still
 //! hold their own seat) or `requires.out_of_post` (they have left the
-//! cabinet). [`check`] rejects a name with neither.
+//! cabinet). [`check`] rejects a name with neither, except in a delayed
+//! effect that says they leave the cabinet (`leaves`).
 
 use crate::content::{Content, Dilemma, Requirements};
-use crate::game::Game;
+use crate::game::{Game, Sacking, TurnReport};
 use serde_json::Value;
 
 /// Where a placeholder is filled in: the paths of a dilemma's texts that
@@ -75,15 +76,17 @@ impl Content {
     /// `text` with the ministers named as on the first day: everyone from
     /// `world.toml` in their own seat.
     pub fn name_first_ministers(&self, text: &str) -> String {
-        fill(text, |seat| Some(self.advisor(seat)?.name.clone()))
+        let text = self.name_first_seat(text);
+        fill(&text, |seat| Some(self.advisor(seat)?.name.clone()))
     }
 }
 
 impl Game {
     /// `text` with `{minister:<seat>}` and `{surname:<seat>}` filled in with
-    /// whoever holds the seat now ("the acting ..." if nobody does).
+    /// whoever holds the seat now ("the acting ..." if nobody does), and the
+    /// by-election's tags (see [`crate::byelection`]) with the vacant one.
     pub fn name_ministers(&self, text: &str) -> String {
-        fill(text, |seat| {
+        fill(&self.name_seat(text), |seat| {
             let role = &self.content.advisor(seat)?.role;
             Some(if self.in_cabinet(seat) {
                 self.minister_name(seat).to_string()
@@ -103,6 +106,27 @@ impl Game {
     pub fn out_of_post(&self, seat: &str) -> bool {
         let mut seats = self.content.world.advisors.iter().map(|a| a.id.as_str());
         !seats.any(|s| self.in_cabinet(s) && self.person(s) == (seat, 0))
+    }
+
+    /// The minister `world.toml` puts in `home` leaves the cabinet from
+    /// whichever seat they hold now, and the next in line takes it. It is
+    /// neither a resignation nor a sacking: it costs nothing by itself and
+    /// sets no flag. The delayed effect that `leaves` tells the news.
+    pub(crate) fn leave_office(&mut self, home: &str, report: &mut TurnReport) {
+        let seats = self.content.world.advisors.iter().map(|a| a.id.clone());
+        let held = |s: &String| self.in_cabinet(s) && self.person(s) == (home, 0);
+        let Some(seat) = seats.into_iter().find(held) else {
+            return;
+        };
+        let name = self.minister_name(&seat).to_string();
+        self.state.departed.push(Sacking {
+            turn: self.state.turn,
+            holder: self.state.appointed.get(&seat).copied().unwrap_or(0),
+            advisor: seat.clone(),
+            name: name.clone(),
+        });
+        self.leaker_leaves(&seat);
+        self.appoint_successor(&seat, name, report);
     }
 
     /// The part of [`Game::meets`] about who is still in post.
@@ -128,6 +152,9 @@ fn guards(v: &Value, around: &[String]) -> Vec<String> {
         let seats = list.and_then(Value::as_array).into_iter().flatten();
         out.extend(seats.filter_map(Value::as_str).map(str::to_string));
     }
+    // A delayed effect that takes a minister away lands only if they are there.
+    let leaves = v.get("leaves").and_then(Value::as_str);
+    out.extend(leaves.map(str::to_string));
     out
 }
 
@@ -171,7 +198,10 @@ pub(crate) fn check(c: &Content) -> Vec<(String, String)> {
         let loc = format!("dilemma '{}'", d.id);
         walk(&json, "", &[], &mut |path, text, around| {
             let at = path.trim_start_matches('.');
-            if path.ends_with("in_post") || path.ends_with("out_of_post") {
+            if [".in_post", ".out_of_post", ".leaves"]
+                .iter()
+                .any(|k| path.ends_with(k))
+            {
                 if c.advisor(text).is_none() {
                     out.push((loc.clone(), format!("{at}: unknown minister '{text}'")));
                 }

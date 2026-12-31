@@ -1,0 +1,333 @@
+# ARC: What your Finance Minister asked you not to say (#684). A secret that
+# belongs to a colleague. Two papers: moravec_ill (a secret briefing;
+# docs/CONTENT.md, "Secret briefings") -> moravec_last_budget, if she stays.
+# Both are about Ines Moravec herself, so they need her in her own seat, and
+# neither comes up for players who skip terminal_illness.
+# moravec_year: she has told you. Read by the memoir papers, which leave her
+# out from then on. What you did: moravec_backed, moravec_checked,
+# moravec_moved, moravec_told (read by moravec_last_budget, question time and
+# history.toml). moravec_found_out: she knows about the auditor.
+# secret_moravec_ill (set by the sim): only you know. The other ministers
+# don't, so their advice never says that they do.
+# She always goes in the end, by `leaves`: not a resignation, not a sacking.
+# Reads from other arcs: moravec_briefed (finance_briefing).
+# It starts at turn 13 so that it doesn't move the UI walk's seeds, and stops
+# early enough for the second paper and her leaving to follow.
+
+[[dilemma]]
+id = "moravec_ill"
+title = "Between Us"
+advisor = "finance"
+weight = 22
+deferrable = false   # she is in the room
+requires = { min_turn = 13, max_turn = 17, in_post = ["finance"] }
+tags = ["cabinet", "arc:between_us"]
+subjects = ["terminal_illness"]
+text = """
+Ines Moravec shuts the door. She is ill, and may have a year. She wants to finish the budget, and for nobody to know. Last week she read out a wrong figure in the chamber, and the papers have decided that she drinks.
+"""
+[[dilemma.callbacks]]
+requires = { flags = ["moravec_briefed"] }
+text = "She briefed the papers against you once. She came to you, she says, because you won't be kind about it."
+
+[dilemma.classified]
+burns_source = false   # nobody is given away but her, and she told you herself
+reason = "It isn't yours to tell. She told you, and asked you not to."
+public = "The Finance Minister has made another mistake."
+hush = ["illness", "is ill", "unwell", "cancer", "diagnos", "dying", "hospital", "doctor", "clinic", "treatment", "a year to live"]
+comes_out = { in_turns = 4, chance = 0.5 }
+revealed = "A porter sells a photograph: Ines Moravec in a hospital corridor, holding a number. She had been ill for months, and you had known."
+
+[[dilemma.options]]
+label = "Keep her, and say she has your full confidence"
+lean = 0
+headline = "'Full confidence' in the Finance Minister"
+headline_left = "She can't read out her own sums, and she keeps her job"
+headline_right = "The {leader} stands by a minister who can't count"
+outcome = "You say it to every camera there is. She hears it at her desk, and goes back to page forty."
+effects = { stability = 3 }
+set_flags = ["moravec_year", "moravec_backed"]
+followup = "moravec_last_budget"
+followup_in = 3
+[dilemma.options.why]
+stability = "Half the Treasury had been clearing its desks."
+[dilemma.options.unexplained]
+text = "Nobody can think why. The cartoonists draw you holding her glass."
+effects = { press = -3, business = -3 }
+[dilemma.options.unexplained.why]
+press = "They asked what she had been drinking."
+business = "Lenders heard the wrong figure too."
+[dilemma.options.comes_out]
+text = "You had let them laugh at you both sooner than break your word. The lenders would have liked to be told."
+effects = { press = 4, workers = 3, business = -3 }
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "for"
+text = "I can still add. Let me finish it, and then I'll go without being asked."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "against"
+text = "I don't know what she told you, and I won't ask. But from today every mistake she makes is yours."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.55
+requires = { in_post = ["finance"] }
+text = "Ines Moravec reads out last year's deficit as this year's. It's nine minutes before she notices, and nobody on her own side says a word."
+effects = { business = -3, press = -2, economy = -2 }
+
+[[dilemma.options]]
+label = "Keep her, and quietly have her figures checked"
+lean = 0
+headline = "Finance Minister to stay in her job"
+headline_left = "One wrong figure, and no questions allowed"
+headline_right = "Another chance for the minister who misread the deficit"
+outcome = "A man from the audit office gets a desk near hers. He is to say that he's there about the heating."
+effects = { economy = 2, business = 2, treasury = -2 }
+set_flags = ["moravec_year", "moravec_checked"]
+followup = "moravec_last_budget"
+followup_in = 3
+[dilemma.options.why]
+economy = "Three wrong figures are put right in time."
+business = "Lenders stop hearing wrong ones."
+treasury = "Every table in the Treasury is now done twice."
+[dilemma.options.unexplained]
+text = "The mistakes stop. The jokes don't."
+effects = { press = -2 }
+[dilemma.options.unexplained.why]
+press = "You wouldn't say why she was staying."
+[dilemma.options.comes_out]
+text = "You had kept her secret, and set a man to check her sums. People can't agree on whether that was kind."
+effects = { press = 2, stability = -2 }
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "for"
+text = "She stays, and somebody reads it before she does. I don't need to know why."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "against"
+text = "An official who checks a minister's sums tells another official by Friday. If you don't trust her, say it to her."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.55
+requires = { in_post = ["finance"] }
+text = "Ines Moravec asks the man about the heating. He looks at his shoes. She has his desk moved into her own office, and stops telling you things."
+effects = { stability = -3, business = -2 }
+set_flags = ["moravec_found_out"]
+
+[[dilemma.options]]
+label = "Move her out, 'to be with her family'"
+lean = 0
+headline = "Finance Minister goes 'to be with her family'"
+headline_left = "Out goes the minister, and in comes a family"
+headline_right = "At last, the Treasury can count again"
+outcome = "She reads your statement twice, and changes a comma. She has no family. You both know that."
+effects = { business = 3, fairness = -4 }
+set_flags = ["moravec_year", "moravec_moved"]
+[dilemma.options.why]
+business = "Lenders wanted somebody else to read the figures."
+fairness = "She had asked you for one thing."
+[dilemma.options.unexplained]
+text = "The papers take it as proof, and send her a bottle."
+effects = { stability = -3, press = 1 }
+[dilemma.options.unexplained.why]
+stability = "Nobody at the Treasury believes the statement."
+press = "They think that they were right about her."
+[dilemma.options.comes_out]
+text = "You had known what was wrong with her, and let them send the bottle. She won't say a word against you, and people notice."
+effects = { press = -6, workers = -4, stability = -2 }
+[[dilemma.options.advice]]
+advisor = "foreign"
+stance = "for"
+text = "Three embassies have asked me who's really doing our sums. I'd like to have an answer."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "I came to ask you for one thing. This isn't it."
+[[dilemma.options.delayed]]
+in_turns = 1
+leaves = "finance"
+text = "Ines Moravec leaves the cabinet. She hands over a hundred and twelve pages in order, with the difficult ones marked."
+[[dilemma.options.delayed]]
+in_turns = 4
+chance = 0.5
+requires = { out_of_post = ["finance"] }
+text = "The new budget is praised for one clear chapter. It's the one that Ines Moravec left behind, and nobody has changed a word of it."
+effects = { economy = 2, press = -2 }
+
+[[dilemma.options]]
+label = "Tell the country why"
+tells = true
+lean = 0
+headline_left = "She was ill, and we laughed at her"
+headline_right = "The {leader} explains the wrong figure"
+outcome = "The jokes stop by evening. She thanks you in one typed line, and signs it with her full title."
+effects = { press = 4, workers = 3, business = -5, stability = -1 }
+confidence = { finance = -12 }
+set_flags = ["moravec_year", "moravec_told"]
+followup = "moravec_last_budget"
+followup_in = 3
+[dilemma.options.why]
+press = "Four editors write to say sorry."
+workers = "Most families have sat in that corridor."
+business = "Lenders ask who comes after her."
+stability = "What else do ministers tell you?"
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "for"
+text = "They are calling her a drunk in print. If there's another reason, a true one would end it."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "I told you. I didn't tell them. Please don't make me the woman they're sorry for."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.5
+requires = { in_post = ["finance"] }
+text = "Ines Moravec has had four thousand letters. Nobody in the chamber will ask her a hard question now, and the budget goes unread."
+effects = { economy = -3, stability = -2 }
+
+# ----------------------------------------------------------------------
+
+[[dilemma]]
+id = "moravec_last_budget"
+title = "The Last Budget"
+advisor = "finance"
+followup_only = true
+deferrable = false   # putting it off is one of the options
+requires = { in_post = ["finance"] }
+tags = ["cabinet", "economy", "arc:between_us"]
+subjects = ["terminal_illness"]
+text = """
+Ines Moravec has finished the budget. It's shorter than the others, and kinder, and she says that it adds up. The speech takes fifty minutes. She can stand for about twenty.
+"""
+[[dilemma.callbacks]]
+requires = { flags = ["moravec_backed", "secret_moravec_ill"] }
+text = "In the corridors, people still lift an invisible glass when she goes by."
+[[dilemma.callbacks]]
+requires = { flags = ["moravec_found_out"] }
+text = "She has put your auditor's name on the cover, above her own."
+[[dilemma.callbacks]]
+requires = { flags = ["moravec_checked"], not_flags = ["moravec_found_out"] }
+text = "Your auditor would like a word, and then says that it can wait."
+[[dilemma.callbacks]]
+requires = { flags = ["moravec_told"] }
+text = "The whole chamber claps when she comes in now. She hates it."
+
+# Is there a hole in it? See docs/CONTENT.md, "Conflicting briefings".
+[dilemma.briefings]
+in_turns = 2
+[[dilemma.briefings.accounts]]
+advisor = "finance"
+text = "It adds up. I did every line twice, once at night and once in the morning, and got the same answer."
+truth = "The audit office has been through the budget. It adds up, to the last crown."
+[[dilemma.briefings.accounts.clues]]
+source = "paper"
+text = "The Treasury has sent back a box of red pencils, unopened. Its stationer says that this has never happened before."
+noticed = "the box of red pencils that the Treasury sent back"
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "My girl types for the Treasury. She did the same tables twice, a week apart. Not one number had moved, she says."
+by = "Oda, tram conductor, the capital"
+noticed = "the typist whose numbers never moved"
+[[dilemma.briefings.accounts]]
+advisor = "chief_of_staff"
+text = "There's a hole on page forty. The fuel duty has been counted twice, and nobody dares to tell her."
+truth = "The audit office finds it on page forty: the fuel duty, counted twice."
+[[dilemma.briefings.accounts.clues]]
+source = "paper"
+text = "The state printers were sent home early on Tuesday. One page wasn't ready, they were told, and nobody would say which."
+noticed = "the printers sent home over one page"
+[[dilemma.briefings.accounts.clues]]
+source = "street"
+text = "I clean at the Treasury. Somebody has had the fuel file out three nights running, and put it back in the wrong place."
+by = "Bettan, cleaner, the capital"
+noticed = "the fuel file, back in the wrong place"
+
+[[dilemma.options]]
+label = "Let her read it herself"
+headline_left = "A budget with a heart, and a long pause"
+headline_right = "Fifty minutes, and the chamber held its breath"
+lean = 0
+outcome = "After thirty minutes she asks for a chair, and then doesn't use it."
+effects = { stability = 3, workers = 3, business = -3 }
+[dilemma.options.why]
+stability = "For fifty minutes, nobody shouts."
+workers = "It's the first budget that they've listened to."
+business = "Lenders watched her hands, not her figures."
+[dilemma.options.if_right]
+finance = { text = "She had said so, and she'd been the one to read it out.", effects = { economy = 3, business = 2 } }
+chief_of_staff = { text = "She had read the mistake out in her own voice, and you had let her.", effects = { business = -3, press = -3 } }
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "for"
+text = "I wrote it. I'd like to be there when it's read."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "against"
+text = "If she stops halfway, that's the picture, and there'll be no budget in it."
+[[dilemma.options.delayed]]
+in_turns = 1
+chance = 0.45
+text = "There were eleven seconds when Ines Moravec couldn't find her place. They're shown every night for a week, slowed down."
+requires = { in_post = ["finance"] }
+effects = { press = -4, business = -2 }
+[[dilemma.options.delayed]]
+in_turns = 4
+leaves = "finance"
+text = "Ines Moravec clears her desk on a Thursday. 'I've finished,' she says. She takes the plant, and leaves you the calculator."
+
+[[dilemma.options]]
+label = "Have a deputy read it for her"
+headline_left = "A new voice, and somebody else's words"
+headline_right = "A clear voice at the Treasury, for once"
+lean = 0
+outcome = "A junior minister reads it clearly, to a full house. She listens two floors up, moving her lips."
+effects = { business = 4, workers = -2, stability = -1 }
+[dilemma.options.why]
+business = "Lenders hear every figure the first time."
+workers = "They'd wanted to see her do it."
+stability = "Three ministers think that her job is free."
+[dilemma.options.if_right]
+finance = { text = "The praise goes to the deputy who read it.", effects = { economy = 3, fairness = -2 } }
+chief_of_staff = { text = "The deputy says that he only read what he was given.", effects = { business = -3, press = -2 } }
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "for"
+text = "The words are what matter. Let somebody carry them who can stand up."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "He'll read 'million' where I've written 'billion', and he won't hear it. I would."
+[[dilemma.options.delayed]]
+in_turns = 3
+leaves = "finance"
+text = "Ines Moravec leaves the cabinet between two meetings. She has corrected the deputy's copy in pencil, and left it on your desk."
+
+[[dilemma.options]]
+label = "Put it off until she's ready"
+headline_left = "No budget, no date, and no reason"
+headline_right = "The country waits for one minister"
+lean = 0
+outcome = "You tell the chamber that there's a delay, and give no date. She'll be ready soon, she says. She has said it before."
+effects = { fairness = 3, stability = 3, business = -3, treasury = -1 }
+[dilemma.options.why]
+fairness = "You didn't take it away from her."
+stability = "The Treasury closes ranks around her."
+business = "Nobody signs anything without a budget."
+treasury = "The old taxes run on, and bring in less."
+[dilemma.options.if_right]
+finance = { text = "There had been nothing to wait for but her.", effects = { economy = -2, press = -2 } }
+chief_of_staff = { text = "Because you had waited, nobody had read it out.", effects = { economy = 3, business = 2 } }
+[[dilemma.options.advice]]
+advisor = "health"
+stance = "for"
+text = "She'll do it better rested. So would any of us."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "against"
+text = "I've forty thousand people whose pay is on page twelve. They can't be asked to wait for a good day."
+[[dilemma.options.delayed]]
+in_turns = 3
+leaves = "finance"
+text = "Ines Moravec sends a note from home. She isn't going to be ready. The budget is in the second drawer, and it only needs somebody to read it."
+effects = { economy = -1 }

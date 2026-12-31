@@ -28,6 +28,7 @@ mod style;
 #[cfg(test)]
 mod style_lint;
 mod telemetry;
+mod thinking;
 mod voice;
 mod widgets;
 
@@ -148,6 +149,9 @@ struct Args {
     /// sits, with these answers given and the last one's landing on show.
     /// An automated run otherwise stays away.
     questions: Option<Vec<sim::Tone>>,
+    /// `--byelections`: hold them (#242). An automated run otherwise has
+    /// none, so its seeds keep showing what they were picked for.
+    byelections: bool,
     /// `--projects [N]`: stop on the sheet of great projects (#578), with
     /// the Nth picked.
     projects: Option<Option<usize>>,
@@ -211,12 +215,12 @@ struct Args {
     /// screenshots.
     meters: Option<widgets::MeterList>,
     /// Open the turn report on this page (`resignation`, `front`, `memo`,
-    /// `note`, `note-2`, `papers`, `inside`, `cabinet`, `appointment` or
+    /// `note`, `note-2`, `byelection`, `papers`, `inside`, `cabinet`, `appointment` or
     /// `street`), for
     /// screenshots. An "Error:" line if the report has no such page.
     report_page: Option<Result<widgets::ReportPage, String>>,
     /// Print an "Error:" line unless this is where autoplay stops
-    /// (`--expect dilemma:ID|raid:ID|papers:N|crisis:N|warning|record|kept|revealed|government|budget|projects|questions|over|win`, #548).
+    /// (`--expect dilemma:ID|raid:ID|papers:N|crisis:N|warning|record|kept|revealed|government|budget|projects|questions|independent|over|win`, #548).
     expect: Vec<expect::Expect>,
     /// `--find-seed`: instead of opening the window, look for a seed that
     /// gives `--report-page` and `--expect` what they ask for.
@@ -251,6 +255,10 @@ struct Args {
     /// `--memoirs write|blame|reviews`: where your memoirs open on the
     /// game-over card's History page, for screenshots.
     memoirs: Option<screens::MemoirShot>,
+    /// `--hardest legacy|ask|pick|card|secret|story`: invent the time spent
+    /// on each autoplayed decision and open the page about the hardest one
+    /// on the game-over card there (#699), for screenshots.
+    hardest: Option<Result<screens::HardestShot, String>>,
     /// Open "Play a seed" on the title screen (`--seeds`), for screenshots.
     seeds: bool,
     /// Open "Player packs" on the title screen (`--packs`), for
@@ -269,11 +277,16 @@ struct Args {
     /// Show the telemetry consent card (`--consent`), with these answers
     /// picked (`--consent share,dont`), for screenshots.
     consent: Option<telemetry::Consent>,
+    /// `--consent again`: only the play question, asked once more (#290).
+    consent_again: bool,
     /// Open the privacy page (`--privacy`), for screenshots.
     privacy: bool,
     /// Paint only the empty office (`--office-scene winter,night`), for
     /// the website's scene renders.
     office_scene: Option<screens::Still>,
+    /// Paint only the title screen's backdrop, with no name or menu
+    /// (`--title-scene`, with `--title-building`), for the website.
+    title_scene: bool,
     screenshot: Option<std::path::PathBuf>,
 }
 
@@ -335,8 +348,13 @@ impl Args {
                     a.expect.push(expect::Expect::parse(&what));
                 }
                 "--find-seed" => a.find_seed = true,
+                "--byelections" => a.byelections = true,
                 "--over-page" => a.over_page = it.next().and_then(|p| screens::OverPage::parse(&p)),
                 "--memoirs" => a.memoirs = it.next().and_then(|v| screens::MemoirShot::parse(&v)),
+                "--hardest" => {
+                    let what = it.next().unwrap_or_default();
+                    a.hardest = Some(screens::HardestShot::parse(&what).ok_or(what));
+                }
                 "--meters" => a.meters = it.next().and_then(|v| widgets::MeterList::parse(&v)),
                 "--phone" => a.phone = true,
                 "--tray" => a.tray = true,
@@ -431,6 +449,7 @@ impl Args {
                     if picked.is_some() {
                         it.next();
                     }
+                    a.consent_again = picked.as_deref() == Some("again");
                     a.consent = Some(parse_consent(picked.as_deref()));
                 }
                 "--privacy" => a.privacy = true,
@@ -462,6 +481,7 @@ impl Args {
                 "--cabinet-room" => a.cabinet_room = true,
                 "--scene-time" => a.scene_time = it.next().and_then(|v| v.parse().ok()),
                 "--screenshot" => a.screenshot = it.next().map(Into::into),
+                "--title-scene" => a.title_scene = true,
                 "--office-scene" => {
                     a.office_scene = it.next().and_then(|v| screens::Still::parse(&v))
                 }
@@ -477,7 +497,7 @@ impl Args {
                 },
                 "--help" | "-h" => {
                     println!(
-                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER[:region|wealth]] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N [--spend cabinet|voters]] [--back ID] [--write ID] [--chronicle] [--classic] [--no-timers] [--meters factions|cabinet] [--phone] [--tray] [--ministries] [--bulletin] [--moods] [--crisis [--crisis-folder]] [--budget [ID:LEVEL,..]] [--projects [N]] [--fund ID[:MOVE]] [--questions [TONE,..]] [--papers [N]] [--handover] [--sleep N] [--vote] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--unlock-all] [--choose-start] [--your-leader] [--leader] [--background ID] [--memoirs write|blame|reviews] [--guide [N]] [--how-to-play] [--credits] [--record [endings|dilemmas|career]] [--past-games N [--inherit]] [--seeds] [--packs] [--use-packs] [--careers [new|delete]] [--slot N] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--to-election] [--form-default] [--partners N] [--expect-over] [--report-page NAME] [--expect dilemma:ID|raid:ID|papers:N|crisis:N|warning|record|kept|revealed|government|budget|projects|questions|over|win] [--find-seed] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
+                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER[:region|wealth]] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N [--spend cabinet|voters]] [--back ID] [--write ID] [--chronicle] [--classic] [--no-timers] [--meters factions|cabinet] [--phone] [--tray] [--ministries] [--bulletin] [--moods] [--crisis [--crisis-folder]] [--budget [ID:LEVEL,..]] [--projects [N]] [--fund ID[:MOVE]] [--questions [TONE,..]] [--byelections] [--papers [N]] [--handover] [--sleep N] [--vote] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--unlock-all] [--choose-start] [--your-leader] [--leader] [--background ID] [--memoirs write|blame|reviews] [--hardest legacy|ask|pick|card|secret|story] [--guide [N]] [--how-to-play] [--credits] [--record [endings|dilemmas|career]] [--past-games N [--inherit]] [--seeds] [--packs] [--use-packs] [--careers [new|delete]] [--slot N] [--crash] [--consent [SHARE,CRASHES|again]] [--privacy] [--replay FILE] [--seats F] [--to-election] [--form-default] [--partners N] [--expect-over] [--report-page NAME] [--expect dilemma:ID|raid:ID|papers:N|crisis:N|warning|record|kept|revealed|government|budget|projects|questions|independent|over|win] [--find-seed] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
                     );
                     println!(
                         "Hidden stats are on by default; --show-stats starts with exact numbers."
@@ -490,6 +510,12 @@ impl Args {
         a
     }
 
+    /// Whether this run leaves out by-elections. A replay has whatever the
+    /// game it replays had.
+    fn skips_byelections(&self) -> bool {
+        self.automated() && self.replay.is_none() && !self.byelections
+    }
+
     /// Autoplay, screenshot and replay runs: no saving, no settings file.
     fn automated(&self) -> bool {
         self.autoplay > 0 || self.screenshot.is_some() || self.replay.is_some() || self.find_seed
@@ -498,7 +524,8 @@ impl Args {
 
 /// `--consent share,dont`: the answers to show picked on the card, in
 /// order "Share how I play?" then "Send crash reports?" (`share`/`send` or
-/// `dont`); missing means unanswered.
+/// `dont`); missing means unanswered. `--consent again` shows the card for
+/// a player who answered both before the first one's wording changed.
 fn parse_consent(v: Option<&str>) -> telemetry::Consent {
     let mut parts = v.unwrap_or("").split(',').map(str::trim);
     let mut answer = || match parts.next() {
@@ -643,6 +670,10 @@ struct LeaderApp {
     /// Opt-in telemetry (#254); inert without consent, in automated runs
     /// and in builds without an endpoint.
     telemetry: telemetry::Telemetry,
+    /// How long each decision took, for the end of the game (#699).
+    thinking: thinking::Thinking,
+    /// The window had focus on the last frame.
+    was_focused: bool,
     /// The consent card, the privacy page and "What's sent".
     privacy: screens::PrivacyState,
     /// When the last frame was drawn, for decision timings.
@@ -822,6 +853,15 @@ impl LeaderApp {
         if let (Some(shot), Some(game)) = (app.args.memoirs, &app.game) {
             shot.set(&cc.egui_ctx, game);
         }
+        match (&app.args.hardest, &app.game) {
+            (Some(Ok(shot)), Some(game)) => {
+                if let Err(why) = shot.set(&cc.egui_ctx, game, &mut app.thinking) {
+                    eprintln!("Error: --hardest: {why}");
+                }
+            }
+            (Some(Err(what)), _) => eprintln!("Error: --hardest {what}: no such page"),
+            _ => {}
+        }
         if let Some(t) = app.args.red_box {
             widgets::fix_red_box_time(&cc.egui_ctx, t);
         }
@@ -912,6 +952,10 @@ impl LeaderApp {
         if let Some(c) = app.args.consent.clone() {
             app.privacy.force_card = true;
             app.privacy.draft = c;
+            if app.args.consent_again {
+                app.settings.share_play = None;
+                app.settings.send_crashes = Some(true);
+            }
         }
         app.privacy.page = app.args.privacy;
         if let Some((tab, row)) = app.args.options {
@@ -974,6 +1018,7 @@ impl LeaderApp {
         let now = std::time::Instant::now();
         let dt = now.duration_since(self.last_frame).as_secs_f32();
         self.last_frame = now;
+        self.think(ctx, dt);
         if !self.telemetry.available() {
             return;
         }
@@ -989,6 +1034,30 @@ impl LeaderApp {
             self.telemetry
                 .tick(game, dt, focused && !self.pause.open && !reading);
         }
+    }
+
+    /// The clock on how long each decision takes (#699). It is apart from
+    /// telemetry's: it always runs, and stays on this computer.
+    fn think(&mut self, ctx: &egui::Context, dt: f32) {
+        // The time since the last frame passed as the window was then: egui
+        // draws again the moment it loses or gains focus.
+        let focused = ctx.input(|i| i.viewport().focused.unwrap_or(true));
+        let focused = std::mem::replace(&mut self.was_focused, focused);
+        let Some(game) = self.game.as_ref().filter(|_| !self.args.automated()) else {
+            return;
+        };
+        let reading = focused
+            && matches!(self.screen, Screen::Playing)
+            && !self.pause.open
+            && game.forming_government().is_none()
+            && !self.before_the_paper(ctx, game);
+        let now = thinking::Moment {
+            dt,
+            reading,
+            touched: ctx.input(|i| i.events.iter().any(by_hand)),
+            selected: widgets::selected_option(ctx, game),
+        };
+        self.thinking.tick(game, now);
     }
 
     /// The settings in use, for `session_start` (see docs/PRIVACY.md).
@@ -1112,6 +1181,9 @@ impl LeaderApp {
             }
             let opts = game.available_options();
             let pick = opts[step as usize % opts.len()].0;
+            if self.args.hardest.is_some() {
+                self.thinking.invent(game, 15.0 + (step * 47 % 330) as f32);
+            }
             if let Ok(r) = game.choose(pick) {
                 let election = r.election.is_some();
                 self.screen = Screen::Report(Box::new(r));
@@ -1228,6 +1300,10 @@ impl LeaderApp {
             .and_then(|c| match args.crisis {
                 true => c.with_file(CRISIS_FIXTURE).map_err(|e| e.to_string()),
                 false => Ok(c),
+            })
+            .map(|c| match args.skips_byelections() {
+                true => c.without_byelections(),
+                false => c,
             });
         match loaded {
             Ok(c) => Self {
@@ -1264,6 +1340,8 @@ impl LeaderApp {
                 pad: Default::default(),
                 audio: audio::Audio::silent(),
                 telemetry: Default::default(),
+                thinking: Default::default(),
+                was_focused: true,
                 privacy: Default::default(),
                 last_frame: std::time::Instant::now(),
             },
@@ -1301,6 +1379,8 @@ impl LeaderApp {
                 pad: Default::default(),
                 audio: audio::Audio::silent(),
                 telemetry: Default::default(),
+                thinking: Default::default(),
+                was_focused: true,
                 privacy: Default::default(),
                 last_frame: std::time::Instant::now(),
             },
@@ -1403,6 +1483,7 @@ impl LeaderApp {
             self.slot = slot;
             self.telemetry.use_slot(slot);
             self.telemetry.game_start(&game);
+            self.thinking = thinking::Thinking::start(&game);
             self.put_in_play(game);
             self.news = None;
             self.recorded = None;
@@ -1426,6 +1507,7 @@ impl eframe::App for LeaderApp {
     }
 
     fn on_exit(&mut self) {
+        self.keep_thinking();
         self.telemetry.session_end(self.game.as_ref());
     }
 
@@ -1442,6 +1524,11 @@ impl eframe::App for LeaderApp {
         self.confirm_close(ui.ctx());
         if let Some(still) = self.args.office_scene {
             still.show(ui);
+            self.handle_screenshot(ui.ctx());
+            return;
+        }
+        if self.args.title_scene {
+            self.title_building().show(ui);
             self.handle_screenshot(ui.ctx());
             return;
         }
@@ -1520,6 +1607,21 @@ impl eframe::App for LeaderApp {
         self.audio.update(&self.settings, &self.screen, game, now);
         self.handle_screenshot(ui.ctx());
     }
+}
+
+/// Something the player did, not something the window did.
+fn by_hand(e: &egui::Event) -> bool {
+    use egui::Event::*;
+    matches!(
+        e,
+        Key { .. }
+            | Text(_)
+            | PointerMoved(_)
+            | MouseMoved(_)
+            | PointerButton { .. }
+            | MouseWheel { .. }
+            | Touch { .. }
+    )
 }
 
 fn seed_from_time() -> u64 {

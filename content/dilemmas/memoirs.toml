@@ -18,7 +18,7 @@ Your former minister has left the cabinet but not public life: a publisher has b
 """
 
 [[dilemma.callbacks]]
-requires = { flags = ["resigned_finance"], out_of_post = ["finance"] }
+requires = { flags = ["resigned_finance"], not_flags = ["moravec_year"], out_of_post = ["finance"] }
 text = "Ines Moravec kept her own copy of every budget draft. Her agent says so in the press release."
 [[dilemma.callbacks]]
 requires = { flags = ["resigned_justice"], out_of_post = ["justice"] }
@@ -109,7 +109,7 @@ Your former minister's memoir, Nobody Asked Me, is out. It is mostly about the a
 """
 
 [[dilemma.callbacks]]
-requires = { flags = ["resigned_finance"], out_of_post = ["finance"] }
+requires = { flags = ["resigned_finance"], not_flags = ["moravec_year"], out_of_post = ["finance"] }
 text = "Ines Moravec's chapter on the budget is the one the bond desks have read twice."
 [[dilemma.callbacks]]
 requires = { flags = ["resigned_interior"] }

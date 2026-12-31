@@ -38,7 +38,8 @@ get past `main`'s ruleset and a tag it pushes doesn't start other workflows.
 1. **Create the app:** GitHub -> Settings -> Developer settings -> GitHub Apps
    -> New GitHub App. Name it e.g. "Weight of Office release bot", any
    homepage URL, untick **Webhook -> Active**. Repository permissions:
-   **Contents: Read and write** (Metadata: read-only is added for you).
+   **Contents: Read and write**, and **Pull requests: Read and write** for the
+   website's weekly statistics (Metadata: read-only is added for you).
    "Only on this account". Create it, note the **App ID**, then **Generate a
    private key** (a `.pem` downloads).
 2. **Install it** (the app's page -> Install App) on this repository only.
@@ -59,6 +60,9 @@ get past `main`'s ruleset and a tag it pushes doesn't start other workflows.
    ```
 5. Test it: **Actions -> Weekly release -> Run workflow**. With nothing new on
    `main` it reports "No release this week" and stops; that proves the token.
+
+`.github/workflows/update-behind-prs.yml` uses the same app (Contents only)
+to merge `next` into PRs that have fallen behind it.
 
 ## Release candidate soak
 
@@ -108,7 +112,8 @@ with `scripts/rc-soak.sh check origin/main`.
    and `SHA256SUMS.txt`, nothing else. The website shows each version's
    screenshots, read from `docs/images/readme/` at its tag
    (`docs/WEBSITE.md`). The notes are the version's `CHANGELOG.md` section
-   (`scripts/release-notes.sh`, which fails if it has no entries) plus a short note for testers. A tag with a
+   (`scripts/release-notes.sh`, which fails if it has no entries), the test
+   bots' table for that version, plus a short note for testers. A tag with a
    suffix such as `v0.2.0-rc.1` is marked as a pre-release.
 
 ## Cutting a release
@@ -144,6 +149,9 @@ they don't conflict with each other):
 - tightens the RATCHET values in `balance.toml` to what the content now
   achieves (`polsim balance --tighten`: only ever tighter, rounded to leave a
   little room, never past the target in the comment);
+- records how the three test bots did in those same games in
+  `site/data/bot-results.json` (`scripts/bot-results.sh`, needs `jq`), which
+  the website's Test bots page and the release notes read;
 - regenerates `docs/DECISION_TREE.md`;
 - bumps the version in `Cargo.toml` / `Cargo.lock`;
 - writes the release's save fixtures into `tests/fixtures/saves/v0.2.0/`: a

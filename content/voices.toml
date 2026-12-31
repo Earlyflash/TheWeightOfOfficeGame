@@ -958,3 +958,105 @@ job = "crane driver"
 place = "Selm"
 region = "selm_coast"
 text = "We've got a flag, a chamber and a gavel. I've been to auctions with more power."
+
+[[line]]
+faction = "retirees"
+dilemma = "good_servant"
+choice = "Promote her, and feed her false papers"
+name = "Oskar"
+job = "retired postman"
+place = "the capital"
+region = "capital"
+text = "She once wrote back to me about a bus shelter. By hand. It's nice to see one of the good ones get on."
+
+[[line]]
+faction = "workers"
+dilemma = "good_servant"
+choice = "Pass her over, and give no reason"
+name = "Lene"
+job = "council clerk"
+place = "the capital"
+region = "capital"
+text = "If she can't get it, what am I ironing a shirt for?"
+
+[[line]]
+faction = "workers"
+dilemma = "wrong_man"
+choice = "Pardon him, and give no reason"
+name = "Gerda"
+job = "night cleaner"
+place = "Selm"
+region = "selm_coast"
+text = "I used to share a flask with that watchman. Nobody has rung me to say why."
+
+[[line]]
+faction = "retirees"
+dilemma = "wrong_man"
+choice = "Have the court find a fault in the papers"
+name = "Pavel"
+job = "retired clerk"
+place = "the capital"
+region = "capital"
+text = "Forty years I signed every page. I thought that I was just being fussy."
+
+[[line]]
+faction = "workers"
+dilemma = "wrong_man_letter"
+choice = "Move Joss Tannen to an open prison"
+name = "Ruud"
+job = "crane driver"
+place = "Selm"
+region = "selm_coast"
+text = "My flat looks out on a wall. What do I have to do to get a garden?"
+
+# What your Finance Minister asked you not to say: nobody outside the room knows.
+[[line]]
+faction = "business"
+dilemma = "moravec_ill"
+choice = "Keep her, and say she has your full confidence"
+name = "Joran"
+job = "bond trader"
+place = "the capital"
+region = "capital"
+text = "She got one line wrong. I get one line wrong before breakfast. But nobody lends money to me."
+
+[[line]]
+faction = "workers"
+dilemma = "moravec_ill"
+choice = "Move her out, 'to be with her family'"
+name = "Pia"
+job = "canteen cook at the Treasury"
+place = "the capital"
+region = "capital"
+text = "Nineteen years she's had the soup, and always the one chair. I never saw any family."
+
+# Eleven days of tablets: nobody outside knows why the shelves are thin.
+[[line]]
+faction = "workers"
+dilemma = "eleven_days"
+choice = "Hand out half a box each, and blame the lorries"
+name = "Dorte"
+job = "lorry driver"
+place = "Selm"
+region = "selm_coast"
+text = "I was early. I'm always early. I had a sandwich in the car park and waited for them to open."
+
+[[line]]
+faction = "retirees"
+dilemma = "eleven_days"
+choice = "Tell the country, and ask people to share"
+name = "Halvard"
+job = "retired baker"
+place = "the Varn valley"
+region = "varn_valley"
+text = "I took one box. The man behind me took one box. I'd like to meet the man in front."
+
+[[line]]
+faction = "workers"
+dilemma = "eleven_days_after"
+choice = "Pay everyone who went without tablets"
+name = "Osk"
+job = "bus mechanic"
+place = "Selm"
+region = "selm_coast"
+text = "We've kept his cap on the hook. He came in for it, and then he left it there."

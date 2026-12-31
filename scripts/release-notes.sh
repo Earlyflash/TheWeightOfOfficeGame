@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Print the CHANGELOG.md section for one version, for use as release notes.
 #   scripts/release-notes.sh 0.1.0      (a leading "v" is accepted too)
+# After it comes the test bots' table for that release
+# (scripts/bot-results.sh), if it was recorded and jq is there to read it.
 # Exits 1 if the section is missing or has no entries (headings alone don't
 # count).
 set -euo pipefail
@@ -20,3 +22,7 @@ if ! grep -q '^- [^[:space:]]' <<<"$notes"; then
   exit 1
 fi
 printf '%s\n' "$notes"
+if [[ -x scripts/bot-results.sh ]] && command -v jq > /dev/null; then
+  table="$(scripts/bot-results.sh table "$VERSION")"
+  [[ -z "$table" ]] || printf '\n%s\n' "$table"
+fi

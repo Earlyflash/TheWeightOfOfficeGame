@@ -1,0 +1,307 @@
+# ARC: The devaluation (#681). A secret that is a date, and the only way to
+# keep it is to lie to somebody's face. Two papers: crown_friday (a secret
+# briefing; docs/CONTENT.md, "Secret briefings") -> crown_after.
+# What you said that morning: crown_denied (a flat lie), crown_silent (no
+# comment), crown_told (the truth, on the evening news). The last is read by
+# question time, the others by crown_after and question time as well.
+# crown_cut: the crown has fallen, planned or not. Read by question time,
+# which asks if it will hold only while it still does.
+# crown_weekend: the second paper is still to come. It keeps the run on
+# Ostrand Bank from starting in between; crown_after always clears it. The
+# first paper waits for a running crisis to end, too.
+# secret_crown_friday (set by the sim): nobody knows that you had the date.
+# Nothing public in crown_after may say so while it is set. Outcomes, whys and
+# "for" advice are printed; "against" advice is not.
+# Reads from other arcs: imf_program, leaned_on_bank, donor_money,
+# donor_hidden.
+
+[[dilemma]]
+id = "crown_friday"
+title = "Until Friday"
+advisor = "finance"
+weight = 30
+deferrable = false   # Friday won't wait
+requires = { min_turn = 10, max = { economy = 80, crisis_severity = 0 } }
+tags = ["economy", "arc:devaluation"]
+text = """
+{minister:finance} will cut the value of the crown by a fifth on Friday night. If anyone hears first, our reserves are gone by lunch. A reporter is already asking if the crown is safe.
+"""
+[[dilemma.callbacks]]
+requires = { flags = ["leaned_on_bank"] }
+text = "The governor you once leaned on says that this is the bill."
+[[dilemma.callbacks]]
+requires = { flags = ["imf_program"], not_flags = ["leaned_on_bank"] }
+text = "The Fund's inspectors asked for this in their second letter."
+
+[dilemma.classified]
+burns_source = false   # nobody told us: it is our own plan
+reason = "Whoever hears first gets rich, and everybody else pays them."
+public = "The crown is steady, and the minister is smiling."
+hush = ["devalu", "reserves", "diary", "planned", "in advance", "already knew", "had known", "set the date", "by a fifth"]
+comes_out = { in_turns = 4, chance = 0.5 }
+revealed = "A page from a Treasury diary is printed. A Friday is circled in red, with the words 'crown, one fifth', and your initials."
+
+[[dilemma.options]]
+label = "Say the crown is safe, and cut it on Friday"
+lean = 0
+headline = "'The crown is safe', and no doubt about it"
+headline_left = "Nothing to fear for savings, the {leader} promises"
+headline_right = "A firm answer steadies the crown"
+outcome = "You say it twice, to four cameras. {minister:finance} stands behind you, smiling the whole time."
+effects = { fairness = -6, standing = -5 }
+confidence = { justice = -4 }
+set_flags = ["crown_denied", "crown_weekend"]
+followup = "crown_after"
+followup_in = 1
+[dilemma.options.why]
+fairness = "Some of them will sign something today because you said so."
+standing = "You told three friendly capitals the same thing by telephone."
+[dilemma.options.unexplained]
+text = "It works. The queue at the money changers' goes home."
+effects = { business = 1 }
+[dilemma.options.unexplained.why]
+business = "Firms stop buying foreign money, and go back to work."
+[dilemma.options.comes_out]
+text = "You had looked into four cameras and said that the crown was safe. They play it beside the page."
+effects = { press = -7, stability = -4, workers = -3 }
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "for"
+text = "There's one answer that keeps the banks open until the weekend. Please give it."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "against"
+text = "People will sign contracts this afternoon because you told them something you knew wasn't true."
+[[dilemma.options.delayed]]
+in_turns = 1
+text = "On Friday night, with the banks shut, the crown is cut by a fifth. By Monday everything that comes by ship costs more, and the factories that sell abroad are hiring."
+effects = { economy = 6, workers = -4, retirees = -2 }
+set_flags = ["crown_cut"]
+
+[[dilemma.options]]
+label = "Refuse to comment, and cut it on Friday"
+lean = 0
+headline = "No comment on the crown"
+headline_left = "Is our money safe? The {leader} won't say"
+headline_right = "One question about the crown, and a long silence"
+outcome = "'I don't comment on the currency,' you say. Nobody can remember asking you before."
+effects = { treasury = -2, standing = -2 }
+set_flags = ["crown_silent", "crown_weekend"]
+followup = "crown_after"
+followup_in = 1
+[dilemma.options.why]
+treasury = "Traders sell crowns all week, and the Treasury has to buy them."
+standing = "Friendly capitals ring up to ask, and are told nothing too."
+[dilemma.options.unexplained]
+text = "By evening, six economists have explained your silence in seven ways."
+effects = { press = -2, business = -3 }
+[dilemma.options.unexplained.why]
+press = "They came for a yes or a no."
+business = "Firms spend the week guessing, and guess expensively."
+[dilemma.options.comes_out]
+text = "You hadn't lied to anyone. You hadn't warned anyone, either, and people can't agree which matters more."
+effects = { press = 2, workers = -3 }
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "for"
+text = "You're entitled to say nothing. You aren't entitled to say what isn't so."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "The markets can read a silence. It will cost us a billion a day until Friday."
+[[dilemma.options.delayed]]
+in_turns = 1
+text = "On Friday night, with the banks shut, the crown is cut by a fifth. The traders had guessed, and were paid for it. Everything that comes by ship costs more by Monday."
+effects = { economy = 6, workers = -4, retirees = -2 }
+set_flags = ["crown_cut"]
+
+[[dilemma.options]]
+label = "Call it off, and spend to defend the crown"
+lean = 1
+headline = "Treasury steps in to hold the crown steady"
+headline_left = "Millions for the crown, and not one for the wards"
+headline_right = "The {leader} stands up for the crown"
+outcome = "The plan goes into the shredder. The Treasury buys crowns all day, and tells nobody how many."
+effects = { treasury = -7, standing = 4 }
+[dilemma.options.why]
+treasury = "Half of what was put by for a bad year."
+standing = "A country that keeps its currency keeps its lenders."
+[dilemma.options.unexplained]
+text = "The price of bread stays where it was, and nobody thinks to thank you for it."
+effects = { workers = 2, business = -3 }
+[dilemma.options.unexplained.why]
+workers = "Wages still buy what they bought last month."
+business = "Firms that sell abroad can't sell at this price."
+[dilemma.options.comes_out]
+text = "You had been told that the crown was worth less, and had spent the savings of a whole country on saying it wasn't."
+effects = { press = -4, standing = -3 }
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "for"
+text = "A weaker crown is a wage cut that nobody voted for. If we can stop it, we should."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "You'd be buying a few months, with money we can only spend once."
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.55
+text = "The crown falls anyway, on a wet Tuesday, in the middle of the day. There is nothing left to catch it with."
+effects = { economy = -4, workers = -4, retirees = -2, stability = -2 }
+set_flags = ["crown_cut"]
+
+[[dilemma.options.delayed]]
+in_turns = 4
+requires = { not_flags = ["crown_cut"] }
+text = "The crown holds. The traders who bet against it get bored, and go to bet against somebody else."
+effects = { treasury = 4, economy = 3, standing = 2 }
+
+[[dilemma.options]]
+label = "Tell the country tonight"
+tells = true
+lean = -1
+headline_left = "Told straight: our money will be worth less by Friday"
+headline_right = "The {leader} starts a rush on our own currency"
+outcome = "The rush starts before you've finished speaking. Nine minutes in, the crown has lost a third."
+effects = { treasury = -4, economy = -3, business = -3, workers = -2, press = 5, fairness = 6 }
+confidence = { finance = -4 }
+set_flags = ["crown_told"]
+[dilemma.options.why]
+treasury = "The reserves are gone in one evening."
+economy = "A third is a long way to fall in a night."
+business = "Every foreign bill went up overnight."
+workers = "Food from abroad costs more by morning."
+press = "For once, the bad news came first."
+fairness = "The cleaner and the banker heard it together."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "for"
+text = "You'll need them to believe you again one day. Start tonight."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "You'd be ringing the fire bell and locking the doors. There won't be a Friday."
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.5
+text = "It turns out that nine minutes were longer for some. Those with a bank manager's number got through. Those in the queue didn't."
+effects = { workers = -3, fairness = -3 }
+
+# ----------------------------------------------------------------------
+
+[[dilemma]]
+id = "crown_after"
+title = "What Your Word Was Worth"
+advisor = "chief_of_staff"
+followup_only = true
+deferrable = false
+tags = ["economy", "press", "arc:devaluation"]
+text = """
+The morning you were asked about the crown, a couple in Selm borrowed in Velorum's money to buy a house. They now owe a fifth more than it's worth. So do nine thousand others. And on the Thursday, somebody moved a very large sum abroad.
+"""
+[[dilemma.callbacks]]
+requires = { flags = ["crown_denied"] }
+text = "They signed because you had said that the crown was safe. They have the clip on their telephone."
+[[dilemma.callbacks]]
+requires = { flags = ["crown_silent"] }
+text = "They had asked their bank what your silence meant. The bank said that it meant nothing."
+
+[[dilemma.options]]
+label = "Pay the families the difference"
+lean = -1
+outcome = "Nine thousand families get a cheque. The letter with it says 'hardship', and doesn't say whose fault it was."
+effects = { treasury = -4, workers = 5, fairness = 4, business = -1 }
+clear_flags = ["crown_weekend"]
+[dilemma.options.why]
+treasury = "Nine thousand cheques, and none of them small."
+workers = "They kept the house."
+fairness = "Those who couldn't have guessed didn't have to pay for it."
+business = "Small firms borrowed abroad as well, and got a leaflet."
+[[dilemma.options.advice]]
+advisor = "labour"
+stance = "for"
+text = "They did what sensible people do. They listened, and then they signed. Give them their house back."
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "against"
+text = "Pay nine thousand, and I'll have ninety thousand letters by Monday. I can't tell you that they'd be wrong."
+[[dilemma.options.callbacks]]
+requires = { flags = ["crown_denied"] }
+text = "Because you had called the crown safe, people take the cheque as an apology, and ask to hear the rest of it."
+effects = { press = -2 }
+[[dilemma.options.delayed]]
+in_turns = 2
+chance = 0.45
+text = "The Beacon goes through the nine thousand cheques. Eleven hundred of them paid for a second house, by the sea."
+effects = { press = -3, fairness = -2, workers = -2 }
+
+[[dilemma.options]]
+label = "Say that you knew, and would do it again"
+lean = 1
+outcome = "'To warn you, I'd have had to warn the speculators,' you say. The couple from Selm are in the gallery."
+effects = { economy = 1, standing = 4, workers = -5, stability = -2 }
+clear_flags = ["secret_crown_friday", "crown_weekend"]
+[dilemma.options.why]
+economy = "Traders like a hard thing done."
+standing = "Three foreign treasuries have done the same."
+workers = "Nine thousand families were the price."
+stability = "What else have you told them?"
+[[dilemma.options.advice]]
+advisor = "finance"
+stance = "for"
+text = "Say it plainly. It saved more houses than it cost."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "against"
+text = "They'll believe you today. I'm thinking of the next time you tell them not to worry."
+[[dilemma.options.callbacks]]
+requires = { flags = ["crown_denied"] }
+text = "Because you had called the crown safe, your two answers are played one after the other, all week."
+effects = { press = -5, fairness = -2 }
+[[dilemma.options.callbacks]]
+requires = { flags = ["crown_silent"] }
+text = "Because you had never called the crown safe, the papers find it hard to say what you did wrong."
+effects = { press = 2 }
+[[dilemma.options.delayed]]
+in_turns = 3
+chance = 0.5
+text = "There is a rumour that petrol is running out. You say that there's plenty, and there is. The queues get longer while you're speaking."
+effects = { stability = -4, economy = -2 }
+
+[[dilemma.options]]
+label = "Open an inquiry into the Thursday money"
+lean = -1
+outcome = "Prosecutors start with one question: who moved the money, and what made them pick a Thursday?"
+effects = { fairness = 4, press = 3, business = -3, workers = -1 }
+clear_flags = ["crown_weekend"]
+[dilemma.options.why]
+fairness = "Somebody made a fortune that week, and is being asked how."
+press = "It's a good question, and it has a day of the week in it."
+business = "Every firm with a foreign account gets a letter."
+workers = "The families in Selm still owe what they owe."
+[[dilemma.options.advice]]
+advisor = "justice"
+stance = "for"
+text = "Luck like that leaves a paper trail. Let me follow it."
+[[dilemma.options.advice]]
+advisor = "chief_of_staff"
+stance = "against"
+text = "Eleven people knew before that Thursday. You and I are two of them. Are you sure of the other nine?"
+[[dilemma.options.delayed]]
+in_turns = 4
+chance = 0.85
+requires = { any_flags = ["donor_money", "donor_hidden"] }
+text = "The Thursday money was Osric Venn's. He helped to pay for your last campaign, and tells the prosecutors that he just had a feeling."
+effects = { press = -6, fairness = -4, stability = -2 }
+[[dilemma.options.delayed]]
+in_turns = 4
+chance = 0.85
+requires = { not_flags = ["donor_money", "donor_hidden", "secret_crown_friday"] }
+text = "The Thursday money belongs to a Treasury driver's brother. The driver had heard two of your ministers talking on the back seat."
+effects = { press = -3, stability = -3, fairness = 1 }
+[[dilemma.options.delayed]]
+in_turns = 4
+chance = 0.85
+requires = { flags = ["secret_crown_friday"], not_flags = ["donor_money", "donor_hidden"] }
+text = "The Thursday money went through six countries, and stops at a locked door in the seventh. The prosecutors call it a lucky guess, and don't sound sure."
+effects = { fairness = -3, press = -2 }
