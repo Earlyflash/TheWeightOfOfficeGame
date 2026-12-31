@@ -249,6 +249,31 @@ fn nothing_is_queued_or_sent_without_an_answer() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// A player who said yes before the totals went on the website (#290) has
+/// their yes set aside on loading, so nothing goes until they answer again.
+#[test]
+fn an_older_yes_sends_nothing_until_asked_again() {
+    let dir = temp_dir("older-yes");
+    let mock = Mock::start(202);
+    let old = "share_play = true\nsend_crashes = true\n";
+    let s = crate::settings::Settings::from_toml(old).unwrap();
+    let consent = Consent {
+        share: s.share_play,
+        crashes: s.send_crashes,
+    };
+    let mut t = Telemetry::start(Some(dir.clone()), Some(mock.config()), consent, identity());
+    let mut g = game();
+    t.game_start(&g);
+    play(&mut t, &mut g, 3);
+    t.session_end(Some(&g));
+    assert!(queued(&t).is_empty());
+    assert!(mock.requests().is_empty());
+    t.set_consent(yes());
+    t.game_start(&g);
+    assert!(!queued(&t).is_empty());
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
 #[test]
 fn with_both_off_nothing_is_queued_and_no_request_is_made() {
     let mock = Mock::start(202);
