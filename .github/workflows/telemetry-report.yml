@@ -11,9 +11,9 @@ name: Telemetry report
 #
 # On Mondays it also makes the public totals for the website's Statistics
 # page (#290) and, if they changed, opens a pull request into next with the
-# release app's token. That part is off until the repo variable
-# PUBLIC_STATS_PR is "true", because the app first needs the "Pull requests:
-# Read and write" permission (docs/TELEMETRY.md, "Public statistics").
+# release app's token. That part runs only while the repo variable
+# PUBLIC_STATS_PR is "true", and the app needs the "Pull requests: Read and
+# write" permission (docs/TELEMETRY.md, "Public statistics").
 #
 # This repo is public, so its logs are too: nothing here prints player data,
 # the report or the key. The data lives only in the runner's temp folder.

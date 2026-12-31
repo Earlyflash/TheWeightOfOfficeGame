@@ -487,7 +487,8 @@ them in `docs/PRIVACY.md`, "On the game's website":
   secret briefings and secret options (spoilers).
 
 **The weekly pull request** is a step of the Telemetry report workflow, on
-Mondays, and is **off** until Paul turns it on:
+Mondays. It runs only while both of these are in place (Paul set them up on
+31 Dec 2026); set the variable to anything else to stop it:
 
 1. GitHub → Settings → Developer settings → GitHub Apps → the release bot →
    Permissions → **Pull requests: Read and write**, save, then accept the new
