@@ -15,6 +15,11 @@ use std::path::{Path, PathBuf};
 
 const FILE: &str = "settings.toml";
 
+/// Which wording of "Share how I play?" is in force. Raise it when what
+/// happens to shared games changes, and everyone who said yes is asked
+/// again. 1: totals across all players go on the game's website (#290).
+pub(crate) const SHARE_TERMS: u32 = 1;
+
 /// Window sizes offered for windowed mode, in points.
 pub(crate) const RESOLUTIONS: [[u32; 2]; 5] = [
     [1280, 720],
@@ -101,6 +106,9 @@ pub(crate) struct Settings {
     pub share_play: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub send_crashes: Option<bool>,
+    /// The [`SHARE_TERMS`] that `share_play` was answered under; 0 in a file
+    /// from before it was kept.
+    pub share_terms: u32,
     /// A random install ID and secret, made on first run and reset on
     /// request. Never derived from the hardware.
     pub install_id: String,
@@ -136,6 +144,7 @@ impl Default for Settings {
             keys: Bindings::default(),
             share_play: None,
             send_crashes: None,
+            share_terms: 0,
             install_id: String::new(),
             install_secret: String::new(),
         }
@@ -155,6 +164,11 @@ impl Settings {
             *v = (*v).min(100);
         }
         s.keys.settle();
+        // A yes to earlier wording isn't a yes to this one: ask again. A no
+        // stands, since nothing is shared either way.
+        if s.share_play == Some(true) && s.share_terms < SHARE_TERMS {
+            s.share_play = None;
+        }
         Ok(s)
     }
 
@@ -235,6 +249,7 @@ mod tests {
             reduced_motion: true,
             share_play: Some(true),
             send_crashes: Some(false),
+            share_terms: SHARE_TERMS,
             install_id: "0b6e4f1c-6a8e-4c1e-9d43-5b2f3a1c7e90".into(),
             font: BodyFont::Dyslexic,
             line_spacing: LineSpacing::Wide,
@@ -322,6 +337,18 @@ mod tests {
         // An older file has no consent answers: the card asks.
         assert_eq!(s.share_play, None);
         assert_eq!(s.send_crashes, None);
+    }
+
+    /// Players who said yes before totals went on the website (#290) are
+    /// asked the play question once more; other answers stand.
+    #[test]
+    fn a_yes_to_older_wording_is_asked_again() {
+        let s = Settings::from_toml("share_play = true\nsend_crashes = true\n").unwrap();
+        assert_eq!((s.share_play, s.send_crashes), (None, Some(true)));
+        let s = Settings::from_toml("share_play = false\nsend_crashes = false\n").unwrap();
+        assert_eq!((s.share_play, s.send_crashes), (Some(false), Some(false)));
+        let now = format!("share_play = true\nshare_terms = {SHARE_TERMS}\n");
+        assert_eq!(Settings::from_toml(&now).unwrap().share_play, Some(true));
     }
 
     #[test]

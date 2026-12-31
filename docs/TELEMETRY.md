@@ -12,6 +12,8 @@ reference for the whole design. The work is tracked in #89:
 - **#256, analysis:** `polsim telemetry`; see **Analysis** below.
 - **#262, the dashboard:** a private live view in `telemetry/dashboard/`;
   see **Dashboard** below.
+- **#290, the public page:** totals on the website; see **Public
+  statistics** below.
 
 ## Design
 
@@ -454,6 +456,48 @@ node telemetry/dashboard/scripts/upload-report.mjs https://dashboard.weight-of-o
   that way: no `cat`, artifact upload or debug output of the data.
 - **Rotating the report key** also means updating the secret.
 
+### Public statistics
+
+The website's Statistics page (`/statistics/`, #290) shows totals from
+`site/data/play-stats.json`. The site never reads the database: only that
+finished file reaches it, by pull request.
+
+```sh
+polsim telemetry public telemetry-data --out site/data/play-stats.json
+```
+
+The rules are in `crates/polsim/src/public_stats.rs`, and players are told
+them in `docs/PRIVACY.md`, "On the game's website":
+
+- **Whose games count:** those on a release whose `docs/PRIVACY.md` has that
+  section (read from git at the game's version, so no new telemetry field).
+  That release sets aside every earlier yes (`settings::SHARE_TERMS`), so a
+  game shared from it was agreed to under the new wording. A game *started*
+  on an older release can't slip in: a save only loads on the content it was
+  started with, so releases whose content matches an older one don't count.
+  A replay without a timing file came with a crash report, not from "Share
+  how I play", and never counts.
+- **Small groups:** every figure needs 10 games from 3 players. What is left
+  out of a breakdown is lumped into "Other", which must be that big too, or it
+  takes in the next smallest group. Unfinished games are a group like any
+  other. A dilemma's least popular option shows only when all its options do.
+- **Small changes:** the file is rewritten only when the number of games has
+  moved by 10, so two versions of it never show what one game added.
+- **Never shown:** anything on crashes, systems, settings, dates or seconds;
+  secret briefings and secret options (spoilers).
+
+**The weekly pull request** is a step of the Telemetry report workflow, on
+Mondays. It runs only while both of these are in place (Paul set them up on
+31 Dec 2026); set the variable to anything else to stop it:
+
+1. GitHub → Settings → Developer settings → GitHub Apps → the release bot →
+   Permissions → **Pull requests: Read and write**, save, then accept the new
+   permission on the app's installation.
+2. `gh variable set PUBLIC_STATS_PR --body true`
+
+If the wording in `docs/PRIVACY.md` about sharing ever changes again, raise
+`SHARE_TERMS` so that players are asked again.
+
 ### Working on the dashboard
 
 ```sh
@@ -481,7 +525,8 @@ The game's side, in `crates/game` (`src/telemetry.rs` and
   d-pad) move between the buttons, Enter picks. **Continue** stays disabled
   until both are answered. The answers are `share_play` and `send_crashes`
   in `settings.toml`; a file without them (first run, or an older file)
-  brings the card back.
+  brings the card back. `share_terms` records which wording was agreed to: a
+  yes to older wording is asked again, with only that question on the card.
 - **"Exactly what we collect"** opens `docs/PRIVACY.md`, built in with
   `include_str!` and drawn as a page in the game's style, with **Open
   online** (the GitHub copy) and **Back**. Opened from the card, it can
@@ -492,7 +537,7 @@ The game's side, in `crates/game` (`src/telemetry.rs` and
   pretty-printed) and the privacy page. Turning a toggle off deletes the
   queued items of that kind.
 - Screenshots: `--consent [share,dont]` shows the card (with answers
-  picked), `--privacy` the page, `--options privacy` the tab.
+  picked; `--consent again` for a player being asked again), `--privacy` the page, `--options privacy` the tab.
 
 ### Identity
 
