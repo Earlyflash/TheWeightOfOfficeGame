@@ -47,6 +47,10 @@ pub(crate) struct Palette {
     /// Quiet text on manila (captions, headings, asides). The newspaper's
     /// [`Palette::ink_faded`] is too pale to read there (#637).
     pub ink_aside: Color32,
+    /// Good and bad words on manila, where [`Palette::ink_good`] and
+    /// [`Palette::ink_bad`] are too pale to read (#659).
+    pub tan_good: Color32,
+    pub tan_bad: Color32,
     /// Dark text on paper, and its green and red for good and bad changes.
     pub ink: Color32,
     pub ink_good: Color32,
@@ -116,6 +120,8 @@ impl Palette {
         manila: Color32::from_rgb(196, 160, 98),
         manila_dark: Color32::from_rgb(142, 108, 62),
         ink_aside: Color32::from_rgb(70, 52, 34),
+        tan_good: Color32::from_rgb(8, 66, 28),
+        tan_bad: Color32::from_rgb(116, 14, 10),
         ink: Color32::from_rgb(40, 32, 30),
         ink_good: Color32::from_rgb(30, 104, 52),
         ink_bad: Color32::from_rgb(160, 40, 32),
@@ -175,6 +181,8 @@ impl Palette {
         bad: Color32::from_rgb(235, 150, 50),
         ink_good: Color32::from_rgb(30, 84, 160),
         ink_bad: Color32::from_rgb(160, 84, 10),
+        tan_good: Color32::from_rgb(12, 52, 122),
+        tan_bad: Color32::from_rgb(98, 42, 0),
         ink_worried: Color32::from_rgb(110, 90, 40),
         parties: [
             Color32::from_rgb(247, 196, 106),
@@ -200,6 +208,8 @@ impl Palette {
         ink_bad: Color32::from_rgb(140, 0, 0),
         ink_faded: Color32::from_rgb(56, 50, 48),
         ink_aside: Color32::from_rgb(48, 34, 22),
+        tan_good: Color32::from_rgb(0, 56, 20),
+        tan_bad: Color32::from_rgb(100, 0, 0),
         ink_echo: Color32::from_rgb(10, 36, 110),
         ..Palette::STANDARD
     };
@@ -1239,12 +1249,39 @@ mod tests {
             ("bad on card", |p| contrast(p.bad, p.card)),
             ("ink on manila", |p| contrast(p.ink, p.manila)),
             ("quiet ink on manila", |p| contrast(p.ink_aside, p.manila)),
+            ("good on manila", |p| contrast(p.tan_good, p.manila)),
+            ("bad on manila", |p| contrast(p.tan_bad, p.manila)),
             ("faded ink on newsprint", |p| {
                 contrast(p.ink_faded, p.newsprint)
             }),
         ] {
             assert!(f(&h) > f(&s), "{name}: high contrast is no higher");
             assert!(f(&h) >= 4.5, "{name}: below WCAG AA");
+        }
+    }
+
+    /// "For" and "against" a great project, and the meters its strip on the
+    /// budget moves (#659). Darker must not mean alike: each keeps its hue.
+    #[test]
+    fn good_and_bad_words_on_tan_paper_are_readable_and_tell_apart() {
+        for c in Colours::ALL {
+            let p = Palette::of(c);
+            for (name, ink) in [("good", p.tan_good), ("bad", p.tan_bad)] {
+                let words = contrast(ink, p.manila);
+                assert!(words >= 4.5, "{c:?}: {name} is {words:.2} to 1, too faint");
+            }
+            // How much bluer than red (or greener, outside the colour-blind
+            // palette, whose pair must differ in blue and yellow).
+            let cool = |k: Color32| {
+                let other = if c == Colours::Colourblind {
+                    k.b()
+                } else {
+                    k.g()
+                };
+                i32::from(other) - i32::from(k.r())
+            };
+            let apart = cool(p.tan_good) - cool(p.tan_bad);
+            assert!(apart >= 100, "{c:?}: good and bad are {apart} apart");
         }
     }
 
