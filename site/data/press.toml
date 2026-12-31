@@ -1,13 +1,108 @@
-# Screenshots on the website's Press kit page and in its zip, in order: file
-# names in docs/screenshots/ without ".png". Keep the list short: Cloudflare
-# refuses to deploy a file over 25 MiB (scripts/build-site.sh checks).
-shots = [
-  "cabinet-room-debate",
-  "in-tray-open",
-  "your-party-election",
-  "day-night-crisis",
-  "day-night-dawn-report",
-  "decision-map",
-  "coalition-deal",
-  "legacy-recap-win",
-]
+# The website's Press kit page: its fact sheet and pictures. The words are
+# in site/content/press.md. Pictures are made by scripts/site-assets.sh
+# (--press for these alone) in site/static/generated/press/.
+
+[[fact]]
+name = "Title"
+text = "The Weight of Office (working title)"
+[[fact]]
+name = "Developer"
+text = "Paul (Earlyflash), independent and solo"
+[[fact]]
+name = "Genre"
+text = "Political decision game, single player"
+[[fact]]
+name = "Platforms"
+text = "Windows 10 and 11, and Linux (x86_64). Steam planned"
+[[fact]]
+name = "Status"
+text = "In development, with free tester builds"
+[[fact]]
+name = "Price"
+text = "To be announced. No adverts, DLC or paid extras"
+[[fact]]
+name = "Release date"
+text = "To be announced"
+[[fact]]
+name = "Language"
+text = "English"
+[[fact]]
+name = "Controls"
+text = "Mouse, keyboard or controller, with keys you can change"
+[[fact]]
+name = "Accessibility"
+text = "Colour-blind and high-contrast palettes, a dyslexia-friendly font, larger text, reduced motion, subjects you can skip"
+
+# Screenshots, in page order: `file` is press/<file>.png.
+[[shot]]
+file = "desk"
+title = "The desk"
+text = "Read the paper, hear the room, then choose. Pick an option and the ministers who object say so."
+alt = "A dilemma called Midsummer about a surveillance law, with eight ministers in a row, one arguing against the chosen option."
+[[shot]]
+file = "accounts"
+title = "Two ministers, two stories"
+text = "Is the crowd peaceful? Interior and Labour disagree on the facts. You can ask one to put it in writing."
+alt = "Two ministers' speech bubbles give opposite accounts of a protest in Liberty Square, above four options."
+[[shot]]
+file = "secret"
+title = "Reasons you can't give"
+text = "Some decisions can't be explained in public without burning the person who warned you."
+alt = "A secret paper about three grain ships, stamped not to leave this room, with ministers for and against turning them away."
+[[shot]]
+file = "two-papers"
+title = "Two papers, one evening"
+text = "There is time for one. Your ministers settle the other, their way."
+alt = "Two papers side by side, one about a single dose of medicine and one about a minister's husband."
+[[shot]]
+file = "crisis"
+title = "Long crises"
+text = "A run on a bank unfolds over months, and each answer sets up the next."
+alt = "The first paper of five in a banking crisis, with four options from guaranteeing deposits to closing the bank."
+[[shot]]
+file = "question-time"
+title = "Question time"
+text = "Deflect, attack or concede. The gallery remembers which."
+alt = "Question time in parliament: a question about farm prices with three possible answers."
+[[shot]]
+file = "budget"
+title = "The budget"
+text = "Tax, welfare, defence and infrastructure, set once a year and felt all year."
+alt = "The year two budget, with four sliders and the groups each one pleases or upsets."
+[[shot]]
+file = "great-projects"
+title = "One great project"
+text = "Put your name to a railway, a care service or a port. It won't be finished inside one term."
+alt = "Six great projects to choose from, with a northern railway open and two ministers arguing over it."
+[[shot]]
+file = "newspaper"
+title = "The Calder Courier"
+text = "The morning after, the papers have their own version."
+alt = "The front page of The Calder Courier reporting a public housebuilding programme."
+[[shot]]
+file = "election-night"
+title = "Election night"
+text = "151 seats counted region by region. Fall short of 76 and you need a deal."
+alt = "Election night: a map of Calder's five regions and a seat chart showing a hung parliament."
+[[shot]]
+file = "history"
+title = "History's verdict"
+text = "An admiring biography, a hostile one and a school textbook, all about you."
+alt = "The end of a game: a biography of the President describes how their government fell."
+
+# Scenes drawn by the game with no text over them: `file` is renders/<file>.png.
+[[scene]]
+file = "title"
+alt = "The title screen: a domed parliament at sunset with the game's menu."
+[[scene]]
+file = "office-spring-day"
+alt = "The President's office on a spring day."
+[[scene]]
+file = "office-summer-night"
+alt = "The President's office on a summer night."
+[[scene]]
+file = "office-autumn-dusk"
+alt = "The President's office at dusk in autumn."
+[[scene]]
+file = "office-winter-dawn"
+alt = "The President's office at dawn in winter."
