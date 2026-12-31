@@ -3,9 +3,14 @@ name: Keep auto-merge PRs up to date with next
 # The next ruleset requires a PR to be up to date with next before it merges
 # (scripts/setup-next-branch.sh), so two builds that pass alone can't land
 # together and break next. Whenever next moves, this merges next into every
-# open auto-merge PR that has fallen behind, then re-runs CI on it. Commits
-# made with the workflow token don't start pull_request runs, so CI is started
-# with workflow_dispatch; its gate checks land on the PR's new head commit.
+# open auto-merge PR that has fallen behind.
+#
+# The merge is made as the "release bot" GitHub App (setup: RELEASING.md,
+# "Weekly releases"), so CI starts on it by itself like on any other push. A
+# commit made with the default token instead leaves the PR's checks waiting
+# behind an "Approve workflows to run" button, and the PR stuck. Don't start
+# CI from here as well: it would run twice.
+#
 # It also runs when a PR turns auto-merge on, in case it started out behind.
 # A PR that conflicts with next is left for the 06:05 tidy-up to rebase.
 on:
@@ -20,19 +25,29 @@ concurrency:
   group: update-behind-prs
   cancel-in-progress: false
 
+# The default token only reads. The app's token does the merging.
 permissions:
-  contents: write
-  pull-requests: write
-  actions: write
+  contents: read
+  pull-requests: read
 
 jobs:
   update:
     name: Update PRs that are behind next
+    # A PR from a fork can't read the app's key, and is never updated anyway.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
-      - name: Merge next into each behind auto-merge PR and re-run CI
+      - name: Get a release bot token
+        id: app
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write # all it needs, whatever the app is allowed
+      - name: Merge next into each behind auto-merge PR
         env:
           GH_TOKEN: ${{ github.token }}
+          APP_TOKEN: ${{ steps.app.outputs.token }}
           REPO: ${{ github.repository }}
         run: |
           # Same-repo, non-draft PRs into next with auto-merge on. Never the
@@ -44,28 +59,12 @@ jobs:
           while read -r n ref sha; do
             behind="$(gh api "repos/$REPO/compare/next...$sha" --jq .behind_by)"
             [[ "$behind" -gt 0 ]] || { echo "#$n is up to date"; continue; }
-            if ! gh api -X PUT "repos/$REPO/pulls/$n/update-branch" -f expected_head_sha="$sha" --silent; then
+            # Merging a branch needs only contents: write; the pull request
+            # "update branch" call would need more than the app is allowed.
+            if ! new="$(GH_TOKEN="$APP_TOKEN" gh api -X POST "repos/$REPO/merges" \
+              -f base="$ref" -f head=next -f commit_message="Merge branch 'next' into $ref" --jq .sha)"; then
               echo "::warning::#$n ($ref) could not be updated from next (conflict?); the tidy-up will rebase it."
               continue
             fi
-            # update-branch is asynchronous: wait for the new head commit
-            # before starting CI, so CI tests the merged code.
-            for _ in $(seq 30); do
-              new="$(gh api "repos/$REPO/pulls/$n" --jq .head.sha)"
-              [[ "$new" != "$sha" ]] && break
-              sleep 2
-            done
-            if [[ "$new" == "$sha" ]]; then
-              echo "::warning::#$n did not move after update-branch; skipping CI dispatch."
-              continue
-            fi
-            # A branch from before ci.yml had the gates_only input rejects it,
-            # so fall back to a plain run there.
-            api="repos/$REPO/actions/workflows/ci.yml/dispatches"
-            if ! gh api -X POST "$api" -f ref="$ref" -f "inputs[gates_only]=true" --silent \
-              && ! gh api -X POST "$api" -f ref="$ref" --silent; then
-              echo "::warning::#$n ($ref) was updated but CI could not be started; push to it or run CI by hand."
-              continue
-            fi
-            echo "#$n ($ref) merged next in (was $behind behind) and CI restarted on ${new:0:7}"
+            echo "#$n ($ref) merged next in (was $behind behind): ${new:0:7}, CI starts by itself"
           done
