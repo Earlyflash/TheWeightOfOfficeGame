@@ -1,0 +1,30 @@
+# What drives how the game is made (#697), shown on the Vision page.
+# Paul approved this wording on 31 Dec 2026: ask before changing it.
+
+[[principle]]
+title = "We’re transparent."
+text = "The code, the statistics and the way we build are open for anyone to look at."
+
+[[principle]]
+title = "It should teach you something."
+text = "We want people to finish with a better feel for how hard leading is."
+
+[[principle]]
+title = "We’re fair."
+text = "We don’t push a side. Every option gets an honest case."
+
+[[principle]]
+title = "We’re honest about AI."
+text = "We say where we used it, and that the game wouldn’t exist without it."
+
+[[principle]]
+title = "We only collect what you agree to share."
+text = "We tell you what it is and what it’s for."
+
+[[principle]]
+title = "Nothing extra to sell you."
+text = "No adverts, no DLC, no EULA."
+
+[[principle]]
+title = "It’s for everyone."
+text = "Readable fonts, large text and colour-blind options are part of the game, not an afterthought."
