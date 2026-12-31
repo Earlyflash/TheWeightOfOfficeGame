@@ -516,6 +516,32 @@ deflect = "I would hope that a wreath doesn't need a translator."
 attack = "He counted the wreaths. He might have asked about the people they were for!"
 concede = "That I was sorry in both places. The files say more, and I should have sent them as well."
 
+# Eleven days of tablets (eleven_days.toml): the lorries still have the blame,
+# or you told the country and people ran for the chemist.
+[[question]]
+id = "tablets_lorries"
+topic = "The late lorries"
+minister = "health"
+weight = 8
+requires = { flags = ["secret_eleven_days", "tablets_half"] }
+text = "My constituents went to the chemist and came home with half a box, because a lorry was late. I've rung every haulier in Calder. Will the {leader} name one lorry?"
+truth = "It was a fair question. You could have named a road, a driver and a day, and all three would have been made up."
+deflect = "I don't keep a list of lorries. I expect that they keep one of me."
+attack = "He has rung every haulier in Calder! I hope that he paid for the calls himself!"
+concede = "It wasn't the lorries, and I can't say more than that today. The drivers have my apology."
+
+[[question]]
+id = "tablets_queues"
+topic = "The queues at the chemists'"
+minister = "health"
+weight = 6
+requires = { flags = ["tablets_told"] }
+text = "The {leader} asked the country not to rush to the chemist, and by six the next morning it had. What did {they} think would happen?"
+truth = "It was a fair question. You thought that most people would share, and most people did. It wasn't enough."
+deflect = "I thought that people should know what was on the shelf. I still do."
+attack = "He'd have told nobody, and been first in the queue!"
+concede = "I thought that more of us would share. I'd still rather be wrong about that than have kept it quiet."
+
 # The devaluation (devaluation.toml). While the crown still holds: you called
 # the cut off, and only the cabinet knows that there was one to call off.
 [[question]]
