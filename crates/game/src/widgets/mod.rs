@@ -51,7 +51,7 @@ pub(crate) use capital::{capital_pips, set_spend};
 pub(crate) use coalition::coalition_card;
 pub(crate) use crisis::{FolderPlace, crisis_folder, crisis_section, folder_room};
 pub(crate) use decision_map::decision_map;
-pub(crate) use dilemma::{Decision, dilemma_card, full_paper, select_option};
+pub(crate) use dilemma::{Decision, dilemma_card, full_paper, select_option, selected_option};
 pub(crate) use election_night::{election_night, verdict_shown};
 pub(crate) use evening::{close_evening, evening_card, evening_open, pick_paper};
 pub(crate) use frame::{Kind, Pixel, plaque};

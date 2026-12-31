@@ -72,7 +72,7 @@ impl LeaderApp {
     }
 }
 
-fn save_png(
+pub(crate) fn save_png(
     path: &std::path::Path,
     img: &egui::ColorImage,
 ) -> Result<(), Box<dyn std::error::Error>> {

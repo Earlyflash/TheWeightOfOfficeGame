@@ -1,6 +1,7 @@
 //! The main game screen: top bar, side panels and the central card.
 
 use super::game_over::{OverChoice, game_over_card};
+use super::hardest;
 use super::office_scene;
 use super::outside;
 use super::scenery;
@@ -311,7 +312,9 @@ impl LeaderApp {
             self.news.as_ref(),
             &self.profile,
             keys.confirm,
+            matches!(self.screen, Screen::Over) && !self.thinking.hardest().is_empty(),
         );
+        let thinking = &mut self.thinking;
         let shown_turn = &mut self.shown_turn;
         let handover = &mut self.handover;
         let mut next: Option<Screen> = None;
@@ -461,7 +464,10 @@ impl LeaderApp {
                             .and_then(|d| match d {
                                 Decision::Choose(i, spend) => Some(game.choose_spending(i, spend)),
                                 Decision::Defer => Some(game.defer()),
-                                Decision::TimeOut => Some(game.time_out()),
+                                Decision::TimeOut => {
+                                    thinking.lapse(game);
+                                    Some(game.time_out())
+                                }
                                 // Free to change until you decide.
                                 Decision::Back(who) => {
                                     backed = game.back(who.as_deref()).is_ok();
@@ -517,18 +523,35 @@ impl LeaderApp {
                             });
                         }
                     }
-                    Screen::Over => match game_over_card(ui, game, portraits, seen) {
-                        OverChoice::Scenario(id) => play_next = Some(id),
-                        OverChoice::Country => old_country = true,
-                        OverChoice::Published(b) => book = Some(b),
-                        OverChoice::Writing => {}
-                        OverChoice::Opposition if game.lead_opposition().is_ok() => {
-                            next = Some(Screen::Playing);
+                    Screen::Over if hardest::is_open(ui.ctx()) => {
+                        let papers = thinking.hardest();
+                        match hardest::page(ui, game, &papers, keys) {
+                            // On to where they were going when it asked.
+                            Some(OverChoice::Scenario(id)) => play_next = Some(id),
+                            Some(OverChoice::Country) => old_country = true,
+                            Some(OverChoice::Title) => next = Some(Screen::Title),
+                            Some(OverChoice::Opposition) if game.lead_opposition().is_ok() => {
+                                next = Some(Screen::Playing);
+                            }
+                            _ => {}
                         }
-                        OverChoice::Title => next = Some(Screen::Title),
-                        _ if keys.confirm => next = Some(Screen::Title),
-                        _ => {}
-                    },
+                    }
+                    Screen::Over => {
+                        let choice = game_over_card(ui, game, portraits, seen);
+                        let timed = seen.4;
+                        match hardest::ask_first(ui.ctx(), timed, choice, keys.confirm) {
+                            OverChoice::Scenario(id) => play_next = Some(id),
+                            OverChoice::Country => old_country = true,
+                            OverChoice::Published(b) => book = Some(b),
+                            OverChoice::Writing => {}
+                            OverChoice::Opposition if game.lead_opposition().is_ok() => {
+                                next = Some(Screen::Playing);
+                            }
+                            OverChoice::Title => next = Some(Screen::Title),
+                            _ if keys.confirm => next = Some(Screen::Title),
+                            _ => {}
+                        }
+                    }
                     _ => {}
                 }
             });
