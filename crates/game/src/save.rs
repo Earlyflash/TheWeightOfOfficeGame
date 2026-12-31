@@ -228,6 +228,7 @@ impl LeaderApp {
                 self.title.inherit.past = None;
                 self.telemetry.use_slot(slot);
                 self.telemetry.game_resumed(&g);
+                self.thinking = crate::thinking::Thinking::load(&dir, slot, &g);
                 self.put_in_play(g);
                 self.fresh_game = !same;
                 self.news = None;
@@ -253,6 +254,7 @@ impl LeaderApp {
             if let Err(e) = std::fs::remove_file(&path) {
                 eprintln!("deleting {} failed: {e}", path.display());
             }
+            crate::thinking::remove(&dir, slot);
         }
         self.refresh_careers();
     }
@@ -285,6 +287,9 @@ impl LeaderApp {
         if game.is_over() {
             crate::replay::write_last_game(game, &dir);
             let _ = std::fs::remove_file(&path);
+            // The last decision's time is still wanted, for this sitting.
+            self.thinking.catch_up(game);
+            crate::thinking::remove(&dir, self.slot);
             self.record_result();
             return;
         }
@@ -298,6 +303,18 @@ impl LeaderApp {
         })();
         if let Err(e) = result {
             eprintln!("autosave to {} failed: {e}", path.display());
+        }
+        self.keep_thinking();
+    }
+
+    /// Write how long each decision has taken beside the save, with the time
+    /// so far on the one under way.
+    pub(crate) fn keep_thinking(&mut self) {
+        if let (true, Some(game), Some(dir)) = (self.saving_enabled(), &self.game, save_dir())
+            && !game.is_over()
+        {
+            self.thinking.catch_up(game);
+            self.thinking.save(&dir, self.slot);
         }
     }
 }

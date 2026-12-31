@@ -162,7 +162,9 @@ is in it.
 - file paths on your computer (a crash log names only the game's own code
   files), other software on your computer, or the time of day (dates
   only);
-- anything you type.
+- anything you type;
+- the times the game keeps for "Which one was hardest for you?", your answer
+  and the cards you make from it. They stay on your computer.
 
 ## Your IDs
 

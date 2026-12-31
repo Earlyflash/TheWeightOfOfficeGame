@@ -372,6 +372,11 @@ pub(super) fn selection_key(game: &Game) -> egui::Id {
     egui::Id::unique(("selected-option", id, game.state.turn))
 }
 
+/// The option of the current dilemma the player has open.
+pub(crate) fn selected_option(ctx: &egui::Context, game: &Game) -> Option<usize> {
+    crate::memory::game(ctx).get(selection_key(game)).flatten()
+}
+
 /// Select option `index` of the current dilemma (for `--select`).
 pub(crate) fn select_option(ctx: &egui::Context, game: &Game, index: usize) {
     crate::memory::game(ctx).set(selection_key(game), Some(index));
