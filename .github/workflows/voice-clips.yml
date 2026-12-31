@@ -59,7 +59,12 @@ jobs:
           restore-keys: ${{ steps.key.outputs.voice }}-
       - name: Speak the lines that are new or were edited
         if: steps.cache.outputs.cache-hit != 'true'
-        run: scripts/gen-voice.sh
+        # The Rust cache brings back target/ with most files pruned, which
+        # leaves half a Python environment in target/voice that pip can't
+        # run from, so install the voice afresh.
+        run: |
+          rm -rf target/voice
+          scripts/gen-voice.sh
       - name: Every line has its clip
         run: scripts/gen-voice.sh --check
       - name: Keep the clips for next time
