@@ -1,15 +1,17 @@
 {% extends "base.html" %}
 {% block content %}
 {% set world = load_data(path="data/world.toml") %}
+{% set pitch = load_data(path="data/pitch.toml") %}
 <section class="hero" aria-labelledby="pitch">
-  <div class="window frame" role="img" aria-label="The President’s office, drawn by the game: a desk under the window, the capital outside, the light changing from day to night.">
-    <div class="window-day" style="background-image: url('{{ get_url(path='generated/renders/office-spring-day.png') }}')"></div>
-    <div class="window-night" style="background-image: url('{{ get_url(path='generated/renders/office-spring-night.png') }}')"></div>
+  <div class="skyline frame" role="img" aria-label="Calder’s parliament at dusk, in pixel art: lit windows, the national flag and lamps across the plaza. The picture fades between the capital’s five parliament buildings.">
+    {% for b in ["old-assembly", "river-hall", "spire-palace", "glass-forum", "high-senate"] %}
+    <div style="background-image: url('{{ get_url(path='generated/renders/parliament-' ~ b ~ '.png') }}')"></div>
+    {% endfor %}
   </div>
   <div class="pitch frame paper">
     <h1 id="pitch" class="nameplate">The Weight of Office</h1>
-    <p class="lede">You are the President of the Republic of Calder. Every quarter a folder lands on your desk, your cabinet argues over it, and whatever you choose, someone gets hurt.</p>
-    <p>Keep the treasury afloat, the press at bay and your coalition together for two terms. You only see the country through your ministers, and each of them has a brief to defend.</p>
+    <p class="lede">{{ pitch.lede }}</p>
+    <p>{{ pitch.world }} <a href="{{ get_url(path='/vision/') }}">Why this game exists</a>.</p>
     <p class="cta">
       <a class="button big" href="{{ config.extra.download }}">Download for Windows or Linux</a>
       <span class="note">Free tester builds: early, unsigned and changing every week. <a href="{{ get_url(path='/testers/') }}">How to install</a>.</span>
@@ -33,6 +35,22 @@
     </figure>
     {% endfor %}
   </div>
+</section>
+
+<section class="openness" aria-labelledby="open-title">
+  <h2 id="open-title" class="nameplate">{{ pitch.openness_title }}</h2>
+  <p>{{ pitch.openness_intro }}</p>
+  <ul class="open-list">
+    {% for o in pitch.openness %}
+    <li class="frame paper"><h3>{{ o.title }}</h3><p>{{ o.text }}</p></li>
+    {% endfor %}
+  </ul>
+  <p class="open-links">
+    <a class="button" href="{{ config.extra.repo }}">Read the code</a>
+    <a class="button" href="{{ get_url(path='/privacy/') }}">What we collect</a>
+    <a class="button" href="{{ get_url(path='/statistics/') }}">See the statistics</a>
+    <a class="button" href="{{ get_url(path='/ai/') }}">How we use AI</a>
+  </p>
 </section>
 
 <section class="scenes" aria-labelledby="scenes-title">

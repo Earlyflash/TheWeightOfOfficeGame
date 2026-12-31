@@ -89,12 +89,15 @@ h1.nameplate { font-size: clamp(1.3rem, 4vw, 2.2rem); }
 }
 .paper .bubble { color: var(--text); }
 
-// Hero: the office window, slowly passing from day to night.
-.hero { display: grid; grid-template-columns: 1.25fr 1fr; gap: 1.5rem; align-items: stretch; margin-bottom: 2.5rem; }
-.window { position: relative; min-height: 20rem; overflow: hidden; padding: 0; }
-.window > div { position: absolute; inset: 0; background-size: cover; background-position: 18% 30%; image-rendering: pixelated; }
-.window-night { opacity: 0; animation: nightfall 24s ease-in-out infinite alternate; }
-@keyframes nightfall { 0%, 30% { opacity: 0; } 70%, 100% { opacity: 1; } }
+// Hero: Calder's parliament buildings, one slowly fading into the next, with
+// the pitch overlapping the plaza.
+.hero { margin-bottom: 2.5rem; }
+.skyline { position: relative; aspect-ratio: 2 / 1; overflow: hidden; }
+.skyline > div { position: absolute; inset: 0; background-size: cover; background-position: 50% 75%; image-rendering: pixelated; opacity: 0; animation: skyline 50s linear infinite; }
+@for $i from 1 through 5 { .skyline > div:nth-child(#{$i}) { animation-delay: ($i - 1) * 10s - 2s; } }
+.skyline > div:first-child { opacity: 1; animation: none; }
+@keyframes skyline { 0% { opacity: 0; } 4%, 20% { opacity: 1; } 24%, 100% { opacity: 0; } }
+.hero .pitch { position: relative; max-width: 52rem; margin: -5rem auto 0; }
 .pitch { padding: 1.5rem; }
 .lede { font-size: 1.2rem; }
 .cta { display: flex; flex-direction: column; align-items: flex-start; gap: 0.6rem; margin-top: 1.5rem; }
@@ -107,6 +110,14 @@ section > h2.nameplate { margin-top: 0.5rem; }
 .panel { margin: 0; padding: 0.5rem; display: flex; flex-direction: column; gap: 0.6rem; }
 .panel img { border: 2 * $px solid var(--outline); aspect-ratio: 16 / 10; object-fit: cover; image-rendering: auto; }
 .panel figcaption { padding: 0 0.3rem 0.4rem; }
+
+// How openly the game is made.
+.openness { margin-bottom: 2.5rem; }
+.open-list { list-style: none; padding: 0; margin: 0 0 1.25rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1rem; }
+.open-list li { padding: 0.9rem 1rem; }
+.open-list h3 { margin: 0 0 0.4rem; font-size: 1rem; }
+.open-list p { margin: 0; }
+.open-links { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 
 .scene-row { display: grid; grid-template-columns: 2fr 1fr; gap: 1.25rem; margin-bottom: 2.5rem; }
 .scene { margin: 0; padding: 0.5rem; }
@@ -145,6 +156,12 @@ section > h2.nameplate { margin-top: 0.5rem; }
 .who { font-weight: bold; }
 .role { font-size: 0.85rem; color: var(--muted); }
 
+// The Vision page: the drawn signature and the principles.
+.page h2.nameplate { color: var(--outline); }
+.signature { display: block; width: 9.5rem; margin: 0.5rem 0 0; fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.principles { padding-left: 1.5rem; }
+.principles li { margin-bottom: 0.6rem; }
+
 // Inner pages.
 .banner {
   height: clamp(8rem, 22vw, 14rem); margin-bottom: -2.5rem; background: var(--banner) 18% 30% / cover no-repeat, var(--night);
@@ -169,13 +186,13 @@ section > h2.nameplate { margin-top: 0.5rem; }
 .access input { width: 1.1rem; height: 1.1rem; accent-color: var(--selected); vertical-align: middle; }
 
 @media (max-width: 52rem) {
-  .hero, .scene-row { grid-template-columns: 1fr; }
-  .window { min-height: 14rem; }
+  .scene-row { grid-template-columns: 1fr; }
+  .skyline { aspect-ratio: 4 / 3; }
+  .hero .pitch { margin: -2rem 0.5rem 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
-  .window-night { opacity: 0; }
 }
 html.reduced-motion *, html.reduced-motion *::before, html.reduced-motion *::after { animation: none !important; transition: none !important; }
 
@@ -258,3 +275,25 @@ html.reduced-motion *, html.reduced-motion *::before, html.reduced-motion *::aft
 .cmp-slider input[type="range"] { width: 100%; margin: 0.5rem 0 0; accent-color: var(--gold); }
 .cmp-tags { display: flex; justify-content: space-between; margin: 0.2rem 0 0; }
 @media (max-width: 40rem) { .cmp-side { grid-template-columns: 1fr; } }
+
+// The Statistics page (#290): number tiles and plain bars.
+.stats { max-width: 52rem; margin: 0 auto; display: flex; flex-direction: column; gap: 1.5rem; }
+.stats .page { width: 100%; h2 { margin-top: 0.5rem; } }
+.stats-empty, .stat-block { padding: 1.25rem clamp(1rem, 4vw, 2rem) 1.5rem; }
+.stat-block { margin: 0; }
+.stat-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1.25rem; margin: 0; }
+.stat-tile { padding: 1rem 1.25rem; }
+.stat-tile dt { color: var(--muted); }
+.stat-tile dd { margin: 0.2rem 0 0; font-family: $title; font-size: 1.7rem; line-height: 1.3; color: var(--gold); }
+.stat-tile dd.none { font-size: 1.1rem; }
+.bars { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.9rem; }
+.bars li { display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 1rem; align-items: end; }
+.bar-value { font-family: $title; color: var(--gold); }
+.bar { grid-column: 1 / -1; height: 0.9rem; background: var(--night); border: $px solid var(--outline); }
+.bar > span { display: block; height: 100%; background: var(--accent); }
+.stat-dilemmas { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: 1.25rem; }
+.stat-dilemmas > li { padding: 1rem 1.25rem; }
+.stat-dilemmas h3 { margin: 0 0 0.8rem; font-size: 1rem; color: var(--gold); }
+.stat-dilemmas .hint { margin: 0.8rem 0 0; }
+.stats .tag { white-space: nowrap; }
+@media (max-width: 26rem) { .stat-dilemmas { grid-template-columns: 1fr; } }

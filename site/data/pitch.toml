@@ -1,0 +1,28 @@
+# The game's pitch and how openly it is made (#697): one copy of the wording,
+# loaded by the homepage and the press kit. Keep every claim true of the repo.
+
+lede = "You are the President of the Republic of Calder. Every quarter a folder lands on your desk with a decision to make. Each option has a case for it, a cost, and a minister ready to argue against it. There’s rarely a right answer, and you still have to choose."
+world = "Calder is an invented country, but you may recognise its problems: full hospitals, nervous markets, a coalition partner who wants something in return. You see it all through your ministers, and each of them has a brief to defend."
+
+openness_title = "We do things differently"
+openness_intro = "Most games ask you to take them on trust. We’d rather show you how this one is made."
+
+[[openness]]
+title = "The code"
+text = "All of it is public, and so is the list of what we plan to build. Read it, build the game yourself, and follow every change as it’s made."
+
+[[openness]]
+title = "The game"
+text = "Every decision is kept in plain text files, with its effects, its odds and the reasons for them. Each release lists what changed."
+
+[[openness]]
+title = "The statistics"
+text = "The game collects nothing about how you play unless you say yes. If you do, we list every item it sends, and why. The totals across all players are published for anyone to see, once there are enough games to hide any one player."
+
+[[openness]]
+title = "No EULA"
+text = "There’s no agreement to click through. There are no adverts, no DLC and no paid extras either."
+
+[[openness]]
+title = "The use of AI"
+text = "This game would never have happened without AI. We say where we used it, and where we didn’t."

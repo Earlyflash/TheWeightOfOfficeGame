@@ -216,7 +216,7 @@ St. Aurel's hospital has forty ventilators and ninety patients who need one. The
 label = "Prioritise by chance of survival"
 lean = 0
 outcome = "Doctors score every patient. The old and the frail score lowest. Families are told."
-effects = { stability = -3, retirees = -4, farmers = -1, press = -3, tradition = -2 }
+effects = { stability = -2, retirees = -4, farmers = -1, press = -2, tradition = -1 }
 [dilemma.options.why]
 stability = "A system, at least — but a brutal one."
 retirees = "They can do the sum. They are on the wrong side of the line."
@@ -255,7 +255,7 @@ text = "You're asking my doctors to let a 30-year-old die so an 85-year-old keep
 label = "Frontline workers first"
 lean = -1
 outcome = "Nurses, doctors and carers go to the front of the queue. Many of them would have survived without it."
-effects = { workers = 4, stability = -2, retirees = -2, press = -5, security = 2 }
+effects = { workers = 4, stability = -3, retirees = -2, press = -5, security = 2 }
 [dilemma.options.why]
 workers = "The people who kept the country alive, protected."
 stability = "Some see it as fair, others as a privileged list."
