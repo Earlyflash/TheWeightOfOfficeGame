@@ -1,5 +1,7 @@
 # Automation pipeline
 
+The same route in plain words and pictures: [HOW_WE_BUILD.md](HOW_WE_BUILD.md).
+
 Goal: a loop that finds ideas and implements them without a human in the
 loop, while keeping `main` always shippable. Humans set direction (design
 docs, `balance.toml` targets) and review merged results.
@@ -39,11 +41,11 @@ docs, `balance.toml` targets) and review merged results.
    the branch, then Claude Code implements that issue, runs
    `scripts/check.sh` until green, commits and opens a PR whose body says
    `Closes #<issue>`, with an `## Outcome` section and the before/after
-   balance numbers. Merging the PR closes the issue.
+   balance numbers. The issue closes when the work reaches `main`.
 4. **Gates** — CI re-runs `scripts/check.sh` on Linux and Windows. Failing
    PRs are never merged.
 5. **Merge** — build PRs target the integration branch `next` and merge
-   themselves (squash) once CI passes; a workflow closes their issues. Paul
+   themselves (squash) once CI passes; a workflow marks their issues in test. Paul
    reviews and merges `next` into `main` in batches through one PR that
    `scripts/auto/promote-next.sh` keeps current (CONTRIBUTING.md, "Batching
    through next"). Nothing auto-merges into `main`.

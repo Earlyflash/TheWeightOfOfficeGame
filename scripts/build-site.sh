@@ -45,6 +45,15 @@ page docs/PRIVACY.md privacy.md "Privacy" \
   "What The Weight of Office collects, only if you say yes." "generated/renders/office-winter-night.png"
 page docs/TESTERS.md testers.md "Testers" \
   "Installing the tester builds, saves, and reporting bugs." "generated/renders/office-summer-day.png"
+page docs/HOW_WE_BUILD.md how-we-build.md "How we build the game" \
+  "How an idea becomes part of the game, and what happens to yours." "generated/renders/parliament-old-assembly.png"
+# Its pictures are served by the site; its links to other files go to GitHub.
+sed -i -E -e 's#\]\(images/how-we-build/#](/how-we-build-art/#g' \
+  -e 's#\]\(\.\./#](https://github.com/Earlyflash/TheWeightOfOfficeGame/blob/main/#g' \
+  -e 's#\]\(([A-Z_]+\.md)#](https://github.com/Earlyflash/TheWeightOfOfficeGame/blob/main/docs/\1#g' \
+  "$SITE/content/how-we-build.md"
+mkdir -p "$SITE/static/how-we-build-art"
+cp docs/images/how-we-build/*.png "$SITE/static/how-we-build-art/"
 
 # Self-hosted fonts (OFL), portraits and screenshots, copied from the game.
 mkdir -p "$SITE/static/fonts" "$SITE/static/cast" "$SITE/static/shots" "$SITE/data"
