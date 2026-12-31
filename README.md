@@ -29,8 +29,8 @@ Screenshots from v0.0.8.
 - **Briefings, not meters.** Finance, Interior, Labour and the rest report on
   their own brief, each slanted toward what they want you to do. Polls give an
   independent but noisy second opinion.
-- **Dilemmas with no right answer.** 46 hand-written dilemmas, each with 2 to
-  5 options. Real people get hurt whichever way you go.
+- **Dilemmas with no right answer.** More than 150 dilemmas, each with 2 to
+  5 options. Every option has a case for it, and a cost.
 - **A government, not a genie.** Ministers argue for and against every
   option. Overrule them too often and they resign; lose three and the
   government falls.
