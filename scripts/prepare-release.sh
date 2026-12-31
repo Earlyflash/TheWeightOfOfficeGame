@@ -5,7 +5,9 @@
 #      "Unreleased") into a new CHANGELOG.md section for this version and
 #      today's date, and delete the fragments;
 #   2. tighten the RATCHET values in balance.toml to what the content now
-#      achieves (only ever tighter, never past the target);
+#      achieves (only ever tighter, never past the target), and record how
+#      the bots did for the website and the release notes
+#      (scripts/bot-results.sh, #707);
 #   3. regenerate docs/DECISION_TREE.md;
 #   4. set the workspace version in Cargo.toml / Cargo.lock;
 #   5. write this release's save, replay and settings fixtures into
@@ -27,6 +29,7 @@ fi
 if ! grep -q '^## \[Unreleased\]' CHANGELOG.md; then
   echo "error: CHANGELOG.md has no '## [Unreleased]' section" >&2; exit 1
 fi
+command -v jq > /dev/null || { echo "error: prepare-release.sh needs jq" >&2; exit 1; }
 # Has this build soaked (#283, .github/workflows/rc-soak.yml)? Warn rather than
 # refuse: the soak rides on GitHub's cron, which is often late, and release.yml
 # still tests the packages before publishing them.
@@ -78,7 +81,8 @@ sed -i "s/^version = \"unreleased\"/version = \"$VERSION\"/" site/data/features.
 
 # 2. Balance ratchet, at the same runs and seed as scripts/check.sh.
 cargo build --release -q -p polsim
-./target/release/polsim balance --runs "${BALANCE_RUNS:-3000}" --tighten --check > /dev/null
+./target/release/polsim balance --runs "${BALANCE_RUNS:-3000}" --tighten --check --json > "$tmp/balance.json"
+scripts/bot-results.sh add "$VERSION" "$DATE" "$tmp/balance.json"
 
 # 3. Decision tree.
 scripts/gen-docs.sh > /dev/null
@@ -99,6 +103,6 @@ rm -rf "$fixtures"
 SAVE_FIXTURE_DIR="$PWD/$fixtures" cargo test -q -p sim --test fixtures -- --ignored write_release_fixtures > /dev/null
 SAVE_FIXTURE_DIR="$PWD/$fixtures" cargo test -q -p game -- --ignored settings::tests::write_release_fixtures > /dev/null
 scripts/release-notes.sh "$VERSION" > /dev/null
-echo "Prepared $VERSION ($DATE): changelog, balance.toml ratchet, decision tree, version, save fixtures."
+echo "Prepared $VERSION ($DATE): changelog, balance.toml ratchet, test-bot results, decision tree, version, save fixtures."
 echo "Review 'git diff', then commit as:"
 echo "  admin: release v$VERSION"
