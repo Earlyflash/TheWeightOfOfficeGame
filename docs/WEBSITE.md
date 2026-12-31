@@ -1,7 +1,6 @@
 # The website
 
-The game's home on the web (#264): `https://site.weight-of-office.workers.dev`
-until Paul's own domain. A static site in `site/`, built with
+The game's home on the web (#264): **https://theweightofoffice.com**. A static site in `site/`, built with
 [Zola](https://www.getzola.org/) (one binary, no Node toolchain), styled to
 look like the game: its palette, pixel frames, brass nameplates, speech
 bubbles and fonts.
@@ -166,11 +165,21 @@ this table and change the same values in the dashboard.
 Settings → Build → **Non-production branch builds**: enable them, so each PR
 gets a preview URL. Leave them off until the site is live on `main`.
 
-### A custom domain later
+### The domain
 
-1. Add the domain to the same game-only Cloudflare account (Websites → Add a
-   domain) and point its nameservers at Cloudflare.
-2. Workers & Pages → site → Settings → **Domains & Routes** → Add → Custom
-   domain, and enter it.
-3. Change `base_url` in `site/config.toml` and the default in
-   `scripts/build-site.sh` to the new address.
+`theweightofoffice.com` was bought through Cloudflare on 31 Dec 2026, in the
+same game-only account, and added to the Worker under **Domains & Routes** as
+a custom domain. It is managed in the dashboard only: don't add `routes` to
+`site/wrangler.toml`, because a deploy would then replace the dashboard's.
+
+- The address is set in `base_url` in `site/config.toml` and the default in
+  `scripts/build-site.sh`. Change both together.
+- `site/static/_headers` forwards the old
+  `https://site.weight-of-office.workers.dev` and
+  `https://www.theweightofoffice.com` to the same page on the main address.
+  Keep `workers_dev` on so old links still work.
+- `www` needs its own custom domain on the Worker before that rule can apply.
+- **Always Use HTTPS** (the domain → SSL/TLS → Edge Certificates) sends
+  `http://` visitors to `https://`.
+- The telemetry and dashboard Workers stay on workers.dev; released games
+  send to the telemetry address.
