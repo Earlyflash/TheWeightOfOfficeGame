@@ -2,7 +2,8 @@
 
 `CLAUDE.md` is the contract for game rules, content and determinism. This file
 covers how changes get into `main`. Humans and automation agents follow the
-same rules.
+same rules. For the whole route in pictures, from an idea to a release, see
+[How we build the game](docs/HOW_WE_BUILD.md).
 
 ## Branches
 
