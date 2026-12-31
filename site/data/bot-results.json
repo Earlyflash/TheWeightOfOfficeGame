@@ -1,0 +1,701 @@
+{
+  "bots": [
+    {
+      "id": "greedy",
+      "name": "The careful leader",
+      "about": "Weighs up every option before it decides: what it does to the country's money, order and services, to each group of voters, and to its own ministers. It steers away from anything close to breaking."
+    },
+    {
+      "id": "populist",
+      "name": "The crowd-pleaser",
+      "about": "Picks whatever the most voters will like today. It hardly thinks about the money, or its own ministers, until one of them is nearly gone."
+    },
+    {
+      "id": "random",
+      "name": "The coin-tosser",
+      "about": "Doesn't read anything. It picks an option at random every time, so it shows what happens to a leader who makes no real decisions."
+    }
+  ],
+  "releases": [
+    {
+      "version": "0.0.8",
+      "date": "2026-12-29",
+      "games": 3000,
+      "results": {
+        "greedy": {
+          "won": 62,
+          "months": 67,
+          "endings": [
+            {
+              "label": "Served both terms",
+              "percent": 62
+            },
+            {
+              "label": "Lost the second election",
+              "percent": 20
+            },
+            {
+              "label": "The money ran out",
+              "percent": 12
+            },
+            {
+              "label": "Lost the first election",
+              "percent": 6
+            },
+            {
+              "label": "Order broke down",
+              "percent": 0
+            }
+          ]
+        },
+        "populist": {
+          "won": 48,
+          "months": 59,
+          "endings": [
+            {
+              "label": "Served both terms",
+              "percent": 48
+            },
+            {
+              "label": "The money ran out",
+              "percent": 35
+            },
+            {
+              "label": "Lost the second election",
+              "percent": 13
+            },
+            {
+              "label": "Lost the first election",
+              "percent": 5
+            },
+            {
+              "label": "Order broke down",
+              "percent": 0
+            }
+          ]
+        },
+        "random": {
+          "won": 2,
+          "months": 43,
+          "endings": [
+            {
+              "label": "The money ran out",
+              "percent": 53
+            },
+            {
+              "label": "Lost the first election",
+              "percent": 24
+            },
+            {
+              "label": "The cabinet walked out",
+              "percent": 18
+            },
+            {
+              "label": "Lost the second election",
+              "percent": 2
+            },
+            {
+              "label": "Served both terms",
+              "percent": 2
+            },
+            {
+              "label": "Order broke down",
+              "percent": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "version": "0.0.7",
+      "date": "2026-12-22",
+      "games": 3000,
+      "results": {
+        "greedy": {
+          "won": 60,
+          "months": 69,
+          "endings": [
+            {
+              "label": "Served both terms",
+              "percent": 60
+            },
+            {
+              "label": "Lost the second election",
+              "percent": 25
+            },
+            {
+              "label": "The money ran out",
+              "percent": 8
+            },
+            {
+              "label": "Lost the first election",
+              "percent": 7
+            }
+          ]
+        },
+        "populist": {
+          "won": 47,
+          "months": 65,
+          "endings": [
+            {
+              "label": "Served both terms",
+              "percent": 47
+            },
+            {
+              "label": "The money ran out",
+              "percent": 42
+            },
+            {
+              "label": "Lost the second election",
+              "percent": 9
+            },
+            {
+              "label": "Lost the first election",
+              "percent": 2
+            },
+            {
+              "label": "Order broke down",
+              "percent": 0
+            }
+          ]
+        },
+        "random": {
+          "won": 10,
+          "months": 53,
+          "endings": [
+            {
+              "label": "The money ran out",
+              "percent": 48
+            },
+            {
+              "label": "Lost the first election",
+              "percent": 25
+            },
+            {
+              "label": "Lost the second election",
+              "percent": 12
+            },
+            {
+              "label": "Served both terms",
+              "percent": 10
+            },
+            {
+              "label": "The cabinet walked out",
+              "percent": 4
+            },
+            {
+              "label": "Order broke down",
+              "percent": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "version": "0.0.6",
+      "date": "2026-12-15",
+      "games": 3000,
+      "results": {
+        "greedy": {
+          "won": 62,
+          "months": 69,
+          "endings": [
+            {
+              "label": "Served both terms",
+              "percent": 62
+            },
+            {
+              "label": "Lost the second election",
+              "percent": 22
+            },
+            {
+              "label": "The money ran out",
+              "percent": 8
+            },
+            {
+              "label": "Lost the first election",
+              "percent": 7
+            }
+          ]
+        },
+        "populist": {
+          "won": 48,
+          "months": 66,
+          "endings": [
+            {
+              "label": "Served both terms",
+              "percent": 48
+            },
+            {
+              "label": "The money ran out",
+              "percent": 42
+            },
+            {
+              "label": "Lost the second election",
+              "percent": 8
+            },
+            {
+              "label": "Lost the first election",
+              "percent": 2
+            }
+          ]
+        },
+        "random": {
+          "won": 10,
+          "months": 53,
+          "endings": [
+            {
+              "label": "The money ran out",
+              "percent": 47
+            },
+            {
+              "label": "Lost the first election",
+              "percent": 26
+            },
+            {
+              "label": "Lost the second election",
+              "percent": 14
+            },
+            {
+              "label": "Served both terms",
+              "percent": 10
+            },
+            {
+              "label": "The cabinet walked out",
+              "percent": 3
+            },
+            {
+              "label": "Order broke down",
+              "percent": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "version": "0.0.5",
+      "date": "2026-12-08",
+      "games": 3000,
+      "results": {
+        "greedy": {
+          "won": 61,
+          "months": 68,
+          "endings": [
+            {
+              "label": "Served both terms",
+              "percent": 61
+            },
+            {
+              "label": "Lost the second election",
+              "percent": 25
+            },
+            {
+              "label": "Lost the first election",
+              "percent": 8
+            },
+            {
+              "label": "The money ran out",
+              "percent": 6
+            }
+          ]
+        },
+        "populist": {
+          "won": 49,
+          "months": 66,
+          "endings": [
+            {
+              "label": "Served both terms",
+              "percent": 49
+            },
+            {
+              "label": "The money ran out",
+              "percent": 39
+            },
+            {
+              "label": "Lost the second election",
+              "percent": 10
+            },
+            {
+              "label": "Lost the first election",
+              "percent": 2
+            },
+            {
+              "label": "Order broke down",
+              "percent": 0
+            }
+          ]
+        },
+        "random": {
+          "won": 10,
+          "months": 53,
+          "endings": [
+            {
+              "label": "The money ran out",
+              "percent": 46
+            },
+            {
+              "label": "Lost the first election",
+              "percent": 26
+            },
+            {
+              "label": "Lost the second election",
+              "percent": 14
+            },
+            {
+              "label": "Served both terms",
+              "percent": 10
+            },
+            {
+              "label": "The cabinet walked out",
+              "percent": 5
+            },
+            {
+              "label": "Order broke down",
+              "percent": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "version": "0.0.4",
+      "date": "2026-12-07",
+      "games": 3000,
+      "results": {
+        "greedy": {
+          "won": 61,
+          "months": 68,
+          "endings": [
+            {
+              "label": "Served both terms",
+              "percent": 61
+            },
+            {
+              "label": "Lost the second election",
+              "percent": 25
+            },
+            {
+              "label": "Lost the first election",
+              "percent": 8
+            },
+            {
+              "label": "The money ran out",
+              "percent": 6
+            }
+          ]
+        },
+        "populist": {
+          "won": 49,
+          "months": 66,
+          "endings": [
+            {
+              "label": "Served both terms",
+              "percent": 49
+            },
+            {
+              "label": "The money ran out",
+              "percent": 39
+            },
+            {
+              "label": "Lost the second election",
+              "percent": 10
+            },
+            {
+              "label": "Lost the first election",
+              "percent": 2
+            },
+            {
+              "label": "Order broke down",
+              "percent": 0
+            }
+          ]
+        },
+        "random": {
+          "won": 10,
+          "months": 53,
+          "endings": [
+            {
+              "label": "The money ran out",
+              "percent": 46
+            },
+            {
+              "label": "Lost the first election",
+              "percent": 26
+            },
+            {
+              "label": "Lost the second election",
+              "percent": 14
+            },
+            {
+              "label": "Served both terms",
+              "percent": 10
+            },
+            {
+              "label": "The cabinet walked out",
+              "percent": 5
+            },
+            {
+              "label": "Order broke down",
+              "percent": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "version": "0.0.3",
+      "date": "2026-12-01",
+      "games": 3000,
+      "results": {
+        "greedy": {
+          "won": 52,
+          "months": 68,
+          "endings": [
+            {
+              "label": "Served both terms",
+              "percent": 52
+            },
+            {
+              "label": "Lost the second election",
+              "percent": 34
+            },
+            {
+              "label": "Lost the first election",
+              "percent": 10
+            },
+            {
+              "label": "The money ran out",
+              "percent": 4
+            }
+          ]
+        },
+        "populist": {
+          "won": 58,
+          "months": 69,
+          "endings": [
+            {
+              "label": "Served both terms",
+              "percent": 58
+            },
+            {
+              "label": "The money ran out",
+              "percent": 24
+            },
+            {
+              "label": "Lost the second election",
+              "percent": 16
+            },
+            {
+              "label": "Lost the first election",
+              "percent": 2
+            },
+            {
+              "label": "Order broke down",
+              "percent": 0
+            }
+          ]
+        },
+        "random": {
+          "won": 5,
+          "months": 50,
+          "endings": [
+            {
+              "label": "The money ran out",
+              "percent": 50
+            },
+            {
+              "label": "Lost the first election",
+              "percent": 29
+            },
+            {
+              "label": "Lost the second election",
+              "percent": 12
+            },
+            {
+              "label": "Served both terms",
+              "percent": 5
+            },
+            {
+              "label": "The cabinet walked out",
+              "percent": 4
+            },
+            {
+              "label": "Order broke down",
+              "percent": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "version": "0.0.2",
+      "date": "2026-11-30",
+      "games": 3000,
+      "results": {
+        "greedy": {
+          "won": 40,
+          "months": 68,
+          "endings": [
+            {
+              "label": "Lost the second election",
+              "percent": 49
+            },
+            {
+              "label": "Served both terms",
+              "percent": 40
+            },
+            {
+              "label": "Lost the first election",
+              "percent": 10
+            },
+            {
+              "label": "The money ran out",
+              "percent": 1
+            }
+          ]
+        },
+        "populist": {
+          "won": 52,
+          "months": 70,
+          "endings": [
+            {
+              "label": "Served both terms",
+              "percent": 52
+            },
+            {
+              "label": "Lost the second election",
+              "percent": 35
+            },
+            {
+              "label": "The money ran out",
+              "percent": 10
+            },
+            {
+              "label": "Lost the first election",
+              "percent": 3
+            },
+            {
+              "label": "Order broke down",
+              "percent": 0
+            }
+          ]
+        },
+        "random": {
+          "won": 6,
+          "months": 51,
+          "endings": [
+            {
+              "label": "The money ran out",
+              "percent": 35
+            },
+            {
+              "label": "Lost the first election",
+              "percent": 35
+            },
+            {
+              "label": "Lost the second election",
+              "percent": 19
+            },
+            {
+              "label": "Served both terms",
+              "percent": 6
+            },
+            {
+              "label": "The cabinet walked out",
+              "percent": 5
+            },
+            {
+              "label": "Order broke down",
+              "percent": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "version": "0.0.1",
+      "date": "2026-11-29",
+      "games": 3000,
+      "results": {
+        "greedy": {
+          "won": 39,
+          "months": 70,
+          "endings": [
+            {
+              "label": "Lost the second election",
+              "percent": 54
+            },
+            {
+              "label": "Served both terms",
+              "percent": 39
+            },
+            {
+              "label": "Lost the first election",
+              "percent": 6
+            },
+            {
+              "label": "The money ran out",
+              "percent": 1
+            }
+          ]
+        },
+        "populist": {
+          "won": 49,
+          "months": 70,
+          "endings": [
+            {
+              "label": "Served both terms",
+              "percent": 49
+            },
+            {
+              "label": "Lost the second election",
+              "percent": 39
+            },
+            {
+              "label": "The money ran out",
+              "percent": 10
+            },
+            {
+              "label": "Lost the first election",
+              "percent": 1
+            },
+            {
+              "label": "Order broke down",
+              "percent": 0
+            }
+          ]
+        },
+        "random": {
+          "won": 2,
+          "months": 48,
+          "endings": [
+            {
+              "label": "Lost the first election",
+              "percent": 47
+            },
+            {
+              "label": "The money ran out",
+              "percent": 31
+            },
+            {
+              "label": "Lost the second election",
+              "percent": 16
+            },
+            {
+              "label": "The cabinet walked out",
+              "percent": 4
+            },
+            {
+              "label": "Served both terms",
+              "percent": 2
+            },
+            {
+              "label": "Order broke down",
+              "percent": 0
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

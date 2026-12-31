@@ -99,4 +99,25 @@ notes() { "$tmp/repo/scripts/release-notes.sh" "$1" 2> /dev/null; }
 for v in 0.0.1 0.0.3 0.0.4; do
   if notes "$v" > /dev/null; then fail "empty notes for $v were accepted"; fi
 done
+
+# bot-results.sh: records a release once, newest first, and adds its table to
+# the notes; a release without results keeps plain notes.
+cp scripts/bot-results.sh "$tmp/repo/scripts/"
+mkdir -p "$tmp/repo/site/data"
+jq '.releases = []' site/data/bot-results.json > "$tmp/repo/site/data/bot-results.json"
+played() { # win rate -> what `polsim balance --json` prints, in short
+  jq -n --argjson w "$1" '{win_rate: $w, mean_turns: 20.4, runs: 200,
+    endings: {retired: (200 * $w), "collapse:treasury": 30, "collapse:new_meter": 1}}
+    | {greedy: ., populist: ., random: .}' > "$tmp/played.json"
+}
+bots() { "$tmp/repo/scripts/bot-results.sh" "$@"; }
+played 0.5; bots add 0.0.10 2026-02-01 "$tmp/played.json"
+played 0.4; bots add v0.0.2 2026-01-02 "$tmp/played.json"
+played 0.25; bots add 0.0.2 2026-01-02 "$tmp/played.json"
+[[ "$(jq -r '[.releases[].version] | join(" ")' "$tmp/repo/site/data/bot-results.json")" == "0.0.10 0.0.2" ]] ||
+  fail "bot results are not one per release, newest first"
+line="$(bots table v0.0.10 | grep careful)"
+[[ "$line" == "| The careful leader | 50% (25% in v0.0.2) | 5 years 1 month | The money ran out |" ]] || fail "bot table: $line"
+[[ "$(notes v0.0.2)" == $'### Fixed\n\n- A thing.\n\n### How our test bots did'* ]] || fail "no bot table in the notes"
+[[ -z "$(bots table 0.0.1)" ]] || fail "a table for a release without results"
 echo "release scripts: all tests passed"
