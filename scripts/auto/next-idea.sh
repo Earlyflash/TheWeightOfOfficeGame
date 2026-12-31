@@ -6,9 +6,12 @@
 #   --overnight  only ideas with Overnight-Safe = Yes (what unattended builds use)
 #
 # Rule (the same one the scheduled builds follow; see ideas/README.md):
-# open issues of type Idea, not claimed (Stage empty/Todo, no `in-progress`
+# open issues of type Idea, opened by the repo's owner (Paul and our own
+# sessions; anyone can open an issue in a public repo, so nobody else's is ever
+# built directly, see CONTRIBUTING.md "Suggesting an idea"), not claimed (Stage empty/Todo, no `in-progress`
 # or `in-test` label, built-in Status not started), every issue on the
-# "Depends on:" line closed or in test (merged into next), no open PR linking it, no open PR's idea in the same Area. Highest
+# "Depends on:" line closed or in test (merged into next), no open PR linking it, no open PR's idea in the same Area
+# (PRs from forks don't count: a stranger's PR must not block the queue). Highest
 # Priority wins (Urgent > High > Medium > Low > unset), then lowest number.
 # Field values are read from the API, not hard-coded labels.
 set -euo pipefail
@@ -16,10 +19,10 @@ cd "$(dirname "$0")/../.."
 repo="$(gh repo view --json nameWithOwner --jq .nameWithOwner)"
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 gh api --paginate "repos/$repo/issues?state=all&per_page=100" --jq '.[]' >"$tmp/issues.jsonl"
-gh pr list --state open --limit 200 --json number,body,closingIssuesReferences >"$tmp/prs.json"
-python3 - "$tmp" "$@" <<'PY'
+gh pr list --state open --limit 200 --json number,body,closingIssuesReferences,isCrossRepository >"$tmp/prs.json"
+python3 - "$tmp" "${repo%%/*}" "$@" <<'PY'
 import json, re, sys
-d, args = sys.argv[1], sys.argv[2:]
+d, owner, args = sys.argv[1], sys.argv[2].lower(), sys.argv[3:]
 issues = [json.loads(l) for l in open(f"{d}/issues.jsonl") if l.strip()]
 issues = [i for i in issues if "pull_request" not in i]
 prs = json.load(open(f"{d}/prs.json"))
@@ -40,6 +43,8 @@ PRIO = {"urgent": 0, "high": 1, "medium": 2, "low": 3}
 link = re.compile(r'(?i)\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?|part of)\s+#(\d+)')
 taken, busy_areas = set(), set()
 for p in prs:
+    if p.get("isCrossRepository"):
+        continue
     nums = {r["number"] for r in p.get("closingIssuesReferences") or []}
     nums |= {int(n) for n in link.findall(p.get("body") or "")}
     taken |= nums
@@ -57,6 +62,8 @@ def claimed(i, f):
 ok = []
 for i in issues:
     if i["state"] != "open" or (i.get("type") or {}).get("name") != "Idea":
+        continue
+    if ((i.get("user") or {}).get("login") or "").lower() != owner:
         continue
     f = fields(i)
     if claimed(i, f) or i["number"] in taken:

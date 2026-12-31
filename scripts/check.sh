@@ -17,7 +17,7 @@ step "validate content"; "$POLSIM" validate
 step "decision tree builds"; "$POLSIM" graph > /dev/null
 step "changelog fragments"; scripts/changelog.sh > /dev/null
 # The rollback runs on Linux; Windows' jq ends its lines with CRLF, so skip it there.
-if [[ "$(uname -s)" != MINGW* ]] && command -v jq >/dev/null; then step "release scripts"; scripts/test-release-scripts.sh > /dev/null; fi
+if [[ "$(uname -s)" != MINGW* ]] && command -v jq >/dev/null; then step "release scripts"; scripts/test-release-scripts.sh > /dev/null; step "idea picker"; scripts/test-next-idea.sh > /dev/null; fi
 step "website feature cards"; scripts/check-site-features.sh > /dev/null
 step "balance";  "$POLSIM" balance --runs "${BALANCE_RUNS:-3000}" --check > /dev/null
 step "balance, nothing unlocked"; "$POLSIM" balance --locked --runs "${BALANCE_RUNS:-3000}" --check > /dev/null

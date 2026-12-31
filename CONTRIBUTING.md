@@ -4,6 +4,30 @@
 covers how changes get into `main`. Humans and automation agents follow the
 same rules.
 
+## Suggesting an idea
+
+Anyone can suggest something: a dilemma, a feature, a fix.
+
+1. **Open an issue** with the
+   [Idea](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/new?template=idea.yml),
+   [Feedback](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/new?template=feedback.yml) or
+   [Bug report](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/new?template=bug_report.yml)
+   form. Say what it adds and why; you don't need to know the code.
+2. **Paul reads it.** Nothing is built from it automatically. If he wants it
+   in the game he adds the `accepted` label. An issue without the label
+   stays open as a suggestion, and may never be built.
+3. **We write our own issue from it**, with the priority and design decisions
+   filled in. It names you and links to yours, and the work follows that
+   issue, so editing yours later doesn't change what gets built. The result
+   can differ from what you suggested.
+4. **When it is built** and merged into `main`, your issue gets a comment
+   saying so and is closed. The game is released weekly.
+
+Much of this game is built by automated agents, which is why there is a
+person between a suggestion and the build queue. Pull requests from outside
+are read by Paul and never merge by themselves; please open an issue before
+you write one.
+
 ## Branches
 
 - Name every branch after its feature: `feat/<feature>` for new work,
