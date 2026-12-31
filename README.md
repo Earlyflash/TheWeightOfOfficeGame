@@ -88,6 +88,13 @@ cargo run -p polsim -- play --reveal      # play in the terminal
 | `content/` | Dilemmas and world data in TOML ([schema](docs/CONTENT.md)) |
 | `docs/` | [Design](docs/DESIGN.md), [core pillar](docs/DESIGN_PILLAR.md), [prototypes](docs/PROTOTYPES.md) |
 
+## How it gets built
+
+[![Nine rooms in a parliament building show the route from an idea, through the queue, an AI agent's build, the checks, the next branch, Paul's decision and the closed issue, to the weekly release and its players](docs/images/how-we-build/route.png)](docs/HOW_WE_BUILD.md)
+
+[How we build the game](docs/HOW_WE_BUILD.md) follows an idea from a GitHub
+issue to a release, and says what happens to ideas from other people.
+
 ## Contributing
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) for branch, commit and pull-request

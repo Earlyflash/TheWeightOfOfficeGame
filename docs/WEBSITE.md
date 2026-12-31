@@ -14,6 +14,7 @@ bubbles and fonts.
 | How we use AI | `site/content/ai.md`; keep it true when how the game is made changes |
 | Testers | generated from `docs/TESTERS.md` |
 | Privacy | generated from `docs/PRIVACY.md` |
+| How we build the game | generated from `docs/HOW_WE_BUILD.md`, with its pictures (`scripts/flow-art.py`); linked from How we use AI |
 | Features | `site/data/features.toml` (one card each), `site/content/features.md`, `site/templates/features.html` |
 | Press kit | words in `site/content/press.md`, facts and pictures in `site/data/press.toml`, `site/templates/press.html` |
 | Statistics | `site/data/play-stats.json` (made by `polsim telemetry public`, never by hand), `site/content/statistics.md`, `site/templates/statistics.html`. `null` figures say "Not enough games yet". Rules: `docs/TELEMETRY.md`, "Public statistics" |
