@@ -39,6 +39,10 @@ for season in spring summer autumn winter; do
 done
 shot office-autumn-dusk --office-scene autumn,dusk
 shot office-winter-dawn --office-scene winter,dawn
+# Calder's parliament buildings at dusk, for the homepage (`--title-scene`).
+for b in old-assembly river-hall spire-palace glass-forum high-senate; do
+  shot "parliament-$b" --title-scene --title-building "$b"
+done
 # The title screen's palace, and the cabinet room mid-debate.
 shot title           --seed 3
 shot cabinet-room    --seed 3 --cabinet-room

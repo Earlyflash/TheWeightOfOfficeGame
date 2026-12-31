@@ -10,7 +10,9 @@ bubbles and fonts.
 
 | Page | Source |
 |---|---|
-| Home | `site/templates/index.html`; the cast comes from `content/world.toml` |
+| Home | `site/templates/index.html`; the cast comes from `content/world.toml`, the pitch and the openness points from `site/data/pitch.toml` (the one copy of that wording, for the press kit too) |
+| Vision | `site/content/vision.md`, `site/templates/vision.html`; the principles are `site/data/principles.toml` |
+| How we use AI | `site/content/ai.md`; keep it true when how the game is made changes |
 | Testers | generated from `docs/TESTERS.md` |
 | Privacy | generated from `docs/PRIVACY.md` |
 | Features | `site/data/features.toml` (one card each), `site/content/features.md`, `site/templates/features.html` |
@@ -88,6 +90,7 @@ scripts:
     `scripts/site-assets.sh --palette` to update it.
   - `renders/*.png`: scenes drawn by the game. The empty office in each
     season by day and night (`leader --office-scene winter,night`), the
+    parliament buildings (`leader --title-scene --title-building river-hall`), the
     title screen and the cabinet room. Headless boxes use `xvfb-run`
     automatically.
 
@@ -123,7 +126,7 @@ SITE_BASE_URL=http://localhost:8000 scripts/build-site.sh
 - No third-party scripts, trackers, cookies, web fonts or CDNs.
   Cloudflare Web Analytics (cookieless) is off; Paul decides.
 - Every image has alt text; keyboard focus is always visible; all motion
-  (the hero window passing from day to night, the red box lid) stops under
+  (the homepage picture fading between buildings, the red box lid) stops under
   `prefers-reduced-motion`.
 - Pixel art keeps `image-rendering: pixelated`.
 

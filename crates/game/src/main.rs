@@ -276,6 +276,9 @@ struct Args {
     /// Paint only the empty office (`--office-scene winter,night`), for
     /// the website's scene renders.
     office_scene: Option<screens::Still>,
+    /// Paint only the title screen's backdrop, with no name or menu
+    /// (`--title-scene`, with `--title-building`), for the website.
+    title_scene: bool,
     screenshot: Option<std::path::PathBuf>,
 }
 
@@ -465,6 +468,7 @@ impl Args {
                 "--cabinet-room" => a.cabinet_room = true,
                 "--scene-time" => a.scene_time = it.next().and_then(|v| v.parse().ok()),
                 "--screenshot" => a.screenshot = it.next().map(Into::into),
+                "--title-scene" => a.title_scene = true,
                 "--office-scene" => {
                     a.office_scene = it.next().and_then(|v| screens::Still::parse(&v))
                 }
@@ -1450,6 +1454,11 @@ impl eframe::App for LeaderApp {
         self.confirm_close(ui.ctx());
         if let Some(still) = self.args.office_scene {
             still.show(ui);
+            self.handle_screenshot(ui.ctx());
+            return;
+        }
+        if self.args.title_scene {
+            self.title_building().show(ui);
             self.handle_screenshot(ui.ctx());
             return;
         }
