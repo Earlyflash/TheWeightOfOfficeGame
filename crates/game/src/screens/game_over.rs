@@ -9,11 +9,13 @@ use crate::style::palette;
 use crate::style::{Type, TypeExt};
 use crate::widgets::icons::{self, Icon};
 use crate::widgets::{
-    BIG_BUTTON, card, changes_row_in, decision_map, handover_verdict, history_books, run_chart,
-    section, truth_page, when,
+    BIG_BUTTON, TURNER, card, changes_row_in, decision_map, handover_verdict, history_books,
+    page_turner, run_chart, section, split, truth_page, when,
 };
 use eframe::egui::{self, RichText};
+use sim::recap::Defining;
 use sim::{Ending, Game, Memoir, ScenarioResult};
+use std::ops::Range;
 
 /// The card's margin under its buttons, and a gap to the window's edge.
 const CARD_FOOT: f32 = 36.0;
@@ -184,7 +186,7 @@ pub(crate) fn game_over_card(
                 _ => history_books(ui, game, foot(ui, pitch.clone())),
             },
             OverPage::Record => record(ui, game, profile),
-            OverPage::Legacy => defining(ui, game, timed),
+            OverPage::Legacy => defining(ui, game, timed, foot(ui, pitch.clone())),
             OverPage::Politics => politics(ui, game),
             OverPage::Road => decision_map(ui, game),
         }
@@ -650,12 +652,57 @@ fn truth(ui: &mut egui::Ui, game: &Game, briefed: bool) {
     }
 }
 
+/// A decision on the Legacy page, or part of one with more consequences than
+/// a page can hold.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Part {
+    decision: usize,
+    echoes: Range<usize>,
+}
+
+/// Cuts the decisions into parts no taller than `room`. Each is given as the
+/// height of its own lines and of each consequence. Later parts repeat the
+/// decision's lines, so every page says what its consequences come from.
+fn parts(decisions: &[(f32, Vec<f32>)], room: f32) -> Vec<Part> {
+    let mut out = Vec::new();
+    for (decision, (head, echoes)) in decisions.iter().enumerate() {
+        let mut from = 0;
+        let mut height = *head;
+        for (n, echo) in echoes.iter().enumerate() {
+            if height + echo > room && n > from {
+                out.push(Part {
+                    decision,
+                    echoes: from..n,
+                });
+                (from, height) = (n, *head);
+            }
+            height += echo;
+        }
+        out.push(Part {
+            decision,
+            echoes: from..echoes.len(),
+        });
+    }
+    out
+}
+
+/// How tall `add` is on the card, with the gap under it, without showing it.
+fn height_of(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui)) -> f32 {
+    let space = egui::Rect::from_min_size(
+        ui.cursor().min,
+        egui::vec2(ui.available_width(), f32::INFINITY),
+    );
+    let mut probe = ui.new_child(egui::UiBuilder::new().max_rect(space).invisible());
+    add(&mut probe);
+    probe.min_rect().height() + ui.spacing().item_spacing.y
+}
+
 /// The legacy recap, first half: the decisions that moved the country most
-/// and what came of them. `timed`: some were timed, so one was the hardest.
-fn defining(ui: &mut egui::Ui, game: &Game, timed: bool) {
+/// and what came of them, over as many pages as the window needs. `timed`:
+/// some were timed, so one was the hardest. `below` is the height the card
+/// needs under the list, down to the bottom of the window.
+fn defining(ui: &mut egui::Ui, game: &Game, timed: bool, below: f32) {
     let r = sim::recap::recap(game);
-    let pal = palette();
-    let inks = (pal.good, pal.bad);
     let heading = "THE DECISIONS THAT DEFINED YOU";
     if timed {
         ui.horizontal(|ui| {
@@ -665,29 +712,80 @@ fn defining(ui: &mut egui::Ui, game: &Game, timed: bool) {
     } else {
         section(ui, heading);
     }
-    for d in &r.defining {
-        let o = &d.origin;
-        ui.label(
-            RichText::new(format!(
-                "{}  {} — {}",
-                when(game, o.turn),
-                o.cause(),
-                o.choice
-            ))
-            .ty(Type::Body),
-        );
-        ui.indent(("defining", o.turn, &o.dilemma), |ui| {
-            changes_row_in(ui, &game.content, &d.immediate, false, inks);
-            for (turn, text, fx) in &d.echoes {
-                ui.label(
-                    RichText::new(format!("{}  because of it: {text}", when(game, *turn)))
-                        .ty(Type::Caption)
-                        .color(pal.echo),
-                );
-                changes_row_in(ui, &game.content, fx, false, inks);
-            }
-        });
+
+    let room = ui.clip_rect().bottom() - ui.cursor().top() - below;
+    let decisions: Vec<(f32, Vec<f32>)> = (r.defining.iter())
+        .map(|d| {
+            let head = height_of(ui, |ui| decision(ui, game, d, 0..0));
+            let echoes = (0..d.echoes.len())
+                .map(|n| height_of(ui, |ui| decision(ui, game, d, n..n + 1)) - head)
+                .collect();
+            (head, echoes)
+        })
+        .collect();
+    let all: f32 = (decisions.iter())
+        .map(|(head, echoes)| head + echoes.iter().sum::<f32>())
+        .sum();
+    // Whole decisions if they fit on one page, or else with room for the
+    // page buttons.
+    let most = if all <= room { room } else { room - TURNER };
+    let parts = parts(&decisions, most);
+    let heights: Vec<f32> = (parts.iter())
+        .map(|p| {
+            let (head, echoes) = &decisions[p.decision];
+            head + echoes[p.echoes.clone()].iter().sum::<f32>()
+        })
+        .collect();
+    let pages = split(&heights, room);
+    let tallest = (pages.iter())
+        .map(|p| heights[p.clone()].iter().sum::<f32>())
+        .fold(0.0, f32::max);
+    let turner = if pages.len() > 1 { TURNER } else { 0.0 };
+    crate::fit::note("legacy pages", tallest + turner - room);
+
+    let id = egui::Id::unique("legacy_page");
+    let mut page = crate::memory::game(ui.ctx())
+        .get::<usize>(id)
+        .unwrap_or(0)
+        .min(pages.len() - 1);
+    let top = ui.cursor().top();
+    for p in &parts[pages[page].clone()] {
+        decision(ui, game, &r.defining[p.decision], p.echoes.clone());
     }
+    if pages.len() > 1 {
+        // As tall as the longest page, so the buttons stay put.
+        ui.add_space((top + tallest - ui.cursor().top()).max(0.0));
+        page = page_turner(ui, ["Previous", "Next"], page, pages.len());
+        crate::memory::game(ui.ctx()).set(id, page);
+    }
+}
+
+/// One decision, what it did on the day and some of what came of it.
+fn decision(ui: &mut egui::Ui, game: &Game, d: &Defining, echoes: Range<usize>) {
+    let pal = palette();
+    let inks = (pal.good, pal.bad);
+    let o = &d.origin;
+    let more = if echoes.start > 0 { " (continued)" } else { "" };
+    ui.label(
+        RichText::new(format!(
+            "{}  {} — {}{more}",
+            when(game, o.turn),
+            o.cause(),
+            o.choice
+        ))
+        .ty(Type::Body),
+    );
+    ui.indent(("defining", o.turn, &o.dilemma), |ui| {
+        changes_row_in(ui, &game.content, &d.immediate, false, inks);
+        for (turn, text, fx) in &d.echoes[echoes] {
+            ui.label(
+                RichText::new(format!("{}  because of it: {text}", when(game, *turn)))
+                    .ty(Type::Caption)
+                    .color(pal.echo),
+            );
+            changes_row_in(ui, &game.content, fx, false, inks);
+        }
+    });
 }
 
 /// The legacy recap, second half: the press's slant, the walk-outs, the
@@ -764,5 +862,32 @@ fn politics(ui: &mut egui::Ui, game: &Game) {
                 );
             }
         });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn part(decision: usize, echoes: Range<usize>) -> Part {
+        Part { decision, echoes }
+    }
+
+    #[test]
+    fn a_decision_that_fits_stays_whole() {
+        let list = [(40.0, vec![30.0, 30.0]), (40.0, vec![])];
+        assert_eq!(parts(&list, 100.0), [part(0, 0..2), part(1, 0..0)]);
+    }
+
+    #[test]
+    fn a_long_decision_is_cut_between_consequences_and_keeps_them_all() {
+        let list = [(40.0, vec![30.0; 5])];
+        assert_eq!(
+            parts(&list, 100.0),
+            [part(0, 0..2), part(0, 2..4), part(0, 4..5)]
+        );
+        // One too tall for any page still shows, on its own.
+        let list = [(40.0, vec![90.0, 30.0])];
+        assert_eq!(parts(&list, 100.0), [part(0, 0..1), part(0, 1..2)]);
     }
 }
