@@ -269,6 +269,8 @@ struct Args {
     /// Show the telemetry consent card (`--consent`), with these answers
     /// picked (`--consent share,dont`), for screenshots.
     consent: Option<telemetry::Consent>,
+    /// `--consent again`: only the play question, asked once more (#290).
+    consent_again: bool,
     /// Open the privacy page (`--privacy`), for screenshots.
     privacy: bool,
     /// Paint only the empty office (`--office-scene winter,night`), for
@@ -431,6 +433,7 @@ impl Args {
                     if picked.is_some() {
                         it.next();
                     }
+                    a.consent_again = picked.as_deref() == Some("again");
                     a.consent = Some(parse_consent(picked.as_deref()));
                 }
                 "--privacy" => a.privacy = true,
@@ -477,7 +480,7 @@ impl Args {
                 },
                 "--help" | "-h" => {
                     println!(
-                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER[:region|wealth]] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N [--spend cabinet|voters]] [--back ID] [--write ID] [--chronicle] [--classic] [--no-timers] [--meters factions|cabinet] [--phone] [--tray] [--ministries] [--bulletin] [--moods] [--crisis [--crisis-folder]] [--budget [ID:LEVEL,..]] [--projects [N]] [--fund ID[:MOVE]] [--questions [TONE,..]] [--papers [N]] [--handover] [--sleep N] [--vote] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--unlock-all] [--choose-start] [--your-leader] [--leader] [--background ID] [--memoirs write|blame|reviews] [--guide [N]] [--how-to-play] [--credits] [--record [endings|dilemmas|career]] [--past-games N [--inherit]] [--seeds] [--packs] [--use-packs] [--careers [new|delete]] [--slot N] [--crash] [--consent [SHARE,CRASHES]] [--privacy] [--replay FILE] [--seats F] [--to-election] [--form-default] [--partners N] [--expect-over] [--report-page NAME] [--expect dilemma:ID|raid:ID|papers:N|crisis:N|warning|record|kept|revealed|government|budget|projects|questions|over|win] [--find-seed] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
+                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER[:region|wealth]] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N [--spend cabinet|voters]] [--back ID] [--write ID] [--chronicle] [--classic] [--no-timers] [--meters factions|cabinet] [--phone] [--tray] [--ministries] [--bulletin] [--moods] [--crisis [--crisis-folder]] [--budget [ID:LEVEL,..]] [--projects [N]] [--fund ID[:MOVE]] [--questions [TONE,..]] [--papers [N]] [--handover] [--sleep N] [--vote] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--unlock-all] [--choose-start] [--your-leader] [--leader] [--background ID] [--memoirs write|blame|reviews] [--guide [N]] [--how-to-play] [--credits] [--record [endings|dilemmas|career]] [--past-games N [--inherit]] [--seeds] [--packs] [--use-packs] [--careers [new|delete]] [--slot N] [--crash] [--consent [SHARE,CRASHES|again]] [--privacy] [--replay FILE] [--seats F] [--to-election] [--form-default] [--partners N] [--expect-over] [--report-page NAME] [--expect dilemma:ID|raid:ID|papers:N|crisis:N|warning|record|kept|revealed|government|budget|projects|questions|over|win] [--find-seed] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
                     );
                     println!(
                         "Hidden stats are on by default; --show-stats starts with exact numbers."
@@ -498,7 +501,8 @@ impl Args {
 
 /// `--consent share,dont`: the answers to show picked on the card, in
 /// order "Share how I play?" then "Send crash reports?" (`share`/`send` or
-/// `dont`); missing means unanswered.
+/// `dont`); missing means unanswered. `--consent again` shows the card for
+/// a player who answered both before the first one's wording changed.
 fn parse_consent(v: Option<&str>) -> telemetry::Consent {
     let mut parts = v.unwrap_or("").split(',').map(str::trim);
     let mut answer = || match parts.next() {
@@ -912,6 +916,10 @@ impl LeaderApp {
         if let Some(c) = app.args.consent.clone() {
             app.privacy.force_card = true;
             app.privacy.draft = c;
+            if app.args.consent_again {
+                app.settings.share_play = None;
+                app.settings.send_crashes = Some(true);
+            }
         }
         app.privacy.page = app.args.privacy;
         if let Some((tab, row)) = app.args.options {
