@@ -1,0 +1,65 @@
+{% extends "page.html" %}
+{#- How the test bots did in each release (#707): data/bot-results.json,
+    written by scripts/bot-results.sh when a release is prepared. -#}
+{% block content %}
+{{ super() }}
+{% set data = load_data(path="data/bot-results.json") %}
+{% set latest = data.releases[0] %}
+
+<div class="stats">
+{% for bot in data.bots %}
+{% set r = latest.results[bot.id] %}
+<section class="stat-block frame" aria-labelledby="bot-{{ bot.id }}">
+  <h2 id="bot-{{ bot.id }}" class="nameplate">{{ bot.name }}</h2>
+  <p>{{ bot.about }}</p>
+  <p class="hint">How its {{ latest.games }} games of v{{ latest.version }} ended. The average career lasted {% if r.months >= 12 %}{{ r.months // 12 }} year{% if r.months // 12 != 1 %}s{% endif %}{% endif %}{% if r.months % 12 > 0 %} {{ r.months % 12 }} month{% if r.months % 12 != 1 %}s{% endif %}{% endif %}.</p>
+  <ul class="bars">
+    {% for e in r.endings %}
+    <li>
+      <span class="bar-label">{{ e.label }}</span>
+      <span class="bar-value">{% if e.percent == 0 %}Under 1%{% else %}{{ e.percent }}%{% endif %}</span>
+      <span class="bar" aria-hidden="true"><span style="width: {{ e.percent }}%"></span></span>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endfor %}
+
+<section class="page frame paper" aria-labelledby="bots-releases">
+  <h2 id="bots-releases">Release by release</h2>
+  <p>How often each bot served both terms without losing an election, the money
+    or the cabinet.</p>
+  <table>
+    <thead>
+      <tr><th scope="col">Release</th>{% for bot in data.bots %}<th scope="col">{{ bot.name }}</th>{% endfor %}</tr>
+    </thead>
+    <tbody>
+      {% for release in data.releases %}
+      <tr>
+        <th scope="row"><a href="{{ get_url(path='/releases/' ~ release.version ~ '/') }}">v{{ release.version }}</a></th>
+        {% for bot in data.bots %}<td>{{ release.results[bot.id].won }}%</td>{% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p>The bots learn about new parts of the game as it grows, so a change from one
+    release to the next can come from the game, the bot, or both.</p>
+
+  <h2>What this does and doesn’t tell you</h2>
+  <ul>
+    <li><strong>It isn’t a guess at how you will do.</strong> The careful leader
+      and the crowd-pleaser see the exact effect of each option. You only have
+      what your ministers tell you.</li>
+    <li><strong>Lasting isn’t the same as leading well.</strong> The first
+      two only try to stay in office. None of them minds who was upset on the way.</li>
+    <li><strong>What we look for.</strong> A careful leader should be able to
+      serve both terms, but not every time. Tossing a coin should usually fail.
+      If one ending or one choice took over, we would change the game.</li>
+    <li><strong>You can check.</strong> The
+      <a href="{{ config.extra.repo }}/blob/main/crates/sim/src/balance.rs">bots’ code</a>
+      and the <a href="{{ config.extra.repo }}/blob/main/balance.toml">limits we hold them to</a>
+      are public, like the rest of the game.</li>
+  </ul>
+</section>
+</div>
+{% endblock content %}
