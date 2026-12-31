@@ -125,6 +125,7 @@ screens=(
   "options-access|--options access:7"
   "options-subjects|--options subjects:3 --skip-subjects terror_attacks,epidemics"
   "consent|--consent"
+  "consent-again|--consent again"
   "privacy|--privacy"
   "privacy-consent|--privacy --consent"
   "handover|--seed 3 --handover"

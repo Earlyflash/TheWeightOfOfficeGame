@@ -85,7 +85,7 @@ fi
 
 cd "$SITE"
 if [ "${1:-}" = "--serve" ]; then exec zola serve; fi
-BASE=${SITE_BASE_URL:-https://site.weight-of-office.workers.dev}
+BASE=${SITE_BASE_URL:-https://theweightofoffice.com}
 zola build --base-url "$BASE"
 
 # No external requests: the only absolute URLs allowed are the site's own,

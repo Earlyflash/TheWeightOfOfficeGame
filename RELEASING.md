@@ -38,7 +38,8 @@ get past `main`'s ruleset and a tag it pushes doesn't start other workflows.
 1. **Create the app:** GitHub -> Settings -> Developer settings -> GitHub Apps
    -> New GitHub App. Name it e.g. "Weight of Office release bot", any
    homepage URL, untick **Webhook -> Active**. Repository permissions:
-   **Contents: Read and write** (Metadata: read-only is added for you).
+   **Contents: Read and write**, and **Pull requests: Read and write** for the
+   website's weekly statistics (Metadata: read-only is added for you).
    "Only on this account". Create it, note the **App ID**, then **Generate a
    private key** (a `.pem` downloads).
 2. **Install it** (the app's page -> Install App) on this repository only.

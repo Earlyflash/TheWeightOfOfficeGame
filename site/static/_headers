@@ -1,0 +1,9 @@
+# Read by Cloudflare, not served. _redirects can't match a hostname, so the
+# other addresses forward each page with a Refresh header, which browsers
+# follow like a redirect. Images and files linked directly keep working.
+# Hosts and why: docs/WEBSITE.md.
+https://site.weight-of-office.workers.dev/*
+  Refresh: 0; url=https://theweightofoffice.com/:splat
+
+https://www.theweightofoffice.com/*
+  Refresh: 0; url=https://theweightofoffice.com/:splat
