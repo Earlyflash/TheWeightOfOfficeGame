@@ -1,17 +1,145 @@
-{% extends "page.html" %}
+{% extends "base.html" %}
+{#- The Press kit. Words: content/press.md, split into descriptions, questions
+    and permissions. Facts and pictures: data/press.toml. -#}
+{% block title %}{{ page.title }} · {{ config.title }}{% endblock title %}
+{% block description %}{{ page.description }}{% endblock description %}
 {% block content %}
 {% set press = load_data(path="data/press.toml") %}
-{{ super() }}
-<section class="frame paper page gallery" aria-labelledby="media">
-  <h2 id="media" class="nameplate">Screenshots and renders</h2>
-  <p><a class="button" href="{{ get_url(path='presskit.zip') }}" download>Download everything (zip)</a></p>
-  <ul class="shots">
-    {% for f in ["title", "office-spring-day", "office-summer-night", "office-autumn-dusk", "office-winter-day", "cabinet-room"] %}
-    <li><a href="{{ get_url(path='generated/renders/' ~ f ~ '.png') }}"><img src="{{ get_url(path='generated/renders/' ~ f ~ '.png') }}" alt="Scene render: {{ f | replace(from='-', to=' ') }}" loading="lazy"></a></li>
+{% set pitch = load_data(path="data/pitch.toml") %}
+{% set counts = load_data(path="data/counts.toml") %}
+{% set release = load_data(path="data/release.toml") %}
+{% set world = load_data(path="data/world.toml") %}
+{% set words = page.content | split(pat="<!--split-->") %}
+{% set art = "generated/press/" %}
+
+<section class="press-hero frame" aria-labelledby="press-title">
+  <img class="press-art" src="{{ get_url(path=art ~ 'key-art-wide.png') }}" alt="Key art: the game’s name in gold pixel letters above a parliament building." width="1920" height="1080">
+  <div class="press-intro">
+    <h1 id="press-title" class="nameplate">{{ page.title }}</h1>
+    <p class="lede">Everything you need to write about, film or stream The Weight of Office.</p>
+    <p class="press-cta">
+      <a class="button big" href="{{ get_url(path='presskit.zip') }}" download>Download it all (zip, {{ counts.zip_mb }} MB)</a>
+      <a class="button big" href="{{ config.extra.download }}">Play v{{ release.latest }}, free</a>
+    </p>
+  </div>
+</section>
+
+<nav class="press-nav frame" aria-label="On this page">
+  <ul>
+    {% for item in [["facts", "Facts"], ["words", "Descriptions"], ["different", "Openness"], ["shots", "Screenshots"], ["art", "Logo and art"], ["characters", "Characters"], ["questions", "Questions"], ["using", "Using it"]] %}
+    <li><a href="#{{ item[0] }}">{{ item[1] }}</a></li>
     {% endfor %}
-    {% for f in press.shots %}
-    <li><a href="{{ get_url(path='shots/' ~ f ~ '.png') }}"><img src="{{ get_url(path='shots/' ~ f ~ '.png') }}" alt="Screenshot: {{ f | replace(from='-', to=' ') }}" loading="lazy"></a></li>
+  </ul>
+</nav>
+
+<ul class="press-numbers" aria-label="The game in numbers">
+  <li class="frame"><strong>{{ counts.dilemmas }}</strong> dilemmas</li>
+  <li class="frame"><strong>{{ counts.options }}</strong> ways to answer them</li>
+  <li class="frame"><strong>{{ world.advisors | length }}</strong> ministers with opinions</li>
+  <li class="frame"><strong>0</strong> adverts, DLC or paid extras</li>
+</ul>
+
+<section id="facts" class="press-part" aria-labelledby="facts-title">
+  <h2 id="facts-title" class="nameplate">Fact sheet</h2>
+  <dl class="facts frame paper">
+    {% for f in press.fact %}
+    <div><dt>{{ f.name }}</dt><dd>{{ f.text }}</dd></div>
+    {% endfor %}
+    <div><dt>Latest build</dt><dd><a href="{{ get_url(path='/releases/') }}">v{{ release.latest }}</a></dd></div>
+    <div><dt>Source code</dt><dd><a href="{{ config.extra.repo }}">Public on GitHub</a></dd></div>
+  </dl>
+</section>
+
+<section id="words" class="press-part" aria-labelledby="words-title">
+  <h2 id="words-title" class="nameplate">Descriptions</h2>
+  <div class="press-words frame paper" data-copy>{{ words[0] | safe }}</div>
+</section>
+
+<section id="different" class="press-part" aria-labelledby="different-title">
+  <h2 id="different-title" class="nameplate">{{ pitch.openness_title }}</h2>
+  <p class="press-lead">{{ pitch.openness_intro }}</p>
+  <ul class="press-open">
+    {% for o in pitch.openness %}
+    <li class="frame"><h3>{{ o.title }}</h3><p>{{ o.text }}</p></li>
+    {% endfor %}
+  </ul>
+  <p class="press-links">
+    <a class="button" href="{{ get_url(path='/vision/') }}">The vision</a>
+    <a class="button" href="{{ get_url(path='/ai/') }}">AI statement</a>
+    <a class="button" href="{{ get_url(path='/statistics/') }}">Player statistics</a>
+    <a class="button" href="{{ get_url(path='/privacy/') }}">Privacy</a>
+  </p>
+</section>
+
+<section id="shots" class="press-part" aria-labelledby="shots-title">
+  <h2 id="shots-title" class="nameplate">Screenshots</h2>
+  <p class="press-lead">All 1920 by 1080, from the current development build.</p>
+  <ul class="press-shots">
+    {% for s in press.shot %}
+    {% set url = get_url(path=art ~ s.file ~ '.png') %}
+    <li class="frame">
+      <a class="shot" href="{{ url }}" data-caption="{{ s.title }}: {{ s.text }}"><img src="{{ url }}" alt="{{ s.alt }}" loading="lazy" width="1920" height="1080"></a>
+      <h3>{{ s.title }}</h3>
+      <p>{{ s.text }}</p>
+    </li>
     {% endfor %}
   </ul>
 </section>
+
+<section id="art" class="press-part" aria-labelledby="art-title">
+  <h2 id="art-title" class="nameplate">Logo and key art</h2>
+  <ul class="press-logos">
+    {% for l in [["logo-wide", "Logo, wide", "The game’s name on one line in gold pixel letters."], ["logo-stacked", "Logo, stacked", "The game’s name on two lines in gold pixel letters."]] %}
+    <li class="frame"><a class="logo-bed" href="{{ get_url(path=art ~ l[0] ~ '.png') }}" download><img src="{{ get_url(path=art ~ l[0] ~ '.png') }}" alt="{{ l[2] }}" loading="lazy"></a><p>{{ l[1] }}, transparent PNG</p></li>
+    {% endfor %}
+    {% for k in [["key-art-wide", "Key art, 1920 by 1080"], ["key-art-square", "Key art, 1080 by 1080"]] %}
+    <li class="frame"><a class="logo-bed full" href="{{ get_url(path=art ~ k[0] ~ '.png') }}" download><img src="{{ get_url(path=art ~ k[0] ~ '.png') }}" alt="{{ k[1] }}: the game’s name above a parliament building." loading="lazy"></a><p>{{ k[1] }}</p></li>
+    {% endfor %}
+  </ul>
+  <h3 class="press-sub">Scenes</h3>
+  <ul class="press-scenes">
+    {% for s in press.scene %}
+    {% set url = get_url(path='generated/renders/' ~ s.file ~ '.png') %}
+    <li class="frame"><a class="shot" href="{{ url }}" data-caption="{{ s.alt }}"><img src="{{ url }}" alt="{{ s.alt }}" loading="lazy" width="1600" height="900"></a></li>
+    {% endfor %}
+  </ul>
+</section>
+
+<section id="characters" class="press-part" aria-labelledby="characters-title">
+  <h2 id="characters-title" class="nameplate">The cabinet you inherit</h2>
+  <p class="press-lead">Each picture links to a 512 pixel version.</p>
+  <ul class="press-cast">
+    {% for a in world.advisors %}
+    <li class="frame">
+      <a href="{{ get_url(path=art ~ 'cast/' ~ a.id ~ '.png') }}"><img src="{{ get_url(path=art ~ 'cast/' ~ a.id ~ '.png') }}" alt="Pixel portrait of {{ a.name }}" loading="lazy" width="512" height="512"></a>
+      <div><h3>{{ a.name }}</h3><p class="role">{{ a.role }}</p><p>{{ a.remit }}</p></div>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+
+<section id="questions" class="press-part" aria-labelledby="questions-title">
+  <h2 id="questions-title" class="nameplate">Questions and answers</h2>
+  <div class="press-words frame paper">{{ words[1] | safe }}</div>
+</section>
+
+<section id="using" class="press-part" aria-labelledby="using-title">
+  <h2 id="using-title" class="nameplate">Using this material</h2>
+  <div class="press-words frame paper">
+    {{ words[2] | safe }}
+    <p class="press-links"><a class="button" href="{{ config.extra.repo }}/issues/new?template=feedback.yml">Ask a question on GitHub</a> <span>Questions there are public.</span></p>
+  </div>
+</section>
+
+<dialog class="lightbox frame" aria-label="Screenshot">
+  <figure>
+    <img src="" alt="">
+    <figcaption></figcaption>
+  </figure>
+  <p class="lightbox-nav">
+    <button type="button" class="button" data-step="-1" aria-label="Previous screenshot">&larr;</button>
+    <button type="button" class="button" data-close>Close</button>
+    <button type="button" class="button" data-step="1" aria-label="Next screenshot">&rarr;</button>
+  </p>
+</dialog>
 {% endblock content %}

@@ -7,6 +7,13 @@ cd "$ROOT"
 ISSUE="${1:?usage: implement.sh <issue-number> [--no-pr]}"
 ISSUE="${ISSUE#\#}"
 NO_PR="${2:-}"
+# Only the owner's issues are built (CONTRIBUTING.md, "Suggesting an idea"):
+# the issue text becomes the agent's instructions, and anyone can open one.
+REPO="$(gh repo view --json nameWithOwner --jq .nameWithOwner)"
+AUTHOR="$(gh api "repos/$REPO/issues/$ISSUE" --jq .user.login)" || { echo "no such issue: #$ISSUE" >&2; exit 2; }
+if [[ "${AUTHOR,,}" != "$(tr '[:upper:]' '[:lower:]' <<<"${REPO%%/*}")" ]]; then
+  echo "#$ISSUE was opened by $AUTHOR, not the repo's owner: write our own issue from it first" >&2; exit 2
+fi
 TITLE="$(gh issue view "$ISSUE" --json title --jq .title)" || { echo "no such issue: #$ISSUE" >&2; exit 2; }
 IDEA_TEXT="$(gh issue view "$ISSUE" --json title,body --jq '"# \(.title)\n\n\(.body)"')"
 # Branches are named after the feature: feat/<slug of the issue title>.

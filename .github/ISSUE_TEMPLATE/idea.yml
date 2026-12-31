@@ -1,12 +1,17 @@
 name: Idea
-description: A feature, mechanic, content or UI idea for the backlog. Builds pick the highest-priority unblocked idea.
+description: Suggest a feature, dilemma, mechanic or change to the game.
 title: "Short imperative title"
 type: Idea
 body:
   - type: markdown
     attributes:
       value: |
-        One idea per issue, small enough for one PR (split anything bigger).
+        Anyone can suggest an idea, one per issue. Paul reads them all, and if
+        he accepts yours we write our own issue from it that credits you:
+        [what happens to your idea](https://github.com/Earlyflash/TheWeightOfOfficeGame/blob/main/CONTRIBUTING.md#suggesting-an-idea).
+        **Files** and **Depends on** are for the team; leave them empty.
+
+        Team: keep it small enough for one PR (split anything bigger).
         After filing, set the issue fields in the sidebar: **Priority**,
         **Effort**, **Area** (e.g. sim, ui, content) and **Overnight-Safe**
         (Yes only if an unattended build can do it alone). The PR that builds

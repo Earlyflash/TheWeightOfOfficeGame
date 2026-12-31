@@ -4,6 +4,10 @@ name: Close issues when next reaches main
 # reads "Closes #N" from the batch PR's own body, so this finds every build PR
 # the batch carries and closes the issues their bodies (or squash commit
 # messages) say they close. "Part of #N" deliberately closes nothing.
+#
+# An issue of ours written from someone else's suggestion has a line
+# "Suggested by <login> in #M" (CONTRIBUTING.md, "Suggesting an idea"). When
+# ours closes, the suggestion gets a thank-you and closes too.
 on:
   pull_request:
     branches: [main]
@@ -58,4 +62,14 @@ jobs:
             gh issue close "$n" -R "$REPO" --reason completed -c "Reached \`main\` in #$PR." || true
             gh issue edit "$n" -R "$REPO" --remove-label in-test >/dev/null 2>&1 || true
             gh issue edit "$n" -R "$REPO" --remove-label in-progress >/dev/null 2>&1 || true
+            # Only trust the line in the owner's own issues.
+            from="$(gh api "repos/$REPO/issues/$n" \
+              --jq 'select((.user.login | ascii_downcase) == (env.REPO | split("/")[0] | ascii_downcase)) | .body // ""' \
+              | grep -oiE '^Suggested by [a-z0-9-]+ in #[0-9]+' | head -n1 | grep -oE '[0-9]+$' || true)"
+            [[ -n "$from" ]] || continue
+            fstate="$(gh api "repos/$REPO/issues/$from" --jq 'if .pull_request then "pr" else .state end' 2>/dev/null || echo missing)"
+            [[ "$fstate" == open ]] || continue
+            echo "closing suggestion #$from"
+            gh issue close "$from" -R "$REPO" --reason completed \
+              -c "This is built (#$n) and will be in the next release. Thank you for suggesting it!" || true
           done

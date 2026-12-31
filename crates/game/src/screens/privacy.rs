@@ -49,9 +49,11 @@ impl PrivacyState {
 /// The card's focus slots: Share, Don't share, Send, Don't send, the
 /// "Exactly what we collect" link and Continue, by row.
 const ROWS: [&[usize]; 4] = [&[0, 1], &[2, 3], &[4], &[5]];
+/// The rows when only the play question is asked again.
+const ROWS_AGAIN: [&[usize]; 3] = [&[0, 1], &[4], &[5]];
 
-fn row_of(slot: usize) -> usize {
-    ROWS.iter().position(|r| r.contains(&slot)).unwrap_or(0)
+fn row_of(rows: &[&[usize]], slot: usize) -> usize {
+    rows.iter().position(|r| r.contains(&slot)).unwrap_or(0)
 }
 
 impl LeaderApp {
@@ -64,6 +66,12 @@ impl LeaderApp {
                     crashes: self.settings.send_crashes,
                 }
                 .answered())
+    }
+
+    /// Only "Share how I play?" is open: the player answered both questions
+    /// before its wording changed (see `settings::SHARE_TERMS`).
+    fn asking_again(&self) -> bool {
+        self.settings.share_play.is_none() && self.settings.send_crashes.is_some()
     }
 
     /// Keep the settings file's copy of the install ID in step with
@@ -80,18 +88,25 @@ impl LeaderApp {
     /// Save new answers and pass them to telemetry.
     pub(crate) fn set_consent(&mut self, consent: Consent) {
         self.settings.share_play = consent.share;
+        self.settings.share_terms = crate::settings::SHARE_TERMS;
         self.settings.send_crashes = consent.crashes;
         self.telemetry.set_consent(consent);
         self.store_settings();
     }
 
     /// The consent card, over the title scene. Its two questions must both
-    /// be answered before Continue works.
+    /// be answered before Continue works. A player who answered them under
+    /// older wording is asked only the one that changed.
     pub(crate) fn consent_card(&mut self, ctx: &egui::Context) {
         if self.privacy.overlay_open() {
             return;
         }
         let mut pick: Option<usize> = None;
+        let again = self.asking_again();
+        if again {
+            self.privacy.draft.crashes = self.settings.send_crashes;
+        }
+        let rows: &[&[usize]] = if again { &ROWS_AGAIN } else { &ROWS };
         let answered = self.privacy.draft.answered();
         let k = keys::bindings(ctx);
         ctx.input(|i| {
@@ -104,19 +119,19 @@ impl LeaderApp {
                 None if left || right || up || down => *f = Some(0),
                 None => {}
                 Some(slot) => {
-                    let row = row_of(slot);
+                    let row = row_of(rows, slot);
                     if left || right {
-                        let r = ROWS[row];
+                        let r = rows[row];
                         let n = r.iter().position(|s| *s == slot).unwrap_or(0);
                         *f = Some(r[(n + 1) % r.len()]);
                     } else if down || up {
                         let to = if down {
-                            (row + 1) % ROWS.len()
+                            (row + 1) % rows.len()
                         } else {
-                            (row + ROWS.len() - 1) % ROWS.len()
+                            (row + rows.len() - 1) % rows.len()
                         };
-                        let col = ROWS[row].iter().position(|s| *s == slot).unwrap_or(0);
-                        *f = Some(ROWS[to][col.min(ROWS[to].len() - 1)]);
+                        let col = rows[row].iter().position(|s| *s == slot).unwrap_or(0);
+                        *f = Some(rows[to][col.min(rows[to].len() - 1)]);
                     } else if k.pressed(i, Action::Confirm) {
                         pick = Some(slot);
                     }
@@ -134,11 +149,15 @@ impl LeaderApp {
                     plaque(ui, "BEFORE YOU START");
                     ui.add_space(10.0);
                     ui.label(
-                        RichText::new(
+                        RichText::new(if again {
+                            "You said yes to this before. We now want to show totals \
+                             across all players on the game's website, so we're asking \
+                             again. Nothing is shared until you answer."
+                        } else {
                             "Help shape the game: share the choices you make and how your \
                              games end. No names, no tracking, and you can see exactly \
-                             what's sent.",
-                        )
+                             what's sent."
+                        })
                         .ty(Type::Body)
                         .color(palette().parchment),
                     );
@@ -150,23 +169,26 @@ impl LeaderApp {
                     ui,
                     "Share how I play?",
                     "The choices you make, how your games end and the settings you \
-                     play with. Never your name or anything you type.",
+                     play with. Never your name or anything you type. Totals across \
+                     all players appear on the game's website.",
                     ["Share", "Don't share"],
                     draft.share,
                     focus,
                     0,
                 ));
-                ui.add_space(12.0);
-                pick = pick.or(question(
-                    ui,
-                    "Send crash reports?",
-                    "If the game crashes, what went wrong and where, with the game so far, so \
-                     it can be fixed.",
-                    ["Send", "Don't send"],
-                    draft.crashes,
-                    focus,
-                    2,
-                ));
+                if !again {
+                    ui.add_space(12.0);
+                    pick = pick.or(question(
+                        ui,
+                        "Send crash reports?",
+                        "If the game crashes, what went wrong and where, with the game so \
+                         far, so it can be fixed.",
+                        ["Send", "Don't send"],
+                        draft.crashes,
+                        focus,
+                        2,
+                    ));
+                }
                 ui.add_space(14.0);
                 ui.vertical_centered(|ui| {
                     let link = link_button(ui, "Exactly what we collect", focus == Some(4));
@@ -186,7 +208,9 @@ impl LeaderApp {
                         pick = Some(5);
                     }
                     ui.add_space(8.0);
-                    let hint = if answered {
+                    let hint = if again {
+                        "You can change this any time in Options → Privacy."
+                    } else if answered {
                         "You can change these any time in Options → Privacy."
                     } else {
                         "Answer both to continue. You can change them any time in \
@@ -230,6 +254,7 @@ impl LeaderApp {
     fn privacy_page(&mut self, ctx: &egui::Context) -> bool {
         let mut back = false;
         let on_card = self.consent_due();
+        let again = self.asking_again();
         let px = Pixel::new(Kind::Panel).fill(palette().night).margin(20);
         let max_h = ctx.content_rect().height() - 120.0;
         let (prev_key, next_key) = ctx.input(|i| {
@@ -308,8 +333,11 @@ impl LeaderApp {
                     let d = self.privacy.draft.clone();
                     let a =
                         mini_question(ui, "Share how I play?", ["Share", "Don't share"], d.share);
-                    let b =
-                        mini_question(ui, "Send crash reports?", ["Send", "Don't send"], d.crashes);
+                    let b = if again {
+                        None
+                    } else {
+                        mini_question(ui, "Send crash reports?", ["Send", "Don't send"], d.crashes)
+                    };
                     if let Some(v) = a {
                         self.privacy.draft.share = Some(v);
                     }
@@ -966,7 +994,7 @@ mod tests {
     #[test]
     fn arrows_reach_every_slot() {
         for slot in 0..6 {
-            assert!(ROWS[row_of(slot)].contains(&slot));
+            assert!(ROWS[row_of(&ROWS, slot)].contains(&slot));
         }
     }
 }
