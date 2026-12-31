@@ -9,7 +9,7 @@
 <article class="page frame paper">
   <h1 class="nameplate">{{ section.title }}</h1>
   {{ section.content | safe }}
-  <p><a class="button" href="{{ get_url(path='/releases/compare/') }}">Compare two versions</a></p>
+  <p><a class="button" href="{{ get_url(path='/releases/compare/') }}">Compare two versions</a> <a class="button" href="{{ get_url(path='/test-bots/') }}">How our test bots did</a></p>
 </article>
 <section aria-labelledby="timeline-title">
   <h2 id="timeline-title" class="visually-hidden">Every version, newest first</h2>
