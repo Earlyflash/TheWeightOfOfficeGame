@@ -38,7 +38,8 @@ get past `main`'s ruleset and a tag it pushes doesn't start other workflows.
 1. **Create the app:** GitHub -> Settings -> Developer settings -> GitHub Apps
    -> New GitHub App. Name it e.g. "Weight of Office release bot", any
    homepage URL, untick **Webhook -> Active**. Repository permissions:
-   **Contents: Read and write** (Metadata: read-only is added for you).
+   **Contents: Read and write**, and **Pull requests: Read and write** for the
+   website's weekly statistics (Metadata: read-only is added for you).
    "Only on this account". Create it, note the **App ID**, then **Generate a
    private key** (a `.pem` downloads).
 2. **Install it** (the app's page -> Install App) on this repository only.
@@ -59,6 +60,9 @@ get past `main`'s ruleset and a tag it pushes doesn't start other workflows.
    ```
 5. Test it: **Actions -> Weekly release -> Run workflow**. With nothing new on
    `main` it reports "No release this week" and stops; that proves the token.
+
+`.github/workflows/update-behind-prs.yml` uses the same app (Contents only)
+to merge `next` into PRs that have fallen behind it.
 
 ## Release candidate soak
 

@@ -174,7 +174,8 @@ impl Tab {
             }
             Tab::Privacy => {
                 "What this copy of the game may send us, and how to see or delete \
-                 it. Everything is off until you say yes."
+                 it. Everything is off until you say yes. If you share how you \
+                 play, totals across all players appear on the game's website."
             }
         }
     }
@@ -378,8 +379,8 @@ impl Row {
             Row::Bind(_) => "Press Enter or click, then press the key you want for this.",
             Row::ResetKeys => "Puts every key back to how the game came.",
             Row::SharePlay => {
-                "On: sends anonymous details of how games go, to balance the game. \
-                 \"Exactly what we collect\" lists every field."
+                "On: sends anonymous details of how games go, to balance the game and \
+                 for totals on its website. \"Exactly what we collect\" lists them."
             }
             Row::SendCrashes => "On: sends a report if the game crashes, so it can be fixed.",
             Row::InstallId => {

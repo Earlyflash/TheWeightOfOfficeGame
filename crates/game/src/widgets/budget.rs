@@ -432,12 +432,21 @@ pub(super) fn arrow(change: i32) -> Icon {
     if change < 0 { Icon::Down } else { Icon::Up }
 }
 
-/// Good or bad news for the meter, in ink.
+/// Good or bad news for the meter, in the ink its arrows are drawn in.
 pub(super) fn ink(m: &MeterDef, change: i32) -> egui::Color32 {
     if trend::good_news(m, change) {
         palette().ink_good
     } else {
         palette().ink_bad
+    }
+}
+
+/// The same for words, which need a darker ink on this tan paper (#659).
+fn word_ink(m: &MeterDef, change: i32) -> egui::Color32 {
+    if trend::good_news(m, change) {
+        palette().tan_good
+    } else {
+        palette().tan_bad
     }
 }
 
@@ -559,7 +568,7 @@ pub(super) fn projection(ui: &mut egui::Ui, m: &MeterDef, change: i32, hidden: b
         }
     } else {
         let text = RichText::new(delta_text(change)).ty(ty);
-        ui.label(text.color(ink(m, change)));
+        ui.label(text.color(word_ink(m, change)));
     }
 }
 

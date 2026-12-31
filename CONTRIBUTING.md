@@ -96,7 +96,8 @@ batches, instead of merging every build PR one by one.
 - **Up to date before merging:** the `next` ruleset only merges a PR that
   contains the latest `next`, so two builds that pass alone can't break it
   together. When `next` moves, `.github/workflows/update-behind-prs.yml`
-  merges it into every auto-merge PR that fell behind and re-runs CI there.
+  merges it into every auto-merge PR that fell behind, as the release bot
+  app, and CI re-runs there.
   A PR that conflicts is left for the 06:05 tidy-up to rebase. The main ->
   next sync goes through a throwaway `admin/sync-main-into-next` branch,
   since `main` itself is never up to date with `next`.

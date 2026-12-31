@@ -1,6 +1,6 @@
 # The game's website (#264), built with Zola by scripts/build-site.sh.
 # Design and setup: docs/WEBSITE.md.
-base_url = "https://site.weight-of-office.workers.dev"
+base_url = "https://theweightofoffice.com"
 title = "The Weight of Office"
 description = "Lead the Republic of Calder, an invented country with familiar problems. A game about difficult decisions, for Windows and Linux."
 default_language = "en"

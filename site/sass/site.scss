@@ -275,3 +275,25 @@ html.reduced-motion *, html.reduced-motion *::before, html.reduced-motion *::aft
 .cmp-slider input[type="range"] { width: 100%; margin: 0.5rem 0 0; accent-color: var(--gold); }
 .cmp-tags { display: flex; justify-content: space-between; margin: 0.2rem 0 0; }
 @media (max-width: 40rem) { .cmp-side { grid-template-columns: 1fr; } }
+
+// The Statistics page (#290): number tiles and plain bars.
+.stats { max-width: 52rem; margin: 0 auto; display: flex; flex-direction: column; gap: 1.5rem; }
+.stats .page { width: 100%; h2 { margin-top: 0.5rem; } }
+.stats-empty, .stat-block { padding: 1.25rem clamp(1rem, 4vw, 2rem) 1.5rem; }
+.stat-block { margin: 0; }
+.stat-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1.25rem; margin: 0; }
+.stat-tile { padding: 1rem 1.25rem; }
+.stat-tile dt { color: var(--muted); }
+.stat-tile dd { margin: 0.2rem 0 0; font-family: $title; font-size: 1.7rem; line-height: 1.3; color: var(--gold); }
+.stat-tile dd.none { font-size: 1.1rem; }
+.bars { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.9rem; }
+.bars li { display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 1rem; align-items: end; }
+.bar-value { font-family: $title; color: var(--gold); }
+.bar { grid-column: 1 / -1; height: 0.9rem; background: var(--night); border: $px solid var(--outline); }
+.bar > span { display: block; height: 100%; background: var(--accent); }
+.stat-dilemmas { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: 1.25rem; }
+.stat-dilemmas > li { padding: 1rem 1.25rem; }
+.stat-dilemmas h3 { margin: 0 0 0.8rem; font-size: 1rem; color: var(--gold); }
+.stat-dilemmas .hint { margin: 0.8rem 0 0; }
+.stats .tag { white-space: nowrap; }
+@media (max-width: 26rem) { .stat-dilemmas { grid-template-columns: 1fr; } }

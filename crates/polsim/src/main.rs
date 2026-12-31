@@ -18,6 +18,7 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::Arc;
 
+mod public_stats;
 mod telemetry;
 
 #[derive(Parser)]
