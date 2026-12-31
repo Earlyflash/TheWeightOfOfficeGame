@@ -45,14 +45,19 @@ document.addEventListener("DOMContentLoaded", function () {
   buttons.forEach(function (b) { b.addEventListener("click", function () { show(b.getAttribute("data-area")); }); });
   filter.hidden = false;
 
+  lightbox(function () {
+    return cards.filter(function (c) { return !c.hidden; }).map(function (c) { return c.querySelector("a.shot"); });
+  });
+});
+
+// Opens the page's `a.shot` links in its lightbox. `links` gives the ones to
+// step through.
+function lightbox(links) {
   var box = document.querySelector(".lightbox");
   if (!box || typeof box.showModal !== "function") return;
   var img = box.querySelector("img");
   var cap = box.querySelector("figcaption");
   var current = null;
-  function visibleLinks() {
-    return cards.filter(function (c) { return !c.hidden; }).map(function (c) { return c.querySelector("a.shot"); });
-  }
   function open(link) {
     current = link;
     img.src = link.getAttribute("href");
@@ -61,12 +66,12 @@ document.addEventListener("DOMContentLoaded", function () {
     if (!box.open) box.showModal();
   }
   function step(d) {
-    var links = visibleLinks();
-    var i = links.indexOf(current);
-    if (i < 0 || links.length === 0) return;
-    open(links[(i + d + links.length) % links.length]);
+    var all = links();
+    var i = all.indexOf(current);
+    if (i < 0) return;
+    open(all[(i + d + all.length) % all.length]);
   }
-  list.addEventListener("click", function (e) {
+  document.addEventListener("click", function (e) {
     var link = e.target.closest("a.shot");
     if (!link) return;
     e.preventDefault();
@@ -83,6 +88,34 @@ document.addEventListener("DOMContentLoaded", function () {
   });
   // Escape closes the dialog natively; give focus back to the card.
   box.addEventListener("close", function () { if (current) current.focus(); });
+}
+
+// The Press kit: the lightbox, and a copy button after each description.
+// Without JavaScript the pictures are plain links and there are no buttons.
+document.addEventListener("DOMContentLoaded", function () {
+  var words = document.querySelector("[data-copy]");
+  if (!words) return;
+  lightbox(function () { return Array.prototype.slice.call(document.querySelectorAll("a.shot")); });
+  if (!navigator.clipboard) return;
+  words.querySelectorAll("h2").forEach(function (h) {
+    var text = [];
+    for (var p = h.nextElementSibling; p && p.tagName === "P"; p = p.nextElementSibling) {
+      text.push(p.textContent.replace(/\s+/g, " ").trim());
+    }
+    var button = document.createElement("button");
+    button.type = "button";
+    button.className = "button copy";
+    button.textContent = "Copy";
+    button.setAttribute("aria-label", "Copy: " + h.textContent);
+    button.addEventListener("click", function () {
+      navigator.clipboard.writeText(text.join("\n\n")).then(
+        function () { button.textContent = "Copied"; },
+        function () { button.textContent = "Couldn't copy"; }
+      );
+      setTimeout(function () { button.textContent = "Copy"; }, 2000);
+    });
+    h.after(button);
+  });
 });
 
 // Compare two versions (#266): the same screenshots from two releases, side
