@@ -45,6 +45,15 @@ page docs/PRIVACY.md privacy.md "Privacy" \
   "What The Weight of Office collects, only if you say yes." "generated/renders/office-winter-night.png"
 page docs/TESTERS.md testers.md "Testers" \
   "Installing the tester builds, saves, and reporting bugs." "generated/renders/office-summer-day.png"
+page docs/HOW_WE_BUILD.md how-we-build.md "How we build the game" \
+  "How an idea becomes part of the game, and what happens to yours." "generated/renders/parliament-old-assembly.png"
+# Its pictures are served by the site; its links to other files go to GitHub.
+sed -i -E -e 's#\]\(images/how-we-build/#](/how-we-build-art/#g' \
+  -e 's#\]\(\.\./#](https://github.com/Earlyflash/TheWeightOfOfficeGame/blob/main/#g' \
+  -e 's#\]\(([A-Z_]+\.md)#](https://github.com/Earlyflash/TheWeightOfOfficeGame/blob/main/docs/\1#g' \
+  "$SITE/content/how-we-build.md"
+mkdir -p "$SITE/static/how-we-build-art"
+cp docs/images/how-we-build/*.png "$SITE/static/how-we-build-art/"
 
 # Self-hosted fonts (OFL), portraits and screenshots, copied from the game.
 mkdir -p "$SITE/static/fonts" "$SITE/static/cast" "$SITE/static/shots" "$SITE/data"
@@ -64,28 +73,49 @@ printf 'latest = "%s"\n' "$latest" > "$SITE/data/release.toml"
 # back to the changelog alone).
 scripts/site-releases.sh
 
-# Press kit zip: the scene renders and the screenshots its page shows
-# (site/data/press.toml), not all of docs/screenshots/, which grows with
-# every UI PR and passed Cloudflare's file limit.
-rm -f "$SITE/static/presskit.zip"
-press=("$SITE"/static/generated/renders/*.png)
-while IFS= read -r shot; do
-  press+=("$SITE/static/shots/$shot.png")
-done < <(sed -nE 's/^ *"([^"]+)",?\r?$/\1/p' "$SITE/data/press.toml")
-for f in "${press[@]}"; do
-  [ -f "$f" ] || { echo "error: the press kit names $f, which doesn't exist" >&2; exit 1; }
+# Numbers for the press kit, counted from the content so they never drift.
+printf 'dilemmas = %s\noptions = %s\n' \
+  "$(cat content/dilemmas/*.toml | grep -c '^\[\[dilemma\]\]')" \
+  "$(cat content/dilemmas/*.toml | grep -c '^\[\[dilemma\.options\]\]')" > "$SITE/data/counts.toml"
+
+# Press kit: check that its pictures exist, then zip them in folders with
+# the page's words. Not docs/screenshots/, which grows with every UI PR and
+# passed Cloudflare's file limit.
+BASE=${SITE_BASE_URL:-https://theweightofoffice.com}
+kit=$(mktemp -d)
+dir="$kit/the-weight-of-office-press-kit"
+gen="$SITE/static/generated"
+mkdir -p "$dir/screenshots" "$dir/scenes" "$dir/characters" "$dir/logo-and-key-art"
+for f in $(tr -d '\r' < "$SITE/data/press.toml" \
+  | awk '/^\[\[/ { kind = $0 } /^file = / { gsub(/"/, "", $3); print (kind == "[[shot]]" ? "press/" : "renders/") $3 }'); do
+  [ -f "$gen/$f.png" ] || { echo "error: the press kit names $gen/$f.png, which doesn't exist" >&2; exit 1; }
+  case $f in press/*) cp "$gen/$f.png" "$dir/screenshots/" ;; esac
 done
+cp "$gen"/renders/*.png "$dir/scenes/"
+cp "$gen"/press/cast/*.png "$dir/characters/"
+cp "$gen"/press/logo-*.png "$gen"/press/key-art-*.png "$dir/logo-and-key-art/"
+{
+  printf '# The Weight of Office: press kit\n\n'
+  tr -d '\r' < "$SITE/data/press.toml" \
+    | sed -nE 's/^name = "(.*)"$/- **\1:** /p; /^\[\[shot/q; s/^text = "(.*)"$/\1/p' | paste -d '' - -
+  printf -- '- **Website:** %s\n- **Source code:** https://github.com/Earlyflash/TheWeightOfOfficeGame\n' "$BASE"
+  tr -d '\r' < "$SITE/content/press.md" | sed -E "1,/^path/d; /^\+\+\+\$/d; s#\]\(/#](${BASE%/}/#g" \
+    | awk '/^<!--split-->$/ { n++; print (n == 1 ? "# Questions and answers" : "# Using this material"); next } { print }'
+} > "$dir/press-kit.md"
+rm -f "$SITE/static/presskit.zip"
 if command -v zip >/dev/null; then
-  zip -qj "$SITE/static/presskit.zip" "${press[@]}"
+  (cd "$kit" && zip -qr presskit.zip the-weight-of-office-press-kit)
 elif command -v python3 >/dev/null; then
-  python3 -m zipfile -c "$SITE/static/presskit.zip" "${press[@]}"
+  (cd "$kit" && python3 -m zipfile -c presskit.zip the-weight-of-office-press-kit)
 else
-  echo "warning: no zip or python3, so no press kit zip" >&2
+  echo "error: no zip or python3 to pack the press kit" >&2; exit 1
 fi
+mv "$kit/presskit.zip" "$SITE/static/presskit.zip"
+printf 'zip_mb = "%s"\n' "$(($(wc -c < "$SITE/static/presskit.zip") / 1048576 + 1))" >> "$SITE/data/counts.toml"
+rm -rf "$kit"
 
 cd "$SITE"
 if [ "${1:-}" = "--serve" ]; then exec zola serve; fi
-BASE=${SITE_BASE_URL:-https://site.weight-of-office.workers.dev}
 zola build --base-url "$BASE"
 
 # No external requests: the only absolute URLs allowed are the site's own,
