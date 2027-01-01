@@ -6,6 +6,7 @@
 //! launch. Like the rest of the scene, a building is a pure function of time.
 
 use super::title_scene::{self, Canvas, h2, lerp};
+use crate::lang;
 use crate::style::{art, palette, veil};
 use eframe::egui::{CentralPanel, Color32, Frame, Ui, Vec2};
 use serde::{Deserialize, Serialize};
@@ -85,22 +86,22 @@ impl TitleBuilding {
     ];
 
     pub(crate) fn label(self) -> &'static str {
-        match self {
-            TitleBuilding::Random => "Random",
-            TitleBuilding::OldAssembly => "Old Assembly",
-            TitleBuilding::RiverHall => "River Hall",
-            TitleBuilding::SpirePalace => "Spire Palace",
-            TitleBuilding::GlassForum => "Glass Forum",
-            TitleBuilding::HighSenate => "High Senate",
-        }
+        lang::t(match self {
+            TitleBuilding::Random => "options.building.random",
+            TitleBuilding::OldAssembly => "options.building.old_assembly",
+            TitleBuilding::RiverHall => "options.building.river_hall",
+            TitleBuilding::SpirePalace => "options.building.spire_palace",
+            TitleBuilding::GlassForum => "options.building.glass_forum",
+            TitleBuilding::HighSenate => "options.building.high_senate",
+        })
     }
 
     /// From its name, with dashes or spaces ("river-hall").
     pub(crate) fn parse(s: &str) -> Option<TitleBuilding> {
-        let s = s.replace('-', " ");
+        let s = s.replace(['-', ' '], "");
         TitleBuilding::ALL
             .into_iter()
-            .find(|b| b.label().eq_ignore_ascii_case(&s))
+            .find(|b| format!("{b:?}").eq_ignore_ascii_case(&s))
     }
 
     /// The building to show, given the one drawn for this launch.

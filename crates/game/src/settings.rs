@@ -7,6 +7,7 @@
 //! harmless, so a player's settings never change a screenshot.
 
 use crate::keys::Bindings;
+use crate::lang;
 use crate::screens::TitleBuilding;
 use crate::style::{BodyFont, Colours, LineSpacing};
 use serde::{Deserialize, Serialize};
@@ -49,11 +50,11 @@ impl WindowMode {
     ];
 
     pub(crate) fn label(self) -> &'static str {
-        match self {
-            WindowMode::Windowed => "Windowed",
-            WindowMode::Borderless => "Borderless",
-            WindowMode::Fullscreen => "Fullscreen",
-        }
+        lang::t(match self {
+            WindowMode::Windowed => "options.window.windowed",
+            WindowMode::Borderless => "options.window.borderless",
+            WindowMode::Fullscreen => "options.window.fullscreen",
+        })
     }
 }
 

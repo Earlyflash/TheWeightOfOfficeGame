@@ -1,0 +1,40 @@
+# A made-up language for screenshots and tests (`--lang test`, #79): English
+# with accents, so a screen that shows it is reading its words from a file.
+# It is left unfinished on purpose, to show the rest falling back to English.
+
+[common]
+back = "Bäçk"
+
+[title]
+press_any_key = "PRÊSS ÅNY KËY"
+footer = "{count} dïlemmas · vérsion {version}"
+
+[title.menu]
+take_the_oath = "Tåke thé ôath"
+how_to_play = "Hôw to plåy"
+options = "Öptions"
+quit = "Qüit"
+
+[title.start]
+title = "CHÖÖSE YÔUR STÅRT"
+hint = "{confirm} gôes on, {back} gôes back, {move} chööses"
+
+[options]
+title = "ÖPTIONS"
+
+[options.tab.video]
+label = "Vidéo"
+
+[options.tab.access]
+label = "Åccess"
+about = "Cölours, fönts, spåcing and mötion, ånd sübjects to léave öut."
+
+[options.row.colours]
+label = "Cölours"
+
+[options.row.font]
+label = "Réading fönt"
+
+[options.value]
+on = "ÖN"
+off = "ÖFF"

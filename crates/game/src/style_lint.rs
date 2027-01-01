@@ -202,7 +202,7 @@ fn scan(src: &str) -> Vec<Finding> {
 /// The line just past the item that the `#[cfg(test)]` on line `at` covers:
 /// the first later line, indented no deeper than the attribute, that ends
 /// the item (`;`, `,` or a closing brace).
-fn item_end(lines: &[&str], at: usize) -> usize {
+pub(crate) fn item_end(lines: &[&str], at: usize) -> usize {
     let indent = |l: &str| l.len() - l.trim_start().len();
     let depth = indent(lines[at]);
     lines

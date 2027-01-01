@@ -10,6 +10,9 @@ mod daylight;
 mod expect;
 mod fit;
 mod keys;
+mod lang;
+#[cfg(test)]
+mod lang_lint;
 mod memory;
 mod music;
 mod packs;
@@ -287,6 +290,9 @@ struct Args {
     /// Paint only the title screen's backdrop, with no name or menu
     /// (`--title-scene`, with `--title-building`), for the website.
     title_scene: bool,
+    /// `--lang CODE`: the interface in content/lang/CODE.toml, or the
+    /// made-up `test` language, for this run (#79).
+    lang: Option<String>,
     screenshot: Option<std::path::PathBuf>,
 }
 
@@ -482,6 +488,7 @@ impl Args {
                 "--scene-time" => a.scene_time = it.next().and_then(|v| v.parse().ok()),
                 "--screenshot" => a.screenshot = it.next().map(Into::into),
                 "--title-scene" => a.title_scene = true,
+                "--lang" => a.lang = it.next(),
                 "--office-scene" => {
                     a.office_scene = it.next().and_then(|v| screens::Still::parse(&v))
                 }
@@ -497,7 +504,7 @@ impl Args {
                 },
                 "--help" | "-h" => {
                     println!(
-                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER[:region|wealth]] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N [--spend cabinet|voters]] [--back ID] [--write ID] [--chronicle] [--classic] [--no-timers] [--meters factions|cabinet] [--phone] [--tray] [--ministries] [--bulletin] [--moods] [--crisis [--crisis-folder]] [--budget [ID:LEVEL,..]] [--projects [N]] [--fund ID[:MOVE]] [--questions [TONE,..]] [--byelections] [--papers [N]] [--handover] [--sleep N] [--vote] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--unlock-all] [--choose-start] [--your-leader] [--leader] [--background ID] [--memoirs write|blame|reviews] [--hardest legacy|ask|pick|card|secret|story] [--guide [N]] [--how-to-play] [--credits] [--record [endings|dilemmas|career]] [--past-games N [--inherit]] [--seeds] [--packs] [--use-packs] [--careers [new|delete]] [--slot N] [--crash] [--consent [SHARE,CRASHES|again]] [--privacy] [--replay FILE] [--seats F] [--to-election] [--form-default] [--partners N] [--expect-over] [--report-page NAME] [--expect dilemma:ID|raid:ID|papers:N|crisis:N|warning|record|kept|revealed|government|budget|projects|questions|independent|over|win] [--find-seed] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--export-palette css]"
+                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER[:region|wealth]] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N [--spend cabinet|voters]] [--back ID] [--write ID] [--chronicle] [--classic] [--no-timers] [--meters factions|cabinet] [--phone] [--tray] [--ministries] [--bulletin] [--moods] [--crisis [--crisis-folder]] [--budget [ID:LEVEL,..]] [--projects [N]] [--fund ID[:MOVE]] [--questions [TONE,..]] [--byelections] [--papers [N]] [--handover] [--sleep N] [--vote] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--unlock-all] [--choose-start] [--your-leader] [--leader] [--background ID] [--memoirs write|blame|reviews] [--hardest legacy|ask|pick|card|secret|story] [--guide [N]] [--how-to-play] [--credits] [--record [endings|dilemmas|career]] [--past-games N [--inherit]] [--seeds] [--packs] [--use-packs] [--careers [new|delete]] [--slot N] [--crash] [--consent [SHARE,CRASHES|again]] [--privacy] [--replay FILE] [--seats F] [--to-election] [--form-default] [--partners N] [--expect-over] [--report-page NAME] [--expect dilemma:ID|raid:ID|papers:N|crisis:N|warning|record|kept|revealed|government|budget|projects|questions|independent|over|win] [--find-seed] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--lang CODE] [--export-palette css]"
                     );
                     println!(
                         "Hidden stats are on by default; --show-stats starts with exact numbers."
@@ -566,6 +573,7 @@ fn parse_size(v: &str) -> Option<[f32; 2]> {
 
 fn main() -> eframe::Result {
     let args = Args::parse();
+    lang::start(sim::find_content_dir().as_deref(), args.lang.as_deref());
     crash::install(settings::settings_dir(args.automated()));
     let settings = settings::settings_dir(args.automated())
         .map(|d| Settings::load_from(&d))
@@ -1080,7 +1088,7 @@ impl LeaderApp {
             ("os", json!(std::env::consts::OS)),
             ("screen", json!(screen)),
             ("ui_scale", json!(s.ui_scale)),
-            ("palette", json!(s.colours.label().to_lowercase())),
+            ("palette", json!(s.colours.sent_as())),
             ("reduced_motion", json!(self.view.reduced_motion)),
             ("dyslexic_font", json!(s.font == style::BodyFont::Dyslexic)),
             ("hidden_stats", json!(self.view.hidden_stats)),
