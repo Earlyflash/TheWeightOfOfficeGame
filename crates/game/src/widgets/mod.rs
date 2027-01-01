@@ -78,6 +78,7 @@ pub(crate) use run_chart::{chart_chip, chart_grid, run_chart};
 pub(crate) use swingometer::{Outlook, SWING, swingometer};
 pub(crate) use timeline::timeline;
 
+use crate::lang;
 use crate::style::palette;
 use crate::style::{Type, TypeExt};
 use eframe::egui::{self, RichText, Vec2};
@@ -104,8 +105,8 @@ pub(crate) fn bullet(ui: &mut egui::Ui, mark: RichText, text: RichText) {
 }
 
 pub(crate) fn short_role(role: &str) -> &str {
-    role.strip_prefix("Minister of the ")
-        .or_else(|| role.strip_prefix("Minister of "))
+    role.strip_prefix("Minister of the ") // lang-ok: as the content writes roles
+        .or_else(|| role.strip_prefix("Minister of ")) // lang-ok: as the content writes roles
         .unwrap_or(role)
 }
 
@@ -216,8 +217,8 @@ pub(crate) fn in_danger(value: i32, fail: Option<i32>) -> bool {
 pub(crate) fn meter_tip(m: &MeterDef, effect: &str) -> String {
     let mut tip = m.description.trim().to_string();
     let rule = match (m.fail_below, m.fail_above) {
-        (Some(f), _) => format!("If it falls to {f} or below, your government falls."),
-        (None, Some(f)) => format!("If it rises to {f} or above, your government falls."),
+        (Some(f), _) => lang::fill("meters.fails_below", &[("limit", &f)]),
+        (None, Some(f)) => lang::fill("meters.fails_above", &[("limit", &f)]),
         (None, None) => String::new(),
     };
     for line in [effect, rule.as_str()] {
@@ -335,22 +336,40 @@ pub(crate) fn delta_text(v: i32) -> String {
 }
 
 /// The re-election outlook without the exact projection.
-pub(crate) fn vote_word(game: &sim::Game) -> &'static str {
+pub(crate) fn vote_word(game: &sim::Game) -> VoteWord {
     if game.projected_election(-3.0).won {
-        "ahead"
+        VoteWord::Ahead
     } else if !game.projected_election(3.0).won {
-        "behind"
+        VoteWord::Behind
     } else {
-        "too close to call"
+        VoteWord::Close
     }
 }
 
-/// Where the swingometer's needle rests for a `vote_word`, and its colour.
-pub(crate) fn vote_word_look(word: &str) -> (f32, egui::Color32) {
+/// What [`vote_word`] can say.
+#[derive(Clone, Copy)]
+pub(crate) enum VoteWord {
+    Ahead,
+    Behind,
+    Close,
+}
+
+impl VoteWord {
+    pub(crate) fn label(self) -> &'static str {
+        match self {
+            VoteWord::Ahead => lang::t("desk.reelection.word.ahead"),
+            VoteWord::Behind => lang::t("desk.reelection.word.behind"),
+            VoteWord::Close => lang::t("desk.reelection.word.close"),
+        }
+    }
+}
+
+/// Where the swingometer's needle rests for a [`VoteWord`], and its colour.
+pub(crate) fn vote_word_look(word: VoteWord) -> (f32, egui::Color32) {
     match word {
-        "ahead" => (0.8, palette().good),
-        "behind" => (0.2, palette().bad),
-        _ => (0.5, palette().gold),
+        VoteWord::Ahead => (0.8, palette().good),
+        VoteWord::Behind => (0.2, palette().bad),
+        VoteWord::Close => (0.5, palette().gold),
     }
 }
 
@@ -464,9 +483,12 @@ pub(crate) fn page_turner(ui: &mut egui::Ui, names: [&str; 2], page: usize, page
             to = page - 1;
         }
         ui.label(
-            RichText::new(format!("Page {} of {pages}", page + 1))
-                .ty(Type::Caption)
-                .color(palette().muted),
+            RichText::new(lang::fill(
+                "common.page",
+                &[("n", &(page + 1)), ("of", &pages)],
+            ))
+            .ty(Type::Caption)
+            .color(palette().muted),
         );
         if ui.add_enabled(page + 1 < pages, button(names[1])).clicked() {
             to = page + 1;

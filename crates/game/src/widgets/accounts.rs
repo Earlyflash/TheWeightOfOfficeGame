@@ -5,6 +5,7 @@
 use super::dilemma::Decision;
 use super::icons::{ICON, Icon, icon_px, paint_icon};
 use crate::keys::Keys;
+use crate::lang;
 use crate::pad::{Prompt, prompt};
 use crate::style::palette;
 use crate::style::{Type, TypeExt};
@@ -22,9 +23,12 @@ pub(super) fn record_text(game: &Game, advisor: &str) -> Option<String> {
     let (right, all) = game.track_record(advisor);
     match all {
         0 => None,
-        1 if right == 1 => Some("Their one tested account proved right".into()),
-        1 => Some("Their one tested account proved wrong".into()),
-        n => Some(format!("{right} of {n} accounts proved right")),
+        1 if right == 1 => Some(lang::t("accounts.record.one_right").into()),
+        1 => Some(lang::t("accounts.record.one_wrong").into()),
+        n => Some(lang::fill(
+            "accounts.record.many",
+            &[("right", &right), ("n", &n)],
+        )),
     }
 }
 
@@ -84,7 +88,9 @@ fn next(game: &Game) -> Option<String> {
 
 /// The button that asks for an account in writing: words, or a pen where the
 /// row has no room for them.
-const ASK: &str = "In writing?";
+fn ask_words() -> &'static str {
+    lang::t("accounts.write.ask")
+}
 /// Side of the pen, in points.
 const PEN: f32 = 16.0;
 
@@ -115,9 +121,9 @@ pub(super) fn accounts_row(
         ui.spacing_mut().button_padding.y = if compact { 2.0 } else { 5.0 };
         // As tall as the buttons, so the words sit on their middle.
         ui.set_min_height(Type::Label.size() + 2.0 * ui.spacing().button_padding.y + 3.0);
-        let ask = format!(
-            "Whose word do you take? ({})",
-            prompt(ui.ctx(), Prompt::Believe)
+        let ask = lang::fill(
+            "accounts.whose_word",
+            &[("key", &prompt(ui.ctx(), Prompt::Believe))],
         );
         let words = in_words(ui, game, &ask);
         ui.label(RichText::new(ask).ty(Type::Small).color(palette().muted));
@@ -136,15 +142,15 @@ pub(super) fn accounts_row(
             let button = egui::Button::new(text.strong())
                 .fill(fill)
                 .stroke(Stroke::new(1.5, edge));
-            let record = record_text(game, &a.advisor)
-                .unwrap_or("None of their accounts has been tested yet".into());
-            let tip = format!(
-                "{}: “{}”\n\n{record}.\n\nTheir account may not be true. Believe the \
-                 right minister and you will be ready when the truth comes out; the \
-                 wrong one, and the papers will ask why. The minister you doubt \
-                 minds. You may also decide without believing either.",
-                game.minister_name(&a.advisor),
-                a.text
+            let record =
+                record_text(game, &a.advisor).unwrap_or(lang::t("accounts.record.none").into());
+            let tip = lang::fill(
+                "accounts.about",
+                &[
+                    ("name", &game.minister_name(&a.advisor)),
+                    ("account", &a.text),
+                    ("record", &record),
+                ],
             );
             if ui.add(button).on_hover_text(tip).clicked() {
                 picked = Some(Decision::Back((!on).then(|| a.advisor.clone())));
@@ -164,7 +170,7 @@ fn department(game: &Game, a: &sim::Account) -> String {
     super::ministry::card_name(role)
 }
 
-/// Whether the row has room for [`ASK`] in words after `ask` and the
+/// Whether the row has room for [`ask_words`] in words after `ask` and the
 /// ministers' own buttons.
 fn in_words(ui: &egui::Ui, game: &Game, ask: &str) -> bool {
     let space = ui.spacing().item_spacing.x;
@@ -177,26 +183,26 @@ fn in_words(ui: &egui::Ui, game: &Game, ask: &str) -> bool {
     let each = |a: &sim::Account| {
         let own = super::dilemma::text_width(ui, &department(game, a)) + pad;
         let record = marks_width(game, &a.advisor) + 6.0 + space;
-        own + record + super::dilemma::text_width(ui, ASK) + pad
+        own + record + super::dilemma::text_width(ui, ask_words()) + pad
     };
     label + space + game.accounts().iter().map(each).sum::<f32>() <= ui.available_width()
 }
 
 /// The button that asks `a`'s minister to put it in writing.
 fn ask_button(ui: &mut egui::Ui, game: &Game, a: &sim::Account, words: bool) -> bool {
-    let tip = format!(
-        "Ask {} to put it in writing. ({}, once you have picked them.)\n\nA minister \
-         who is right nearly always signs. One who isn't usually finds some \
-         caveats, but not always. A signature counts when the truth comes out.\n\n\
-         Nobody likes being asked: it costs {} of their confidence in you, and \
-         you may ask only one of the two, once.",
-        game.minister_name(&a.advisor),
-        prompt(ui.ctx(), Prompt::Write),
-        game.content.world.briefings.writing.cost,
+    let tip = lang::fill(
+        "accounts.write.about",
+        &[
+            ("name", &game.minister_name(&a.advisor)),
+            ("key", &prompt(ui.ctx(), Prompt::Write)),
+            ("cost", &game.content.world.briefings.writing.cost),
+        ],
     );
     let edge = Stroke::new(1.5, palette().muted.gamma_multiply(0.7));
     if words {
-        let text = RichText::new(ASK).ty(Type::Label).color(palette().accent);
+        let text = RichText::new(ask_words())
+            .ty(Type::Label)
+            .color(palette().accent);
         let button = egui::Button::new(text)
             .fill(egui::Color32::TRANSPARENT)
             .stroke(edge);
@@ -225,9 +231,13 @@ fn answer(ui: &mut egui::Ui, game: &Game, a: &sim::Account) {
         return;
     };
     let (icon, word, color) = if note.signed {
-        (Icon::Tick, "Signed", palette().good)
+        (Icon::Tick, lang::t("accounts.write.signed"), palette().good)
     } else {
-        (Icon::Pen, "Hedged", palette().accent)
+        (
+            Icon::Pen,
+            lang::t("accounts.write.hedged"),
+            palette().accent,
+        )
     };
     let ppp = ui.ctx().pixels_per_point();
     let px = icon_px(PEN, ppp);
@@ -235,8 +245,8 @@ fn answer(ui: &mut egui::Ui, game: &Game, a: &sim::Account) {
     let (rect, _) = ui.allocate_exact_size(Vec2::splat(side), egui::Sense::hover());
     paint_icon(ui.painter(), icon, color, rect.min, px, ppp);
     ui.label(RichText::new(word).ty(Type::Small).color(color))
-        .on_hover_text(format!(
-            "In writing, from {}: “{}”",
-            note.minister, note.text
+        .on_hover_text(lang::fill(
+            "accounts.write.note",
+            &[("name", &note.minister), ("note", &note.text)],
         ));
 }

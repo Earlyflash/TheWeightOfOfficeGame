@@ -7,6 +7,7 @@
 //! the phone to the pollsters). The "Countdown timers" option turns it off.
 
 use super::View;
+use crate::lang;
 use crate::style::{Type, TypeExt, pixel_font};
 use crate::style::{large_text, palette};
 use eframe::egui::{self, Color32, FontId, Pos2, Rect, Shape, Stroke, Vec2};
@@ -139,7 +140,7 @@ fn newspaper(painter: &egui::Painter, c: Pos2, size: Vec2, angle: f32, headline:
         painter,
         at(0.0, -hh + 11.0 * k),
         angle,
-        "THE CALDER EVENING COURIER · LATE EDITION",
+        lang::t("breaking.masthead"),
         pixel_font(10.0 * k),
         palette().parchment,
         true,
@@ -148,7 +149,7 @@ fn newspaper(painter: &egui::Painter, c: Pos2, size: Vec2, angle: f32, headline:
         painter,
         at(-hw + 14.0 * k, 6.0 * k),
         angle,
-        "BREAKING",
+        lang::t("breaking.title"),
         pixel_font(22.0 * k),
         palette().stamp,
         false,
@@ -199,9 +200,12 @@ fn countdown(ui: &mut egui::Ui, game: &Game, frac: f32, left: f32, view: View) {
         .and_then(|u| u.default_option.checked_sub(1))
         .and_then(|i| game.current_dilemma()?.options.get(i))
         .map_or("", |c| c.label.as_str());
-    let words = egui::RichText::new(format!(
-        "{:.0}s to decide. If you don't, events will: {fallback}.",
-        left.ceil()
+    let words = egui::RichText::new(lang::fill(
+        "breaking.countdown",
+        &[
+            ("seconds", &format!("{:.0}", left.ceil())),
+            ("fallback", &fallback),
+        ],
     ))
     .ty(Type::Small)
     .color(palette().muted);

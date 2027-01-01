@@ -3,6 +3,7 @@
 //! `Game::would_sink`); this only draws it, with no numbers, so it reads
 //! the same with hidden stats.
 
+use crate::lang;
 use crate::style::palette;
 use crate::style::{Type, TypeExt};
 use eframe::egui::{self, RichText, Stroke};
@@ -40,10 +41,7 @@ pub(crate) fn danger_note(ui: &mut egui::Ui, game: &Game, m: &MeterDef, brief: b
         let role = game.content.advisor(a).map_or("", |d| d.role.as_str());
         format!("— {}, {role}", game.minister_name(a))
     });
-    let mut tip = format!(
-        "{}\n\nOne more typical blow could cross the line. Options that would are marked.",
-        m.fail_text.trim()
-    );
+    let mut tip = lang::fill("meters.danger_options", &[("rule", &m.fail_text.trim())]);
     if let Some(byline) = byline.as_ref().filter(|_| brief) {
         tip = format!("“{quote}”\n{byline}\n\n{tip}");
     }
@@ -67,12 +65,9 @@ pub(crate) fn danger_note(ui: &mut egui::Ui, game: &Game, m: &MeterDef, brief: b
             }
             None => {
                 ui.label(
-                    RichText::new(format!(
-                        "{} is one bad decision from bringing the government down.",
-                        m.name
-                    ))
-                    .ty(Type::Small)
-                    .color(palette().bad),
+                    RichText::new(lang::fill("meters.danger", &[("name", &m.name)]))
+                        .ty(Type::Small)
+                        .color(palette().bad),
                 );
             }
         });
@@ -112,8 +107,12 @@ impl SinkWarning {
     }
 
     fn words(&self) -> String {
-        let what = if self.short { "you" } else { "the government" };
-        format!("Could bring {what} down ({})", self.meters)
+        let meters: &[lang::Value] = &[("meters", &self.meters)];
+        if self.short {
+            lang::fill("dilemma.sinks.short", meters)
+        } else {
+            lang::fill("dilemma.sinks.full", meters)
+        }
     }
 
     /// Word it to fit in `room`, in full if that fits and short if not.
@@ -152,9 +151,7 @@ impl SinkWarning {
             ui.label(self.text().color(ink));
         })
         .response
-        .on_hover_text(
-            "Your ministers warn that this would cross a line the government cannot survive.",
-        );
+        .on_hover_text(lang::t("dilemma.sinks.hint"));
     }
 }
 

@@ -6,6 +6,7 @@
 use super::frame::{EDGE, Kind, Pixel};
 use super::{DILEMMA_WIDTH, View, advisor_name};
 use crate::keys::{self, Keys};
+use crate::lang;
 use crate::pad::{Prompt, active, prompt};
 use crate::portraits::Portraits;
 use crate::style::{Type, TypeExt, large_text, palette};
@@ -93,8 +94,8 @@ pub(crate) fn evening_card(
     let margin = if view.compact { 16.0 } else { 28.0 };
     super::card_sized(ui, DILEMMA_WIDTH, margin, |ui| {
         let title = match papers.len() {
-            2 => "Two papers, one evening",
-            _ => "Three papers, one evening",
+            2 => lang::t("evening.two"),
+            _ => lang::t("evening.three"),
         };
         ui.label(
             RichText::new(title)
@@ -135,21 +136,27 @@ pub(crate) fn evening_card(
         ui.add_space(if view.compact { 10.0 } else { 18.0 });
         ui.horizontal(|ui| {
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                let button =
-                    egui::Button::new(RichText::new("Open this paper").ty(Type::Label).strong())
-                        .fill(palette().accent.gamma_multiply(0.35))
-                        .stroke(Stroke::new(1.5, palette().accent));
+                let button = egui::Button::new(
+                    RichText::new(lang::t("evening.open"))
+                        .ty(Type::Label)
+                        .strong(),
+                )
+                .fill(palette().accent.gamma_multiply(0.35))
+                .stroke(Stroke::new(1.5, palette().accent));
                 let resp = ui
                     .add_enabled(picked.is_some(), button)
-                    .on_disabled_hover_text("Pick a paper first.");
+                    .on_disabled_hover_text(lang::t("evening.pick_first"));
                 open |= resp.clicked();
                 ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
                     let hint = if active(&ctx) {
-                        format!("{} to pick", prompt(&ctx, Prompt::Move))
+                        lang::fill("dilemma.keys.pick", &[("key", &prompt(&ctx, Prompt::Move))])
                     } else {
-                        format!("1–{} to pick", papers.len())
+                        lang::fill("dilemma.keys.pick_number", &[("last", &papers.len())])
                     };
-                    let hint = format!("{hint} · {} to open", prompt(&ctx, Prompt::Confirm));
+                    let hint = lang::fill(
+                        "evening.keys",
+                        &[("pick", &hint), ("key", &prompt(&ctx, Prompt::Confirm))],
+                    );
                     ui.label(
                         RichText::new(hint)
                             .ty(Type::Small)
@@ -218,7 +225,7 @@ fn sheet(
                         }
                         ui.vertical(|ui| {
                             ui.label(
-                                RichText::new("If you leave it")
+                                RichText::new(lang::t("evening.leave"))
                                     .ty(Type::Caption)
                                     .color(palette().ink_faded),
                             );

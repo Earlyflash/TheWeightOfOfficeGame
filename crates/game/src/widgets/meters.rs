@@ -8,6 +8,7 @@ use super::trend::trend_row;
 use super::voters::{Slice, voter_donut};
 use super::{Band, in_danger, meter_bar, meter_fill, meter_reading, meter_tip, short_role};
 use crate::fit::ShowFit;
+use crate::lang;
 use crate::style::palette;
 use crate::style::{Type, TypeExt};
 use eframe::egui::{self, Align, Align2, Layout, Pos2, Rect, RichText, Sense, Vec2};
@@ -49,8 +50,6 @@ fn fold_dials(height: f32, warnings: usize, large_text: bool) -> bool {
     warnings > 0 && height < one + more * (warnings - 1) as f32
 }
 
-/// What an institution (a faction with no votes, like the military) can do.
-const NO_VOTES: &str = "They have no votes, but lose them and they can end your time in office.";
 /// Height of one slim row, at the least: the voters' legend rows match it.
 const SLIM_ROW: f32 = 16.0;
 /// Width of the trend mark beside a faction's name in the open list.
@@ -77,8 +76,8 @@ impl MeterList {
 
     fn title(self) -> &'static str {
         match self {
-            MeterList::Factions => "FACTION APPROVAL",
-            MeterList::Cabinet => "CABINET CONFIDENCE",
+            MeterList::Factions => lang::t("meters.factions.title"),
+            MeterList::Cabinet => lang::t("meters.cabinet.title"),
         }
     }
 
@@ -143,12 +142,18 @@ pub(crate) fn meters_panel(
         }
     };
     let told_by = |id: &str| match game.briefed(id).filter(|_| briefed) {
-        Some(b) => format!(
-            "As briefed by {} ({}).",
-            game.minister_name(&b.advisor),
-            game.briefer_of(id)
-                .map(|a| short_role(&a.role))
-                .unwrap_or_default()
+        Some(b) => lang::fill(
+            "meters.briefed_by",
+            &[
+                ("name", &game.minister_name(&b.advisor)),
+                (
+                    "role",
+                    &game
+                        .briefer_of(id)
+                        .map(|a| short_role(&a.role))
+                        .unwrap_or_default(),
+                ),
+            ],
         ),
         None => String::new(),
     };
@@ -182,12 +187,12 @@ pub(crate) fn meters_panel(
     };
     let height = ui.available_height() + spare;
     let folded = fold_dials(height, danger.len() + rows, large);
-    egui::ScrollArea::vertical().show_fit(ui, "nation panel", |ui| {
+    egui::ScrollArea::vertical().show_fit(ui, "nation-panel", |ui| {
         // The blotter's frame already keeps the heading off its edging.
         if classic {
             ui.add_space(4.0);
         }
-        let heading = ui.label(crate::style::section_text("THE NATION"));
+        let heading = ui.label(crate::style::section_text(lang::t("meters.title")));
         bulletin = super::bureau::slip(ui, game, heading.rect, briefed);
         ui.add_space(4.0);
         let open = MeterList::open(ui.ctx());
@@ -286,26 +291,35 @@ pub(crate) fn meters_panel(
         let faction_tip = |f: &sim::MeterDef| {
             let share = f.weight / total * 100.0;
             let stake = if f.votes() {
-                format!("Their approval decides how {share:.0}% of voters lean at the election.")
+                lang::fill(
+                    "meters.factions.share_about",
+                    &[("share", &format!("{share:.0}"))],
+                )
             } else {
-                NO_VOTES.to_string()
+                // An institution, like the military.
+                lang::t("meters.factions.no_votes_about").to_string()
             };
             meter_tip(f, format!("{stake} {}", told_by(&f.id)).trim_end())
         };
         let faction = |ui: &mut egui::Ui, f: &sim::MeterDef| {
             let share = match f.votes() {
-                true => format!("{:.0}% of voters", f.weight / total * 100.0),
-                false => "no votes".into(),
+                true => lang::fill(
+                    "meters.factions.share",
+                    &[("share", &format!("{:.0}", f.weight / total * 100.0))],
+                ),
+                false => lang::t("meters.factions.no_votes").into(),
             };
-            let bar = ui.vertical(|ui| meter_bar(
-                ui,
-                &format!("{}  ({share})", f.name),
-                shown(&f.id),
-                f.max,
-                f.fail_below,
-                &faction_tip(f),
-                hidden.then(|| Band::of(f, shown(&f.id), &FACTION_BANDS)),
-            ));
+            let bar = ui.vertical(|ui| {
+                meter_bar(
+                    ui,
+                    &format!("{}  ({share})", f.name),
+                    shown(&f.id),
+                    f.max,
+                    f.fail_below,
+                    &faction_tip(f),
+                    hidden.then(|| Band::of(f, shown(&f.id), &FACTION_BANDS)),
+                )
+            });
             if game.in_danger(&f.id) {
                 danger_outline(ui, bar.response.rect);
             }
@@ -315,23 +329,23 @@ pub(crate) fn meters_panel(
         // Outside the classic layout, who your voters are and how each
         // faction feels, at a glance: a donut sliced by share of the vote.
         if !classic && open.is_none() {
-            let heading = ui.label(crate::style::section_text("YOUR VOTERS"));
+            let heading = ui.label(crate::style::section_text(lang::t(
+                "meters.factions.voters",
+            )));
             moods = super::mood_grid::slip(ui, game, heading.rect);
             ui.add_space(4.0);
             let slices: Vec<Slice> = content
                 .world
                 .factions
                 .iter()
-                .map(|f| {
-                    Slice {
-                        name: &f.name,
-                        weight: f.weight,
-                        value: shown(&f.id),
-                        max: f.max,
-                        fail: f.fail_below,
-                        band: hidden.then(|| Band::of(f, shown(&f.id), &FACTION_BANDS)),
-                        tip: faction_tip(f),
-                    }
+                .map(|f| Slice {
+                    name: &f.name,
+                    weight: f.weight,
+                    value: shown(&f.id),
+                    max: f.max,
+                    fail: f.fail_below,
+                    band: hidden.then(|| Band::of(f, shown(&f.id), &FACTION_BANDS)),
+                    tip: faction_tip(f),
                 })
                 .collect();
             voter_donut(ui, &slices);
@@ -341,7 +355,7 @@ pub(crate) fn meters_panel(
             for f in &content.world.factions {
                 let share = match f.votes() {
                     true => format!("{:.0}%", f.weight / total * 100.0),
-                    false => "no votes".into(),
+                    false => lang::t("meters.factions.no_votes").into(),
                 };
                 let row = ui.vertical(|ui| {
                     ui.horizontal(|ui| {
@@ -415,10 +429,8 @@ pub(crate) fn meters_panel(
             let full = packed && (loose || !shaky.is_empty());
             ui.add_space(if full { 0.0 } else { 4.0 });
             phone = ui
-                .add(crate::style::button("Ring the pollsters"))
-                .on_hover_text(
-                    "Commission a poll to put rough numbers on the factions. Or pick up the phone on your desk.",
-                )
+                .add(crate::style::button(lang::t("meters.factions.poll")))
+                .on_hover_text(lang::t("meters.factions.poll_hint"))
                 .clicked();
         }
         let minister = |ui: &mut egui::Ui, a: &sim::content::AdvisorDef, row: RowName| {
@@ -431,11 +443,15 @@ pub(crate) fn meters_panel(
                 100,
                 Some(cab.resign_below),
                 &if over {
-                    format!("{}\n\nTheir confidence in you at the end.", a.role)
+                    lang::fill("meters.cabinet.at_the_end", &[("role", &a.role)])
                 } else {
-                    format!(
-                        "{}\n\nTheir confidence in you. At {} or below they resign; {} resignations bring the government down.",
-                        a.role, cab.resign_below, cab.max_resignations
+                    lang::fill(
+                        "meters.cabinet.about",
+                        &[
+                            ("role", &a.role),
+                            ("limit", &cab.resign_below),
+                            ("most", &cab.max_resignations),
+                        ],
                     )
                 },
                 hidden.then(|| {
@@ -458,7 +474,11 @@ pub(crate) fn meters_panel(
             // that keeps them all on one line (#505).
             let room = ui.available_width();
             let row = RowName::fitting(|row| {
-                let seated = content.world.advisors.iter().filter(|a| game.in_cabinet(&a.id));
+                let seated = content
+                    .world
+                    .advisors
+                    .iter()
+                    .filter(|a| game.in_cabinet(&a.id));
                 seated
                     .map(|a| row.text(game.minister_name(&a.id), &a.role))
                     .all(|text| line_width(ui, &text) <= room)
@@ -469,10 +489,13 @@ pub(crate) fn meters_panel(
                     ui.add_space(row_gap);
                 } else {
                     ui.label(
-                        RichText::new(format!("{} — resigned", game.minister_name(&a.id)))
-                            .ty(Type::Small)
-                            .strikethrough()
-                            .color(palette().muted),
+                        RichText::new(lang::fill(
+                            "meters.cabinet.resigned",
+                            &[("name", &game.minister_name(&a.id))],
+                        ))
+                        .ty(Type::Small)
+                        .strikethrough()
+                        .color(palette().muted),
                     );
                     ui.add_space(4.0);
                 }
@@ -485,7 +508,10 @@ pub(crate) fn meters_panel(
                 let names = if rest.is_empty() {
                     last.to_string()
                 } else {
-                    format!("{} and {last}", rest.join(", "))
+                    lang::fill(
+                        "common.and",
+                        &[("others", &rest.join(", ")), ("last", &last)],
+                    )
                 };
                 // The pixel line is taller than a caption, so on a short
                 // panel the lines below it close up to keep it fitting.
@@ -500,10 +526,11 @@ pub(crate) fn meters_panel(
                         .ty(Type::Label)
                         .color(palette().bad),
                 )
-                .on_hover_text(format!(
-                    "{names} {} close to resigning. Open Cabinet confidence to see how close.",
-                    if rest.is_empty() { "is" } else { "are" }
-                ));
+                .on_hover_text(if rest.is_empty() {
+                    lang::fill("meters.cabinet.shaky_one", &[("name", &names)])
+                } else {
+                    lang::fill("meters.cabinet.shaky_many", &[("names", &names)])
+                });
             }
         }
         let (most, so_far) = (cab.max_resignations, game.state.resigned.len());
@@ -514,7 +541,10 @@ pub(crate) fn meters_panel(
         } else {
             let fits = |s: &str| {
                 let font = Type::Caption.font();
-                ui.painter().layout_no_wrap(s.to_owned(), font, palette().muted).size().x
+                ui.painter()
+                    .layout_no_wrap(s.to_owned(), font, palette().muted)
+                    .size()
+                    .x
                     <= ui.available_width()
             };
             ui.label(
@@ -526,19 +556,18 @@ pub(crate) fn meters_panel(
                         palette().bad
                     }),
             )
-            .on_hover_text(format!(
-                "The government falls at {most} resignations. {so_far} so far."
+            .on_hover_text(lang::fill(
+                "meters.limit.hint",
+                &[("most", &most), ("so_far", &so_far)],
             ));
         }
         if !game.state.history.is_empty() {
             ui.label(
-                RichText::new(format!("Seen as: {}", game.lean_label()))
+                RichText::new(lang::fill("meters.lean", &[("lean", &game.lean_label())]))
                     .ty(Type::Caption)
                     .color(palette().muted),
             )
-                .on_hover_text(
-                    "How commentators read your decisions so far. The press is not neutral about it.",
-                );
+            .on_hover_text(lang::t("meters.lean_hint"));
         }
     });
     if moods {
@@ -555,12 +584,20 @@ pub(crate) fn meters_panel(
 /// it onto a second line the panel has no room for.
 fn resign_limit(most: u32, so_far: usize, fits: impl Fn(&str) -> bool) -> String {
     [
-        format!("Government falls at {most} resignations ({so_far} so far)"),
-        format!("Falls at {most} resignations ({so_far} so far)"),
+        lang::fill("meters.limit.long", &[("most", &most), ("so_far", &so_far)]),
+        lang::fill(
+            "meters.limit.short",
+            &[("most", &most), ("so_far", &so_far)],
+        ),
     ]
     .into_iter()
     .find(|s| fits(s))
-    .unwrap_or_else(|| format!("Resignations: {so_far} of {most}"))
+    .unwrap_or_else(|| {
+        lang::fill(
+            "meters.limit.shortest",
+            &[("so_far", &so_far), ("most", &most)],
+        )
+    })
 }
 
 /// How many ministers resigned, once the game is over: a fact, not a count
@@ -568,8 +605,8 @@ fn resign_limit(most: u32, so_far: usize, fits: impl Fn(&str) -> bool) -> String
 fn resigned_in_all(count: usize) -> Option<String> {
     match count {
         0 => None,
-        1 => Some("1 minister resigned".into()),
-        many => Some(format!("{many} ministers resigned")),
+        1 => Some(lang::t("meters.limit.in_all_one").into()),
+        many => Some(lang::fill("meters.limit.in_all", &[("n", &many)])),
     }
 }
 
@@ -628,8 +665,8 @@ fn list_name(ui: &mut egui::Ui, wordings: &[String], shortest: &str, room: f32) 
 /// font: one minister by surname, several by count, so it never wraps.
 fn resign_warning(names: &[&str]) -> String {
     match names {
-        [one] => format!("{} may resign", surname(one)),
-        many => format!("{} may resign", many.len()),
+        [one] => lang::fill("meters.cabinet.may_resign", &[("name", &surname(one))]),
+        many => lang::fill("meters.cabinet.many_may_resign", &[("n", &many.len())]),
     }
     .to_uppercase()
 }
@@ -705,7 +742,7 @@ fn slim_row(
         painter.text(right, Align2::RIGHT_CENTER, reading, font, color);
     }
     response.on_hover_text(if danger {
-        format!("{tip}\n\nOne more typical blow could cross the line.")
+        lang::fill("meters.danger_hint", &[("tip", &tip)])
     } else {
         tip.to_owned()
     });

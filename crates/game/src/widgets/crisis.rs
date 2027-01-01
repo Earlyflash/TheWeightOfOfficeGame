@@ -7,6 +7,7 @@
 use super::frame::{Kind, Pixel};
 use super::{changes_row_in, when};
 use crate::fit::ShowFit;
+use crate::lang;
 use crate::pad::{Prompt, prompt};
 use crate::portraits::Portraits;
 use crate::style::{Type, TypeExt, large_text, palette};
@@ -36,10 +37,12 @@ const REASONS: usize = 2;
 /// one, which has the same number.
 pub(super) fn paper_tab(game: &Game) -> Option<String> {
     let (def, run) = game.crisis().filter(|_| game.crisis_turn())?;
-    Some(format!(
-        "CRISIS PAPER · {} OF {}",
-        run.sittings.len() + 1,
-        game.crisis_stages(def).len()
+    Some(lang::fill(
+        "crisis.tab",
+        &[
+            ("n", &(run.sittings.len() + 1)),
+            ("of", &game.crisis_stages(def).len()),
+        ],
     ))
 }
 
@@ -86,10 +89,10 @@ fn next_turn(game: &Game, run: &CrisisRun) -> u32 {
 /// Which way it is going, for the folder's label.
 fn heading_word(h: Heading) -> &'static str {
     match h {
-        Heading::Begun => "only just beginning",
-        Heading::Better => "easing",
-        Heading::Steady => "no better, no worse",
-        Heading::Worse => "getting worse",
+        Heading::Begun => lang::t("crisis.way.begun"),
+        Heading::Better => lang::t("crisis.way.better"),
+        Heading::Steady => lang::t("crisis.way.steady"),
+        Heading::Worse => lang::t("crisis.way.worse"),
     }
 }
 
@@ -106,18 +109,19 @@ fn heading_ink(h: Heading) -> Color32 {
 /// and what is moving it.
 fn told(game: &Game, def: &CrisisDef, run: &CrisisRun) -> String {
     let (state, bad) = match run.severity {
-        ..25 => ("The end is in sight", false),
-        25..50 => ("It can still be contained", false),
-        50..75 => ("This is serious", true),
-        _ => ("We are close to losing it", true),
+        ..25 => (lang::t("crisis.state.over"), false),
+        25..50 => (lang::t("crisis.state.contained"), false),
+        50..75 => (lang::t("crisis.state.serious"), true),
+        _ => (lang::t("crisis.state.losing"), true),
     };
-    let (join, way) = match def.heading(run) {
-        Heading::Begun => ("and", "it has only just begun"),
-        Heading::Better if bad => ("but", "it is easing"),
-        Heading::Better => ("and", "it is easing"),
-        Heading::Steady => ("and", "it is no better and no worse than it was"),
-        Heading::Worse if bad => ("and", "it is getting worse"),
-        Heading::Worse => ("but", "it is getting worse"),
+    let values: &[lang::Value] = &[("state", &state)];
+    let sentence = match def.heading(run) {
+        Heading::Begun => lang::fill("crisis.told.begun", values),
+        Heading::Better if bad => lang::fill("crisis.told.but_better", values),
+        Heading::Better => lang::fill("crisis.told.and_better", values),
+        Heading::Steady => lang::fill("crisis.told.steady", values),
+        Heading::Worse if bad => lang::fill("crisis.told.and_worse", values),
+        Heading::Worse => lang::fill("crisis.told.but_worse", values),
     };
     // Only reasons that go with the way it is going.
     let mut pushes = game.crisis_pushes();
@@ -128,7 +132,7 @@ fn told(game: &Game, def: &CrisisDef, run: &CrisisRun) -> String {
     });
     pushes.sort_by_key(|p| std::cmp::Reverse(p.severity.abs()));
     let whys = pushes.iter().take(REASONS).map(|p| p.why.trim());
-    std::iter::once(format!("{state}, {join} {way}.").as_str())
+    std::iter::once(sentence.as_str())
         .chain(whys)
         .collect::<Vec<_>>()
         .join(" ")
@@ -206,7 +210,7 @@ pub(crate) fn crisis_folder(ui: &mut egui::Ui, game: &Game, place: FolderPlace) 
     let way = heading_word(heading);
     let n = run.sittings.len();
     let stages = game.crisis_stages(def);
-    let stage = format!("Stage {} of {}", n + 1, stages.len());
+    let stage = lang::fill("crisis.stage", &[("n", &(n + 1)), ("of", &stages.len())]);
     let name = stages.get(n).map_or("", |s| s.name.as_str());
     let who = game.minister_name(&def.advisor);
     let key = prompt(ui.ctx(), Prompt::Crisis);
@@ -227,9 +231,29 @@ pub(crate) fn crisis_folder(ui: &mut egui::Ui, game: &Game, place: FolderPlace) 
     let title = lay(def.title.to_uppercase(), Type::Label, ink);
     let line = fitting(
         vec![
-            format!("{stage}: {name}. {who} says it is {way}. {key} to open."),
-            format!("{stage}: {name}. {who} says it is {way}."),
-            format!("{stage}. {who} says it is {way}."),
+            lang::fill(
+                "crisis.folder.full",
+                &[
+                    ("stage", &stage),
+                    ("name", &name),
+                    ("who", &who),
+                    ("way", &way),
+                    ("key", &key),
+                ],
+            ),
+            lang::fill(
+                "crisis.folder.no_key",
+                &[
+                    ("stage", &stage),
+                    ("name", &name),
+                    ("who", &who),
+                    ("way", &way),
+                ],
+            ),
+            lang::fill(
+                "crisis.folder.short",
+                &[("stage", &stage), ("who", &who), ("way", &way)],
+            ),
             format!("{stage}, {way}"),
         ],
         Type::Small,
@@ -237,7 +261,15 @@ pub(crate) fn crisis_folder(ui: &mut egui::Ui, game: &Game, place: FolderPlace) 
     );
     let slim = fitting(
         vec![
-            format!("{} · {stage}, {way} · {key} to open", def.title),
+            lang::fill(
+                "crisis.folder.slim",
+                &[
+                    ("title", &def.title),
+                    ("stage", &stage),
+                    ("way", &way),
+                    ("key", &key),
+                ],
+            ),
             format!("{} · {stage}, {way}", def.title),
             format!("{stage}, {way}"),
         ],
@@ -258,9 +290,9 @@ pub(crate) fn crisis_folder(ui: &mut egui::Ui, game: &Game, place: FolderPlace) 
     let r = ui
         .interact(rect, egui::Id::unique("crisis-folder"), Sense::click())
         .on_hover_cursor(egui::CursorIcon::PointingHand)
-        .on_hover_text(format!(
-            "{}: what you have decided, and what it has cost. Click or press {key}.",
-            def.title
+        .on_hover_text(lang::fill(
+            "crisis.folder.hint",
+            &[("title", &def.title), ("key", &key)],
         ));
     r.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &def.title));
     let p = ui.painter();
@@ -322,7 +354,7 @@ pub(crate) fn crisis_section(
         portraits.show(ui, &game.portrait_id(seat), who, PORTRAIT, gone);
         ui.vertical(|ui| {
             let by = if gone {
-                format!("{role}: the seat is empty")
+                lang::fill("ministries.seat_empty", &[("role", &role)])
             } else {
                 format!("{who} · {role}")
             };
@@ -336,25 +368,39 @@ pub(crate) fn crisis_section(
     let stages = game.crisis_stages(def);
     let next = stages.get(n).map_or("", |s| s.name.as_str());
     let comes = if game.crisis_turn() {
-        "its paper is on your desk now".to_string()
+        lang::t("crisis.paper.now").to_string()
     } else if next_turn(game, run) == game.state.turn {
-        "its paper comes after this one".to_string()
+        lang::t("crisis.paper.next").to_string()
     } else {
         let month = game.month_at(next_turn(game, run));
-        format!("its paper is due in {}", sim::calendar::date_label(month))
+        lang::fill(
+            "crisis.paper.due",
+            &[("date", &sim::calendar::date_label(month))],
+        )
     };
     let of = stages.len();
-    ui.label(RichText::new(format!("Stage {} of {of}, {next}: {comes}.", n + 1)).ty(Type::Small));
+    ui.label(
+        RichText::new(lang::fill(
+            "crisis.stage_next",
+            &[
+                ("n", &(n + 1)),
+                ("of", &of),
+                ("next", &next),
+                ("comes", &comes),
+            ],
+        ))
+        .ty(Type::Small),
+    );
     ui.add_space(4.0);
     ui.separator();
     if n == 0 {
-        ui.label("You have decided nothing on it yet.");
+        ui.label(lang::t("crisis.nothing_yet"));
         return;
     }
     let inks = (palette().good, palette().bad);
     let cost = |ui: &mut egui::Ui, fx: &Effects| {
         if fx.is_empty() {
-            let free = RichText::new("No cost at the time").ty(Type::Caption);
+            let free = RichText::new(lang::t("crisis.free")).ty(Type::Caption);
             ui.label(free.color(palette().muted));
         } else {
             changes_row_in(ui, &game.content, fx, hidden, inks);
@@ -364,7 +410,7 @@ pub(crate) fn crisis_section(
     egui::ScrollArea::vertical()
         .max_height(max)
         .min_scrolled_height(max)
-        .show_fit(ui, "crisis folder", |ui| {
+        .show_fit(ui, "crisis-folder", |ui| {
             for (s, stage) in run.sittings.iter().zip(&stages) {
                 // The price goes beside the stage, so six of them still fit.
                 ui.horizontal(|ui| {
@@ -382,7 +428,7 @@ pub(crate) fn crisis_section(
             }
             ui.separator();
             ui.label(
-                RichText::new("What it has cost so far")
+                RichText::new(lang::t("crisis.cost"))
                     .ty(Type::Small)
                     .strong(),
             );

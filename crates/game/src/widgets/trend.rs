@@ -6,6 +6,7 @@
 
 use super::delta_text;
 use super::icons::{self, ICON, Icon};
+use crate::lang;
 use crate::style::{Type, TypeExt, palette};
 use eframe::egui::{self, Align2, Color32, Pos2, Rect, RichText, Sense, Shape, Stroke, Vec2};
 use sim::{Game, MeterDef};
@@ -177,20 +178,22 @@ fn paint_mark(ui: &egui::Ui, rect: Rect, delta: i32, hidden: bool, color: Color3
 fn tip(ui: &mut egui::Ui, game: &Game, m: &MeterDef, hidden: bool) {
     let text = |s: String| RichText::new(s).ty(Type::Body);
     let Some(q) = game.last_quarter(&m.id) else {
-        ui.label(text(format!("{}: no change yet.", m.name)));
+        ui.label(text(lang::fill("meters.trend.none", &[("name", &m.name)])));
         return;
     };
     if hidden {
         ui.horizontal(|ui| {
-            ui.label(text(format!("{} since your last decision:", m.name)));
+            ui.label(text(lang::fill("meters.trend.since", &[("name", &m.name)])));
             change(ui, m, q.delta, true);
         });
     } else {
-        ui.label(text(format!(
-            "{} since your last decision: {:+} (now {})",
-            m.name,
-            q.delta,
-            game.value(&m.id)
+        ui.label(text(lang::fill(
+            "meters.trend.exact",
+            &[
+                ("name", &m.name),
+                ("change", &format!("{:+}", q.delta)),
+                ("now", &game.value(&m.id)),
+            ],
         )));
     }
     let line = |ui: &mut egui::Ui, d: i32, what: &str| {
@@ -204,13 +207,13 @@ fn tip(ui: &mut egui::Ui, game: &Game, m: &MeterDef, hidden: bool) {
     }
     if q.unexplained != 0 {
         let why = match m.per_turn != 0 {
-            true => "steady drift",
-            false => "held at the edge of the scale",
+            true => lang::t("meters.trend.drift"),
+            false => lang::t("meters.trend.edge"),
         };
         line(ui, q.unexplained, why);
     }
     if q.moves.is_empty() && q.unexplained == 0 {
-        ui.label(text("Nothing moved it.".into()));
+        ui.label(text(lang::t("meters.trend.nothing").into()));
     }
 }
 

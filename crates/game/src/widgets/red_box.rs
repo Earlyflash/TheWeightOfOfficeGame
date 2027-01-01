@@ -7,6 +7,7 @@
 //! touches the simulation.
 
 use super::calendar::Art;
+use crate::lang;
 use crate::style::palette;
 use eframe::egui::{self, Rect, Sense, vec2};
 
@@ -133,7 +134,7 @@ pub(crate) fn red_box(
         c.text(
             W / 2.0,
             BY - LID_UP - 8.0,
-            "Click or press any key to skip",
+            lang::t("red_box.skip"),
             5.0,
             palette().muted,
         );
@@ -211,9 +212,15 @@ fn draw(c: &Art, now: &Moment) {
         let (fx, fy) = (x + 20.0, y + 2.0 - lag);
         paper.rect(fx, fy - 4.0, 22.0, 5.0, pal.manila_dark);
         let mid = fx + (BW - 24.0) / 2.0;
-        paper.text(mid, fy + 9.0, "CABINET PAPERS", 6.0, pal.ink);
+        paper.text(mid, fy + 9.0, lang::t("red_box.papers"), 6.0, pal.ink);
         paper.rect(mid - 13.0, fy + 16.0, 26.0, 8.0, pal.stamp);
-        paper.text(mid, fy + 20.0, "URGENT", 5.0, pal.parchment);
+        paper.text(
+            mid,
+            fy + 20.0,
+            lang::t("red_box.urgent"),
+            5.0,
+            pal.parchment,
+        );
     }
 
     // The body: red leather, a darker plinth, brass corners.

@@ -10,6 +10,7 @@
 use super::icons::{self, Icon};
 use super::{Kind, Pixel};
 use crate::assets;
+use crate::lang;
 use crate::style::palette;
 use crate::style::{Type, TypeExt};
 use eframe::egui::{self, Color32, Rect, RichText, Stroke, Vec2};
@@ -38,7 +39,7 @@ pub(super) fn overheard(ui: &mut egui::Ui, r: &TurnReport) {
     for (n, c) in talk.enumerate() {
         if n == 0 {
             ui.add_space(12.0);
-            super::report::kicker(ui, "Overheard", palette().ink);
+            super::report::kicker(ui, lang::t("street.overheard"), palette().ink);
         }
         ui.label(
             RichText::new(format!("“{}”", c.text.trim()))
@@ -63,7 +64,7 @@ fn voices_column(ui: &mut egui::Ui, game: &Game, r: &TurnReport, still: bool) {
     // Angriest first: the biggest fall leads the column, biggest.
     voices.sort_by_key(|v| v.delta);
     super::report::section_rule(ui);
-    super::report::kicker(ui, "Voices from the street", palette().ink);
+    super::report::kicker(ui, lang::t("street.title"), palette().ink);
     let since = fading_for(ui.ctx(), game);
     for (k, v) in voices.iter().enumerate() {
         let t = if still {
@@ -91,9 +92,13 @@ fn fading_for(ctx: &egui::Context, game: &Game) -> f64 {
 
 fn mood_style(mood: Mood) -> (Color32, Icon, &'static str) {
     match mood {
-        Mood::Pleased => (palette().ink_good, Icon::Up, "pleased"),
-        Mood::Worried => (palette().ink_worried, Icon::Level, "worried"),
-        Mood::Angry => (palette().ink_bad, Icon::Down, "angry"),
+        Mood::Pleased => (palette().ink_good, Icon::Up, lang::t("street.mood.pleased")),
+        Mood::Worried => (
+            palette().ink_worried,
+            Icon::Level,
+            lang::t("street.mood.worried"),
+        ),
+        Mood::Angry => (palette().ink_bad, Icon::Down, lang::t("street.mood.angry")),
     }
 }
 
