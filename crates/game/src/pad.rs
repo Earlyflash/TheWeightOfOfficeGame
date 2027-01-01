@@ -21,6 +21,7 @@
 //! buttons instead of keys ([`prompt`]).
 
 use crate::keys::{self, Bindings};
+use crate::lang;
 use eframe::egui::{self, Key, Modifiers};
 use gilrs::{Axis, Button, EventType, Gilrs};
 use std::time::Duration;
@@ -205,26 +206,30 @@ pub(crate) fn prompt_for(pad: bool, bindings: &Bindings, p: Prompt) -> String {
         (true, Prompt::Back) => "B".into(),
         (true, Prompt::Defer) => "X".into(),
         (true, Prompt::Vote) => "Y".into(),
-        (true, Prompt::Capital) => "RB".into(),
-        (true, Prompt::Believe) => "LB".into(),
-        (true, Prompt::Write) => "LT".into(),
-        (true, Prompt::Crisis) => "Select".into(),
-        (true, Prompt::Move) => "D-pad".into(),
-        (false, Prompt::Confirm) => "Enter".into(),
-        (false, Prompt::Back) => "Esc".into(),
+        (true, Prompt::Capital) => "RB".into(), // lang-ok: printed on the pad
+        (true, Prompt::Believe) => "LB".into(), // lang-ok: printed on the pad
+        (true, Prompt::Write) => "LT".into(),   // lang-ok: printed on the pad
+        (true, Prompt::Crisis) => lang::t("keys.name.select").into(),
+        (true, Prompt::Move) => lang::t("keys.name.dpad").into(),
+        (false, Prompt::Confirm) => lang::t("keys.name.enter").into(),
+        (false, Prompt::Back) => lang::t("keys.name.esc").into(),
         (false, Prompt::Defer) => bindings.defer.name().into(),
         (false, Prompt::Vote) => bindings.vote.name().into(),
         (false, Prompt::Capital) => bindings.capital.name().into(),
         (false, Prompt::Believe) => bindings.believe.name().into(),
         (false, Prompt::Write) => bindings.write.name().into(),
         (false, Prompt::Crisis) => bindings.crisis.name().into(),
-        (false, Prompt::Move) => "Up/down".into(),
+        (false, Prompt::Move) => lang::t("keys.name.up_down").into(),
     }
 }
 
 /// The key named in "click or press … to go on": Space, or A on a pad.
 pub(crate) fn go_on_key(ctx: &egui::Context) -> &'static str {
-    if active(ctx) { "A" } else { "Space" }
+    if active(ctx) {
+        "A"
+    } else {
+        lang::t("keys.name.space")
+    }
 }
 
 #[cfg(test)]

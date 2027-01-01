@@ -557,7 +557,7 @@ impl LeaderApp {
                                 use crate::pad::{Prompt, prompt};
                                 let c = ui.ctx();
                                 lang::fill(
-                                    "title.start.hint",
+                                    "common.choose_hint",
                                     &[
                                         ("move", &prompt(c, Prompt::Move)),
                                         ("confirm", &prompt(c, Prompt::Confirm)),
@@ -621,7 +621,7 @@ fn old_country(c: &sim::Content, past: &Past) -> sim::Scenario {
     let years = super::inherit::count(years);
     let who = super::inherit::who_led(c, &past.left);
     sim::Scenario {
-        name: super::OLD_COUNTRY.into(),
+        name: super::old_country().into(),
         description: lang::fill(
             "title.start.old_country",
             &[

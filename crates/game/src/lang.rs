@@ -10,9 +10,10 @@
 //! `content/` folder; the folder's own `en.toml` wins where it differs.
 //! A key a translation leaves out, or gets wrong, falls back to English.
 //!
-//! Screens move over in steps. `lang_lint.rs` counts the English still
-//! written in the code, and the count may only go down. What the
-//! simulation writes (dilemmas, scenarios) is translated apart from this.
+//! Nothing may call these before [`start`], or the language is settled as
+//! English: parse arguments by fixed names, not by what a label says.
+//! `lang_lint.rs` fails on English written in the code. What the simulation
+//! writes (dilemmas, scenarios) is translated apart from this.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Display;

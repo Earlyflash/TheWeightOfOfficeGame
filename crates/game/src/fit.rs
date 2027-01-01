@@ -56,7 +56,7 @@ pub(crate) fn report() -> Vec<String> {
         .lock()
         .map(|map| {
             map.iter()
-                .map(|(panel, px)| format!("overflow: {panel} needs {px:.0}px more"))
+                .map(|(panel, px)| format!("overflow: {panel} needs {px:.0}px more")) // lang-ok: read by the UI walk
                 .collect()
         })
         .unwrap_or_default()

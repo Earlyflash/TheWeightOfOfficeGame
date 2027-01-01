@@ -11,7 +11,8 @@
 //! - what only a developer reads: `eprintln!`, `println!`, `panic!`,
 //!   `.expect(…)`, the assert macros, `env!` and `env::var`;
 //! - a line ending `// lang-ok: <reason>`, for a name that is the same in
-//!   every language or words that are stored or sent, never shown.
+//!   every language or words that are stored or sent, never shown. On a line
+//!   of its own, the comment covers the whole function or statement below.
 //!
 //! `LANG_LINT_ALL=1 cargo test -p game lang_lint` lists every finding.
 
@@ -19,57 +20,18 @@ use crate::style_lint::{item_end, sources};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-/// Files still to move, with how many findings each has. Lower a count when
-/// you move some; never raise it. Step 3 of #79 empties this table.
-const BASELINE: &[(&str, usize)] = &[
-    ("assets.rs", 2),
-    ("crash.rs", 7),
-    ("fit.rs", 1),
-    ("main.rs", 10),
-    ("packs.rs", 2),
-    ("pad.rs", 9),
-    ("palette_css.rs", 3),
-    ("save.rs", 4),
-    ("screens/cabinet_room.rs", 64),
-    ("screens/careers.rs", 21),
-    ("screens/compare.rs", 15),
-    ("screens/credits.rs", 4),
-    ("screens/game_over.rs", 72),
-    ("screens/guide.rs", 9),
-    ("screens/hardest.rs", 38),
-    ("screens/inherit.rs", 28),
-    ("screens/leader.rs", 19),
-    ("screens/own_memoir.rs", 20),
-    ("screens/packs.rs", 16),
-    ("screens/pause.rs", 19),
-    ("screens/privacy.rs", 34),
-    ("screens/record.rs", 73),
-    ("screens/seeds.rs", 15),
-    ("telemetry.rs", 12),
-    ("widgets/budget.rs", 9),
-    ("widgets/calendar.rs", 8),
-    ("widgets/coalition.rs", 14),
-    ("widgets/decision_map.rs", 16),
-    ("widgets/election_night.rs", 23),
-    ("widgets/hemicycle.rs", 15),
-    ("widgets/history_books.rs", 3),
-    ("widgets/mood_grid.rs", 8),
-    ("widgets/polls.rs", 21),
-    ("widgets/projects.rs", 27),
-    ("widgets/question_time.rs", 14),
-    ("widgets/reshuffle.rs", 19),
-    ("widgets/results_map.rs", 10),
-    ("widgets/run_chart.rs", 7),
-    ("widgets/timeline.rs", 5),
-    ("widgets/voters.rs", 2),
-];
+/// Files with English still in them, and how many findings each has. Every
+/// screen has moved (#79), so it is empty: keep it that way.
+const BASELINE: &[(&str, usize)] = &[];
 
-/// Tools for developers, and the lints themselves.
+/// Tools for developers, the lints themselves, and the cabinet-room
+/// prototype, a throwaway scene only its command-line flag opens.
 const SKIP: &[&str] = &[
     "bin/golden_diff.rs",
     "expect.rs",
     "lang.rs",
     "lang_lint.rs",
+    "screens/cabinet_room.rs",
     "style_lint.rs",
 ];
 
@@ -241,8 +203,16 @@ fn is_english(text: &str) -> bool {
 
 fn english(src: &str) -> Vec<Literal> {
     let lines: Vec<&str> = src.lines().collect();
+    let mut ok = BTreeSet::new();
+    for (i, l) in lines.iter().enumerate() {
+        if l.trim_start().starts_with(OK) {
+            ok.extend(i + 1..=item_end(&lines, i));
+        } else if l.contains(OK) {
+            ok.insert(i + 1);
+        }
+    }
     let mut found = literals(src);
-    found.retain(|l| !l.quiet && is_english(&l.text) && !lines[l.line - 1].contains(OK));
+    found.retain(|l| !l.quiet && is_english(&l.text) && !ok.contains(&l.line));
     found
 }
 
@@ -325,9 +295,12 @@ fn the_lint_tells_words_from_code() {
         fn f<'a>(x: &'a str) { g("Two words") }
         let d = r#"Raw "words" too"#;
         let e = '"'; h("After a quote");
+        // lang-ok: a file for the website
+        fn css() { put("Do not edit"); }
+        h("After it");
     "##;
     let lines: Vec<_> = english(bad).into_iter().map(|l| l.line).collect();
-    assert_eq!(lines, [2, 3, 4, 6, 7, 8]);
+    assert_eq!(lines, [2, 3, 4, 6, 7, 8, 11]);
 
     let good = r##"
         // "In a comment"
@@ -338,6 +311,11 @@ fn the_lint_tells_words_from_code() {
         x.expect("Should be there");
         let size = format!("{} x {}", w, h);
         let name = "OpenDyslexic"; // lang-ok: a font's name
+        // lang-ok: sent, never shown
+        fn report() -> String {
+            let a = "No game in progress";
+            format!("The game {a} crashed")
+        }
         var("LEADER_SAVE_DIR");
         #[cfg(test)]
         mod tests {

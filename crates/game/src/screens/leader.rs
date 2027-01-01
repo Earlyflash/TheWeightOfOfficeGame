@@ -13,6 +13,7 @@ use super::title_scene;
 use crate::LeaderApp;
 use crate::assets;
 use crate::keys::Keys;
+use crate::lang;
 use crate::portraits::{self, NATIVE};
 use crate::style::{Type, TypeExt, palette};
 use crate::widgets::plaque;
@@ -61,12 +62,12 @@ const LABEL_WIDTH: f32 = 112.0;
 impl Row {
     fn label(self) -> &'static str {
         match self {
-            Row::Name => "NAME",
-            Row::Party => "PARTY",
-            Row::Pronouns => "PRONOUNS",
-            Row::Age => "AGE",
-            Row::Before => "BEFORE",
-            Row::Portrait => "PORTRAIT",
+            Row::Name => lang::t("leader.row.name"),
+            Row::Party => lang::t("leader.row.party"),
+            Row::Pronouns => lang::t("leader.row.pronouns"),
+            Row::Age => lang::t("leader.row.age"),
+            Row::Before => lang::t("leader.row.before"),
+            Row::Portrait => lang::t("leader.row.portrait"),
         }
     }
 }
@@ -121,10 +122,7 @@ fn change(d: &mut Draft, c: &Content, row: Row, by: isize) {
 fn preview(c: &Content, l: &Leader) -> Result<String, String> {
     let l = l.tidy();
     if c.is_rival(&l.party) {
-        return Err(format!(
-            "{} is already an opposition party. Pick another name.",
-            l.party
-        ));
+        return Err(lang::fill("leader.rival", &[("party", &l.party)]));
     }
     let party = match l.party.as_str() {
         "" => &c.world.election.party,
@@ -132,8 +130,14 @@ fn preview(c: &Content, l: &Leader) -> Result<String, String> {
     };
     let title = &c.world.game.leader_title;
     Ok(match l.surname() {
-        Some(s) => format!("The papers will call you {title} {s}, of the {party}."),
-        None => format!("The papers will call you the {title}, of the {party}."),
+        Some(s) => lang::fill(
+            "leader.called",
+            &[("title", &title), ("surname", &s), ("party", &party)],
+        ),
+        None => lang::fill(
+            "leader.called_title",
+            &[("title", &title), ("party", &party)],
+        ),
     })
 }
 
@@ -141,19 +145,20 @@ fn preview(c: &Content, l: &Leader) -> Result<String, String> {
 /// to you for it, and the private aim the history books will judge.
 fn before_words(c: &Content, d: &Draft) -> String {
     if d.shared {
-        return "Everyone who plays this seed starts the same, so your past stays out of it."
-            .into();
+        return lang::t("leader.before.shared").into();
     }
     let Some(b) = d.background.as_deref().and_then(|id| c.background_def(id)) else {
-        return "Nothing in your past opens a door in this game, or closes one.".into();
+        return lang::t("leader.before.none_about").into();
     };
     let l = c.leanings(b);
-    format!(
-        "{} Warmer to you: {}. Cooler: {}. {}",
-        b.story,
-        l.warmer.join(", "),
-        l.cooler.join(", "),
-        b.private_aim()
+    lang::fill(
+        "leader.before.about",
+        &[
+            ("story", &b.story),
+            ("warmer", &l.warmer.join(", ")),
+            ("cooler", &l.cooler.join(", ")),
+            ("aim", &b.private_aim()),
+        ],
     )
 }
 
@@ -214,7 +219,11 @@ impl LeaderApp {
                 painter.rect_filled(screen, 0.0, crate::style::shade(90));
 
                 // Wider in large text, so the words below take fewer lines.
-                let widest = if crate::style::large_text() { 880.0 } else { 720.0 };
+                let widest = if crate::style::large_text() {
+                    880.0
+                } else {
+                    720.0
+                };
                 let width = f32::min(widest, screen.width() - 32.0);
                 let left = screen.center().x - width / 2.0;
                 let top = screen.top() + (screen.height() * 0.04).max(16.0);
@@ -222,20 +231,20 @@ impl LeaderApp {
                 let card = ui.scope_builder(egui::UiBuilder::new().max_rect(panel), |ui| {
                     panel_frame().show(ui, |ui| {
                         ui.set_width(width - 40.0);
-                        ui.vertical_centered(|ui| plaque(ui, "YOUR LEADER"));
+                        ui.vertical_centered(|ui| plaque(ui, lang::t("leader.title")));
                         ui.label(
-                            RichText::new(
-                                "Who takes the oath? Only your past changes how the game plays.",
-                            )
-                            .ty(Type::Body)
-                            .color(palette().parchment),
+                            RichText::new(lang::t("leader.about"))
+                                .ty(Type::Body)
+                                .color(palette().parchment),
                         );
                         ui.add_space(10.0);
                         ui.horizontal_top(|ui| {
-                            let (rect, _) =
-                                assets::allocate(ui, Vec2::splat(NATIVE as f32), 160.0);
-                            ui.painter()
-                                .rect_filled(rect, 0.0, crate::style::veil(palette().plum, 255));
+                            let (rect, _) = assets::allocate(ui, Vec2::splat(NATIVE as f32), 160.0);
+                            ui.painter().rect_filled(
+                                rect,
+                                0.0,
+                                crate::style::veil(palette().plum, 255),
+                            );
                             let l = &d.leader;
                             faces.paint(ui, rect, &l.portrait, &l.name, crate::style::TINT_NONE);
                             frame(ui, rect, palette().menu_edge);
@@ -268,23 +277,32 @@ impl LeaderApp {
                         ui.add_space(8.0);
                         ui.horizontal(|ui| {
                             let w = (ui.available_width() - 12.0) / 2.0;
-                            back |= menu_button(ui, "Back", w, false, false, t).clicked();
+                            back |= menu_button(ui, lang::t("common.back"), w, false, false, t)
+                                .clicked();
                             ui.add_space(4.0);
                             ui.add_enabled_ui(!blocked, |ui| {
-                                begin |=
-                                    menu_button(ui, "Take the oath", w, !blocked, false, t)
-                                        .clicked();
+                                begin |= menu_button(
+                                    ui,
+                                    lang::t("title.menu.take_the_oath"),
+                                    w,
+                                    !blocked,
+                                    false,
+                                    t,
+                                )
+                                .clicked();
                             });
                         });
                         ui.label(
                             RichText::new({
                                 use crate::pad::{Prompt, prompt};
                                 let c = ui.ctx();
-                                format!(
-                                    "{} to move, left / right to change, {} to begin, {} to go back",
-                                    prompt(c, Prompt::Move),
-                                    prompt(c, Prompt::Confirm),
-                                    prompt(c, Prompt::Back)
+                                lang::fill(
+                                    "leader.hint",
+                                    &[
+                                        ("move", &prompt(c, Prompt::Move)),
+                                        ("confirm", &prompt(c, Prompt::Confirm)),
+                                        ("back", &prompt(c, Prompt::Back)),
+                                    ],
                                 )
                             })
                             .ty(Type::Caption)
@@ -294,7 +312,7 @@ impl LeaderApp {
                 });
                 // No scroll area here, so tell the UI walk if it spills.
                 let bottom = card.response.rect.bottom();
-                crate::fit::note("your leader", bottom - screen.bottom());
+                crate::fit::note("your-leader", bottom - screen.bottom());
             });
 
         let state = &mut self.title.leader;
@@ -406,7 +424,7 @@ fn value_row(ui: &mut egui::Ui, c: &Content, d: &mut Draft, row: Row, focused: b
         Row::Before => (d.background.as_deref())
             .filter(|_| !d.shared)
             .and_then(|id| c.background_def(id))
-            .map_or("None", |b| &b.name)
+            .map_or(lang::t("leader.before.none"), |b| &b.name)
             .to_string(),
         _ => l.age.to_string(),
     };

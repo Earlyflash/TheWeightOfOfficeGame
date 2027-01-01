@@ -3,6 +3,7 @@
 //! `sim::own_memoir`; a published book is kept with the game in the
 //! player's record.
 
+use crate::lang;
 use crate::profile::Profile;
 use crate::style::{Type, TypeExt, palette};
 use crate::widgets::{BIG_BUTTON, changes_row_in, page_turner, section, split, when};
@@ -56,10 +57,10 @@ pub(super) fn desk(ctx: &egui::Context, game: &Game, profile: &Profile) -> Desk 
     let draft = store.get::<Draft>(draft_id()).unwrap_or_default();
     match book {
         Some(book) if draft.open => Desk::Reviews(book),
-        Some(_) => Desk::Books(Some("Your memoirs: read the reviews")),
+        Some(_) => Desk::Books(Some(lang::t("memoir.read"))),
         None if chapters(game).is_empty() => Desk::Books(None),
         None if draft.open => Desk::Writing,
-        None => Desk::Books(Some("Write your memoirs")),
+        None => Desk::Books(Some(lang::t("memoir.write"))),
     }
 }
 
@@ -90,20 +91,25 @@ pub(super) fn write(ui: &mut egui::Ui, game: &Game, confirm: bool) -> Written {
     let chapter = &chapters[n];
     let told = &mut draft.told[n];
 
-    let count = format!("YOUR MEMOIRS: CHAPTER {} OF {}", n + 1, chapters.len());
+    let count = lang::fill(
+        "memoir.chapter",
+        &[("n", &(n + 1)), ("of", &chapters.len())],
+    );
     section(ui, &count);
     let origin = &chapter.origin;
     ui.label(RichText::new(&origin.title).ty(Type::Lead));
-    let chose = format!(
-        "{}: you chose \"{}\".",
-        when(game, origin.turn),
-        origin.choice
+    let chose = lang::fill(
+        "common.you_chose",
+        &[
+            ("date", &when(game, origin.turn)),
+            ("choice", &origin.choice),
+        ],
     );
     ui.label(RichText::new(chose).ty(Type::Small));
     let pal = palette();
     if !chapter.changes.is_empty() {
         ui.label(
-            RichText::new("What came of it, all told:")
+            RichText::new(lang::t("memoir.changes"))
                 .ty(Type::Small)
                 .color(pal.muted),
         );
@@ -119,8 +125,16 @@ pub(super) fn write(ui: &mut egui::Ui, game: &Game, confirm: bool) -> Written {
     let last = n + 1 == chapters.len();
     let ready = told.is_some();
     let enter = crate::pad::prompt(ui.ctx(), crate::pad::Prompt::Confirm);
-    let onward = if last { "Publish" } else { "Next chapter" };
-    let back = if n == 0 { "Not now" } else { "Back" };
+    let onward = if last {
+        lang::t("memoir.publish")
+    } else {
+        lang::t("memoir.next")
+    };
+    let back = if n == 0 {
+        lang::t("memoir.not_now")
+    } else {
+        lang::t("common.back")
+    };
     let labels = [back.to_string(), format!("{onward} ({enter})")];
     let (went_back, mut went_on) = ui
         .horizontal(|ui| {
@@ -156,9 +170,9 @@ fn ways_to_tell(ui: &mut egui::Ui, chapter: &Chapter, told: &mut Option<Telling>
     // Whoever argued for it comes first.
     let first = chapter.table.first().map(|w| w.name.clone());
     let ways = [
-        ("Stand by it", Some(Telling::Stand)),
-        ("Own the mistake", Some(Telling::Own)),
-        ("Blame the advice", first.map(Telling::Blame)),
+        (lang::t("memoir.stand"), Some(Telling::Stand)),
+        (lang::t("memoir.own"), Some(Telling::Own)),
+        (lang::t("memoir.blame"), first.map(Telling::Blame)),
     ];
     let labels = ways.each_ref().map(|w| w.0);
     ui.horizontal(|ui| {
@@ -173,7 +187,7 @@ fn ways_to_tell(ui: &mut egui::Ui, chapter: &Chapter, told: &mut Option<Telling>
                 .min_size(Vec2::new(w, 0.0));
             let resp = ui
                 .add_enabled(way.is_some(), button)
-                .on_disabled_hover_text("Nobody at the table spoke on it");
+                .on_disabled_hover_text(lang::t("memoir.nobody"));
             if resp.clicked() && !on {
                 *told = way;
             }
@@ -187,9 +201,9 @@ fn ways_to_tell(ui: &mut egui::Ui, chapter: &Chapter, told: &mut Option<Telling>
         ui.horizontal_wrapped(|ui| {
             for w in &chapter.table {
                 let side = if w.warned {
-                    "warned you"
+                    lang::t("memoir.warned")
                 } else {
-                    "argued for it"
+                    lang::t("memoir.argued")
                 };
                 let way = Some(Telling::Blame(w.name.clone()));
                 let button = crate::style::button(format!("{}: {side}", w.name));
@@ -214,8 +228,7 @@ fn passage(ui: &mut egui::Ui, game: &Game, chapter: &Chapter, told: Option<&Tell
     let top = ui.cursor().top();
     let text = match told {
         Some(t) => RichText::new(chapter.passage(&game.content, t)).italics(),
-        None => RichText::new("How will you tell it? The record is there for anyone to check.")
-            .color(palette().muted),
+        None => RichText::new(lang::t("memoir.how")).color(palette().muted),
     };
     ui.label(text.ty(Type::Body));
     ui.add_space((top + tall - ui.min_rect().bottom()).max(0.0));
@@ -239,7 +252,7 @@ const REVIEW_GAP: f32 = 6.0;
 /// The finished book and what they made of it, over as few pages as it takes
 /// to fit. `below` is the height the card needs under it.
 pub(super) fn reviews(ui: &mut egui::Ui, book: &Memoir, below: f32) {
-    section(ui, "YOUR MEMOIRS");
+    section(ui, lang::t("memoir.title"));
     let title = RichText::new(format!("\"{}\"", book.title)).ty(Type::Heading);
     ui.label(title.color(palette().gold));
 
@@ -262,11 +275,16 @@ pub(super) fn reviews(ui: &mut egui::Ui, book: &Memoir, below: f32) {
     }
     ui.add_space(REVIEW_GAP);
     if pages.len() > 1 {
-        let to = page_turner(ui, ["Previous", "Next"], page, pages.len());
+        let to = page_turner(
+            ui,
+            [lang::t("common.previous"), lang::t("common.next")],
+            page,
+            pages.len(),
+        );
         store.set(id, to);
     }
     if ui
-        .add(crate::style::button("Back to the history books"))
+        .add(crate::style::button(lang::t("memoir.back")))
         .clicked()
     {
         set_open(&ctx, false);

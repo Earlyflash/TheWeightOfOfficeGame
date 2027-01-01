@@ -9,6 +9,27 @@
 back = "Back"
 page = "Page {n} of {of}"
 and = "{others} and {last}"
+# The three are keys or gamepad buttons.
+choose_hint = "{move} to choose, {confirm} to go on, {back} to go back"
+# A leader with no name: "The President".
+the_title = "The {title}"
+previous = "Previous"
+next = "Next"
+you_chose = "{date}: you chose \"{choice}\"."
+# Between the names in a list.
+and_between = " and "
+
+[common.count]
+one = "one"
+two = "two"
+three = "three"
+four = "four"
+five = "five"
+six = "six"
+seven = "seven"
+eight = "eight"
+nine = "nine"
+ten = "ten"
 
 [date]
 long = "{day} {month} {year}"
@@ -32,6 +53,8 @@ december = "December"
 press_any_key = "PRESS ANY KEY"
 save_trouble = "Your saved game can't be continued. Careers says why."
 footer = "{version} · {count} dilemmas loaded · prototype build"
+no_content = "Could not find the content/ folder."
+load_failed = "Failed to load game content"
 
 [title.menu]
 continue = "Continue"
@@ -61,8 +84,6 @@ how_hard = "This sets the money, the mood and the cabinet you inherit, never the
 subjects = "This game deals with grief, violence and illness. You can skip subjects in Options."
 next_inherit = "Next: what you inherit"
 next_leader = "Next: your leader"
-# The three are keys or gamepad buttons.
-hint = "{move} to choose, {confirm} to go on, {back} to go back"
 quarters = "{quarters} quarters"
 terms = "up to {terms} terms"
 # The length is one of the two above.
@@ -111,6 +132,9 @@ keys = "Arrows to change · Esc to go back"
 [options.status]
 new_id = "You have a new ID."
 nothing_to_delete = "This version never sends anything, so there was nothing to delete. You have a new ID."
+deleting = "Deleting your data…"
+deleted = "Your data was deleted, and you have a new ID."
+unreachable = "Couldn't reach the server. Try again later."
 
 # What a row shows on its right.
 [options.value]
@@ -297,6 +321,15 @@ believe = "Believe a minister"
 crisis = "Open the crisis folder"
 write = "Ask for it in writing"
 
+# Keys and gamepad parts named in hints.
+[keys.name]
+dpad = "D-pad"
+select = "Select"
+enter = "Enter"
+esc = "Esc"
+space = "Space"
+up_down = "Up/down"
+
 [options.window]
 windowed = "Windowed"
 borderless = "Borderless"
@@ -387,6 +420,8 @@ no_votes = "no votes"
 voters = "YOUR VOTERS"
 poll = "Ring the pollsters"
 poll_hint = "Commission a poll to put rough numbers on the factions. Or pick up the phone on your desk."
+slice_no_votes = "{name}: no votes"
+vote = "VOTE"
 
 [meters.cabinet]
 title = "CABINET CONFIDENCE"
@@ -788,3 +823,692 @@ on_side = "on side"
 skip = "Click or press any key to skip"
 papers = "CABINET PAPERS"
 urgent = "URGENT"
+
+# The card at the end of a game.
+[over]
+fallen = "Your government has fallen"
+scenario = "Your {quarters} quarters are up, and you are still in office."
+leader = "{party} · took office aged {age}"
+new_best = "New best: {best}"
+summary = "Months served: {months} · Score: {score} · Remembered as: {lean}"
+with_packs = "Played with {packs}, so it earns no medals, unlocks or daily score."
+election = "Election {term}: {share}%"
+won = "won"
+lost_word = "lost"
+compare = "Compare with your last games"
+this_game = "Back to this game"
+
+[over.tab]
+verdict = "Verdict"
+score = "Score"
+truth = "The truth"
+history = "History"
+record = "Record"
+legacy = "Legacy"
+politics = "Politics"
+road = "The road"
+
+[over.way]
+opposition = "Lead the opposition"
+title = "Return to title"
+country = "Return to Calder, years later"
+country_short = "Return to Calder"
+country_hint_short = "Years later, as a new leader"
+country_hint = "As a new leader"
+title_key = "Return to title ({key})"
+play = "Play {name}"
+
+[over.retired]
+title = "You leave office undefeated"
+text = "After {terms} terms you hand over the keys to {country}. History will judge — but you got to write the first draft."
+
+[over.lost]
+title = "Defeated at the ballot box"
+text = "At the end of term {term} you won {share}% of the vote, and it was not enough. {why} You concede shortly after midnight."
+
+[over.cabinet]
+title = "Your cabinet has abandoned you"
+text = "{text}\n\nResigned: {names}."
+
+[over.opposition]
+title = "To be continued: leader of the opposition"
+text = "You lead {party} from the opposition benches, {seats} seats strong. {text}"
+
+[over.score]
+title = "YOUR SCORE"
+of_vote = "of the vote"
+in_polls = "in the polls"
+copied = "Copied"
+copy = "Copy seed"
+seed = "THE SEED"
+# `share` is of_vote or in_polls.
+sum = "{terms} terms × {votes}% {share} × 10"
+daily_best = ". Your best: {n}"
+# `best` is daily_best, or nothing.
+daily = "Daily challenge, {day}{best}"
+skipped = "Some subjects skipped, so this seed did not deal you its usual papers."
+inherited = "It won't replay this game: you began in the country an earlier career left."
+packs = "It won't replay this game, played with {packs}: picked seeds leave packs out."
+with_start = ", with \"{name}\""
+# `start` is with_start, or nothing.
+others = "Others can play it from the title menu{start}."
+extras = "Theirs will leave out the ministers and dilemmas you have unlocked."
+
+[over.goal]
+title = "YOUR GOAL"
+stay = "{result}: you had to stay in office for all {quarters} quarters."
+gold = "FOR GOLD"
+
+[over.truth]
+ministers = "Ministers"
+figures = "Figures"
+
+[over.legacy]
+title = "THE DECISIONS THAT DEFINED YOU"
+continued = " (continued)"
+because = "{date}  because of it: {what}"
+
+[over.politics]
+title = "YOUR POLITICS"
+lean = "You governed {lean}."
+press_one = "The papers held your lean against you in {n} quarter, costing {cost} Press."
+press = "The papers held your lean against you in {n} quarters, costing {cost} Press."
+walked = "WHO WALKED OUT"
+resigned_over = "{name} resigned over {title} ({choice})."
+resigned = "{name} resigned."
+roads = "ROADS NOT TAKEN"
+unseen = "{n} of {of} dilemmas never reached your desk this time."
+never_faced = " You never faced \"{title}\"."
+every = "Every decision ({n})"
+
+# The three save slots.
+[careers]
+choose = "CHOOSE A SLOT"
+title = "CAREERS"
+delete = "Delete"
+delete_hint = "left/right for Delete, "
+empty = "Empty"
+empty_about = "Take the oath here"
+unusable = "Can't be continued"
+keep = "Keep it"
+choose_about = "All three slots are taken. Choose the career that makes room for the new game."
+about = "Three careers can be kept side by side. Each one saves itself after every decision."
+slot = "Slot {n}: {text}"
+delete_slot = "Delete the career in slot {n}"
+# `delete` is delete_hint, or nothing.
+hint = "{move} to choose, {delete}{confirm} to go on, {back} to go back"
+record_kept = "{lost} Your record keeps the games you have finished."
+reason = "Reason: {why}."
+term = "Term {term}, {turn} {n}"
+with_packs = "{start} · with player packs"
+summary = "{who}{term} · {n} decisions taken"
+
+[careers.replace]
+title = "REPLACE THIS CAREER?"
+yes = "Replace it with a new game"
+lost = "This career is lost as soon as the new game begins."
+
+[careers.remove]
+title = "DELETE THIS CAREER?"
+yes = "Delete it"
+lost = "This career will be gone for good."
+
+# Setting your last games side by side.
+[compare]
+vote = "Final vote"
+months = "Time in office"
+lean = "Lean"
+centre = "Centre"
+this_game = "This game"
+no_figure = "no figure"
+click = "Click a game to see its line"
+n_months = "{n} months"
+left = "{n} left"
+right = "{n} right"
+took_over = "Took over the country left by {who}"
+seed = "Seed {n}"
+
+# The chart of a game's polls.
+[chart]
+vote = "Projected vote %"
+term = "Term {n}"
+end = "the end"
+election = "Election {term} {share}%"
+at = "Term {term}, {date}"
+resign = "{n} resign"
+resigns = "resigns"
+at_the_end = "At the end"
+
+# The credits.
+[credits]
+title = "CREDITS"
+none = "No credits found."
+
+# The first-term guide and "How to play".
+[guide]
+count = "{n} of {of}"
+got_it = "Got it"
+skip = "Skip the guide"
+skip_hint = "Turn the guide off. It won't come back."
+how_to_play = "HOW TO PLAY"
+
+# "Which one was hardest for you?" and the card it makes.
+[hardest]
+open = "Your hardest decision"
+title = "Which one was hardest for you?"
+one = "The decision you spent longest thinking about."
+two = "two decisions"
+three = "three decisions"
+why = "Why? You can leave this out"
+why_hint = "What made it hard"
+not_now = "Not now"
+pick_first = "Pick one of them first"
+# `decisions` is two or three.
+many = "The {decisions} you spent longest thinking about."
+make = "Make a card ({key})"
+spent = "You spent {time} on this one."
+
+[hardest.card]
+long_story = "A decision from a longer story"
+secret = "A secret I had to keep"
+ask = "What would you have done?"
+ask_secret = "Ask me what I did."
+hide = "Don't give the story away"
+too_small = "Make the window bigger first"
+save = "Save picture"
+copy_picture = "Copy picture"
+copy_text = "Copy text"
+done = "Done"
+no_folder = "There is no folder to save it in."
+copied_text = "Copied as text."
+copied_picture = "Picture copied."
+spent = "I spent {time} on this one."
+why = "Why it was hard: {why}"
+mine = "{option} (my choice)"
+top = "My hardest decision"
+private = "Only you can see this. Nothing is posted or sent."
+saved = "Saved to {path}"
+not_saved = "It could not be saved: {why}"
+
+# Starting in the country an earlier career left.
+[inherit]
+name = "The Calder you left"
+who = "{title} {name} of the {party}"
+who_unnamed = "the last {title}"
+laws = "Laws still in force"
+no_laws = "None of the last government's laws outlasted it."
+unfinished = "Unfinished business"
+nothing_unfinished = "Nothing was left half done."
+page_back = "Back a page"
+page_on = "More"
+turn_hint = "left / right to turn the page, "
+about = "{years} years on, someone new takes the oath. This is what they take over."
+# `turn` is turn_hint, or nothing.
+hint = "{turn}{confirm} to go on, {back} to go back"
+
+[inherit.left]
+undefeated_one = "Left undefeated after one term."
+# {their} is the leader's pronoun.
+abandoned = "Abandoned by {their} own cabinet."
+unmet = "unmet"
+met = "met"
+undefeated = "Left undefeated after {terms} terms."
+voted_out = "Voted out at the end of term {term}, with {share}% of the vote."
+opposition = "Voted out at the end of term {term}, and stayed to lead the opposition."
+forced_out = "Forced out of office early. What gave way: {meter}."
+scenario = "Left after {quarters} quarters, with the goal {goal}."
+# `how` is one of the others here; {them} is the leader's pronoun.
+remembered = "{how} The history books have {them} down as {lean}."
+
+[inherit.treasury]
+title = "The treasury"
+less = "emptier than most new leaders find it"
+same = "much as most new leaders find it"
+more = "fuller than most new leaders find it"
+# `compared` is one of the three here.
+about = "{amount}, and {compared}."
+
+# Who takes the oath.
+[leader]
+rival = "{party} is already an opposition party. Pick another name."
+called = "The papers will call you {title} {surname}, of the {party}."
+called_title = "The papers will call you the {title}, of the {party}."
+title = "YOUR LEADER"
+about = "Who takes the oath? Only your past changes how the game plays."
+hint = "{move} to move, left / right to change, {confirm} to begin, {back} to go back"
+
+[leader.row]
+name = "NAME"
+party = "PARTY"
+pronouns = "PRONOUNS"
+age = "AGE"
+before = "BEFORE"
+portrait = "PORTRAIT"
+
+[leader.before]
+shared = "Everyone who plays this seed starts the same, so your past stays out of it."
+none_about = "Nothing in your past opens a door in this game, or closes one."
+about = "{story} Warmer to you: {warmer}. Cooler: {cooler}. {aim}"
+none = "None"
+
+# Writing your memoirs at the end of a game.
+[memoir]
+read = "Your memoirs: read the reviews"
+write = "Write your memoirs"
+changes = "What came of it, all told:"
+publish = "Publish"
+next = "Next chapter"
+not_now = "Not now"
+stand = "Stand by it"
+own = "Own the mistake"
+blame = "Blame the advice"
+nobody = "Nobody at the table spoke on it"
+warned = "warned you"
+argued = "argued for it"
+title = "YOUR MEMOIRS"
+back = "Back to the history books"
+chapter = "YOUR MEMOIRS: CHAPTER {n} OF {of}"
+how = "How will you tell it? The record is there for anyone to check."
+
+# Player packs.
+[packs]
+title = "PLAYER PACKS"
+about = "Dilemmas written by other players. The ones you tick join the next new game you start."
+none = "There are no packs here yet. Put a pack's folder in your packs folder and it will be listed on this card."
+rules = "With a pack in it, a game earns no medals or unlocks, and nothing about it is ever sent to us. Daily challenges and picked seeds leave packs out."
+open = "Open the packs folder"
+by = "By {author}, version {version}. {holds}."
+broken = "Can't be used. {why}"
+played_one = "the player pack \"{name}\""
+played_many = "{n} player packs"
+
+[packs.holds]
+dilemma = "1 dilemma"
+dilemmas = "{n} dilemmas"
+voice = "1 street voice"
+voices = "{n} street voices"
+
+# The pause menu.
+[pause]
+resume = "Resume"
+save = "Save game"
+options = "Options"
+title_screen = "Return to title"
+quit = "Quit to desktop"
+yes_title = "Yes, return to title"
+yes_quit = "Yes, quit"
+title = "PAUSED"
+ask_title = "RETURN TO TITLE?"
+ask_quit = "QUIT TO DESKTOP?"
+over = "This government's story is over."
+saved = "Your game is saved. Continue it from the title screen."
+nothing_to_save = "The game is over; there is nothing to save."
+saving_off = "Saving is off for automated runs."
+just_saved = "Saved. It also saves after every decision."
+hint = "{back} to go back · {confirm} to choose"
+about = "Term {term}, {turn} {n} · {decisions} decisions taken"
+
+# Asking what may be sent, and what has been.
+[privacy]
+title = "BEFORE YOU START"
+what = "Exactly what we collect"
+go_on = "Continue"
+page_title = "WHAT WE COLLECT"
+online = "Open online"
+sent_title = "WHAT'S SENT"
+again = "You said yes to this before. We now want to show totals across all players on the game's website, so we're asking again. Nothing is shared until you answer."
+about = "Help shape the game: share the choices you make and how your games end. No names, no tracking, and you can see exactly what's sent."
+change_this = "You can change this any time in Options → Privacy."
+change_these = "You can change these any time in Options → Privacy."
+answer_both = "Answer both to continue. You can change them any time in Options → Privacy."
+waiting = "Waiting to be sent from this copy of the game. Your install secret is added only as it is sent, and never shown."
+never_sends = "This version never sends anything: only released versions do."
+nothing_waiting = "Nothing is waiting to be sent."
+
+[privacy.play]
+ask = "Share how I play?"
+about = "The choices you make, how your games end and the settings you play with. Never your name or anything you type. Totals across all players appear on the game's website."
+yes = "Share"
+no = "Don't share"
+
+[privacy.crashes]
+ask = "Send crash reports?"
+about = "If the game crashes, what went wrong and where, with the game so far, so it can be fixed."
+yes = "Send"
+no = "Don't send"
+
+# Your record: endings, dilemmas met, career and past games.
+[record]
+title = "YOUR RECORD"
+arrows = "Arrows"
+change_dilemma = "to change tab and dilemma"
+change_game = "to change tab and the second game"
+change_tab = "to change tab"
+once = "once"
+twice = "twice"
+# `keys` is arrows or the D-pad; `change` is one of the three change_ lines.
+hint = "{keys} {change} · {back} to go back"
+times = "{n} times"
+endings_found = "You have reached {n} of {of} endings."
+not_reached = "Not reached yet"
+
+[record.tab]
+endings = "Endings"
+dilemmas = "Dilemmas"
+career = "Career"
+compare = "Compare"
+
+[record.ending.retired]
+name = "Undefeated"
+about = "You served every term and handed over the keys."
+
+[record.ending.gold]
+name = "Goal met, with gold"
+about = "You did more than the scenario asked."
+
+[record.ending.met]
+name = "Goal met"
+about = "You did what the scenario asked, in the time it gave."
+
+[record.ending.failed]
+name = "Out of time"
+about = "Still in office, with the scenario's goal unmet."
+
+[record.ending.voted_out]
+first = "The country gave you one term and no more."
+later = "They had you back once, and then thought again."
+name = "Voted out, term {term}"
+
+[record.ending.opposition]
+name = "Across the chamber"
+about = "You lost the vote and stayed to lead the opposition."
+
+[record.ending.abandoned]
+name = "Abandoned"
+about = "Too many ministers walked out, and the rest followed."
+
+[record.ending]
+fallen = "Fallen: {meter}"
+other = "Out of office"
+
+[record.codex]
+met = "You have met {n} of {of} dilemmas."
+story = "Storyline: {name}"
+alone = "A dilemma that stands alone"
+not_met = "It has not reached your desk yet."
+one_game = "It came up in 1 game."
+never_decided = "You have never decided it yourself."
+chose = "How often you chose"
+one_unpicked = "1 option you have never picked"
+games = "It came up in {n} games."
+unpicked = "{n} options you have never picked"
+
+[record.compare]
+none = "Finish a game and it goes here, to set beside your next."
+one = "Your last game. Finish another to compare the two."
+many = "Your last {n} games, newest first. Click two to compare their votes."
+linked = "{text} A line joins careers that followed one another."
+
+[record.career]
+none = "Finish a game and its figures go here."
+about = "Every game you have finished, added up."
+book = "A school history: {line}"
+no_figure = "None yet"
+middle = "As near the middle as it gets"
+lean_about = "How your decisions lean, left to right"
+no_walkouts = "No minister has walked out on you"
+played = "Games played"
+played_about = "Seen through to an ending"
+won = "Games won"
+won_about = "Every term served, or a goal met"
+decisions = "Decisions taken"
+decisions_about = "By you, or by your deputy while you were away"
+lean = "Average lean"
+resigned = "Most resigned"
+vote = "Best vote"
+vote_about = "Your highest share at an election"
+left = "{n} to the left, out of 3"
+right = "{n} to the right, out of 3"
+# `times` is once, twice or times.
+walked = "Walked out {times}"
+won_share = "{share}% of the games you played"
+
+# The daily challenge and picked seeds.
+[seeds]
+title = "PLAY A SEED"
+today = "Today's challenge"
+started = "Started, but not finished yet"
+play = "Play today's challenge"
+enter = "Enter a seed"
+enter_hint = "The number from someone's game-over card"
+next = "Next: choose your start"
+about = "Every game grows from a number, its seed. The same start and seed give everyone the same country, without your unlocks, and the same choices lead to the same end."
+starting_with = ", starting with \"{name}\""
+# `start` is starting_with, or nothing.
+today_about = "{day}: everyone gets the same country{start}. A new one comes at midnight UTC."
+best = "Your best score today: {n}"
+score_about = "Your score is the terms you serve times your final share of the vote, times ten. To compare, play the same version of the game."
+
+# The yearly budget.
+[budget]
+title = "The budget, Year {year}"
+about = "Once a year you may move each policy. What you sign is felt within the year and stands until you change it."
+leave = "Leave it as it stands ({key})"
+sign = "Sign the budget ({key})"
+neutral = "It moves nothing by itself."
+ahead_about = "What this budget adds, on top of everything else that happens."
+ahead = "THE YEAR AHEAD"
+
+# The calendar between turns.
+[calendar]
+now = "The country votes this month"
+one_month = "1 month to the election"
+new_term = "A new term begins"
+election = "Election"
+months = "{n} months to the election"
+hint = "Click or press {key} to go on"
+year = "Year {n}"
+
+# Forming a government after a hung election.
+[coalition]
+pick = "Pick partners to form a coalition"
+alone = "Govern alone as a minority"
+refuse = "Refuse every deal and go into opposition"
+# After a first click on `refuse`. About as long, so the card keeps its size.
+refuse_sure = "Click again: the game ends in opposition"
+hint = "1–{last} or {move} to pick partners · {confirm} to sign · {menu} for the menu"
+title = "Form a government"
+about = "A hung parliament. {party} holds {seats} of {total} seats; {needed} are needed to govern. Every partner has a price, and you pay it the day you sign."
+partner = "{n}. {party} · {seats} seats"
+costs_more = "costs more"
+costs_more_hint = "Its voters are wary of you, so its price is higher."
+minister = "{ask} {name} of {party} would become {role}."
+sign = "Sign with {parties} ({seats} seats)"
+short = "{seats} seats: {short} short of a majority"
+
+# Every decision you took and what came of it.
+[road]
+led_to = "Led to: {what}"
+later = "Later: {what}"
+nothing = "Nothing more came of it."
+untaken_one = "Another choice would have opened a different road."
+untaken = "Other choices would have opened {n} different roads."
+none = "You took no decisions."
+about = "Every decision you took, oldest first, and what came of it. Hover one for its effects."
+chose = "You chose: {option}"
+chose_when = "{date}  You chose: {option}"
+page_back = "Earlier"
+page_on = "Later"
+it_led_to = "It led to:"
+because = "Later, because of it:"
+not_taken = "Roads not taken:"
+would_have = "\"{option}\" would have brought something else to your desk."
+
+# Election night.
+[election]
+skip = "Click or press {key} to skip to the result"
+hung = "No party has a majority. Next, you choose how to govern."
+title = "{country} DECIDES"
+night = "Election night ·"
+whole_country = "the country"
+verdict = "The verdict"
+back = "Back to work"
+last_declared = "Last declared: {region} for {party}"
+
+[election.now]
+closed = "The polls have closed. The count begins."
+all_in = "Every seat is in. The returning officer steps up…"
+majority = "MAJORITY! Your side passes {needed} with {left} seats still to come."
+lost = "Out of reach: even all {left} seats left would leave you short of {needed}."
+last = "It comes down to {region}: {more} more seats needed, {left} still to declare."
+waiting = "Waiting on {region}…"
+declaring = "{region} declaring. Your side: {seats}, needing {needed}."
+
+[election.result]
+hung = "HUNG PARLIAMENT: {party} must make a deal"
+lost = "DEFEATED: {party} falls short"
+won = "RE-ELECTED: a majority for {party}"
+coalition = "RE-ELECTED in coalition with {parties}"
+
+[election.seats]
+title = "{country} general election: result"
+majority = "{seats} seats, {needed} for a majority"
+skip = "Click to skip to the final result"
+declared = "{n} of {of} declared"
+your_party = "your party"
+your_coalition = "your coalition"
+yours = "{party} (your party)"
+partner = "{party} (partner)"
+would_partner = "{party} (would partner you)"
+count = "{n} seats"
+no_change = "no change"
+won = "Government: {seats} seats, {more} more than the {needed} needed."
+short = "Short of a majority: {seats} seats against the {needed} needed."
+
+[election.map]
+now = "{region}: counting now"
+still = "{region}: still counting"
+swing = "Swing since the last vote"
+party_counting = "{party}: counting…"
+points = "{party}: {swing} points"
+counted = "{share}% of the vote counted"
+opposition = "The opposition"
+last_time = "last time"
+took_office = "when you took office"
+
+# How each kind of voter feels in each region.
+[mood]
+hint = "How each kind of voter feels in each region. Click to see."
+slip = "By region"
+slip_short = "Map"
+title = "Voters by region"
+briefed = "As your ministers tell it. A poll by region puts numbers on it."
+heard = "What your people in the regions hear. A poll by region puts numbers on it."
+nobody = "No {voters} to speak of in {region}."
+# `number` is a figure in brackets, or nothing.
+cell = "{voters} in {region}: {mood}{number}."
+
+# The pollsters, on the phone.
+[polls]
+title = "The pollsters"
+none = "No polls yet. Until you commission one, the factions' moods are guesswork."
+now = "this {turn}"
+one_ago = "1 {turn} ago"
+ago = "{n} {turn}s ago"
+# `words` is approve, between or nothing.
+range = "Somewhere from {low}% to {high}%{words}."
+between = ": somewhere between {low} and {high}"
+approve = " approve of you"
+vote_hint = "Your party's share of the national vote."
+vote = "{party} vote"
+# `verdict` is one of polls.verdict.
+vote_range = "Somewhere from {low}% to {high}%. {verdict}"
+national = "National"
+by_about = "{about} Extra: {cost}."
+national_about = "Asks every type of voter, all over the country."
+hint = "{about}\nReadings within ±{margin}. Cost: {cost}."
+not_now = "\nNot now: {why}."
+free = "free"
+
+[polls.verdict]
+enough = "Enough to form a government."
+not_enough = "Not enough to form a government."
+probably = "Probably enough to form a government."
+probably_not = "Probably not enough to form a government."
+
+# Great projects.
+[projects]
+title = "One great project"
+pick_first = "Pick a project first."
+none = "None of these"
+none_hint = "They won't be offered again."
+pick = "Pick one to read its file."
+each_year = "EACH YEAR OF WORK"
+builds = "WHAT IT BUILDS"
+when_done = "WHEN IT IS DONE, BILLS PAID"
+advice = "FOR AND AGAINST"
+stage_hint = "Built when the year ends, if it is paid for."
+about = "You may put your name to one of these, now or never. It has to be paid for every year, and none is finished inside one term."
+start = "Start it ({key})"
+years = "{n} years of work"
+paused_before = "Paused before: {stage}"
+this_year = "This year: {stage}"
+stages = "{n} of {of} stages built"
+
+[projects.move]
+leave_paused = "Leave paused"
+pay = "Pay"
+pause = "Pause"
+resume = "Start again"
+protect = "Protect"
+cancel = "Cancel"
+
+[projects.tip]
+pay = "Go on as it is."
+pause = "No bill and no work until you start it again."
+resume = "The bill and the work begin again this year."
+cancel = "The work stops today, and never starts again."
+protect = "Spend {n} political capital: this year's work is done even if its money is taken or runs out."
+
+# Question time in parliament.
+[questions]
+count = "Question {n} of {of}"
+opposition = "The opposition"
+note = "{name}, {role}, passes you a note"
+# `pick` is one of dilemma.keys.pick and pick_number.
+keys = "{pick} · {key} to answer"
+pick_first = "Pick an answer first."
+answer = "Give this answer"
+fair = "It was a fair question"
+unfair = "It wasn't a fair question"
+papers = "In the papers"
+done = "Back to your desk"
+next = "Next question"
+go_on = "{key} to go on"
+
+# The reshuffle, on the phone.
+[reshuffle]
+title = "The reshuffle"
+done = "Done for this term."
+choose = "Choose a minister"
+pick_first = "Pick a minister first."
+nobody = "Nobody is lined up to replace them."
+comes_in = "comes in"
+swap_with = "Swap with…"
+grudge = " A move they didn't ask for costs some goodwill."
+pick_swap = "Pick who they swap with."
+sack = "Sack"
+swap = "Swap"
+about = "Once a term: sack a minister and choose who replaces them (costs {cost}), or swap two ministers' departments."
+replaces = "{name} takes the seat. {bio}"
+not_now = "Not now: {why}."
+# `grudge` is the line above it, or nothing.
+swap_hint = "{name} goes to {role} and {other} to {other_role}. Each takes their own way of briefing with them.{grudge}"
+
+# The term so far, quarter by quarter.
+[timeline]
+quarter = "Quarter {n} of {of}, {date}"
+to_come = "Still to come."
+crisis = "Crisis: {title}"
+because = "because of: {cause} ({date})"
+election = "Election: {date}"

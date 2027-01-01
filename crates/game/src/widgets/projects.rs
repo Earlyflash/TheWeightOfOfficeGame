@@ -8,6 +8,7 @@ use super::budget::{effect_lines, projection, reasons};
 use super::frame::{EDGE, Kind, Pixel};
 use super::{View, advisor_name, changes_row_in};
 use crate::keys::{self, Keys};
+use crate::lang;
 use crate::pad::{Prompt, prompt};
 use crate::portraits::Portraits;
 use crate::style::{Type, TypeExt, large_text, palette};
@@ -92,14 +93,8 @@ pub(crate) fn project_card(
             ui.visuals_mut().override_text_color = Some(palette().ink);
             ui.spacing_mut().item_spacing.y = if view.compact || packed { 3.0 } else { 6.0 };
             ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
-                ui.label(RichText::new("One great project").ty(Type::Heading));
-                ui.label(
-                    RichText::new(
-                        "You may put your name to one of these, now or never. It has to be paid \
-                         for every year, and none is finished inside one term.",
-                    )
-                    .ty(Type::Small),
-                );
+                ui.label(RichText::new(lang::t("projects.title")).ty(Type::Heading));
+                ui.label(RichText::new(lang::t("projects.about")).ty(Type::Small));
                 ui.add_space(if packed { 2.0 } else { 8.0 });
                 ui.horizontal_top(|ui| {
                     ui.spacing_mut().item_spacing.x = GAP;
@@ -114,15 +109,15 @@ pub(crate) fn project_card(
                         let ink = ui.visuals_mut().override_text_color.take();
                         let size = vec2(LIST, 30.0);
                         let enter = prompt(&ctx, Prompt::Confirm);
-                        let label = format!("Start it ({enter})");
+                        let label = lang::fill("projects.start", &[("key", &enter)]);
                         let button = crate::style::button(label).min_size(size);
                         start |= ui
                             .add_enabled(picked.is_some(), button)
-                            .on_disabled_hover_text("Pick a project first.")
+                            .on_disabled_hover_text(lang::t("projects.pick_first"))
                             .clicked();
                         none = ui
-                            .add(crate::style::button("None of these").min_size(size))
-                            .on_hover_text("They won't be offered again.")
+                            .add(crate::style::button(lang::t("projects.none")).min_size(size))
+                            .on_hover_text(lang::t("projects.none_hint"))
                             .clicked();
                         ui.visuals_mut().override_text_color = ink;
                     });
@@ -133,7 +128,7 @@ pub(crate) fn project_card(
                             Some(p) => file(ui, game, portraits, p, width, view.hidden_stats),
                             None => {
                                 ui.label(
-                                    RichText::new("Pick one to read its file.")
+                                    RichText::new(lang::t("projects.pick"))
                                         .ty(Type::Body)
                                         .color(palette().ink_aside),
                                 );
@@ -176,7 +171,7 @@ fn row(ui: &mut egui::Ui, n: usize, p: &ProjectDef, on: bool) -> bool {
             ui.spacing_mut().item_spacing.y = 0.0;
             ui.label(RichText::new(format!("{}. {}", n + 1, p.name)).ty(Type::Label));
             ui.label(
-                RichText::new(format!("{} years of work", p.stage.len()))
+                RichText::new(lang::fill("projects.years", &[("n", &p.stage.len())]))
                     .ty(Type::Caption)
                     .color(palette().ink_aside),
             );
@@ -218,12 +213,12 @@ fn file(
         Type::Body
     };
     ui.label(RichText::new(&p.description).ty(running));
-    heading(ui, "EACH YEAR OF WORK");
+    heading(ui, lang::t("projects.each_year"));
     reasons(ui, &effect_lines(game, &p.cost, &p.why), Type::Small);
-    heading(ui, "WHAT IT BUILDS");
+    heading(ui, lang::t("projects.builds"));
     let stages: Vec<&str> = p.stage.iter().map(|s| s.name.as_str()).collect();
     ui.label(RichText::new(stages.join(" · ")).ty(Type::Small));
-    heading(ui, "WHEN IT IS DONE, BILLS PAID");
+    heading(ui, lang::t("projects.when_done"));
     let all = p.in_all();
     let moved: Vec<&MeterDef> = game
         .content
@@ -248,7 +243,7 @@ fn file(
             }
         });
     }
-    heading(ui, "FOR AND AGAINST");
+    heading(ui, lang::t("projects.advice"));
     for a in &p.advice {
         advice(ui, game, portraits, a);
     }
@@ -326,12 +321,12 @@ pub(super) fn strip(
                 pips(ui, run.built, def.stage.len());
                 if let Some(next) = def.stage.get(run.built) {
                     let next = if run.paused && *at != Some(ProjectMove::Resume) {
-                        format!("Paused before: {}", next.name)
+                        lang::fill("projects.paused_before", &[("stage", &next.name)])
                     } else {
-                        format!("This year: {}", next.name)
+                        lang::fill("projects.this_year", &[("stage", &next.name)])
                     };
                     ui.label(RichText::new(next).ty(Type::Small))
-                        .on_hover_text("Built when the year ends, if it is paid for.");
+                        .on_hover_text(lang::t("projects.stage_hint"));
                 }
             });
             ui.horizontal(|ui| {
@@ -340,12 +335,12 @@ pub(super) fn strip(
                 ui.visuals_mut().override_text_color = None;
                 for mv in choices(game) {
                     let label = match &mv {
-                        None if run.paused => "Leave paused".to_string(),
-                        None => "Pay".to_string(),
-                        Some(ProjectMove::Pause) => "Pause".to_string(),
-                        Some(ProjectMove::Resume) => "Start again".to_string(),
-                        Some(ProjectMove::Protect) => "Protect".to_string(),
-                        _ => "Cancel".to_string(),
+                        None if run.paused => lang::t("projects.move.leave_paused").to_string(),
+                        None => lang::t("projects.move.pay").to_string(),
+                        Some(ProjectMove::Pause) => lang::t("projects.move.pause").to_string(),
+                        Some(ProjectMove::Resume) => lang::t("projects.move.resume").to_string(),
+                        Some(ProjectMove::Protect) => lang::t("projects.move.protect").to_string(),
+                        _ => lang::t("projects.move.cancel").to_string(),
                     };
                     let button = if mv == *at {
                         crate::style::chosen_button(label)
@@ -384,17 +379,13 @@ pub(super) fn year_effects(game: &Game, mv: &Option<ProjectMove>) -> Effects {
 
 fn tip(mv: &Option<ProjectMove>, def: &ProjectDef) -> String {
     let text = match mv {
-        None => "Go on as it is.",
-        Some(ProjectMove::Pause) => "No bill and no work until you start it again.",
-        Some(ProjectMove::Resume) => "The bill and the work begin again this year.",
+        None => lang::t("projects.tip.pay"),
+        Some(ProjectMove::Pause) => lang::t("projects.tip.pause"),
+        Some(ProjectMove::Resume) => lang::t("projects.tip.resume"),
         Some(ProjectMove::Protect) => {
-            return format!(
-                "Spend {} political capital: this year's work is done even if its money is \
-                 taken or runs out.",
-                def.protect_cost
-            );
+            return lang::fill("projects.tip.protect", &[("n", &def.protect_cost)]);
         }
-        _ => "The work stops today, and never starts again.",
+        _ => lang::t("projects.tip.cancel"),
     };
     text.to_string()
 }
@@ -413,7 +404,10 @@ fn pips(ui: &mut egui::Ui, built: usize, all: usize) {
         let edge = Stroke::new(EDGE, palette().ink_aside);
         ui.painter().rect_stroke(pip, 0.0, edge, StrokeKind::Inside);
     }
-    resp.on_hover_text(format!("{built} of {all} stages built"));
+    resp.on_hover_text(lang::fill(
+        "projects.stages",
+        &[("n", &built), ("of", &all)],
+    ));
 }
 
 #[cfg(test)]

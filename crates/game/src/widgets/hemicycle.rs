@@ -4,6 +4,7 @@
 
 use super::icons;
 use super::your_mark;
+use crate::lang;
 use crate::style::Type;
 use crate::style::palette;
 use eframe::egui::{self, Color32, Pos2, RichText, Sense, Stroke, Vec2};
@@ -200,15 +201,16 @@ pub(crate) fn seat_chart(
 ) -> bool {
     let country = &game.content.world.game.country;
     let place = country
-        .trim_start_matches("the ")
-        .trim_start_matches("Republic of ");
-    ui.label(crate::style::section_text(&format!(
-        "{place} general election: result"
+        .trim_start_matches("the ") // lang-ok: as the content names the country
+        .trim_start_matches("Republic of "); // lang-ok: as the content names the country
+    ui.label(crate::style::section_text(&lang::fill(
+        "election.seats.title",
+        &[("country", &place)],
     )));
     ui.label(
-        RichText::new(format!(
-            "{} seats, {} for a majority",
-            count.total_seats, count.majority
+        RichText::new(lang::fill(
+            "election.seats.majority",
+            &[("seats", &count.total_seats), ("needed", &count.majority)],
         ))
         .color(palette().muted),
     );
@@ -221,7 +223,7 @@ pub(crate) fn seat_chart(
     let resp = if done {
         resp
     } else {
-        resp.on_hover_text("Click to skip to the final result")
+        resp.on_hover_text(lang::t("election.seats.skip"))
     };
     let declared = |i: usize| seats.get(i).copied().unwrap_or(0);
 
@@ -289,11 +291,14 @@ pub(crate) fn seat_chart(
         },
     );
     let under = if !done {
-        format!("{declared_total} of {} declared", count.total_seats)
+        lang::fill(
+            "election.seats.declared",
+            &[("n", &declared_total), ("of", &count.total_seats)],
+        )
     } else if count.coalition.is_empty() {
-        "your party".to_string()
+        lang::t("election.seats.your_party").to_string()
     } else {
-        "your coalition".to_string()
+        lang::t("election.seats.your_coalition").to_string()
     };
     if captioned {
         painter.text(
@@ -344,11 +349,11 @@ fn legend(
                 let name = if yours && long_name(&p.name) {
                     p.name.clone()
                 } else if yours {
-                    format!("{} (your party)", p.name)
+                    lang::fill("election.seats.yours", &[("party", &p.name)])
                 } else if partner && done {
-                    format!("{} (partner)", p.name)
+                    lang::fill("election.seats.partner", &[("party", &p.name)])
                 } else if partner {
-                    format!("{} (would partner you)", p.name)
+                    lang::fill("election.seats.would_partner", &[("party", &p.name)])
                 } else {
                     p.name.clone()
                 };
@@ -379,13 +384,13 @@ fn legend(
                 };
                 ui.label(cell(votes));
                 let lit = seats.get(i).copied().unwrap_or(0);
-                ui.label(cell(format!("{lit} seats")));
+                ui.label(cell(lang::fill("election.seats.count", &[("n", &lit)])));
                 let change = before
                     .and_then(|c| c.parties.iter().find(|q| q.id == p.id))
                     .map(|q| p.seats as i32 - q.seats as i32);
                 let text = match change {
                     _ if !done => String::new(),
-                    Some(0) => "no change".into(),
+                    Some(0) => lang::t("election.seats.no_change").into(),
                     Some(d) => format!("{d:+}"),
                     None => String::new(),
                 };
@@ -397,18 +402,21 @@ fn legend(
         let govt = count.coalition_seats();
         let (text, color) = if count.won {
             (
-                format!(
-                    "Government: {govt} seats, {} more than the {} needed.",
-                    govt - count.majority,
-                    count.majority
+                lang::fill(
+                    "election.seats.won",
+                    &[
+                        ("seats", &govt),
+                        ("more", &(govt - count.majority)),
+                        ("needed", &count.majority),
+                    ],
                 ),
                 palette().good,
             )
         } else {
             (
-                format!(
-                    "Short of a majority: {govt} seats against the {} needed.",
-                    count.majority
+                lang::fill(
+                    "election.seats.short",
+                    &[("seats", &govt), ("needed", &count.majority)],
                 ),
                 crate::style::palette().bad,
             )

@@ -30,7 +30,7 @@ pub(crate) use credits::Credits;
 pub(crate) use game_over::OverPage;
 pub(crate) use guide::{Guide, GuideState};
 pub(crate) use hardest::HardestShot;
-pub(crate) use inherit::{InheritState, NAME as OLD_COUNTRY, Past};
+pub(crate) use inherit::{InheritState, Past, name as old_country};
 pub(crate) use leader::LeaderState;
 pub(crate) use office_scene::Still;
 pub(crate) use options::{OptionsState, Tab};

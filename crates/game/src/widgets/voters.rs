@@ -7,6 +7,7 @@
 
 use super::icons::{self, Rows};
 use super::{Band, meter_reading};
+use crate::lang;
 use crate::style::{Type, palette};
 use eframe::egui::{self, Color32, Pos2, Rect, Sense, Vec2};
 use std::f32::consts::{PI, TAU};
@@ -126,7 +127,7 @@ pub(crate) fn voter_donut(ui: &mut egui::Ui, slices: &[Slice]) {
             if s.weight > 0.0 {
                 format!("{} {:.0}%", s.name, (span.1 - span.0) * 100.0)
             } else {
-                format!("{}: no votes", s.name)
+                lang::fill("meters.factions.slice_no_votes", &[("name", &s.name)])
             }
         })
         .collect();
@@ -195,7 +196,11 @@ pub(crate) fn voter_donut(ui: &mut egui::Ui, slices: &[Slice]) {
         }
     }));
     // The label in the hole, when the hole is big enough for it.
-    let vote = painter.layout_no_wrap("VOTE".into(), font.clone(), palette().muted);
+    let vote = painter.layout_no_wrap(
+        lang::t("meters.factions.vote").into(),
+        font.clone(),
+        palette().muted,
+    );
     if vote.size().x <= 2.0 * inner - 4.0 {
         painter.galley(centre - vote.size() / 2.0, vote, palette().muted);
     }

@@ -5,6 +5,7 @@
 
 use super::game_over::OverChoice;
 use crate::keys::Keys;
+use crate::lang;
 use crate::style::{Type, TypeExt, palette};
 use crate::thinking::{Thinking, Thought};
 use crate::widgets::frame::{Kind, Pixel};
@@ -81,7 +82,7 @@ fn open(ctx: &egui::Context, going: Option<OverChoice>) {
 pub(super) fn open_button(ui: &mut egui::Ui) {
     let right = egui::Layout::right_to_left(egui::Align::Center);
     ui.with_layout(right, |ui| {
-        if (ui.add(crate::style::button("Your hardest decision"))).clicked() {
+        if (ui.add(crate::style::button(lang::t("hardest.open")))).clicked() {
             open(ui.ctx(), None);
         }
     });
@@ -152,12 +153,12 @@ fn ask(ui: &mut egui::Ui, game: &Game, papers: &[Thought], keys: Keys, st: &mut 
         choose(st, pick);
     }
     card(ui, |ui| {
-        let title = RichText::new("Which one was hardest for you?").ty(Type::Heading);
+        let title = RichText::new(lang::t("hardest.title")).ty(Type::Heading);
         ui.label(title.color(palette().accent));
         ui.add_space(4.0);
         let intro = match papers.len() {
-            1 => "The decision you spent longest thinking about.".to_string(),
-            n => format!("The {} you spent longest thinking about.", number(n)),
+            1 => lang::t("hardest.one").to_string(),
+            n => lang::fill("hardest.many", &[("decisions", &number(n))]),
         };
         ui.label(RichText::new(intro).ty(Type::Body));
         ui.add_space(8.0);
@@ -168,18 +169,21 @@ fn ask(ui: &mut egui::Ui, game: &Game, papers: &[Thought], keys: Keys, st: &mut 
             ui.add_space(4.0);
         }
         ui.add_space(6.0);
-        ui.label(crate::style::section_text("Why? You can leave this out"));
+        ui.label(crate::style::section_text(lang::t("hardest.why")));
         let edit = egui::TextEdit::singleline(&mut st.why)
             .font(Type::Body.font())
             .text_color(palette().parchment)
-            .hint_text("What made it hard")
+            .hint_text(lang::t("hardest.why_hint"))
             .margin(egui::Margin::symmetric(10, 6))
             .desired_width(f32::INFINITY)
             .char_limit(MAX_WHY);
         st.typing = ui.add(edit).has_focus();
         ui.add_space(10.0);
         let enter = crate::pad::prompt(ui.ctx(), crate::pad::Prompt::Confirm);
-        let labels = ["Not now".to_string(), format!("Make a card ({enter})")];
+        let labels = [
+            lang::t("hardest.not_now").to_string(),
+            lang::fill("hardest.make", &[("key", &enter)]),
+        ];
         let ready = st.pick.is_some();
         ui.horizontal(|ui| {
             let w = crate::style::button_group_width(ui, &[&labels[0], &labels[1]]);
@@ -188,7 +192,7 @@ fn ask(ui: &mut egui::Ui, game: &Game, papers: &[Thought], keys: Keys, st: &mut 
             left = ui.add(button(0)).clicked();
             let on = ui
                 .add_enabled(ready, button(1))
-                .on_disabled_hover_text("Pick one of them first");
+                .on_disabled_hover_text(lang::t("hardest.pick_first"));
             if on.clicked() || (ready && confirm) {
                 st.on_card = true;
                 st.typing = false;
@@ -210,8 +214,8 @@ fn choose(st: &mut State, pick: Option<usize>) {
 
 fn number(n: usize) -> &'static str {
     match n {
-        2 => "two decisions",
-        _ => "three decisions",
+        2 => lang::t("hardest.two"),
+        _ => lang::t("hardest.three"),
     }
 }
 
@@ -229,9 +233,12 @@ fn slip(ui: &mut egui::Ui, game: &Game, paper: &Thought, on: bool) -> bool {
         ui.spacing_mut().item_spacing.y = 2.0;
         ui.label(RichText::new(&paper.title).ty(Type::Lead).color(pal.ink));
         let chose = paper.choice.as_deref().unwrap_or_default();
-        let line = format!("{}: you chose \"{chose}\".", date(game, paper.turn));
+        let line = lang::fill(
+            "common.you_chose",
+            &[("date", &date(game, paper.turn)), ("choice", &chose)],
+        );
         ui.label(RichText::new(line).ty(Type::Small).color(pal.ink));
-        let time = format!("You spent {} on this one.", paper.time());
+        let time = lang::fill("hardest.spent", &[("time", &paper.time())]);
         ui.label(RichText::new(time).ty(Type::Small).color(quiet));
     });
     let id = ui.scope_id().with(("hardest", paper.turn, &paper.dilemma));
@@ -290,8 +297,8 @@ impl Card {
         Card {
             heading: match story {
                 Story::None => paper.title.clone(),
-                Story::Long => "A decision from a longer story".into(),
-                Story::Secret => "A secret I had to keep".into(),
+                Story::Long => lang::t("hardest.card.long_story").into(),
+                Story::Secret => lang::t("hardest.card.secret").into(),
             },
             date: told.then(|| date(game, paper.turn)),
             text: told.then(|| paper.text.clone()),
@@ -299,11 +306,11 @@ impl Card {
                 true => paper.options.iter().map(option).collect(),
                 false => Vec::new(),
             },
-            time: format!("I spent {} on this one.", paper.time()),
-            why: (!why.is_empty()).then(|| format!("Why it was hard: {why}")),
+            time: lang::fill("hardest.card.spent", &[("time", &paper.time())]),
+            why: (!why.is_empty()).then(|| lang::fill("hardest.card.why", &[("why", &why)])),
             closing: match told {
-                true => "What would you have done?",
-                false => "Ask me what I did.",
+                true => lang::t("hardest.card.ask"),
+                false => lang::t("hardest.card.ask_secret"),
             },
             game: game.content.world.game.title.clone(),
         }
@@ -311,14 +318,13 @@ impl Card {
 
     /// The same words, to paste into a message.
     fn words(&self) -> String {
-        let mut out = vec![format!("{TOP}: {}", self.heading)];
+        let mut out = vec![format!("{}: {}", lang::t("hardest.card.top"), self.heading)];
         out.extend(self.date.clone());
         if let Some(text) = &self.text {
             out.push(format!("\n{text}\n"));
         }
         for (label, mine) in &self.options {
-            let mark = if *mine { " (my choice)" } else { "" };
-            out.push(format!("- {label}{mark}"));
+            out.push(format!("- {}", option_words(label, *mine)));
         }
         out.push(format!("\n{}", self.time));
         out.extend(self.why.clone());
@@ -337,7 +343,11 @@ impl Card {
             .show(ui, |ui| {
                 ui.set_width(width - 44.0);
                 ui.spacing_mut().item_spacing.y = 2.0;
-                ui.label(RichText::new(TOP).ty(Type::Label).color(pal.ink_faded));
+                ui.label(
+                    RichText::new(lang::t("hardest.card.top"))
+                        .ty(Type::Label)
+                        .color(pal.ink_faded),
+                );
                 let heading = RichText::new(&self.heading).ty(Type::Heading);
                 ui.label(heading.color(pal.stamp));
                 if let Some(date) = &self.date {
@@ -355,11 +365,7 @@ impl Card {
                         true => (Icon::BoxTicked, pal.stamp),
                         false => (Icon::Box, pal.ink),
                     };
-                    let text = match mine {
-                        true => format!("{label} (my choice)"),
-                        false => label.clone(),
-                    };
-                    let text = RichText::new(text).color(ink);
+                    let text = RichText::new(option_words(label, *mine)).color(ink);
                     icons::icon_label(ui, (icon, pal.parchment), text, ty);
                 }
                 ui.add_space(gap);
@@ -384,7 +390,13 @@ impl Card {
     }
 }
 
-const TOP: &str = "My hardest decision";
+/// An option on the card, marked if it is the one taken.
+fn option_words(label: &str, mine: bool) -> String {
+    match mine {
+        true => lang::fill("hardest.card.mine", &[("option", &label)]),
+        false => label.to_string(),
+    }
+}
 
 /// What a control on the card does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -446,12 +458,13 @@ fn show_card(ui: &mut egui::Ui, game: &Game, paper: &Thought, keys: Keys, st: &m
         let (note, ink) = match &st.note {
             Some(Ok(note)) => (note.as_str(), palette().good),
             Some(Err(note)) => (note.as_str(), palette().bad),
-            None => (NOWHERE, palette().muted),
+            // Until something is pressed.
+            None => (lang::t("hardest.card.private"), palette().muted),
         };
         ui.label(RichText::new(note).ty(Type::Caption).color(ink));
         if secret {
             let mut hide = !st.tell;
-            let text = RichText::new("Don't give the story away").ty(Type::Body);
+            let text = RichText::new(lang::t("hardest.card.hide")).ty(Type::Body);
             let text = match lit == Press::Tell {
                 true => text.color(palette().gold),
                 false => text,
@@ -465,19 +478,24 @@ fn show_card(ui: &mut egui::Ui, game: &Game, paper: &Thought, keys: Keys, st: &m
             let mut button = |ui: &mut egui::Ui, on: bool, label: &str, press: Press| {
                 let button = crate::style::button(label).selected(lit == press);
                 let resp = ui.add_enabled(on, button.min_size(Vec2::new(0.0, 36.0)));
-                let resp = resp.on_disabled_hover_text("Make the window bigger first");
+                let resp = resp.on_disabled_hover_text(lang::t("hardest.card.too_small"));
                 if resp.clicked() {
                     pressed = Some(press);
                 }
             };
             let whole = fitting.is_some();
-            button(ui, whole, "Save picture", Press::Save);
-            button(ui, whole, "Copy picture", Press::CopyPicture);
-            button(ui, true, "Copy text", Press::CopyText);
+            button(ui, whole, lang::t("hardest.card.save"), Press::Save);
+            button(
+                ui,
+                whole,
+                lang::t("hardest.card.copy_picture"),
+                Press::CopyPicture,
+            );
+            button(ui, true, lang::t("hardest.card.copy_text"), Press::CopyText);
             let right = egui::Layout::right_to_left(egui::Align::Center);
             ui.with_layout(right, |ui| {
-                button(ui, true, "Done", Press::Done);
-                button(ui, true, "Back", Press::Back);
+                button(ui, true, lang::t("hardest.card.done"), Press::Done);
+                button(ui, true, lang::t("common.back"), Press::Back);
             });
         });
         let used = ui.min_rect().bottom() - top;
@@ -498,12 +516,12 @@ fn show_card(ui: &mut egui::Ui, game: &Game, paper: &Thought, keys: Keys, st: &m
                 let name = format!("seed-{}-turn-{}", game.state.seed, paper.turn + 1);
                 snap(&ctx, st, place, Some(free_path(&dir.join("cards"), &name)));
             }
-            None => st.note = Some(Err("There is no folder to save it in.".into())),
+            None => st.note = Some(Err(lang::t("hardest.card.no_folder").into())),
         },
         Some(Press::CopyPicture) => snap(&ctx, st, place, None),
         Some(Press::CopyText) => {
             ctx.copy_text(words.words());
-            st.note = Some(Ok("Copied as text.".into()));
+            st.note = Some(Ok(lang::t("hardest.card.copied_text").into()));
         }
         Some(Press::Back) => st.on_card = false,
         Some(Press::Done) => return true,
@@ -512,8 +530,6 @@ fn show_card(ui: &mut egui::Ui, game: &Game, paper: &Thought, keys: Keys, st: &m
     false
 }
 
-/// Under the card until something is pressed.
-const NOWHERE: &str = "Only you can see this. Nothing is posted or sent.";
 /// The outer card's shadow and a gap to the window's edge.
 const SHADOW: f32 = 18.0;
 
@@ -555,11 +571,14 @@ fn develop(ctx: &egui::Context, st: &mut State) {
     st.note = Some(match &shot.to {
         None => {
             ctx.copy_image(picture);
-            Ok("Picture copied.".into())
+            Ok(lang::t("hardest.card.copied_picture").into())
         }
         Some(path) => match write(path, &picture) {
-            Ok(()) => Ok(format!("Saved to {}", path.display())),
-            Err(e) => Err(format!("It could not be saved: {e}")),
+            Ok(()) => Ok(lang::fill(
+                "hardest.card.saved",
+                &[("path", &path.display())],
+            )),
+            Err(e) => Err(lang::fill("hardest.card.not_saved", &[("why", &e)])),
         },
     });
     st.shot = None;
@@ -596,7 +615,7 @@ pub(crate) enum HardestShot {
 }
 
 /// A reason for screenshots, as long as one can be.
-const WHY: &str = "Whichever way I went, somebody who had trusted me was going to pay for it, and I still don't know if I picked the right people to let down.";
+const WHY: &str = "Whichever way I went, somebody who had trusted me was going to pay for it, and I still don't know if I picked the right people to let down."; // lang-ok: only for screenshots
 
 impl HardestShot {
     pub(crate) fn parse(s: &str) -> Option<Self> {
@@ -631,10 +650,10 @@ impl HardestShot {
                 false => 0,
             })
         {
-            return Err("no decision like that in this game");
+            return Err("no decision like that in this game"); // lang-ok: read on the command line
         }
         if thinking.hardest().is_empty() {
-            return Err("no decisions were timed");
+            return Err("no decisions were timed"); // lang-ok: read on the command line
         }
         // The question is still to come on the way out.
         if self == HardestShot::Legacy {

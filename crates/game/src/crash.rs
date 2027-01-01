@@ -105,7 +105,7 @@ pub(crate) fn install(dir: Option<PathBuf>) {
             .downcast_ref::<&str>()
             .map(|s| s.to_string())
             .or_else(|| info.payload().downcast_ref::<String>().cloned())
-            .unwrap_or_else(|| "(no message)".into());
+            .unwrap_or_else(|| "(no message)".into()); // lang-ok: the crash log
         let location = info.location().map(|l| l.to_string());
         let backtrace = std::backtrace::Backtrace::force_capture().to_string();
         let game = PLAYING
@@ -133,6 +133,7 @@ pub(crate) fn install(dir: Option<PathBuf>) {
 }
 
 /// The crash log's text.
+// lang-ok: the crash log
 fn report(
     message: &str,
     location: Option<&str>,
@@ -235,6 +236,7 @@ fn whoami() -> (Option<String>, Option<String>) {
 }
 
 /// The log as sent: without its time of day, scrubbed and cut to size.
+// lang-ok: the crash log
 fn sendable(text: &str, home: Option<&str>, user: Option<&str>) -> String {
     let kept: String = text
         .lines()
@@ -274,6 +276,7 @@ pub(crate) fn scrub(text: &str, home: Option<&str>, user: Option<&str>) -> Strin
 /// `/home/<name>`, `/Users/<name>` and `X:\Users\<name>` (either slash,
 /// any case) become `~`.
 fn scrub_homes(text: &str) -> String {
+    // lang-ok: parts of a path
     const PREFIXES: [&str; 4] = ["/home/", "/users/", ":\\users\\", ":/users/"];
     let lower = text.to_ascii_lowercase();
     let bytes = text.as_bytes();

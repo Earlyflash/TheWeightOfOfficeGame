@@ -6,6 +6,7 @@
 //! rather than a necessity.
 
 use crate::keys::{self, Action};
+use crate::lang;
 use crate::style::palette;
 use crate::style::{Type, TypeExt};
 use crate::widgets::{Kind, Pixel, plaque};
@@ -53,14 +54,14 @@ enum Item {
 impl Item {
     fn label(self) -> &'static str {
         match self {
-            Item::Resume => "Resume",
-            Item::Save => "Save game",
-            Item::Options => "Options",
-            Item::ToTitle => "Return to title",
-            Item::Quit => "Quit to desktop",
-            Item::Back => "Back",
-            Item::Confirm(Leave::Title) => "Yes, return to title",
-            Item::Confirm(Leave::Desktop) => "Yes, quit",
+            Item::Resume => lang::t("pause.resume"),
+            Item::Save => lang::t("pause.save"),
+            Item::Options => lang::t("pause.options"),
+            Item::ToTitle => lang::t("pause.title_screen"),
+            Item::Quit => lang::t("pause.quit"),
+            Item::Back => lang::t("common.back"),
+            Item::Confirm(Leave::Title) => lang::t("pause.yes_title"),
+            Item::Confirm(Leave::Desktop) => lang::t("pause.yes_quit"),
         }
     }
 }
@@ -192,10 +193,12 @@ impl LeaderApp {
                         egui::RichText::new({
                             use crate::pad::{Prompt, prompt};
                             let c = ui.ctx();
-                            format!(
-                                "{} to go back · {} to choose",
-                                prompt(c, Prompt::Back),
-                                prompt(c, Prompt::Confirm)
+                            lang::fill(
+                                "pause.hint",
+                                &[
+                                    ("back", &prompt(c, Prompt::Back)),
+                                    ("confirm", &prompt(c, Prompt::Confirm)),
+                                ],
                             )
                         })
                         .ty(Type::Caption)
@@ -216,28 +219,30 @@ impl LeaderApp {
         let over = game.is_none_or(|g| g.is_over());
         match self.pause.page {
             Page::Main => (
-                "PAUSED",
+                lang::t("pause.title"),
                 game.map(|g| {
-                    format!(
-                        "Term {}, {} {} · {} decisions taken",
-                        g.term(),
-                        g.content.world.game.turn_label,
-                        g.turn_in_term(),
-                        g.decisions_taken()
+                    lang::fill(
+                        "pause.about",
+                        &[
+                            ("term", &g.term()),
+                            ("turn", &g.content.world.game.turn_label),
+                            ("n", &g.turn_in_term()),
+                            ("decisions", &g.decisions_taken()),
+                        ],
                     )
                 })
                 .unwrap_or_default(),
             ),
-            Page::Options => ("OPTIONS", String::new()),
+            Page::Options => (lang::t("options.title"), String::new()),
             Page::Confirm(leave) => {
                 let title = match leave {
-                    Leave::Title => "RETURN TO TITLE?",
-                    Leave::Desktop => "QUIT TO DESKTOP?",
+                    Leave::Title => lang::t("pause.ask_title"),
+                    Leave::Desktop => lang::t("pause.ask_quit"),
                 };
                 let blurb = if over {
-                    "This government's story is over."
+                    lang::t("pause.over")
                 } else {
-                    "Your game is saved. Continue it from the title screen."
+                    lang::t("pause.saved")
                 };
                 (title, blurb.into())
             }
@@ -250,12 +255,12 @@ impl LeaderApp {
             Item::Save => {
                 let over = self.game.as_ref().is_none_or(|g| g.is_over());
                 self.pause.note = Some(if over {
-                    "The game is over; there is nothing to save.".into()
+                    lang::t("pause.nothing_to_save").into()
                 } else if !self.saving_enabled() {
-                    "Saving is off for automated runs.".into()
+                    lang::t("pause.saving_off").into()
                 } else {
                     self.autosave();
-                    "Saved. It also saves after every decision.".into()
+                    lang::t("pause.just_saved").into()
                 });
             }
             Item::Options => {
