@@ -11,6 +11,7 @@
 //! `Enter`, the number keys and `Esc` always work, so no binding can lock a
 //! player out of the menus. A gamepad presses these same keys (`pad.rs`).
 
+use crate::lang;
 use eframe::egui::{self, InputState, Key, Modifiers};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
@@ -54,17 +55,17 @@ impl Action {
     ];
 
     pub(crate) fn label(self) -> &'static str {
-        match self {
-            Action::Up => "Move up",
-            Action::Down => "Move down",
-            Action::Confirm => "Decide / continue",
-            Action::Defer => "Sleep on it",
-            Action::Vote => "Put it to cabinet",
-            Action::Capital => "Spend capital",
-            Action::Believe => "Believe a minister",
-            Action::Crisis => "Open the crisis folder",
-            Action::Write => "Ask for it in writing",
-        }
+        lang::t(match self {
+            Action::Up => "keys.action.up",
+            Action::Down => "keys.action.down",
+            Action::Confirm => "keys.action.confirm",
+            Action::Defer => "keys.action.defer",
+            Action::Vote => "keys.action.vote",
+            Action::Capital => "keys.action.capital",
+            Action::Believe => "keys.action.believe",
+            Action::Crisis => "keys.action.crisis",
+            Action::Write => "keys.action.write",
+        })
     }
 
     /// The key that always does this, whatever the binding.
@@ -251,7 +252,7 @@ mod key_name {
     pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Key, D::Error> {
         let name = String::deserialize(d)?;
         Key::from_name(&name)
-            .ok_or_else(|| serde::de::Error::custom(format!("unknown key {name:?}")))
+            .ok_or_else(|| serde::de::Error::custom(format!("unknown key {name:?}"))) // lang-ok: printed
     }
 }
 

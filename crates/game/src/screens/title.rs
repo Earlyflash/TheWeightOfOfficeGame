@@ -10,6 +10,7 @@ use super::title_scene;
 use crate::LeaderApp;
 use crate::crash;
 use crate::keys::{self, Action};
+use crate::lang;
 use crate::profile::Record;
 use crate::style::palette;
 use crate::style::{Type, TypeExt, pixel_font, section_text};
@@ -49,19 +50,19 @@ impl MenuItem {
     /// The row's label. With a career to continue, starting another is plainly
     /// "New game", so nobody mistakes it for carrying on.
     fn label(self, can_continue: bool) -> &'static str {
-        match self {
-            MenuItem::Continue => "Continue",
-            MenuItem::NewGame if can_continue => "New game",
-            MenuItem::NewGame => "Take the oath",
-            MenuItem::Careers => "Careers",
-            MenuItem::Seeds => "Daily challenge, seeds",
-            MenuItem::Packs => "Player packs",
-            MenuItem::HowToPlay => "How to play",
-            MenuItem::Record => "Your record",
-            MenuItem::Options => "Options",
-            MenuItem::Credits => "Credits",
-            MenuItem::Quit => "Quit",
-        }
+        lang::t(match self {
+            MenuItem::Continue => "title.menu.continue",
+            MenuItem::NewGame if can_continue => "title.menu.new_game",
+            MenuItem::NewGame => "title.menu.take_the_oath",
+            MenuItem::Careers => "title.menu.careers",
+            MenuItem::Seeds => "title.menu.seeds",
+            MenuItem::Packs => "title.menu.packs",
+            MenuItem::HowToPlay => "title.menu.how_to_play",
+            MenuItem::Record => "title.menu.record",
+            MenuItem::Options => "title.menu.options",
+            MenuItem::Credits => "title.menu.credits",
+            MenuItem::Quit => "title.menu.quit",
+        })
     }
 }
 
@@ -224,7 +225,7 @@ impl LeaderApp {
                     shadowed(
                         painter,
                         pos,
-                        "PRESS ANY KEY",
+                        lang::t("title.press_any_key"),
                         font,
                         fade(palette().gold, a),
                         a,
@@ -295,8 +296,7 @@ impl LeaderApp {
                                 ui.add_space(4.0);
                                 if self.careers.trouble().is_some() {
                                     ui.add_space(8.0);
-                                    let why = "Your saved game can't be continued. \
-                                               Careers says why.";
+                                    let why = lang::t("title.save_trouble");
                                     ui.label(RichText::new(why).color(palette().bad));
                                 }
                                 if let Some(log) = self.crashed.clone() {
@@ -308,16 +308,15 @@ impl LeaderApp {
                     let menu = menu.response.rect;
                     crate::memory::sitting(ui.ctx()).set(tall, menu.height());
                     // No scroll area here, so tell the UI walk if it spills.
-                    crate::fit::note("title menu", menu.bottom() - screen.bottom());
+                    crate::fit::note("title menu", menu.bottom() - screen.bottom()); // lang-ok: for the UI walk
                 }
 
                 painter.text(
                     screen.right_bottom() + vec2(-12.0, -10.0),
                     Align2::RIGHT_BOTTOM,
-                    format!(
-                        "{} · {} dilemmas loaded · prototype build",
-                        crash::VERSION,
-                        c.dilemmas.len()
+                    lang::fill(
+                        "title.footer",
+                        &[("version", &crash::VERSION), ("count", &c.dilemmas.len())],
                     ),
                     Type::Caption.font(),
                     fade(palette().parchment, 0.55),
@@ -514,8 +513,11 @@ impl LeaderApp {
                     let card = panel_frame().show(ui, |ui| {
                         ui.set_width(width - 40.0);
                         // Full-width and centred, like every other menu card (#414).
-                        ui.vertical_centered(|ui| plaque(ui, "CHOOSE YOUR START"));
-                        ui.label(RichText::new(HOW_HARD).color(palette().parchment));
+                        ui.vertical_centered(|ui| plaque(ui, lang::t("title.start.title")));
+                        ui.label(
+                            RichText::new(lang::t("title.start.how_hard"))
+                                .color(palette().parchment),
+                        );
                         ui.add_space(gap);
                         let full = ui.available_width();
                         ui.horizontal_top(|ui| {
@@ -538,12 +540,13 @@ impl LeaderApp {
                             // Side by side under the cards: no slide, so the
                             // pair keeps to the cards' edges (#461).
                             let w = (ui.available_width() - 12.0) / 2.0;
-                            back |= menu_button(ui, "Back", w, false, false, t).clicked();
+                            back |= menu_button(ui, lang::t("common.back"), w, false, false, t)
+                                .clicked();
                             ui.add_space(4.0);
                             let open = entries.get(at).is_none_or(|e| e.locked_by.is_none());
                             let next = match entries.get(at) {
-                                Some(e) if e.old => "Next: what you inherit",
-                                _ => "Next: your leader",
+                                Some(e) if e.old => lang::t("title.start.next_inherit"),
+                                _ => lang::t("title.start.next_leader"),
                             };
                             ui.add_enabled_ui(open, |ui| {
                                 begin |= menu_button(ui, next, w, open, false, t).clicked();
@@ -553,22 +556,25 @@ impl LeaderApp {
                             RichText::new({
                                 use crate::pad::{Prompt, prompt};
                                 let c = ui.ctx();
-                                format!(
-                                    "{} to choose, {} to go on, {} to go back",
-                                    prompt(c, Prompt::Move),
-                                    prompt(c, Prompt::Confirm),
-                                    prompt(c, Prompt::Back)
+                                lang::fill(
+                                    "title.start.hint",
+                                    &[
+                                        ("move", &prompt(c, Prompt::Move)),
+                                        ("confirm", &prompt(c, Prompt::Confirm)),
+                                        ("back", &prompt(c, Prompt::Back)),
+                                    ],
                                 )
                             })
                             .ty(Type::Caption)
                             .color(palette().muted),
                         );
-                        let notice = RichText::new(SUBJECTS).ty(Type::Caption);
+                        let notice =
+                            RichText::new(lang::t("title.start.subjects")).ty(Type::Caption);
                         ui.label(notice.color(palette().parchment));
                     });
                     // No scroll area here, so tell the UI walk if it spills.
                     let bottom = card.response.rect.bottom();
-                    crate::fit::note("choose your start", bottom - screen.bottom());
+                    crate::fit::note("choose your start", bottom - screen.bottom()); // lang-ok: for the UI walk
                 });
             });
 
@@ -616,11 +622,13 @@ fn old_country(c: &sim::Content, past: &Past) -> sim::Scenario {
     let who = super::inherit::who_led(c, &past.left);
     sim::Scenario {
         name: super::OLD_COUNTRY.into(),
-        description: format!(
-            "Return to Calder {years} years after your last career ended. Its laws still \
-             stand, its unfinished business is still unfinished, and a new leader has to \
-             live with both.\n\nLast in office: {who}. {}",
-            past.remembered(c)
+        description: lang::fill(
+            "title.start.old_country",
+            &[
+                ("years", &years),
+                ("who", &who),
+                ("remembered", &past.remembered(c)),
+            ],
         ),
         ..Default::default()
     }
@@ -634,9 +642,7 @@ fn position(items: &[MenuItem], item: MenuItem) -> usize {
 /// Returns `Some(true)` to open its folder, `Some(false)` to dismiss it.
 fn crash_note(ui: &mut egui::Ui, log: &Path) -> Option<bool> {
     let name = log.file_name().map(|n| n.to_string_lossy().into_owned());
-    ui.label(
-        RichText::new("The game crashed last time. A crash log was saved:").color(palette().bad),
-    );
+    ui.label(RichText::new(lang::t("title.crash.note")).color(palette().bad));
     ui.label(
         RichText::new(name.unwrap_or_default())
             .ty(Type::Caption)
@@ -644,17 +650,23 @@ fn crash_note(ui: &mut egui::Ui, log: &Path) -> Option<bool> {
     );
     if crash::was_sent(log) {
         ui.label(
-            RichText::new("A crash report is being sent, so it can be fixed.")
+            RichText::new(lang::t("title.crash.sent"))
                 .ty(Type::Caption)
                 .color(palette().muted),
         );
     }
     let mut choice = None;
     ui.horizontal(|ui| {
-        if ui.add(crate::style::button("Open folder")).clicked() {
+        if ui
+            .add(crate::style::button(lang::t("title.crash.open_folder")))
+            .clicked()
+        {
             choice = Some(true);
         }
-        if ui.add(crate::style::button("Dismiss")).clicked() {
+        if ui
+            .add(crate::style::button(lang::t("title.crash.dismiss")))
+            .clicked()
+        {
             choice = Some(false);
         }
     });
@@ -667,13 +679,6 @@ pub(super) fn panel_frame() -> Pixel {
         .margin(16)
 }
 
-/// Under the heading: what choosing a start means.
-/// One line even in the widest text: the details below need the height.
-const HOW_HARD: &str =
-    "This sets the money, the mood and the cabinet you inherit, never the rules.";
-/// What the game is about, and that it can be left out (#625).
-const SUBJECTS: &str =
-    "This game deals with grief, violence and illness. You can skip subjects in Options.";
 /// "Choose your start": the list's width, and the gap to the details.
 const START_LIST: f32 = 400.0;
 const START_GAP: f32 = 16.0;
@@ -728,14 +733,16 @@ impl Start<'_> {
                 };
                 let what: Vec<String> = rewards.iter().map(what).collect();
                 let (icon, head) = match (won, at) {
-                    (true, _) => ((Icon::Unlocked, pal.good), "Unlocked"),
-                    (false, UnlockAt::Met) => ((Icon::Locked, pal.muted), "Unlocks"),
-                    (false, UnlockAt::Gold) => ((Icon::Locked, pal.muted), "Gold unlocks"),
+                    (true, _) => ((Icon::Unlocked, pal.good), "title.start.unlocked"),
+                    (false, UnlockAt::Met) => ((Icon::Locked, pal.muted), "title.start.unlocks"),
+                    (false, UnlockAt::Gold) => {
+                        ((Icon::Locked, pal.muted), "title.start.gold_unlocks")
+                    }
                 };
                 Line {
                     gap: 8.0,
                     icon: Some(icon),
-                    text: RichText::new(format!("{head}: {}", what.join(", ")))
+                    text: RichText::new(lang::fill(head, &[("what", &what.join(", "))]))
                         .ty(Type::Body)
                         .color(pal.parchment),
                 }
@@ -752,12 +759,15 @@ impl Start<'_> {
         };
         let sc = self.sc;
         let length = match sc.quarters {
-            Some(q) => format!("{q} quarters"),
-            None => format!("up to {terms} terms"),
+            Some(q) => lang::fill("title.start.quarters", &[("quarters", &q)]),
+            None => lang::fill("title.start.terms", &[("terms", &terms)]),
         };
         let about = match self.old {
-            true => format!("As your last career left it, {length}"),
-            false => format!("{}, {length}", sc.difficulty.label()),
+            true => lang::fill("title.start.old_about", &[("length", &length)]),
+            false => lang::fill(
+                "title.start.about",
+                &[("level", &level(sc.difficulty)), ("length", &length)],
+            ),
         };
         let mut out = vec![
             line(
@@ -780,26 +790,34 @@ impl Start<'_> {
             out.push(line(4.0, text.color(pal.gold)));
         };
         if let Some(goal) = &sc.goal {
-            target("Your goal", &goal.target.summary);
+            target(lang::t("title.start.goal"), &goal.target.summary);
             if let Some(gold) = &goal.gold {
-                target("For gold", &gold.summary);
+                target(lang::t("title.start.for_gold"), &gold.summary);
             }
         }
         let (text, color) = match (self.locked_by, self.record) {
             (Some(by), _) => {
                 let how = match sc.unlock {
-                    UnlockAt::Met => "Beat",
-                    UnlockAt::Gold => "Win gold in",
+                    UnlockAt::Met => "title.start.beat",
+                    UnlockAt::Gold => "title.start.win_gold",
                 };
-                (format!("{how} \"{by}\" to unlock"), pal.parchment)
+                (lang::fill(how, &[("start", &by)]), pal.parchment)
             }
             (None, Some(r)) => {
-                let best = r.best.label().to_lowercase();
+                let best = match r.best {
+                    ScenarioResult::Failed => "title.start.best.failed",
+                    ScenarioResult::Met => "title.start.best.met",
+                    ScenarioResult::Gold => "title.start.best.gold",
+                };
                 let since = r.first_beaten.as_deref().and_then(long_date);
-                let since = since.map_or(String::new(), |d| format!(" (first beaten {d})"));
-                (format!("Your best: {best}{since}"), pal.parchment)
+                let since = since.map_or(String::new(), |d| {
+                    lang::fill("title.start.first_beaten", &[("date", &d)])
+                });
+                (format!("{}{since}", lang::t(best)), pal.parchment)
             }
-            (None, None) if sc.goal.is_some() => ("Not played yet".into(), pal.muted),
+            (None, None) if sc.goal.is_some() => {
+                (lang::t("title.start.not_played").into(), pal.muted)
+            }
             (None, None) => return out,
         };
         out.extend(self.reward_lines());
@@ -812,25 +830,38 @@ impl Start<'_> {
     }
 }
 
+/// A difficulty by name: "Easy", "Normal" or "Hard".
+fn level(d: Difficulty) -> &'static str {
+    lang::t(match d {
+        Difficulty::Easy => "title.start.level.easy",
+        Difficulty::Normal => "title.start.level.normal",
+        Difficulty::Hard => "title.start.level.hard",
+    })
+}
+
 /// `2026-12-23` as "23 December 2026".
 pub(super) fn long_date(date: &str) -> Option<String> {
     const MONTHS: [&str; 12] = [
-        "January",
-        "February",
-        "March",
-        "April",
-        "May",
-        "June",
-        "July",
-        "August",
-        "September",
-        "October",
-        "November",
-        "December",
+        "date.month.january",
+        "date.month.february",
+        "date.month.march",
+        "date.month.april",
+        "date.month.may",
+        "date.month.june",
+        "date.month.july",
+        "date.month.august",
+        "date.month.september",
+        "date.month.october",
+        "date.month.november",
+        "date.month.december",
     ];
     let mut parts = date.split('-').map(|p| p.parse::<usize>().ok());
     let (y, m, d) = (parts.next()??, parts.next()??, parts.next()??);
-    Some(format!("{d} {} {y}", MONTHS.get(m.checked_sub(1)?)?))
+    let month = lang::t(MONTHS.get(m.checked_sub(1)?)?);
+    Some(lang::fill(
+        "date.long",
+        &[("day", &d), ("month", &month), ("year", &y)],
+    ))
 }
 
 /// The picked scenario's details, on an inset as tall as the longest of
@@ -901,14 +932,18 @@ fn start_row(ui: &mut egui::Ui, e: &Start, height: f32, focused: bool, t: f32) -
     let pad = 14.0;
     let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::click());
     let state = match (e.locked_by, e.record) {
-        (Some(_), _) => "locked",
-        (None, Some(r)) => r.best.label(),
-        (None, None) => "not beaten",
+        (Some(_), _) => lang::t("title.start.state.locked"),
+        (None, Some(r)) => lang::t(match r.best {
+            ScenarioResult::Failed => "title.start.state.failed",
+            ScenarioResult::Met => "title.start.state.met",
+            ScenarioResult::Gold => "title.start.state.gold",
+        }),
+        (None, None) => lang::t("title.start.state.not_beaten"),
     };
     resp.widget_info(|| {
         let label = match e.old {
             true => sc.name.clone(),
-            false => format!("{}, {}, {state}", sc.name, sc.difficulty.label()),
+            false => format!("{}, {}, {state}", sc.name, level(sc.difficulty)),
         };
         egui::WidgetInfo::selected(egui::Role::Button, true, focused, label)
     });
@@ -994,11 +1029,14 @@ fn start_row(ui: &mut egui::Ui, e: &Start, height: f32, focused: bool, t: f32) -
     p.text(
         pos2(right - 46.0, mid),
         Align2::RIGHT_CENTER,
-        sc.difficulty.label().to_uppercase(),
+        level(sc.difficulty).to_uppercase(),
         Type::Label.font(),
         col,
     );
-    resp.on_hover_text(format!("{} difficulty", sc.difficulty.label()))
+    resp.on_hover_text(lang::fill(
+        "title.start.difficulty",
+        &[("level", &level(sc.difficulty))],
+    ))
 }
 
 /// The game title as a chunky outlined logo with a hard drop shadow,

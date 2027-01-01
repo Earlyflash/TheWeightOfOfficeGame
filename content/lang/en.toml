@@ -1,0 +1,319 @@
+# Every word the front-end shows, by key (#79). The code looks these up with
+# `lang::t` and `lang::fill` (crates/game/src/lang.rs).
+#
+# A translation is a file beside this one, named after its language code, with
+# the same keys. Keep each {placeholder} (in any order) and leave out what you
+# haven't translated: it stays in English. See docs/CONTENT.md, "Interface text".
+
+[common]
+back = "Back"
+
+[date]
+long = "{day} {month} {year}"
+
+[date.month]
+january = "January"
+february = "February"
+march = "March"
+april = "April"
+may = "May"
+june = "June"
+july = "July"
+august = "August"
+september = "September"
+october = "October"
+november = "November"
+december = "December"
+
+# The title screen.
+[title]
+press_any_key = "PRESS ANY KEY"
+save_trouble = "Your saved game can't be continued. Careers says why."
+footer = "{version} · {count} dilemmas loaded · prototype build"
+
+[title.menu]
+continue = "Continue"
+# "New game" when there is a career to continue, otherwise "Take the oath".
+new_game = "New game"
+take_the_oath = "Take the oath"
+careers = "Careers"
+seeds = "Daily challenge, seeds"
+packs = "Player packs"
+how_to_play = "How to play"
+record = "Your record"
+options = "Options"
+credits = "Credits"
+quit = "Quit"
+
+[title.crash]
+note = "The game crashed last time. A crash log was saved:"
+sent = "A crash report is being sent, so it can be fixed."
+open_folder = "Open folder"
+dismiss = "Dismiss"
+
+# "Choose your start", after "Take the oath".
+[title.start]
+title = "CHOOSE YOUR START"
+# One line even in the widest text: the details below need the height.
+how_hard = "This sets the money, the mood and the cabinet you inherit, never the rules."
+subjects = "This game deals with grief, violence and illness. You can skip subjects in Options."
+next_inherit = "Next: what you inherit"
+next_leader = "Next: your leader"
+# The three are keys or gamepad buttons.
+hint = "{move} to choose, {confirm} to go on, {back} to go back"
+quarters = "{quarters} quarters"
+terms = "up to {terms} terms"
+# The length is one of the two above.
+about = "{level}, {length}"
+old_about = "As your last career left it, {length}"
+old_country = "Return to Calder {years} years after your last career ended. Its laws still stand, its unfinished business is still unfinished, and a new leader has to live with both.\n\nLast in office: {who}. {remembered}"
+goal = "Your goal"
+for_gold = "For gold"
+unlocks = "Unlocks: {what}"
+gold_unlocks = "Gold unlocks: {what}"
+unlocked = "Unlocked: {what}"
+beat = "Beat \"{start}\" to unlock"
+win_gold = "Win gold in \"{start}\" to unlock"
+not_played = "Not played yet"
+# Follows one of the three in `best`.
+first_beaten = " (first beaten {date})"
+difficulty = "{level} difficulty"
+
+[title.start.best]
+failed = "Your best: goal missed"
+met = "Your best: goal met"
+gold = "Your best: gold"
+
+[title.start.level]
+easy = "Easy"
+normal = "Normal"
+hard = "Hard"
+
+# Read aloud by screen readers after a start's name and level.
+[title.start.state]
+locked = "locked"
+not_beaten = "not beaten"
+failed = "Goal missed"
+met = "Goal met"
+gold = "Gold"
+
+# The options screen.
+[options]
+title = "OPTIONS"
+
+[options.hint]
+listening = "Press the new key · Esc to cancel"
+pad = "D-pad to change · B to go back"
+keys = "Arrows to change · Esc to go back"
+
+[options.status]
+new_id = "You have a new ID."
+nothing_to_delete = "This version never sends anything, so there was nothing to delete. You have a new ID."
+
+# What a row shows on its right.
+[options.value]
+on = "ON"
+off = "OFF"
+skipped = "SKIPPED"
+shown = "SHOWN"
+# Whether any subjects are skipped.
+none = "None"
+some = "Some"
+press_a_key = "Press a key"
+no_id = "none yet"
+defaults = "Defaults"
+reset = "Reset"
+delete = "Delete"
+show = "Show"
+read = "Read"
+
+# The tabs: `about` fills the panel beside the rows, `note` sits under them.
+[options.tab.video]
+label = "Video"
+about = "How the game's window sits on your screen, how big its text is, and what the title screen shows."
+note = "Saved as you change them. VSync applies on restart."
+
+[options.tab.audio]
+label = "Audio"
+about = "How loud each kind of sound plays. Volumes run from 0 to 100."
+note = "Saved as you change them. Voice needs its voice files."
+
+[options.tab.gameplay]
+label = "Gameplay"
+about = "How much of the country you see, and how the desk is laid out. None of these change the rules: they change what you're shown."
+note = "Saved as you change them."
+
+[options.tab.access]
+label = "Access"
+about = "Colours, fonts, spacing and motion to make the game easier to see, read and follow, and subjects to leave out."
+note = "Colour is never the only sign: arrows and words show it too."
+
+[options.tab.keys]
+label = "Keys"
+about = "Which keys move up and down, choose, sleep on a decision, put it to cabinet, spend capital, believe a minister, ask for it in writing and open the crisis folder."
+note = "Arrows, Enter, 1-9, Esc and a gamepad always work as well."
+
+[options.tab.privacy]
+label = "Privacy"
+about = "What this copy of the game may send us, and how to see or delete it. Everything is off until you say yes. If you share how you play, totals across all players appear on the game's website."
+note = "Nothing is shared unless you say yes. Only released versions send."
+
+[options.tab.subjects]
+label = "Subjects"
+about = "The game's papers are about real pain. Skip a subject and no paper about it will reach your desk. It applies to your next new game, not one already begun."
+note = "For your next new game. Your choice never leaves this computer."
+
+# The settings. An `about` has about 160 letters of room.
+[options.row.window]
+label = "Window mode"
+about = "Windowed sits among your other windows. Borderless fills the screen but switches away quickly. Fullscreen takes the whole display."
+
+[options.row.resolution]
+label = "Window size"
+about = "The window's size in pixels. Only used in Windowed mode."
+
+[options.row.ui_scale]
+label = "Text and UI size"
+about = "Makes all text and panels bigger or smaller. Larger sizes suit big or distant screens."
+
+[options.row.vsync]
+label = "VSync"
+about = "Matches drawing to your screen's refresh to stop tearing. Takes effect after a restart."
+
+[options.row.title_building]
+label = "Title building"
+about = "Which of Calder's parliament buildings stands on the title screen. Random picks one each time you start the game."
+
+[options.row.master]
+label = "Master volume"
+about = "The volume of everything at once."
+
+[options.row.music]
+label = "Music"
+about = "The volume of the music."
+
+[options.row.effects]
+label = "Effects"
+about = "The volume of clicks, paper, phones and other sounds."
+
+[options.row.voice]
+label = "Voice"
+about = "The volume of the voice that reads papers and outcomes aloud, if you have added the voice files."
+
+[options.row.mute]
+label = "Mute all"
+about = "On silences the game without losing your volume levels."
+
+[options.row.hidden_stats]
+label = "Hidden stats"
+about = "On: the country's meters show words and bands, as your ministers would put it. Off: exact numbers, an easier way to play."
+
+[options.row.briefed]
+label = "Ministers brief the numbers"
+about = "On: the meters show what your ministers told you, which may be rosy or late. Off: they show the true state of the country."
+
+[options.row.estimates]
+label = "Advisor estimates"
+about = "On: each option shows its advisors' estimate of the immediate effects before you decide. Off: you decide on the arguments alone."
+
+[options.row.chronicle]
+label = "Chronicle"
+about = "On: a notebook beside the desk lists what has happened so far, including consequences still to come."
+
+[options.row.classic]
+label = "Classic layout"
+about = "On: a plain layout of panels without the office, desk and phone. Off: the full pixel-art office."
+
+[options.row.timers]
+label = "Countdown timers"
+about = "On: breaking-news crises give you a countdown to decide. Off: take as long as you like."
+
+[options.row.colours]
+label = "Colours"
+about = "Standard, Colour-blind (safe for red-green colour blindness) or High contrast."
+
+[options.row.reduced_motion]
+label = "Reduced motion"
+about = "On: less animation, fading and movement on screen."
+
+[options.row.font]
+label = "Reading font"
+about = "The font for running text: Hyperlegible, or OpenDyslexic for readers with dyslexia."
+
+[options.row.line_spacing]
+label = "Line spacing"
+about = "More space between lines of running text."
+
+[options.row.subjects]
+label = "Subjects to skip"
+about = "The game deals with grief, violence and illness. Choose the subjects you would rather not meet, and your next new game leaves them out."
+
+[options.row.reset_keys]
+label = "Reset keys"
+about = "Puts every key back to how the game came."
+
+[options.row.share_play]
+label = "Share how I play"
+about = "On: sends anonymous details of how games go, to balance the game and for totals on its website. \"Exactly what we collect\" lists them."
+
+[options.row.send_crashes]
+label = "Send crash reports"
+about = "On: sends a report if the game crashes, so it can be fixed."
+
+[options.row.install_id]
+label = "Install ID"
+about = "A random ID for this copy of the game, not tied to you. It groups your reports together."
+
+[options.row.reset_id]
+label = "Reset my ID"
+about = "Gives this copy a new random ID, so new reports aren't linked to old ones."
+
+[options.row.delete_data]
+label = "Delete my data"
+about = "Asks us to delete everything sent under this copy's ID."
+
+[options.row.whats_sent]
+label = "What's sent"
+about = "Shows the reports this copy has queued or sent."
+
+[options.row.what_we_collect]
+label = "Exactly what we collect"
+about = "Opens the full list of what may be sent, and why."
+
+[options.row.bind]
+about = "Press Enter or click, then press the key you want for this."
+
+# What a key does, on the Keys tab.
+[keys.action]
+up = "Move up"
+down = "Move down"
+confirm = "Decide / continue"
+defer = "Sleep on it"
+vote = "Put it to cabinet"
+capital = "Spend capital"
+believe = "Believe a minister"
+crisis = "Open the crisis folder"
+write = "Ask for it in writing"
+
+[options.window]
+windowed = "Windowed"
+borderless = "Borderless"
+fullscreen = "Fullscreen"
+
+[options.building]
+random = "Random"
+old_assembly = "Old Assembly"
+river_hall = "River Hall"
+spire_palace = "Spire Palace"
+glass_forum = "Glass Forum"
+high_senate = "High Senate"
+
+[options.colours]
+standard = "Standard"
+colourblind = "Colour-blind"
+high_contrast = "High contrast"
+
+[options.spacing]
+normal = "Normal"
+relaxed = "Relaxed"
+wide = "Wide"

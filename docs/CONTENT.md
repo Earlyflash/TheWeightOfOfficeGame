@@ -1921,3 +1921,34 @@ note = "Under the SIL Open Font License 1.1."   # optional
 Every section needs a title and at least one name; the `game` crate's tests
 check the shipped file and that every bundled font is credited. A missing or
 broken file leaves the page empty rather than stopping the game.
+
+## Interface text (`lang/*.toml`)
+
+The front-end's own words (buttons, labels, notes) live in `lang/en.toml`,
+looked up by key. The simulation never reads them. Screens are moving over
+in steps (#79): the title screen, "Choose your start" and Options are done,
+and `crates/game/src/lang_lint.rs` counts what is left in the code.
+
+```toml
+[title.menu]
+quit = "Quit"                  # the key title.menu.quit
+
+[title]
+footer = "{version} · {count} dilemmas loaded · prototype build"
+```
+
+- In code: `lang::t("title.menu.quit")`, or
+  `lang::fill("title.footer", &[("version", &v), ("count", &n)])` to fill in
+  the `{placeholders}`. Write whole sentences with placeholders, not pieces
+  joined in code: word order differs between languages.
+- Write keys out in full as literals. The tests check that each one is in
+  `en.toml`, and that nothing there is unused.
+- A translation is `lang/<code>.toml` with the same keys, played with
+  `--lang <code>`. Keep every `{placeholder}`, in any order. An entry that is
+  missing falls back to English (debug builds list them); one that is empty,
+  has other placeholders or isn't a key in English is reported and ignored.
+  The tests fail on those in the files we ship.
+- `--lang test` shows a made-up, half-finished language
+  (`crates/game/fixtures/lang/test.toml`), to see which words come from a file.
+- `en.toml` is also built into the game, so the words survive a missing
+  `content/` folder.

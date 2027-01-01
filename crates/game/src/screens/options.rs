@@ -17,6 +17,7 @@
 use super::title_buildings::TitleBuilding;
 use crate::LeaderApp;
 use crate::keys::{self, Action, Bindings};
+use crate::lang;
 use crate::settings::{RESOLUTIONS, UI_SCALES, WindowMode, step};
 use crate::style::{BodyFont, Colours, LineSpacing, palette, set_colours};
 use crate::style::{Type, TypeExt};
@@ -74,15 +75,15 @@ impl Tab {
     ];
 
     fn label(self) -> &'static str {
-        match self {
-            Tab::Video => "Video",
-            Tab::Audio => "Audio",
-            Tab::Gameplay => "Gameplay",
-            Tab::Access => "Access",
-            Tab::Keys => "Keys",
-            Tab::Privacy => "Privacy",
-            Tab::Subjects => "Subjects",
-        }
+        lang::t(match self {
+            Tab::Video => "options.tab.video.label",
+            Tab::Audio => "options.tab.audio.label",
+            Tab::Gameplay => "options.tab.gameplay.label",
+            Tab::Access => "options.tab.access.label",
+            Tab::Keys => "options.tab.keys.label",
+            Tab::Privacy => "options.tab.privacy.label",
+            Tab::Subjects => "options.tab.subjects.label",
+        })
     }
 
     /// The tab lit on the strip.
@@ -94,7 +95,9 @@ impl Tab {
     }
 
     pub(crate) fn parse(s: &str) -> Option<Tab> {
-        (Tab::ALL.into_iter().chain([Tab::Subjects])).find(|t| t.label().eq_ignore_ascii_case(s))
+        // By the tab's own name, which is the same in every language.
+        (Tab::ALL.into_iter().chain([Tab::Subjects]))
+            .find(|t| format!("{t:?}").eq_ignore_ascii_case(s))
     }
 
     fn rows(self) -> &'static [Row] {
@@ -151,45 +154,27 @@ impl Tab {
 
     /// What the info panel says while the tab strip or Back has focus.
     fn about(self) -> &'static str {
-        match self {
-            Tab::Video => {
-                "How the game's window sits on your screen, how big its text is, and what the title screen shows."
-            }
-            Tab::Audio => "How loud each kind of sound plays. Volumes run from 0 to 100.",
-            Tab::Gameplay => {
-                "How much of the country you see, and how the desk is laid out. \
-                 None of these change the rules: they change what you're shown."
-            }
-            Tab::Access => {
-                "Colours, fonts, spacing and motion to make the game easier to \
-                 see, read and follow, and subjects to leave out."
-            }
-            Tab::Subjects => {
-                "The game's papers are about real pain. Skip a subject and no paper \
-                 about it will reach your desk. It applies to your next new game, \
-                 not one already begun."
-            }
-            Tab::Keys => {
-                "Which keys move up and down, choose, sleep on a decision, put it to cabinet, spend capital, believe a minister, ask for it in writing and open the crisis folder."
-            }
-            Tab::Privacy => {
-                "What this copy of the game may send us, and how to see or delete \
-                 it. Everything is off until you say yes. If you share how you \
-                 play, totals across all players appear on the game's website."
-            }
-        }
+        lang::t(match self {
+            Tab::Video => "options.tab.video.about",
+            Tab::Audio => "options.tab.audio.about",
+            Tab::Gameplay => "options.tab.gameplay.about",
+            Tab::Access => "options.tab.access.about",
+            Tab::Subjects => "options.tab.subjects.about",
+            Tab::Keys => "options.tab.keys.about",
+            Tab::Privacy => "options.tab.privacy.about",
+        })
     }
 
     fn note(self) -> &'static str {
-        match self {
-            Tab::Video => "Saved as you change them. VSync applies on restart.",
-            Tab::Audio => "Saved as you change them. Voice needs its voice files.",
-            Tab::Gameplay => "Saved as you change them.",
-            Tab::Access => "Colour is never the only sign: arrows and words show it too.",
-            Tab::Subjects => "For your next new game. Your choice never leaves this computer.",
-            Tab::Keys => "Arrows, Enter, 1-9, Esc and a gamepad always work as well.",
-            Tab::Privacy => "Nothing is shared unless you say yes. Only released versions send.",
-        }
+        lang::t(match self {
+            Tab::Video => "options.tab.video.note",
+            Tab::Audio => "options.tab.audio.note",
+            Tab::Gameplay => "options.tab.gameplay.note",
+            Tab::Access => "options.tab.access.note",
+            Tab::Subjects => "options.tab.subjects.note",
+            Tab::Keys => "options.tab.keys.note",
+            Tab::Privacy => "options.tab.privacy.note",
+        })
     }
 }
 
@@ -270,40 +255,40 @@ enum Row {
 
 impl Row {
     fn label(self) -> &'static str {
-        match self {
-            Row::Window => "Window mode",
-            Row::Resolution => "Window size",
-            Row::UiScale => "Text and UI size",
-            Row::Vsync => "VSync",
-            Row::TitleBuilding => "Title building",
-            Row::Master => "Master volume",
-            Row::Music => "Music",
-            Row::Effects => "Effects",
-            Row::Voice => "Voice",
-            Row::Mute => "Mute all",
-            Row::HiddenStats => "Hidden stats",
-            Row::Briefed => "Ministers brief the numbers",
-            Row::Estimates => "Advisor estimates",
-            Row::Chronicle => "Chronicle",
-            Row::Classic => "Classic layout",
-            Row::Timers => "Countdown timers",
-            Row::Colours => "Colours",
-            Row::ReducedMotion => "Reduced motion",
-            Row::Font => "Reading font",
-            Row::LineSpacing => "Line spacing",
-            Row::Subjects => "Subjects to skip",
+        lang::t(match self {
+            Row::Window => "options.row.window.label",
+            Row::Resolution => "options.row.resolution.label",
+            Row::UiScale => "options.row.ui_scale.label",
+            Row::Vsync => "options.row.vsync.label",
+            Row::TitleBuilding => "options.row.title_building.label",
+            Row::Master => "options.row.master.label",
+            Row::Music => "options.row.music.label",
+            Row::Effects => "options.row.effects.label",
+            Row::Voice => "options.row.voice.label",
+            Row::Mute => "options.row.mute.label",
+            Row::HiddenStats => "options.row.hidden_stats.label",
+            Row::Briefed => "options.row.briefed.label",
+            Row::Estimates => "options.row.estimates.label",
+            Row::Chronicle => "options.row.chronicle.label",
+            Row::Classic => "options.row.classic.label",
+            Row::Timers => "options.row.timers.label",
+            Row::Colours => "options.row.colours.label",
+            Row::ReducedMotion => "options.row.reduced_motion.label",
+            Row::Font => "options.row.font.label",
+            Row::LineSpacing => "options.row.line_spacing.label",
+            Row::Subjects => "options.row.subjects.label",
             // Named by the content: see `row_text`.
-            Row::Subject(_) => "",
-            Row::Bind(a) => a.label(),
-            Row::ResetKeys => "Reset keys",
-            Row::SharePlay => "Share how I play",
-            Row::SendCrashes => "Send crash reports",
-            Row::InstallId => "Install ID",
-            Row::ResetId => "Reset my ID",
-            Row::DeleteData => "Delete my data",
-            Row::WhatsSent => "What's sent",
-            Row::WhatWeCollect => "Exactly what we collect",
-        }
+            Row::Subject(_) => return "",
+            Row::Bind(a) => return a.label(),
+            Row::ResetKeys => "options.row.reset_keys.label",
+            Row::SharePlay => "options.row.share_play.label",
+            Row::SendCrashes => "options.row.send_crashes.label",
+            Row::InstallId => "options.row.install_id.label",
+            Row::ResetId => "options.row.reset_id.label",
+            Row::DeleteData => "options.row.delete_data.label",
+            Row::WhatsSent => "options.row.whats_sent.label",
+            Row::WhatWeCollect => "options.row.what_we_collect.label",
+        })
     }
 }
 
@@ -311,89 +296,39 @@ impl Row {
     /// One or two sentences for the info panel (#195): what the setting
     /// does and, for a toggle, what On and Off mean.
     fn about(self) -> &'static str {
-        match self {
-            Row::Window => {
-                "Windowed sits among your other windows. Borderless fills the screen \
-                 but switches away quickly. Fullscreen takes the whole display."
-            }
-            Row::Resolution => "The window's size in pixels. Only used in Windowed mode.",
-            Row::UiScale => {
-                "Makes all text and panels bigger or smaller. Larger sizes suit \
-                 big or distant screens."
-            }
-            Row::Vsync => {
-                "Matches drawing to your screen's refresh to stop tearing. Takes \
-                 effect after a restart."
-            }
-            Row::TitleBuilding => {
-                "Which of Calder's parliament buildings stands on the title screen. \
-                 Random picks one each time you start the game."
-            }
-            Row::Master => "The volume of everything at once.",
-            Row::Music => "The volume of the music.",
-            Row::Effects => "The volume of clicks, paper, phones and other sounds.",
-            Row::Voice => {
-                "The volume of the voice that reads papers and outcomes aloud, if you \
-                 have added the voice files."
-            }
-            Row::Mute => "On silences the game without losing your volume levels.",
-            Row::HiddenStats => {
-                "On: the country's meters show words and bands, as your ministers \
-                 would put it. Off: exact numbers, an easier way to play."
-            }
-            Row::Briefed => {
-                "On: the meters show what your ministers told you, which may be \
-                 rosy or late. Off: they show the true state of the country."
-            }
-            Row::Estimates => {
-                "On: each option shows its advisors' estimate of the immediate \
-                 effects before you decide. Off: you decide on the arguments alone."
-            }
-            Row::Chronicle => {
-                "On: a notebook beside the desk lists what has happened so far, \
-                 including consequences still to come."
-            }
-            Row::Classic => {
-                "On: a plain layout of panels without the office, desk and phone. \
-                 Off: the full pixel-art office."
-            }
-            Row::Timers => {
-                "On: breaking-news crises give you a countdown to decide. Off: \
-                 take as long as you like."
-            }
-            Row::Colours => {
-                "Standard, Colour-blind (safe for red-green colour blindness) or \
-                 High contrast."
-            }
-            Row::ReducedMotion => "On: less animation, fading and movement on screen.",
-            Row::Font => {
-                "The font for running text: Hyperlegible, or OpenDyslexic for \
-                 readers with dyslexia."
-            }
-            Row::LineSpacing => "More space between lines of running text.",
-            Row::Subjects => {
-                "The game deals with grief, violence and illness. Choose the subjects \
-                 you would rather not meet, and your next new game leaves them out."
-            }
-            Row::Subject(_) => "",
-            Row::Bind(_) => "Press Enter or click, then press the key you want for this.",
-            Row::ResetKeys => "Puts every key back to how the game came.",
-            Row::SharePlay => {
-                "On: sends anonymous details of how games go, to balance the game and \
-                 for totals on its website. \"Exactly what we collect\" lists them."
-            }
-            Row::SendCrashes => "On: sends a report if the game crashes, so it can be fixed.",
-            Row::InstallId => {
-                "A random ID for this copy of the game, not tied to you. It groups \
-                 your reports together."
-            }
-            Row::ResetId => {
-                "Gives this copy a new random ID, so new reports aren't linked to old ones."
-            }
-            Row::DeleteData => "Asks us to delete everything sent under this copy's ID.",
-            Row::WhatsSent => "Shows the reports this copy has queued or sent.",
-            Row::WhatWeCollect => "Opens the full list of what may be sent, and why.",
-        }
+        lang::t(match self {
+            Row::Window => "options.row.window.about",
+            Row::Resolution => "options.row.resolution.about",
+            Row::UiScale => "options.row.ui_scale.about",
+            Row::Vsync => "options.row.vsync.about",
+            Row::TitleBuilding => "options.row.title_building.about",
+            Row::Master => "options.row.master.about",
+            Row::Music => "options.row.music.about",
+            Row::Effects => "options.row.effects.about",
+            Row::Voice => "options.row.voice.about",
+            Row::Mute => "options.row.mute.about",
+            Row::HiddenStats => "options.row.hidden_stats.about",
+            Row::Briefed => "options.row.briefed.about",
+            Row::Estimates => "options.row.estimates.about",
+            Row::Chronicle => "options.row.chronicle.about",
+            Row::Classic => "options.row.classic.about",
+            Row::Timers => "options.row.timers.about",
+            Row::Colours => "options.row.colours.about",
+            Row::ReducedMotion => "options.row.reduced_motion.about",
+            Row::Font => "options.row.font.about",
+            Row::LineSpacing => "options.row.line_spacing.about",
+            Row::Subjects => "options.row.subjects.about",
+            Row::Subject(_) => return "",
+            Row::Bind(_) => "options.row.bind.about",
+            Row::ResetKeys => "options.row.reset_keys.about",
+            Row::SharePlay => "options.row.share_play.about",
+            Row::SendCrashes => "options.row.send_crashes.about",
+            Row::InstallId => "options.row.install_id.about",
+            Row::ResetId => "options.row.reset_id.about",
+            Row::DeleteData => "options.row.delete_data.about",
+            Row::WhatsSent => "options.row.whats_sent.about",
+            Row::WhatWeCollect => "options.row.what_we_collect.about",
+        })
     }
 }
 
@@ -483,7 +418,7 @@ impl LeaderApp {
                 let rows_w = full - INFO_GAP - info_w;
                 ui.set_width(full);
                 ui.vertical_centered(|ui| {
-                    plaque(ui, "OPTIONS");
+                    plaque(ui, lang::t("options.title"));
                 });
                 ui.add_space(12.0);
 
@@ -577,11 +512,11 @@ impl LeaderApp {
                 ui.vertical_centered(|ui| {
                     ui.label(
                         egui::RichText::new(if self.options.listening.is_some() {
-                            "Press the new key · Esc to cancel".to_string()
+                            lang::t("options.hint.listening")
                         } else if crate::pad::active(ui.ctx()) {
-                            "D-pad to change · B to go back".to_string()
+                            lang::t("options.hint.pad")
                         } else {
-                            "Arrows to change · Esc to go back".to_string()
+                            lang::t("options.hint.keys")
                         })
                         .ty(Type::Caption)
                         .color(palette().muted),
@@ -649,8 +584,8 @@ impl LeaderApp {
             Row::Font => Value::Choice(s.font.label().into()),
             Row::LineSpacing => Value::Choice(s.line_spacing.label().into()),
             Row::Subjects => Value::Button(match s.skip_subjects.is_empty() {
-                true => "None",
-                false => "Some",
+                true => lang::t("options.value.none"),
+                false => lang::t("options.value.some"),
             }),
             Row::Subject(n) => {
                 let id = self.subject(n).map(|d| &d.id);
@@ -659,28 +594,28 @@ impl LeaderApp {
             Row::Bind(a) => {
                 let waiting = self.options.listening == Some(a);
                 let text = if waiting {
-                    "Press a key".to_string()
+                    lang::t("options.value.press_a_key").to_string()
                 } else {
                     s.keys.get(a).name().to_string()
                 };
                 Value::Key(text, waiting)
             }
-            Row::ResetKeys => Value::Button("Defaults"),
+            Row::ResetKeys => Value::Button(lang::t("options.value.defaults")),
             Row::SharePlay => Value::Toggle(s.share_play == Some(true)),
             Row::SendCrashes => Value::Toggle(s.send_crashes == Some(true)),
             Row::InstallId => {
                 let short: String = s.install_id.chars().take(8).collect();
                 let text = if short.is_empty() {
-                    "none yet".into()
+                    lang::t("options.value.no_id").into()
                 } else {
                     format!("{short}…")
                 };
                 Value::Key(text, false)
             }
-            Row::ResetId => Value::Button("Reset"),
-            Row::DeleteData => Value::Button("Delete"),
-            Row::WhatsSent => Value::Button("Show"),
-            Row::WhatWeCollect => Value::Button("Read"),
+            Row::ResetId => Value::Button(lang::t("options.value.reset")),
+            Row::DeleteData => Value::Button(lang::t("options.value.delete")),
+            Row::WhatsSent => Value::Button(lang::t("options.value.show")),
+            Row::WhatWeCollect => Value::Button(lang::t("options.value.read")),
         }
     }
 
@@ -795,7 +730,7 @@ impl LeaderApp {
             }
             Row::ResetId => {
                 let id = self.telemetry.reset_identity();
-                self.options.status = Some("You have a new ID.".into());
+                self.options.status = Some(lang::t("options.status.new_id").into());
                 let s = &mut self.settings;
                 s.install_id = id.id;
                 s.install_secret = id.secret;
@@ -808,10 +743,7 @@ impl LeaderApp {
                 // This build never sends, so there is nothing on a server:
                 // a new ID is all there is to do.
                 let id = self.telemetry.reset_identity();
-                self.options.status = Some(
-                    "This version never sends anything, so there was nothing to delete. You have a new ID."
-                        .into(),
-                );
+                self.options.status = Some(lang::t("options.status.nothing_to_delete").into());
                 let s = &mut self.settings;
                 s.install_id = id.id;
                 s.install_secret = id.secret;
@@ -1010,15 +942,15 @@ fn option_row(
     match value {
         Value::Toggle(v) | Value::Skipped(v) => {
             let (word, col) = match (value, v) {
-                (Value::Skipped(_), true) => ("SKIPPED", palette().gold),
-                (Value::Skipped(_), false) => ("SHOWN", palette().muted),
-                (_, true) => ("ON", palette().good),
-                (_, false) => ("OFF", palette().muted),
+                (Value::Skipped(_), true) => ("options.value.skipped", palette().gold),
+                (Value::Skipped(_), false) => ("options.value.shown", palette().muted),
+                (_, true) => ("options.value.on", palette().good),
+                (_, false) => ("options.value.off", palette().muted),
             };
             p.text(
                 pos2(area.right(), area.center().y),
                 Align2::RIGHT_CENTER,
-                word,
+                lang::t(word),
                 Type::Label.font(),
                 col,
             );
