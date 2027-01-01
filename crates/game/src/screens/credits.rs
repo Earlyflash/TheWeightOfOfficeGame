@@ -3,6 +3,7 @@
 
 use crate::LeaderApp;
 use crate::fit::ShowFit;
+use crate::lang;
 use crate::style::palette;
 use crate::style::{Type, TypeExt};
 use crate::widgets::{Kind, Pixel, plaque};
@@ -30,6 +31,7 @@ pub(crate) struct Credits {
 }
 
 impl Credits {
+    // lang-ok: errors in the file, for whoever edits it
     pub(crate) fn from_toml(text: &str) -> Result<Self, String> {
         let c: Credits = toml::from_str(text).map_err(|e| e.to_string())?;
         for (n, s) in c.section.iter().enumerate() {
@@ -70,7 +72,7 @@ impl LeaderApp {
             .frame(px.frame())
             .show(ctx, |ui| {
                 ui.set_width(WIDTH);
-                ui.vertical_centered(|ui| plaque(ui, "CREDITS"));
+                ui.vertical_centered(|ui| plaque(ui, lang::t("credits.title")));
                 ui.add_space(10.0);
                 egui::ScrollArea::vertical()
                     .max_height(ctx.content_rect().height() - 190.0)
@@ -79,7 +81,8 @@ impl LeaderApp {
                         if sections.is_empty() {
                             ui.vertical_centered(|ui| {
                                 ui.label(
-                                    RichText::new("No credits found.").color(palette().parchment),
+                                    RichText::new(lang::t("credits.none"))
+                                        .color(palette().parchment),
                                 );
                             });
                         }

@@ -7,6 +7,7 @@
 use crate::LeaderApp;
 use crate::fit::ShowFit;
 use crate::keys::{self, Action};
+use crate::lang;
 use crate::style::{Type, TypeExt, palette};
 use crate::telemetry::{self, Consent};
 use crate::widgets::icons::{self, Icon};
@@ -146,17 +147,13 @@ impl LeaderApp {
             .show(ctx, |ui| {
                 ui.set_width(CARD_W);
                 ui.vertical_centered(|ui| {
-                    plaque(ui, "BEFORE YOU START");
+                    plaque(ui, lang::t("privacy.title"));
                     ui.add_space(10.0);
                     ui.label(
                         RichText::new(if again {
-                            "You said yes to this before. We now want to show totals \
-                             across all players on the game's website, so we're asking \
-                             again. Nothing is shared until you answer."
+                            lang::t("privacy.again")
                         } else {
-                            "Help shape the game: share the choices you make and how your \
-                             games end. No names, no tracking, and you can see exactly \
-                             what's sent."
+                            lang::t("privacy.about")
                         })
                         .ty(Type::Body)
                         .color(palette().parchment),
@@ -167,11 +164,9 @@ impl LeaderApp {
                 let focus = self.privacy.focus;
                 pick = pick.or(question(
                     ui,
-                    "Share how I play?",
-                    "The choices you make, how your games end and the settings you \
-                     play with. Never your name or anything you type. Totals across \
-                     all players appear on the game's website.",
-                    ["Share", "Don't share"],
+                    lang::t("privacy.play.ask"),
+                    lang::t("privacy.play.about"),
+                    [lang::t("privacy.play.yes"), lang::t("privacy.play.no")],
                     draft.share,
                     focus,
                     0,
@@ -180,10 +175,12 @@ impl LeaderApp {
                     ui.add_space(12.0);
                     pick = pick.or(question(
                         ui,
-                        "Send crash reports?",
-                        "If the game crashes, what went wrong and where, with the game so \
-                         far, so it can be fixed.",
-                        ["Send", "Don't send"],
+                        lang::t("privacy.crashes.ask"),
+                        lang::t("privacy.crashes.about"),
+                        [
+                            lang::t("privacy.crashes.yes"),
+                            lang::t("privacy.crashes.no"),
+                        ],
                         draft.crashes,
                         focus,
                         2,
@@ -191,14 +188,14 @@ impl LeaderApp {
                 }
                 ui.add_space(14.0);
                 ui.vertical_centered(|ui| {
-                    let link = link_button(ui, "Exactly what we collect", focus == Some(4));
+                    let link = link_button(ui, lang::t("privacy.what"), focus == Some(4));
                     if link.clicked() {
                         pick = Some(4);
                     }
                     ui.add_space(12.0);
                     let go = button(
                         ui,
-                        "Continue",
+                        lang::t("privacy.go_on"),
                         vec2(220.0, 42.0),
                         false,
                         focus == Some(5),
@@ -209,12 +206,11 @@ impl LeaderApp {
                     }
                     ui.add_space(8.0);
                     let hint = if again {
-                        "You can change this any time in Options → Privacy."
+                        lang::t("privacy.change_this")
                     } else if answered {
-                        "You can change these any time in Options → Privacy."
+                        lang::t("privacy.change_these")
                     } else {
-                        "Answer both to continue. You can change them any time in \
-                         Options → Privacy."
+                        lang::t("privacy.answer_both")
                     };
                     ui.label(RichText::new(hint).ty(Type::Caption).color(palette().muted));
                 });
@@ -268,7 +264,7 @@ impl LeaderApp {
             .frame(px.frame())
             .show(ctx, |ui| {
                 ui.set_width(PAGE_W);
-                ui.vertical_centered(|ui| plaque(ui, "WHAT WE COLLECT"));
+                ui.vertical_centered(|ui| plaque(ui, lang::t("privacy.page_title")));
                 ui.add_space(4.0);
                 let reserve = if on_card { 210.0 } else { 80.0 };
                 // A page is never taller than PAGE_H, so the page breaks
@@ -299,16 +295,19 @@ impl LeaderApp {
                 let page_no = *p;
                 ui.vertical_centered(|ui| {
                     ui.label(
-                        RichText::new(format!("Page {} of {}", page_no + 1, pages.len()))
-                            .ty(Type::Caption)
-                            .color(palette().muted),
+                        RichText::new(lang::fill(
+                            "common.page",
+                            &[("n", &(page_no + 1)), ("of", &pages.len())],
+                        ))
+                        .ty(Type::Caption)
+                        .color(palette().muted),
                     );
                 });
                 ui.add_space(6.0);
                 let shown = pages.get(page_no).cloned().unwrap_or(0..0);
                 let out = egui::ScrollArea::vertical().max_height(room).show_fit(
                     ui,
-                    "privacy (card)",
+                    "privacy-card",
                     |ui| {
                         ui.set_width(PAGE_W - 16.0);
                         // Together, so a table split into pieces reads as
@@ -326,17 +325,29 @@ impl LeaderApp {
                     .iter()
                     .map(|pg| heights[pg.clone()].iter().sum::<f32>() - room)
                     .fold(shown_short, f32::max);
-                crate::fit::note("privacy (card)", worst);
+                crate::fit::note("privacy-card", worst);
                 ui.add_space(10.0);
                 if on_card {
                     // Answer here too, without going back to the card.
                     let d = self.privacy.draft.clone();
-                    let a =
-                        mini_question(ui, "Share how I play?", ["Share", "Don't share"], d.share);
+                    let a = mini_question(
+                        ui,
+                        lang::t("privacy.play.ask"),
+                        [lang::t("privacy.play.yes"), lang::t("privacy.play.no")],
+                        d.share,
+                    );
                     let b = if again {
                         None
                     } else {
-                        mini_question(ui, "Send crash reports?", ["Send", "Don't send"], d.crashes)
+                        mini_question(
+                            ui,
+                            lang::t("privacy.crashes.ask"),
+                            [
+                                lang::t("privacy.crashes.yes"),
+                                lang::t("privacy.crashes.no"),
+                            ],
+                            d.crashes,
+                        )
                     };
                     if let Some(v) = a {
                         self.privacy.draft.share = Some(v);
@@ -349,17 +360,35 @@ impl LeaderApp {
                 ui.horizontal(|ui| {
                     let w = (PAGE_W - 3.0 * ui.spacing().item_spacing.x) / 4.0;
                     let size = vec2(w, 40.0);
-                    if button(ui, "Previous", size, false, false, page_no > 0).clicked() {
+                    if button(
+                        ui,
+                        lang::t("common.previous"),
+                        size,
+                        false,
+                        false,
+                        page_no > 0,
+                    )
+                    .clicked()
+                    {
                         self.privacy.page_no = page_no.saturating_sub(1);
                     }
-                    if button(ui, "Open online", size, false, false, true).clicked() {
+                    if button(ui, lang::t("privacy.online"), size, false, false, true).clicked() {
                         ui.ctx()
                             .open_url(egui::OpenUrl::new_tab(telemetry::PRIVACY_URL));
                     }
-                    if button(ui, "Back", size, false, false, true).clicked() {
+                    if button(ui, lang::t("common.back"), size, false, false, true).clicked() {
                         back = true;
                     }
-                    if button(ui, "Next", size, false, false, page_no < last).clicked() {
+                    if button(
+                        ui,
+                        lang::t("common.next"),
+                        size,
+                        false,
+                        false,
+                        page_no < last,
+                    )
+                    .clicked()
+                    {
                         self.privacy.page_no = (page_no + 1).min(last);
                     }
                 });
@@ -379,19 +408,18 @@ impl LeaderApp {
             .frame(px.frame())
             .show(ctx, |ui| {
                 ui.set_width(PAGE_W);
-                ui.vertical_centered(|ui| plaque(ui, "WHAT'S SENT"));
+                ui.vertical_centered(|ui| plaque(ui, lang::t("privacy.sent_title")));
                 ui.add_space(8.0);
                 let note = if self.telemetry.available() {
-                    "Waiting to be sent from this copy of the game. Your install \
-                     secret is added only as it is sent, and never shown."
+                    lang::t("privacy.waiting")
                 } else {
-                    "This version never sends anything: only released versions do."
+                    lang::t("privacy.never_sends")
                 };
                 ui.label(RichText::new(note).ty(Type::Small).color(palette().muted));
                 ui.add_space(8.0);
                 egui::ScrollArea::vertical()
                     .max_height(max_h.max(160.0))
-                    .show_fit(ui, "privacy page", |ui| {
+                    .show_fit(ui, "privacy-page", |ui| {
                         ui.set_width(PAGE_W - 16.0);
                         ui.label(
                             RichText::new(text)

@@ -582,7 +582,7 @@ fn main() -> eframe::Result {
     let z = args.ui_scale.filter(|z| *z > 0.0).unwrap_or(1.0);
     let [w, h] = args.size.unwrap_or(settings.resolution.map(|v| v as f32));
     let mut viewport = egui::ViewportBuilder::default()
-        .with_title("The Weight of Office")
+        .with_title("The Weight of Office") // lang-ok: the game's name
         .with_inner_size([w * z, h * z])
         .with_min_inner_size([1000.0 * z, 640.0 * z]);
     match settings.window {
@@ -1143,7 +1143,7 @@ impl LeaderApp {
         for step in 0..self.args.autoplay {
             if game.is_over() {
                 if self.args.to_election {
-                    let why = "--to-election: the game ended before an election";
+                    let why = "--to-election: the game ended before an election"; // lang-ok: read on the command line
                     unmet.push(expect::at(game, why));
                 }
                 self.screen = Screen::Over;
@@ -1184,7 +1184,7 @@ impl LeaderApp {
                 let id = fund.split(':').next().unwrap_or(fund);
                 let project = id.to_string();
                 if let Err(e) = game.move_project(sim::ProjectMove::Start { project }) {
-                    unmet.push(expect::at(game, &format!("--fund {id}: {e}")));
+                    unmet.push(expect::at(game, &format!("--fund {id}: {e}"))); // lang-ok: read on the command line
                 }
             }
             let opts = game.available_options();
@@ -1203,7 +1203,7 @@ impl LeaderApp {
         }
         if self.args.to_election && !found_election {
             let n = self.args.autoplay;
-            let why = format!("--to-election: no election within {n} decisions");
+            let why = format!("--to-election: no election within {n} decisions"); // lang-ok: read on the command line
             unmet.push(expect::at(game, &why));
         }
         if let Some(poll) = &self.args.poll {
@@ -1230,12 +1230,12 @@ impl LeaderApp {
         if let Some(id) = &self.args.back
             && let Err(e) = game.back(Some(id))
         {
-            unmet.push(expect::at(game, &format!("--back {id}: {e}")));
+            unmet.push(expect::at(game, &format!("--back {id}: {e}"))); // lang-ok: read on the command line
         }
         if let Some(id) = &self.args.write
             && let Err(e) = game.ask_in_writing(id)
         {
-            unmet.push(expect::at(game, &format!("--write {id}: {e}")));
+            unmet.push(expect::at(game, &format!("--write {id}: {e}"))); // lang-ok: read on the command line
         }
         if self.args.vote {
             match game.put_to_cabinet() {
@@ -1245,7 +1245,7 @@ impl LeaderApp {
                     }
                 }
                 Ok(_) => {}
-                Err(e) => unmet.push(expect::at(game, &format!("--vote: {e}"))),
+                Err(e) => unmet.push(expect::at(game, &format!("--vote: {e}"))), // lang-ok: read on the command line
             }
         }
         if let (Some(n), Some(s), true) =
@@ -1253,7 +1253,7 @@ impl LeaderApp {
         {
             match game.choose_spending(n, Some(s)) {
                 Ok(r) => self.screen = Screen::Report(Box::new(r)),
-                Err(e) => unmet.push(expect::at(game, &format!("--spend: {e}"))),
+                Err(e) => unmet.push(expect::at(game, &format!("--spend: {e}"))), // lang-ok: read on the command line
             }
         }
         if !self.args.stop_on_report {
@@ -1303,7 +1303,7 @@ impl LeaderApp {
         let guide = screens::Guide::load(dir.as_deref());
         let credits = screens::Credits::load(dir.as_deref());
         let loaded = dir
-            .ok_or_else(|| "Could not find the content/ folder.".to_string())
+            .ok_or_else(|| lang::t("title.no_content").to_string())
             .and_then(|d| Content::load_dir(d).map_err(|e| e.to_string()))
             .and_then(|c| match args.crisis {
                 true => c.with_file(CRISIS_FIXTURE).map_err(|e| e.to_string()),
@@ -1555,7 +1555,7 @@ impl eframe::App for LeaderApp {
                 let e = e.clone();
                 egui::CentralPanel::default().show(ui, |ui| {
                     ui.label(
-                        RichText::new("Failed to load game content")
+                        RichText::new(lang::t("title.load_failed"))
                             .ty(Type::Heading)
                             .color(palette().bad),
                     );

@@ -5,6 +5,7 @@
 use super::title::menu_button;
 use crate::LeaderApp;
 use crate::keys::{self, Action};
+use crate::lang;
 use crate::save::{SLOTS, SaveSlot};
 use crate::seeds::Pick;
 use crate::style::{Menu, Type, TypeExt, menu_look, menu_painter, palette};
@@ -138,15 +139,9 @@ impl LeaderApp {
         let on_delete = can_delete(state.row) && (state.delete || !opens(state.row));
 
         let (title, blurb) = if room {
-            (
-                "CHOOSE A SLOT",
-                "All three slots are taken. Choose the career that makes room for the new game.",
-            )
+            (lang::t("careers.choose"), lang::t("careers.choose_about"))
         } else {
-            (
-                "CAREERS",
-                "Three careers can be kept side by side. Each one saves itself after every decision.",
-            )
+            (lang::t("careers.title"), lang::t("careers.about"))
         };
         ui.vertical_centered(|ui| plaque(ui, title));
         ui.add_space(10.0);
@@ -173,7 +168,10 @@ impl LeaderApp {
                 let (rect, resp) = ui.allocate_exact_size(vec2(width, height), sense);
                 resp.widget_info(|| {
                     let text: Vec<&str> = galleys.iter().map(|g| g.text()).collect();
-                    let label = format!("Slot {}: {}", i + 1, text.join(", "));
+                    let label = lang::fill(
+                        "careers.slot",
+                        &[("n", &(i + 1)), ("text", &text.join(", "))],
+                    );
                     egui::WidgetInfo::selected(egui::Role::Button, opens(i), lit, label)
                 });
                 let look = match (lit && !on_delete, opens(i)) {
@@ -208,9 +206,9 @@ impl LeaderApp {
                     let on = (lit && on_delete) || resp.hovered();
                     let ink = boxed(ui, rect, if on { Menu::Lit } else { Menu::Rest });
                     ui.painter()
-                        .text(rect.center(), centre, "Delete", font, ink);
+                        .text(rect.center(), centre, lang::t("careers.delete"), font, ink);
                     resp.widget_info(|| {
-                        let label = format!("Delete the career in slot {}", i + 1);
+                        let label = lang::fill("careers.delete_slot", &[("n", &(i + 1))]);
                         egui::WidgetInfo::labeled(egui::Role::Button, true, label)
                     });
                     if resp.clicked() {
@@ -227,12 +225,19 @@ impl LeaderApp {
         ui.add_space(6.0);
         use crate::pad::{Prompt, prompt};
         let c = ui.ctx();
-        let aside = if room { "" } else { "left/right for Delete, " };
-        let hint = format!(
-            "{} to choose, {aside}{} to go on, {} to go back",
-            prompt(c, Prompt::Move),
-            prompt(c, Prompt::Confirm),
-            prompt(c, Prompt::Back)
+        let aside = if room {
+            ""
+        } else {
+            lang::t("careers.delete_hint")
+        };
+        let hint = lang::fill(
+            "careers.hint",
+            &[
+                ("move", &prompt(c, Prompt::Move)),
+                ("delete", &aside),
+                ("confirm", &prompt(c, Prompt::Confirm)),
+                ("back", &prompt(c, Prompt::Back)),
+            ],
         );
         ui.vertical_centered(|ui| {
             ui.label(RichText::new(hint).ty(Type::Caption).color(palette().muted));
@@ -283,14 +288,14 @@ impl LeaderApp {
         });
         let (title, act, lost) = match state.next {
             Some(_) => (
-                "REPLACE THIS CAREER?",
-                "Replace it with a new game",
-                "This career is lost as soon as the new game begins.",
+                lang::t("careers.replace.title"),
+                lang::t("careers.replace.yes"),
+                lang::t("careers.replace.lost"),
             ),
             None => (
-                "DELETE THIS CAREER?",
-                "Delete it",
-                "This career will be gone for good.",
+                lang::t("careers.remove.title"),
+                lang::t("careers.remove.yes"),
+                lang::t("careers.remove.lost"),
             ),
         };
         ui.vertical_centered(|ui| plaque(ui, title));
@@ -300,12 +305,10 @@ impl LeaderApp {
             ui.label(g);
         }
         ui.add_space(12.0);
-        let lost = RichText::new(format!(
-            "{lost} Your record keeps the games you have finished."
-        ));
+        let lost = RichText::new(lang::fill("careers.record_kept", &[("lost", &lost)]));
         ui.label(lost.ty(Type::Body).color(palette().parchment));
         ui.add_space(14.0);
-        let keep = menu_button(ui, "Keep it", width, !yes, false, t).clicked();
+        let keep = menu_button(ui, lang::t("careers.keep"), width, !yes, false, t).clicked();
         ui.add_space(4.0);
         let lose = menu_button(ui, act, width, yes, false, t).clicked();
         ui.add_space(8.0);
@@ -330,14 +333,20 @@ fn row_text(ui: &egui::Ui, slot: &SaveSlot, width: f32) -> Vec<Arc<egui::Galley>
     let small = |s: String| RichText::new(s).ty(Type::Small).color(pal.muted);
     let name = |s: &str| RichText::new(s).ty(Type::Label);
     let lines = match slot {
-        SaveSlot::Empty => vec![name("Empty"), small("Take the oath here".into())],
+        SaveSlot::Empty => vec![
+            name(lang::t("careers.empty")),
+            small(lang::t("careers.empty_about").into()),
+        ],
         SaveSlot::Ready(c) => vec![
             name(&c.name),
             small(c.lines[0].clone()),
             small(c.lines[1].clone()),
         ],
         SaveSlot::Unusable(why) => {
-            vec![name("Can't be continued"), small(format!("Reason: {why}."))]
+            vec![
+                name(lang::t("careers.unusable")),
+                small(lang::fill("careers.reason", &[("why", &why)])),
+            ]
         }
     };
     let room = width - NUMBER - PAD;

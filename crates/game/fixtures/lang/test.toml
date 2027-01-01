@@ -4,6 +4,7 @@
 
 [common]
 back = "Bäçk"
+choose_hint = "{confirm} gôes on, {back} gôes back, {move} chööses"
 
 [title]
 press_any_key = "PRÊSS ÅNY KËY"
@@ -17,7 +18,6 @@ quit = "Qüit"
 
 [title.start]
 title = "CHÖÖSE YÔUR STÅRT"
-hint = "{confirm} gôes on, {back} gôes back, {move} chööses"
 
 [options]
 title = "ÖPTIONS"
@@ -73,3 +73,20 @@ turn = "Türn thé påge"
 [report.quote]
 said_role = "{name}, {role}: “{quote}”"
 warned_role = "{name}, {role}, wårned: “{quote}”"
+
+[over]
+summary = "Scöre: {score} · Mönths served: {months} · Remémbered as: {lean}"
+
+[over.tab]
+verdict = "Vérdict"
+score = "Scöre"
+politics = "Pölitics"
+
+[pause]
+title = "PÅUSED"
+resume = "Résume"
+hint = "{confirm} chööses · {back} gôes back"
+
+[budget]
+ahead = "THÉ YËAR ÅHEAD"
+sign = "Sïgn thé bùdget ({key})"

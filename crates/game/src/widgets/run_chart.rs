@@ -4,6 +4,7 @@
 //! a line.
 
 use super::icons::{self, Icon};
+use crate::lang;
 use crate::style::Type;
 use crate::style::palette;
 use eframe::egui::{self, Color32, Galley, Pos2, Rect, RichText, Sense, Stroke, Vec2};
@@ -46,7 +47,7 @@ fn series(game: &Game) -> Vec<Series> {
     let trend = &game.state.trend;
     let mut out = vec![Series {
         id: VOTE.into(),
-        name: "Projected vote %".into(),
+        name: lang::t("chart.vote").into(),
         colour: palette().gold,
         points: trend.iter().map(|s| s.vote).collect(),
     }];
@@ -202,7 +203,7 @@ fn date_labels(
     // The furthest right a label may reach.
     let mut limit = f32::INFINITY;
     if over {
-        let end = lay("the end".into());
+        let end = lay(lang::t("chart.end").into());
         let left = area.right() - end.size().x;
         out.push((Pos2::new(left, top), end));
         limit = left - LABEL_GAP;
@@ -263,7 +264,10 @@ fn plot(ui: &mut egui::Ui, game: &Game, shown: &[&Series], height: f32) {
                     align,
                     mark,
                     false,
-                    format!("Election {term} {:.0}%", e.share),
+                    lang::fill(
+                        "chart.election",
+                        &[("term", &term), ("share", &format!("{:.0}", e.share))],
+                    ),
                     small.clone(),
                     palette().parchment,
                 );
@@ -272,7 +276,7 @@ fn plot(ui: &mut egui::Ui, game: &Game, shown: &[&Series], height: f32) {
                 painter.text(
                     anchor,
                     align,
-                    format!("Term {}", term + 1),
+                    lang::fill("chart.term", &[("n", &(term + 1))]),
                     small.clone(),
                     palette().parchment,
                 );
@@ -314,9 +318,9 @@ fn plot(ui: &mut egui::Ui, game: &Game, shown: &[&Series], height: f32) {
                     egui::Align2::CENTER_BOTTOM
                 },
                 if gone > 1 {
-                    format!("{gone} resign")
+                    lang::fill("chart.resign", &[("n", &gone)])
                 } else {
-                    "resigns".into()
+                    lang::t("chart.resigns").into()
                 },
                 small.clone(),
                 palette().bad,
@@ -350,12 +354,14 @@ fn plot(ui: &mut egui::Ui, game: &Game, shown: &[&Series], height: f32) {
             Stroke::new(1.0, palette().icon_white.gamma_multiply(0.5)),
         );
         let when = if game.is_over() && i == n - 1 {
-            "At the end".to_string()
+            lang::t("chart.at_the_end").to_string()
         } else {
-            format!(
-                "Term {}, {}",
-                i / tpt + 1,
-                sim::calendar::date_label(game.month_at(i as u32))
+            lang::fill(
+                "chart.at",
+                &[
+                    ("term", &(i / tpt + 1)),
+                    ("date", &sim::calendar::date_label(game.month_at(i as u32))),
+                ],
             )
         };
         resp.on_hover_ui_at_pointer(|ui| {

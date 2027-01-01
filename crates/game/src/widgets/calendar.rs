@@ -14,6 +14,7 @@
 //! new month straight away. Presentation only: nothing here touches the
 //! simulation.
 
+use crate::lang;
 use crate::style::{palette, pixel_font};
 use eframe::egui::{self, Align2, Color32, Painter, Pos2, Rect, Sense, vec2};
 use sim::Game;
@@ -200,9 +201,9 @@ pub(crate) fn calendar(
     let tpt = game.content.world.game.turns_per_term.max(1);
     let new_term = to > 0 && to.is_multiple_of(tpt) && to > from;
     let line = match left {
-        0 => "The country votes this month".to_string(),
-        1 => "1 month to the election".to_string(),
-        n => format!("{n} months to the election"),
+        0 => lang::t("calendar.now").to_string(),
+        1 => lang::t("calendar.one_month").to_string(),
+        n => lang::fill("calendar.months", &[("n", &n)]),
     };
     let urgent = left <= 6;
     let colour = if urgent {
@@ -212,7 +213,13 @@ pub(crate) fn calendar(
     };
     c.text(W / 2.0, 136.0, &line, 9.0, colour);
     if new_term {
-        c.text(W / 2.0, 145.0, "A new term begins", 6.0, palette().muted);
+        c.text(
+            W / 2.0,
+            145.0,
+            lang::t("calendar.new_term"),
+            6.0,
+            palette().muted,
+        );
     }
     // What the flags on the strip below are.
     if let Some((def, _)) = game.crisis() {
@@ -227,9 +234,9 @@ pub(crate) fn calendar(
         c.text(
             W / 2.0,
             H - 3.0,
-            &format!(
-                "Click or press {} to go on",
-                crate::pad::go_on_key(ui.ctx())
+            &lang::fill(
+                "calendar.hint",
+                &[("key", &crate::pad::go_on_key(ui.ctx()))],
             ),
             5.0,
             palette().muted,
@@ -333,7 +340,7 @@ fn page_face(c: &Art, x: f32, y: f32, month: u32) {
     c.text(
         x + PAGE_W / 2.0,
         y + 18.0,
-        &format!("Year {}", month / 12 + 1),
+        &lang::fill("calendar.year", &[("n", &(month / 12 + 1))]),
         5.0,
         pal.gold,
     );
@@ -396,7 +403,7 @@ fn term_strip(c: &Art, game: &Game, to: u32, shown: u32) {
             c.text(
                 x0 - label_w / 2.0 - 2.0,
                 y + tile / 2.0,
-                &format!("Year {}", m / 12 + 1),
+                &lang::fill("calendar.year", &[("n", &(m / 12 + 1))]),
                 5.0,
                 pal.muted,
             );
@@ -438,7 +445,13 @@ fn term_strip(c: &Art, game: &Game, to: u32, shown: u32) {
             c.rect(x + 6.0, y + 6.0, 1.0, 1.0, pal.ink);
             c.rect(x + 6.0, y + 4.0, 1.0, 1.0, pal.ink);
             c.rect(x + 4.0, y + 6.0, 1.0, 1.0, pal.ink);
-            c.text(x + tile + 17.0, y + tile / 2.0, "Election", 5.0, pal.bad);
+            c.text(
+                x + tile + 17.0,
+                y + tile / 2.0,
+                lang::t("calendar.election"),
+                5.0,
+                pal.bad,
+            );
         }
     }
 }

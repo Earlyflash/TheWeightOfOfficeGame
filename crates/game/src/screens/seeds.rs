@@ -4,6 +4,7 @@
 use super::title::{long_date, menu_button};
 use crate::LeaderApp;
 use crate::keys::{self, Action};
+use crate::lang;
 use crate::seeds::{self, Pick};
 use crate::style::{Type, TypeExt, palette, section_text};
 use crate::widgets::{Kind, Pixel, plaque};
@@ -58,46 +59,40 @@ impl LeaderApp {
                     ui.label(text.color(palette().parchment));
                 };
                 ui.set_width(WIDTH.min(ctx.content_rect().width() - 80.0));
-                ui.vertical_centered(|ui| plaque(ui, "PLAY A SEED"));
+                ui.vertical_centered(|ui| plaque(ui, lang::t("seeds.title")));
                 ui.add_space(10.0);
-                body(
-                    ui,
-                    "Every game grows from a number, its seed. The same start and seed \
-                     give everyone the same country, without your unlocks, and the \
-                     same choices lead to the same end."
-                        .into(),
-                );
+                body(ui, lang::t("seeds.about").into());
                 let width = ui.available_width();
 
                 ui.add_space(14.0);
-                ui.label(section_text("Today's challenge"));
+                ui.label(section_text(lang::t("seeds.today")));
                 ui.add_space(4.0);
                 let start = c.scenarios.get(seeds::daily_start(&c));
-                let from = start.map_or(String::new(), |s| format!(", starting with \"{}\"", s.name));
+                let from = start.map_or(String::new(), |s| {
+                    lang::fill("seeds.starting_with", &[("name", &s.name)])
+                });
                 let day = long_date(&date).unwrap_or_else(|| date.clone());
                 body(
                     ui,
-                    format!(
-                        "{day}: everyone gets the same country{from}. A new one comes at midnight UTC."
-                    ),
+                    lang::fill("seeds.today_about", &[("day", &day), ("start", &from)]),
                 );
                 let best = match best {
-                    None => "Not played yet".to_string(),
-                    Some(None) => "Started, but not finished yet".to_string(),
-                    Some(Some(n)) => format!("Your best score today: {n}"),
+                    None => lang::t("title.start.not_played").to_string(),
+                    Some(None) => lang::t("seeds.started").to_string(),
+                    Some(Some(n)) => lang::fill("seeds.best", &[("n", &n)]),
                 };
                 ui.label(RichText::new(best).ty(Type::Body).color(palette().gold));
                 ui.add_space(6.0);
-                today |= menu_button(ui, "Play today's challenge", width, !state.typing, false, t)
+                today |= menu_button(ui, lang::t("seeds.play"), width, !state.typing, false, t)
                     .clicked();
 
                 ui.add_space(18.0);
-                ui.label(section_text("Enter a seed"));
+                ui.label(section_text(lang::t("seeds.enter")));
                 ui.add_space(4.0);
                 let edit = egui::TextEdit::singleline(&mut state.text)
                     .font(Type::Body.font())
                     .text_color(palette().parchment)
-                    .hint_text("The number from someone's game-over card")
+                    .hint_text(lang::t("seeds.enter_hint"))
                     .margin(egui::Margin::symmetric(10, 6))
                     .min_size(vec2(width, 36.0))
                     .desired_width(width)
@@ -118,20 +113,14 @@ impl LeaderApp {
                 let ready = state.text.parse::<u64>().is_ok();
                 ui.add_enabled_ui(ready, |ui| {
                     let lit = state.typing && ready;
-                    typed |=
-                        menu_button(ui, "Next: choose your start", width, lit, false, t).clicked();
+                    typed |= menu_button(ui, lang::t("seeds.next"), width, lit, false, t).clicked();
                 });
 
                 ui.add_space(14.0);
                 let small = |ui: &mut egui::Ui, text: String| {
                     ui.label(RichText::new(text).ty(Type::Caption).color(palette().muted));
                 };
-                small(
-                    ui,
-                    "Your score is the terms you serve times your final share of the vote, \
-                     times ten. To compare, play the same version of the game."
-                        .into(),
-                );
+                small(ui, lang::t("seeds.score_about").into());
                 ui.add_space(8.0);
                 close |= crate::style::back_button(ui, false).clicked();
                 ui.add_space(6.0);
@@ -139,11 +128,13 @@ impl LeaderApp {
                 ui.vertical_centered(|ui| {
                     small(
                         ui,
-                        format!(
-                            "{} to choose, {} to go on, {} to go back",
-                            prompt(ctx, Prompt::Move),
-                            prompt(ctx, Prompt::Confirm),
-                            prompt(ctx, Prompt::Back)
+                        lang::fill(
+                            "common.choose_hint",
+                            &[
+                                ("move", &prompt(ctx, Prompt::Move)),
+                                ("confirm", &prompt(ctx, Prompt::Confirm)),
+                                ("back", &prompt(ctx, Prompt::Back)),
+                            ],
                         ),
                     );
                 });
@@ -151,7 +142,7 @@ impl LeaderApp {
         px.bevel_on(ctx, &modal.response);
         // No scroll area here, so tell the UI walk if it spills.
         let spill = modal.response.rect.height() - ctx.content_rect().height();
-        crate::fit::note("play a seed", spill);
+        crate::fit::note("play-a-seed", spill);
 
         if today {
             return SeedsChoice::Play(pick);

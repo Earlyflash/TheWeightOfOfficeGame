@@ -7,6 +7,7 @@ use super::budget::{arrow, ink};
 use super::frame::{EDGE, Kind, Pixel};
 use super::{DILEMMA_WIDTH, View, advisor_name, delta_text, icons};
 use crate::keys::{self, Keys};
+use crate::lang;
 use crate::pad::{Prompt, active, prompt};
 use crate::portraits::Portraits;
 use crate::style::{Type, TypeExt, large_text, palette};
@@ -90,7 +91,7 @@ pub(crate) fn question_card(
             let title = RichText::new(&cfg.title).ty(Type::Heading);
             ui.label(title.color(palette().accent));
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                let text = format!("Question {number} of {}", cfg.questions);
+                let text = lang::fill("questions.count", &[("n", &number), ("of", &cfg.questions)]);
                 ui.label(RichText::new(text).ty(Type::Small).color(palette().muted));
             });
         });
@@ -158,7 +159,7 @@ fn asked_page(
     let mut give = keys.confirm;
     let rival = game
         .chief_rival()
-        .map_or("The opposition", |p| p.name.as_str());
+        .map_or(lang::t("questions.opposition"), |p| p.name.as_str());
     ui.label(RichText::new(cfg.intro.trim().replace("{rival}", rival)).ty(running()));
     ui.add_space(if view.compact { 8.0 } else { 14.0 });
     slip(ui, |ui| {
@@ -175,9 +176,12 @@ fn asked_page(
             portraits.show(ui, &game.portrait_id(seat), name, FACE, false);
             ui.vertical(|ui| {
                 ui.label(
-                    RichText::new(format!("{name}, {role}, passes you a note"))
-                        .ty(Type::Small)
-                        .color(palette().muted),
+                    RichText::new(lang::fill(
+                        "questions.note",
+                        &[("name", &name), ("role", &role)],
+                    ))
+                    .ty(Type::Small)
+                    .color(palette().muted),
                 );
                 ui.label(RichText::new(format!("“{}”", q.note)).ty(running()));
             });
@@ -213,15 +217,18 @@ fn asked_page(
     }
     ui.add_space(if view.compact { 10.0 } else { 18.0 });
     let hint = if active(&ctx) {
-        format!("{} to pick", prompt(&ctx, Prompt::Move))
+        lang::fill("dilemma.keys.pick", &[("key", &prompt(&ctx, Prompt::Move))])
     } else {
-        format!("1–{} to pick", Tone::ALL.len())
+        lang::fill("dilemma.keys.pick_number", &[("last", &Tone::ALL.len())])
     };
-    let hint = format!("{hint} · {} to answer", prompt(&ctx, Prompt::Confirm));
-    let off = "Pick an answer first.";
+    let hint = lang::fill(
+        "questions.keys",
+        &[("pick", &hint), ("key", &prompt(&ctx, Prompt::Confirm))],
+    );
+    let off = lang::t("questions.pick_first");
     give |= foot(
         ui,
-        "Give this answer",
+        lang::t("questions.answer"),
         &hint,
         picked.is_some().then_some(off),
     );
@@ -324,9 +331,9 @@ fn landed_page(
         ui.add_space(4.0);
         super::report::section_rule(ui);
         let verdict = if a.asked.fair {
-            "It was a fair question"
+            lang::t("questions.fair")
         } else {
-            "It wasn't a fair question"
+            lang::t("questions.unfair")
         };
         topic(ui, verdict);
         let truth = format!("{} {}", a.truth, a.misled);
@@ -370,16 +377,19 @@ fn landed_page(
     if let Some(s) = &sketch {
         ui.add_space(8.0);
         slip(ui, |ui| {
-            topic(ui, "In the papers");
+            topic(ui, lang::t("questions.papers"));
             ui.label(RichText::new(say(game, s)).ty(running()));
         });
     }
     ui.add_space(if view.compact { 10.0 } else { 18.0 });
     let label = match sketch {
-        Some(_) => "Back to your desk",
-        None => "Next question",
+        Some(_) => lang::t("questions.done"),
+        None => lang::t("questions.next"),
     };
-    let hint = format!("{} to go on", prompt(ui.ctx(), Prompt::Confirm));
+    let hint = lang::fill(
+        "questions.go_on",
+        &[("key", &prompt(ui.ctx(), Prompt::Confirm))],
+    );
     if foot(ui, label, &hint, Some("")) || keys.confirm {
         crate::memory::game(ui.ctx()).set(landing_id(), None::<Answered>);
         ui.ctx().request_repaint();

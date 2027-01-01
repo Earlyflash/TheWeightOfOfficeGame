@@ -3,6 +3,7 @@
 //! page on the title screen. The words live in `content/guide.toml`.
 
 use crate::fit::ShowFit;
+use crate::lang;
 use crate::style::palette;
 use crate::style::{Type, TypeExt};
 use crate::widgets::{Kind, Pixel, plaque};
@@ -73,6 +74,7 @@ impl Guide {
     }
 
     /// Notes in turn order, within the first three quarters, all with words.
+    // lang-ok: errors in the file, for whoever edits it
     fn check(&self) -> Result<(), String> {
         for (n, s) in self.step.iter().enumerate() {
             if s.turn > LAST_TURN {
@@ -191,9 +193,9 @@ impl LeaderApp {
                                 egui::Layout::right_to_left(egui::Align::Center),
                                 |ui| {
                                     ui.label(
-                                        RichText::new(format!(
-                                            "{} of {total}",
-                                            self.guide_state.step + 1
+                                        RichText::new(lang::fill(
+                                            "guide.count",
+                                            &[("n", &(self.guide_state.step + 1)), ("of", &total)],
                                         ))
                                         .ty(Type::Caption)
                                         .color(palette().muted),
@@ -205,10 +207,12 @@ impl LeaderApp {
                         ui.label(RichText::new(step.text.trim()).color(palette().parchment));
                         ui.add_space(8.0);
                         ui.horizontal(|ui| {
-                            next = ui.add(crate::style::button("Got it")).clicked();
+                            next = ui
+                                .add(crate::style::button(lang::t("guide.got_it")))
+                                .clicked();
                             skip = ui
-                                .add(crate::style::button("Skip the guide"))
-                                .on_hover_text("Turn the guide off. It won't come back.")
+                                .add(crate::style::button(lang::t("guide.skip")))
+                                .on_hover_text(lang::t("guide.skip_hint"))
                                 .clicked();
                         });
                     });
@@ -276,11 +280,11 @@ impl LeaderApp {
             .frame(px.frame())
             .show(ctx, |ui| {
                 ui.set_width(width);
-                ui.vertical_centered(|ui| plaque(ui, "HOW TO PLAY"));
+                ui.vertical_centered(|ui| plaque(ui, lang::t("guide.how_to_play")));
                 ui.add_space(10.0);
                 egui::ScrollArea::vertical()
                     .max_height(ctx.content_rect().height() - 170.0)
-                    .show_fit(ui, "how to play", |ui| {
+                    .show_fit(ui, "how-to-play", |ui| {
                         ui.set_width(width - 16.0);
                         // Two columns with a gutter between them, so the
                         // left column's lines don't run into the right's.

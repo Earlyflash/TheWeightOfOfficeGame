@@ -3,6 +3,7 @@
 //! are the sim's (`sim::packs`); docs/PACKS.md is the writers' guide.
 
 use crate::LeaderApp;
+use crate::lang;
 use sim::{Game, Pack};
 use std::path::PathBuf;
 
@@ -19,8 +20,8 @@ pub(crate) fn folder() -> Option<PathBuf> {
 pub(crate) fn played_with(game: &Game) -> Option<String> {
     match game.state.packs.as_slice() {
         [] => None,
-        [one] => Some(format!("the player pack \"{}\"", one.name)),
-        more => Some(format!("{} player packs", more.len())),
+        [one] => Some(lang::fill("packs.played_one", &[("name", &one.name)])),
+        more => Some(lang::fill("packs.played_many", &[("n", &more.len())])),
     }
 }
 
