@@ -4,6 +4,7 @@
 //! paper slip in it; the one you pick gets a red rubber stamp.
 
 use super::cabinet::{Line, cabinet_room};
+use super::danger::SinkWarning;
 use super::frame::{self, Kind, Pixel};
 use super::icons::{ICON, Icon, icon_px, paint_icon};
 use super::{View, advisor_name, changes_row_in};
@@ -1010,8 +1011,9 @@ fn option_row(
                         0.0
                     };
                     squeezed = label_w + stamp_w > ui.available_width();
-                    // The label, its stamp and (packed) the estimates, on one line.
-                    let line = |ui: &mut egui::Ui, inline: bool| {
+                    // The label, its stamp and (packed) the warning that this
+                    // could end the government and the estimates, on one line.
+                    let line = |ui: &mut egui::Ui, warn: Option<&SinkWarning>, inline: bool| {
                         let label = egui::Label::new(
                             RichText::new(&c.label)
                                 .ty(Type::Label)
@@ -1022,8 +1024,12 @@ fn option_row(
                         if selected && !squeezed {
                             stamp(ui, stamp_word);
                         }
+                        if let Some(warn) = warn {
+                            ui.add_space(BESIDE);
+                            warn.show(ui, palette().ink_bad);
+                        }
                         if inline {
-                            ui.add_space(12.0);
+                            ui.add_space(BESIDE);
                             estimates(ui);
                         }
                     };
@@ -1033,24 +1039,57 @@ fn option_row(
                     // wrap over more lines than they save (#173).
                     let inline = view.compact
                         && view.estimates
-                        && one_line_width(ui, |ui| line(ui, true)) <= ui.available_width();
+                        && one_line_width(ui, |ui| line(ui, None, true)) <= ui.available_width();
+                    // So does the warning on a packed slip, in fewer words if
+                    // it must: beside the label when nothing else is waiting
+                    // for a line of its own, or else beside the estimates.
+                    // Two warned slips would push Decide off a short window
+                    // (#695).
+                    let below = view.estimates && !inline;
+                    let mut warn = SinkWarning::new(game, c, spend);
+                    let mut beside = false;
+                    if let Some(warn) = warn.as_mut().filter(|_| view.compact) {
+                        let rest = if below {
+                            one_line_width(ui, |ui| estimates(ui))
+                        } else {
+                            one_line_width(ui, |ui| line(ui, None, inline))
+                        };
+                        let gaps = BESIDE + 2.0 * ui.spacing().item_spacing.x;
+                        let room = ui.available_width() - rest - gaps;
+                        beside = warn.fit(room, |w| w.width(ui));
+                    }
+                    let on_label = warn.as_ref().filter(|_| beside && !below);
                     ui.horizontal(|ui| {
                         // A one-line slip centres its label on the faces.
                         if inline || !view.estimates {
                             ui.set_min_height(face_h);
                         }
-                        line(ui, inline);
+                        line(ui, on_label, inline);
                     });
-                    super::danger::sink_line(ui, game, c, spend, palette().ink_bad);
+                    if let Some(warn) = warn.as_ref().filter(|_| !beside) {
+                        // The label's line leaves air enough on a packed slip.
+                        if view.compact {
+                            ui.add_space(-ui.spacing().item_spacing.y);
+                        }
+                        warn.show(ui, palette().ink_bad);
+                    }
                     // Picking a slip can push its estimates off the label's
                     // line. In a tight list they take over the line about
                     // your past, so the paper keeps its height (#576).
-                    let crowded = selected && pad < 3 && view.estimates && !inline;
+                    let crowded = selected && pad < 3 && below;
                     if let Some(reason) = game.open_because(c).filter(|_| !crowded) {
                         past_line(ui, reason);
                     }
-                    if view.estimates && !inline {
-                        estimates(ui);
+                    match warn.as_ref().filter(|_| beside) {
+                        Some(warn) if below => {
+                            ui.horizontal(|ui| {
+                                warn.show(ui, palette().ink_bad);
+                                ui.add_space(BESIDE);
+                                estimates(ui);
+                            });
+                        }
+                        _ if below => estimates(ui),
+                        _ => {}
                     }
                 });
             });
@@ -1135,6 +1174,9 @@ fn one_line_width(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui)) -> f32 {
     add(&mut probe);
     probe.min_rect().width()
 }
+
+/// The gap between the things that share a line on a packed slip.
+const BESIDE: f32 = 12.0;
 
 /// Width of the numbered tear-off stub at the left of each option slip.
 const STUB: f32 = 30.0;

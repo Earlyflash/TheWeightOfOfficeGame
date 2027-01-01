@@ -8,9 +8,12 @@ use crate::style::{Type, TypeExt};
 use eframe::egui::{self, RichText, Stroke};
 use sim::{Game, MeterDef};
 
+/// The size of the warning triangle.
+const WARN_ICON: f32 = 16.0;
+
 /// A small pixel warning triangle with an exclamation mark, inline.
 fn warn_icon(ui: &mut egui::Ui, color: egui::Color32) {
-    super::icons::icon(ui, super::icons::Icon::Warn, color, 16.0);
+    super::icons::icon(ui, super::icons::Icon::Warn, color, WARN_ICON);
 }
 
 /// A red frame around a gauge or bar whose meter is in danger.
@@ -84,46 +87,100 @@ fn first_sentence(text: &str) -> &str {
     text.find(". ").map_or(text, |end| &text[..=end])
 }
 
-/// The line on an option slip whose effects would cross a fail line: "Could
-/// bring the government down (Treasury)", in the slip's ink. `spend` is the
-/// political capital set aside for it.
-pub(crate) fn sink_line(
-    ui: &mut egui::Ui,
-    game: &Game,
-    c: &sim::content::Choice,
-    spend: Option<sim::Spend>,
-    ink: egui::Color32,
-) {
-    let sinks = game.would_sink_with(c, spend);
-    if sinks.is_empty() {
-        return;
+/// The warning on an option slip whose effects would cross a fail line:
+/// "Could bring the government down (Treasury)", in the slip's ink.
+pub(crate) struct SinkWarning {
+    meters: String,
+    /// Say it in fewer words, to fit beside something else on a packed slip.
+    short: bool,
+}
+
+impl SinkWarning {
+    /// The warning option `c` needs, if any. `spend` is the political capital
+    /// set aside for it.
+    pub(crate) fn new(
+        game: &Game,
+        c: &sim::content::Choice,
+        spend: Option<sim::Spend>,
+    ) -> Option<Self> {
+        let sinks = game.would_sink_with(c, spend);
+        let names: Vec<&str> = sinks.iter().map(|m| m.name.as_str()).collect();
+        (!names.is_empty()).then(|| Self {
+            meters: names.join(", "),
+            short: false,
+        })
     }
-    let names: Vec<&str> = sinks.iter().map(|m| m.name.as_str()).collect();
-    ui.horizontal(|ui| {
-        warn_icon(ui, ink);
-        ui.label(
-            RichText::new(format!(
-                "Could bring the government down ({})",
-                names.join(", ")
-            ))
-            .ty(Type::Small)
-            .strong()
-            .color(ink),
+
+    fn words(&self) -> String {
+        let what = if self.short { "you" } else { "the government" };
+        format!("Could bring {what} down ({})", self.meters)
+    }
+
+    /// Word it to fit in `room`, in full if that fits and short if not.
+    /// False, and worded in full, when neither does.
+    pub(crate) fn fit(&mut self, room: f32, width: impl Fn(&Self) -> f32) -> bool {
+        for short in [false, true] {
+            self.short = short;
+            if width(self) <= room {
+                return true;
+            }
+        }
+        self.short = false;
+        false
+    }
+
+    /// How wide [`Self::show`] draws it on one line.
+    pub(crate) fn width(&self, ui: &egui::Ui) -> f32 {
+        let words = egui::WidgetText::from(self.text()).into_galley(
+            ui,
+            Some(egui::TextWrapMode::Extend),
+            f32::INFINITY,
+            Type::Small.font(),
         );
-    })
-    .response
-    .on_hover_text(
-        "Your ministers warn that this would cross a line the government cannot survive.",
-    );
+        let ppp = ui.ctx().pixels_per_point();
+        let icon = super::icons::ICON as f32 * super::icons::icon_px(WARN_ICON, ppp);
+        icon + ui.spacing().item_spacing.x + words.size().x
+    }
+
+    fn text(&self) -> RichText {
+        RichText::new(self.words()).ty(Type::Small).strong()
+    }
+
+    pub(crate) fn show(&self, ui: &mut egui::Ui, ink: egui::Color32) {
+        ui.horizontal(|ui| {
+            warn_icon(ui, ink);
+            ui.label(self.text().color(ink));
+        })
+        .response
+        .on_hover_text(
+            "Your ministers warn that this would cross a line the government cannot survive.",
+        );
+    }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::first_sentence;
+    use super::{SinkWarning, first_sentence};
 
     #[test]
     fn a_brief_warning_is_its_first_sentence() {
         assert_eq!(first_sentence("No more. One hit."), "No more.");
         assert_eq!(first_sentence("Only one here."), "Only one here.");
+    }
+
+    #[test]
+    fn a_warning_shortens_only_when_it_has_to() {
+        let mut w = SinkWarning {
+            meters: "Treasury".into(),
+            short: false,
+        };
+        let letters = |w: &SinkWarning| w.words().len() as f32;
+        let full = "Could bring the government down (Treasury)";
+        assert!(w.fit(42.0, letters));
+        assert_eq!(w.words(), full);
+        assert!(w.fit(41.0, letters));
+        assert_eq!(w.words(), "Could bring you down (Treasury)");
+        assert!(!w.fit(10.0, letters));
+        assert_eq!(w.words(), full);
     }
 }
