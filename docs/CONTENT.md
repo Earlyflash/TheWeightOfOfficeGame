@@ -1926,8 +1926,9 @@ broken file leaves the page empty rather than stopping the game.
 
 The front-end's own words (buttons, labels, notes) live in `lang/en.toml`,
 looked up by key. The simulation never reads them. Screens are moving over
-in steps (#79): the title screen, "Choose your start" and Options are done,
-and `crates/game/src/lang_lint.rs` counts what is left in the code.
+in steps (#79): the title screen, "Choose your start", Options, the desk, its
+folders and the morning paper are done, and `crates/game/src/lang_lint.rs`
+counts what is left in the code.
 
 ```toml
 [title.menu]

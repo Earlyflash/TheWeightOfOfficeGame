@@ -4,6 +4,7 @@
 //! briefing that quarter was off. See `sim::bureau`.
 
 use super::{advisor_name, icons, when};
+use crate::lang;
 use crate::style::{Type, TypeExt, palette};
 use eframe::egui::{self, Align2, Rect, RichText, Sense, Vec2};
 use sim::{Bulletin, Game};
@@ -29,18 +30,29 @@ pub(super) fn slip(ui: &mut egui::Ui, game: &Game, heading: Rect, briefed: bool)
         Some(b) => {
             let off = contradicted(b, briefed);
             let hover = if off {
-                "The statistics bureau's bulletin disagrees with your ministers. Click to read it."
+                lang::t("bureau.slip.disagrees")
             } else {
-                "The statistics bureau's latest bulletin. Click to read it."
+                lang::t("bureau.slip.latest")
             };
             let date = when(game, b.turn);
-            let month = date[..3].to_string();
-            (vec![format!("Figures {date}"), date, month], off, hover)
+            let month = date.chars().take(3).collect();
+            (
+                vec![
+                    lang::fill("bureau.slip.figures", &[("date", &date)]),
+                    date,
+                    month,
+                ],
+                off,
+                hover,
+            )
         }
         None if game.figures_held() => (
-            vec!["Figures held".to_string(), "Held".to_string()],
+            vec![
+                lang::t("bureau.slip.held").to_string(),
+                lang::t("bureau.slip.held_short").to_string(),
+            ],
             false,
-            "You are holding the statistics bureau's figures back.",
+            lang::t("bureau.slip.held_hint"),
         ),
         None => return false,
     };
@@ -108,18 +120,20 @@ pub(crate) fn bulletin_section(ui: &mut egui::Ui, game: &Game, briefed: bool) {
     ui.label(crate::style::section_text(&cfg.name));
     let Some(b) = game.bulletin() else {
         ui.label(if game.figures_held() {
-            "No bulletin. You are holding the figures back while the method is reviewed."
+            lang::t("bureau.held")
         } else {
-            "No bulletin yet. The first one covers your first quarter and comes out the quarter after."
+            lang::t("bureau.none_yet")
         });
         return;
     };
     let date = |turn| sim::calendar::date_label(game.month_at(turn));
     ui.label(
-        RichText::new(format!(
-            "Figures for {}, published {}.",
-            date(b.turn),
-            date(game.state.turn)
+        RichText::new(lang::fill(
+            "bureau.dates",
+            &[
+                ("covers", &date(b.turn)),
+                ("published", &date(game.state.turn)),
+            ],
         ))
         .ty(Type::Caption)
         .color(palette().muted),
@@ -163,10 +177,14 @@ pub(crate) fn bulletin_section(ui: &mut egui::Ui, game: &Game, briefed: bool) {
                 });
                 ui.add(
                     egui::Label::new(
-                        RichText::new(format!(
-                            "{role} put the {} at {said}; the figure was {}.",
-                            name.to_lowercase(),
-                            f.value
+                        RichText::new(lang::fill(
+                            "bureau.contradicts",
+                            &[
+                                ("role", &role),
+                                ("name", &name.to_lowercase()),
+                                ("said", &said),
+                                ("figure", &f.value),
+                            ],
                         ))
                         .ty(Type::Small)
                         .color(palette().bad),
@@ -179,9 +197,9 @@ pub(crate) fn bulletin_section(ui: &mut egui::Ui, game: &Game, briefed: bool) {
     }
     ui.add_space(4.0);
     let note = if game.state.flags.contains(sim::bureau::CAPTURED) {
-        "Counted by the new chief statistician, whom you appointed. Always a quarter late."
+        lang::t("bureau.captured")
     } else {
-        "Counted independently of your ministers. Always a quarter late."
+        lang::t("bureau.independent")
     };
     ui.label(RichText::new(note).ty(Type::Caption).color(palette().muted));
 }

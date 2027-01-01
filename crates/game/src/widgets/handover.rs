@@ -5,6 +5,7 @@
 
 use super::frame::{Kind, Pixel};
 use super::icons::{self, Icon};
+use crate::lang;
 use crate::portraits::Portraits;
 use crate::style::{LineSpacing, Type, TypeExt, line_spacing, palette};
 use eframe::egui::{self, RichText, vec2};
@@ -73,9 +74,9 @@ pub(crate) fn handover_card(
     let mut done = confirm && *state == Handover::Open;
     *state = Handover::Open;
     ui.vertical_centered(|ui| {
-        handover_file(ui, game, portraits, Some("Handover file"), |ui| {
+        handover_file(ui, game, portraits, Some(lang::t("handover.title")), |ui| {
             let enter = crate::pad::prompt(ui.ctx(), crate::pad::Prompt::Confirm);
-            let label = format!("On to the first paper ({enter})");
+            let label = lang::fill("handover.go_on", &[("key", &enter)]);
             done |= super::big_button(ui, &label).clicked();
         });
     });
@@ -170,9 +171,13 @@ fn entry(ui: &mut egui::Ui, game: &Game, portraits: &mut Portraits, n: &DossierN
         ui.spacing_mut().item_spacing.y = 2.0;
         ui.horizontal(|ui| {
             ui.label(RichText::new(&n.name).ty(Type::Label));
-            let gone = if here { "" } else { " · left office" };
+            let department = if here {
+                n.department.clone()
+            } else {
+                lang::fill("handover.left_office", &[("department", &n.department)])
+            };
             ui.label(
-                RichText::new(format!("{}{gone}", n.department))
+                RichText::new(department)
                     .ty(Type::Caption)
                     .color(palette().ink_aside),
             );
@@ -194,9 +199,9 @@ pub(crate) fn handover_verdict(ui: &mut egui::Ui, game: &Game, page: usize) {
     let notes = game.dossier();
     let right = notes.iter().filter(|n| n.right).count();
     ui.label(
-        RichText::new(format!(
-            "The handover file was right about {right} of {} ministers.",
-            notes.len()
+        RichText::new(lang::fill(
+            "handover.verdict",
+            &[("right", &right), ("of", &notes.len())],
         ))
         .ty(Type::Small)
         .color(palette().muted),
@@ -213,12 +218,14 @@ pub(crate) fn handover_verdict(ui: &mut egui::Ui, game: &Game, page: usize) {
             ui.spacing_mut().item_spacing.y = 1.0;
             icons::icon_label(ui, mark, RichText::new(&n.text), Type::Small);
             ui.label(
-                RichText::new(format!(
-                    "In truth, {}: {} ({} of 100) · {}",
-                    n.name,
-                    n.band.label().to_lowercase(),
-                    n.honesty,
-                    n.agenda.label()
+                RichText::new(lang::fill(
+                    "handover.truth",
+                    &[
+                        ("name", &n.name),
+                        ("band", &n.band.label().to_lowercase()),
+                        ("honesty", &n.honesty),
+                        ("agenda", &n.agenda.label()),
+                    ],
                 ))
                 .ty(Type::Caption)
                 .color(palette().muted),

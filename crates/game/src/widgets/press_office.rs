@@ -2,6 +2,7 @@
 //! a quarter you may make (court it, hand it a story, or attack it). Shown
 //! in the phone window under the polls. See `sim::newsroom`.
 
+use crate::lang;
 use crate::style::palette;
 use crate::style::{Type, TypeExt};
 use eframe::egui::{self, Color32, RichText};
@@ -10,13 +11,13 @@ use sim::Game;
 /// A paper's goodwill in words: the pillar is that you never see the number.
 fn mood(goodwill: i32) -> (&'static str, Color32) {
     match goodwill {
-        i32::MIN..=-3 => ("at war with you", palette().bad),
-        -2 => ("hostile", palette().bad),
-        -1 => ("cool", palette().muted),
-        0 => ("watching", palette().muted),
-        1 => ("warm", palette().good),
-        2 => ("friendly", palette().good),
-        _ => ("on side", palette().good),
+        i32::MIN..=-3 => (lang::t("press.mood.war"), palette().bad),
+        -2 => (lang::t("press.mood.hostile"), palette().bad),
+        -1 => (lang::t("press.mood.cool"), palette().muted),
+        0 => (lang::t("press.mood.watching"), palette().muted),
+        1 => (lang::t("press.mood.warm"), palette().good),
+        2 => (lang::t("press.mood.friendly"), palette().good),
+        _ => (lang::t("press.mood.on_side"), palette().good),
     }
 }
 
@@ -27,7 +28,7 @@ pub(crate) fn press_section(ui: &mut egui::Ui, game: &Game) -> Option<(String, S
         return None;
     }
     let mut asked = None;
-    ui.label(crate::style::section_text("The press office"));
+    ui.label(crate::style::section_text(lang::t("press.title")));
     let done = game
         .state
         .press_moves
@@ -41,7 +42,7 @@ pub(crate) fn press_section(ui: &mut egui::Ui, game: &Game) -> Option<(String, S
             .map(|x| x.label.to_lowercase())
             .unwrap_or_default();
         ui.label(
-            RichText::new(format!("Done this turn: {label}."))
+            RichText::new(lang::fill("press.done", &[("label", &label)]))
                 .ty(Type::Caption)
                 .color(palette().muted),
         );

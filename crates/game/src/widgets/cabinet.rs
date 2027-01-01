@@ -11,6 +11,7 @@ use super::ministry::{self, ICON};
 use super::mood::{MOOD, mood, mood_tip, paint_mood};
 use crate::assets;
 use crate::daylight::{self, Light};
+use crate::lang;
 use crate::portraits::{FIGURE, NATIVE, Portraits};
 use crate::style::palette;
 use crate::style::{Type, TypeExt};
@@ -88,7 +89,7 @@ struct HeadRoom {
 }
 
 fn head_room_id() -> egui::Id {
-    egui::Id::unique("cabinet head room")
+    egui::Id::unique("cabinet-head-room")
 }
 
 /// Notes how much height the desk's main panel had left this frame, so the
@@ -311,16 +312,19 @@ pub(crate) fn cabinet_room(
             let tip = mood_tip(name, confidence, resign, hidden);
             let right = match game.proven_right(&a.id) {
                 0 => String::new(),
-                1 => "\n\nWarned you, and was right: once".to_string(),
-                n => format!("\n\nWarned you, and was right: {n} times"),
+                1 => format!("\n\n{}", lang::t("cabinet.right_once")),
+                n => format!("\n\n{}", lang::fill("cabinet.right_times", &[("n", &n)])),
             };
             let record = super::accounts::record_text(game, &a.id)
                 .map_or(String::new(), |r| format!("\n\n{r}"));
             let party = game.minister_party(&a.id).map_or(String::new(), |(_, p)| {
-                format!("\n{}, your coalition partner", p.name)
+                format!("\n{}", lang::fill("cabinet.partner", &[("party", &p.name)]))
             });
             let note = game.dossier_note(&a.id).map_or(String::new(), |n| {
-                format!("\n\nHandover file: \"{}\"", n.text)
+                format!(
+                    "\n\n{}",
+                    lang::fill("cabinet.handover", &[("note", &n.text)])
+                )
             });
             ui.interact(face, ui.scope_id().with(("seat", i)), egui::Sense::hover())
                 .on_hover_text(format!(
@@ -378,10 +382,11 @@ pub(crate) fn cabinet_room(
             .interact(card, ui.scope_id().with(("card", i)), egui::Sense::click())
             .on_hover_text(match game.minister_party(&a.id) {
                 Some((_, party)) => format!(
-                    "{}, your coalition partner\n\nWho runs what: open the Ministries overview",
-                    party.name
+                    "{}\n\n{}",
+                    lang::fill("cabinet.partner", &[("party", &party.name)]),
+                    lang::t("cabinet.card_hint")
                 ),
-                None => "Who runs what: open the Ministries overview".to_string(),
+                None => lang::t("cabinet.card_hint").to_string(),
             })
             .on_hover_cursor(egui::CursorIcon::PointingHand);
         if hit.clicked() {

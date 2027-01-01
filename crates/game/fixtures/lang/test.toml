@@ -38,3 +38,38 @@ label = "Réading fönt"
 [options.value]
 on = "ÖN"
 off = "ÖFF"
+
+[desk.top]
+menu = "Mënu"
+your_party = "Yôur pårty: {party}"
+
+[meters]
+title = "THÉ NÅTION"
+
+[dilemma]
+tab = "CÅBINET PÅPER · Nº {n}"
+decide = "Décide"
+sleep = "Slëep ön ït"
+
+[dilemma.vote]
+button = "Pût ït tö cåbinet"
+
+[dilemma.keys]
+pick = "pïck: {key}"
+decide = "décide: {key}"
+
+[crisis.folder]
+full = "{who} såys ït ïs {way}. {stage}: {name}. {key} öpens."
+
+[report]
+masthead = "LÉ CÖURIER DÉ CALDER"
+number = "Nº {n}"
+papers = "Whåt thé påpers såy"
+numbers = "Thé nümbers"
+
+[report.next]
+turn = "Türn thé påge"
+
+[report.quote]
+said_role = "{name}, {role}: “{quote}”"
+warned_role = "{name}, {role}, wårned: “{quote}”"

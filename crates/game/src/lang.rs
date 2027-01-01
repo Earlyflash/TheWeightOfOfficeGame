@@ -38,8 +38,11 @@ pub(crate) fn t(key: &'static str) -> &'static str {
     words.0.get(key).copied().unwrap_or(key)
 }
 
+/// A placeholder's name and what to put there.
+pub(crate) type Value<'a> = (&'a str, &'a dyn Display);
+
 /// The words for `key` with each `{name}` in them replaced.
-pub(crate) fn fill(key: &'static str, values: &[(&str, &dyn Display)]) -> String {
+pub(crate) fn fill(key: &'static str, values: &[Value]) -> String {
     substitute(t(key), values)
 }
 
@@ -173,7 +176,7 @@ fn placeholders(mut text: &str) -> BTreeSet<&str> {
 
 /// One pass, so a value with braces in it (a name a player typed) is left
 /// alone.
-fn substitute(mut text: &str, values: &[(&str, &dyn Display)]) -> String {
+fn substitute(mut text: &str, values: &[Value]) -> String {
     let mut out = String::with_capacity(text.len());
     while let Some((before, name, after)) = next_placeholder(text) {
         out += before;

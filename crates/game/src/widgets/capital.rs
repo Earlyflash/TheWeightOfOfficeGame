@@ -2,6 +2,7 @@
 //! on the chosen option's slip that spends some of it.
 
 use super::dilemma::selection_key;
+use crate::lang;
 use crate::style::palette;
 use crate::style::{self, Type, TypeExt};
 use eframe::egui::{self, Rect, RichText, Sense, Stroke, Vec2};
@@ -31,12 +32,9 @@ pub(crate) fn capital_pips(ui: &mut egui::Ui, game: &Game) {
         ui.painter()
             .rect_filled(Rect::from_min_size(at, PIP), 0.0, color);
     }
-    let mut tip = vec![format!(
-        "Political capital: {} of {}. Pick an option and press Capital to spend \
-         some on softening it. Winning elections, popular quarters and kept \
-         promises earn more.",
-        game.capital(),
-        cfg.max
+    let mut tip = vec![lang::fill(
+        "capital.about",
+        &[("n", &game.capital()), ("max", &cfg.max)],
     )];
     let recent = game.state.capital_log.iter().rev().take(RECENT);
     for (n, c) in recent.enumerate() {
@@ -91,11 +89,11 @@ pub(super) fn cycle(ctx: &egui::Context, game: &Game, option: usize) {
 /// The button's words on the slip: what is set aside, or just its name.
 fn label(game: &Game, spend: Option<Spend>) -> String {
     match spend {
-        None => "Capital".to_string(),
+        None => lang::t("capital.button").to_string(),
         Some(s) => {
             let on = match s {
-                Spend::Cabinet => "Cabinet",
-                Spend::Faction => "Voters",
+                Spend::Cabinet => lang::t("capital.on_cabinet"),
+                Spend::Faction => lang::t("capital.on_voters"),
             };
             format!("{on} -{}", game.capital_cost(s))
         }
@@ -202,11 +200,11 @@ pub(super) fn capital_menu(
         .style(egui::style::StyleModifier::default());
     menu.show(|ui| {
         ui.set_width(MENU);
-        ui.label(style::section_text("SPEND CAPITAL"));
+        ui.label(style::section_text(lang::t("capital.title")));
         let words = |s: Spend| {
             let name = match s {
-                Spend::Cabinet => "Calm the cabinet",
-                Spend::Faction => "Shield the voters",
+                Spend::Cabinet => lang::t("capital.calm"),
+                Spend::Faction => lang::t("capital.shield"),
             };
             format!("{name}: {}", game.capital_cost(s))
         };
@@ -215,11 +213,11 @@ pub(super) fn capital_menu(
         let button = |text: String| style::button(text).min_size(Vec2::new(width, 0.0));
         for spend in open_to(game, option) {
             let does = match spend {
-                Spend::Cabinet => "Ministers lose only half as much confidence.".to_string(),
+                Spend::Cabinet => lang::t("capital.calm_does").to_string(),
                 Spend::Faction => {
                     let who = game.worst_hit(c).filter(|_| named);
-                    let who = who.map_or("the voters it hurts most", |f| f.name.as_str());
-                    format!("Halves the blow to {who}.")
+                    let who = who.map_or(lang::t("capital.worst_hit"), |f| f.name.as_str());
+                    lang::fill("capital.shield_does", &[("who", &who)])
                 }
             };
             let on = now == Some(spend);
@@ -228,14 +226,15 @@ pub(super) fn capital_menu(
             }
             ui.label(RichText::new(does).ty(Type::Small));
         }
-        if now.is_some() && ui.add(button("Keep it".to_string())).clicked() {
+        if now.is_some()
+            && ui
+                .add(button(lang::t("capital.keep").to_string()))
+                .clicked()
+        {
             set_spend(ui.ctx(), game, option, None);
         }
     });
     if !egui::Popup::is_any_open(ui.ctx()) {
-        resp.on_hover_text(format!(
-            "Spend political capital to soften this option. You have {}.",
-            game.capital()
-        ));
+        resp.on_hover_text(lang::fill("capital.hint", &[("n", &game.capital())]));
     }
 }

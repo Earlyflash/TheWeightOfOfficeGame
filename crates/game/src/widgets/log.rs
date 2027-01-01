@@ -5,6 +5,7 @@
 use super::icons::{self, Rows};
 use super::{changes_row_in, section, when};
 use crate::fit::ShowFit;
+use crate::lang;
 use crate::style::{Type, TypeExt};
 use crate::style::{button, palette};
 use eframe::egui::{self, Pos2, RichText, Stroke};
@@ -50,23 +51,25 @@ pub(crate) fn log_panel(ui: &mut egui::Ui, game: &Game, hidden: bool, notebook: 
     ui.add_space(10.0);
     if notebook {
         ui.label(
-            RichText::new("Chronicle")
+            RichText::new(lang::t("chronicle.title"))
                 .ty(Type::Label)
                 .color(palette().ink),
         );
         ui.add_space(4.0);
     } else {
-        section(ui, "CHRONICLE");
+        section(ui, lang::t("chronicle.title_capitals"));
     }
     super::timeline(ui, game, notebook);
     ui.add_space(6.0);
     // Announced for a named month (`in_months`): the calendar pins them too.
     for u in game.upcoming() {
         ui.label(
-            RichText::new(format!(
-                "Expected {}: news of “{}”",
-                sim::calendar::date_label(u.month),
-                u.title
+            RichText::new(lang::fill(
+                "chronicle.expected",
+                &[
+                    ("date", &sim::calendar::date_label(u.month)),
+                    ("title", &u.title),
+                ],
             ))
             .ty(Type::Caption)
             .italics()
@@ -78,7 +81,7 @@ pub(crate) fn log_panel(ui: &mut egui::Ui, game: &Game, hidden: bool, notebook: 
     let entry = |ui: &mut egui::Ui, e: &sim::game::LogEntry, small: bool| {
         let date = when(game, e.turn);
         let date = match super::crisis::entry_of(game, e) {
-            Some(crisis) => format!("{date} · Crisis: {crisis}"),
+            Some(crisis) => lang::fill("chronicle.crisis", &[("date", &date), ("crisis", &crisis)]),
             None => date,
         };
         ui.label(RichText::new(date).ty(Type::Caption).color(when_color));
@@ -91,10 +94,9 @@ pub(crate) fn log_panel(ui: &mut egui::Ui, game: &Game, hidden: bool, notebook: 
             super::icons::icon_label(
                 ui,
                 (super::icons::Icon::Echo, echo),
-                RichText::new(format!(
-                    "because of: {} ({})",
-                    o.cause(),
-                    when(game, o.turn)
+                RichText::new(lang::fill(
+                    "chronicle.because",
+                    &[("cause", &o.cause()), ("date", &when(game, o.turn))],
                 ))
                 .italics()
                 .color(echo),
@@ -160,7 +162,10 @@ pub(crate) fn log_panel(ui: &mut egui::Ui, game: &Game, hidden: bool, notebook: 
         ui.horizontal(|ui| {
             // The buttons keep their own light text, not the notebook's ink.
             ui.visuals_mut().override_text_color = None;
-            let count = format!("{} of {}", page + 1, pages.len());
+            let count = lang::fill(
+                "chronicle.count",
+                &[("n", &(page + 1)), ("of", &pages.len())],
+            );
             // The count goes between the buttons when there is room for it
             // (a narrow Chronicle with a large font has none), and always
             // in the buttons' tooltips.
@@ -172,13 +177,13 @@ pub(crate) fn log_panel(ui: &mut egui::Ui, game: &Game, hidden: bool, notebook: 
             };
             let pad = 2.0 * ui.spacing().button_padding.x;
             let gaps = 2.0 * ui.spacing().item_spacing.x;
-            let row = label_w("Newer", Type::Label)
-                + label_w("Older", Type::Label)
+            let row = label_w(lang::t("chronicle.newer"), Type::Label)
+                + label_w(lang::t("chronicle.older"), Type::Label)
                 + 2.0 * pad
                 + gaps
                 + label_w(&count, Type::Caption);
             let room = row <= ui.available_width();
-            let newer = ui.add_enabled(page > 0, button("Newer"));
+            let newer = ui.add_enabled(page > 0, button(lang::t("chronicle.newer")));
             if newer
                 .on_hover_text(&count)
                 .on_disabled_hover_text(&count)
@@ -189,7 +194,7 @@ pub(crate) fn log_panel(ui: &mut egui::Ui, game: &Game, hidden: bool, notebook: 
             if room {
                 ui.label(RichText::new(&count).ty(Type::Caption).color(when_color));
             }
-            let older = ui.add_enabled(page < last, button("Older"));
+            let older = ui.add_enabled(page < last, button(lang::t("chronicle.older")));
             if older
                 .on_hover_text(&count)
                 .on_disabled_hover_text(&count)

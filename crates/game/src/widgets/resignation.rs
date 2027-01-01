@@ -6,6 +6,7 @@
 //! earlier ones they argued against.
 
 use super::report::kicker;
+use crate::lang;
 use crate::portraits::Portraits;
 use crate::style::palette;
 use crate::style::{Type, TypeExt};
@@ -130,43 +131,51 @@ fn letter(
 ) -> Vec<String> {
     let mut out = vec![format!("{leader},")];
     let post = if role.is_empty() {
-        "my post in your cabinet"
+        lang::t("resignation.my_post")
     } else {
         role
     };
     if pushed {
-        out.push(format!(
-            "You have asked for my resignation as {post}, and you have it."
-        ));
+        out.push(lang::fill("resignation.pushed", &[("post", &post)]));
     } else {
-        out.push(format!("I hereby resign as {post}, with immediate effect."));
+        out.push(lang::fill("resignation.resign", &[("post", &post)]));
     }
     out.push(match now {
-        Some((title, choice, Some(warning))) if pushed => format!(
-            "On {title} you chose \u{201c}{choice}\u{201d}. I said at the time: \u{201c}{warning}\u{201d} I stand by every word."
+        Some((title, choice, Some(warning))) if pushed => lang::fill(
+            "resignation.now.pushed_warned",
+            &[
+                ("title", &title),
+                ("choice", &choice),
+                ("warning", &warning),
+            ],
         ),
-        Some((title, choice, None)) if pushed => format!(
-            "On {title} you chose \u{201c}{choice}\u{201d}. Time will tell which of us misjudged it."
+        Some((title, choice, None)) if pushed => lang::fill(
+            "resignation.now.pushed",
+            &[("title", &title), ("choice", &choice)],
         ),
-        Some((title, choice, Some(warning))) => format!(
-            "On {title} I told you plainly: \u{201c}{warning}\u{201d} You chose \u{201c}{choice}\u{201d} all the same, and I cannot stand behind it."
+        Some((title, choice, Some(warning))) => lang::fill(
+            "resignation.now.warned",
+            &[
+                ("title", &title),
+                ("warning", &warning),
+                ("choice", &choice),
+            ],
         ),
-        Some((title, choice, None)) => format!(
-            "Your decision on {title}, \u{201c}{choice}\u{201d}, is one I cannot stand behind."
+        Some((title, choice, None)) => lang::fill(
+            "resignation.now.decision",
+            &[("title", &title), ("choice", &choice)],
         ),
-        None => "I can no longer stand behind the course this government is taking.".into(),
+        None => lang::t("resignation.now.course").into(),
     });
     match earlier {
         [] => {}
-        [one] => out.push(format!(
-            "It was not the first time. I warned you over {one}, and I was not heard."
-        )),
-        [rest @ .., last] => out.push(format!(
-            "It was not the first time. I warned you over {} and {last}, and I was not heard.",
-            rest.join(", ")
+        [one] => out.push(lang::fill("resignation.earlier.one", &[("title", &one)])),
+        [rest @ .., last] => out.push(lang::fill(
+            "resignation.earlier.many",
+            &[("titles", &rest.join(", ")), ("last", &last)],
         )),
     }
-    out.push("I leave with regret, but I leave.".into());
+    out.push(lang::t("resignation.regret").into());
     out
 }
 
@@ -189,7 +198,7 @@ pub(super) fn letter_page(
         let small = long && crate::style::large_text();
         let face = if tight || small { 96.0 } else { 128.0 };
         let text = if small { Type::Small } else { Type::Body };
-        kicker(ui, "Resignation", palette().stamp);
+        kicker(ui, lang::t("report.page.resignation"), palette().stamp);
         ui.add_space(4.0);
         ui.horizontal(|ui| {
             portraits.show(ui, &d.face, &d.name, face, false);
@@ -210,7 +219,7 @@ pub(super) fn letter_page(
                 }
                 ui.add_space(4.0);
                 ui.label(
-                    RichText::new("has left your cabinet. Their letter reached your desk at dawn.")
+                    RichText::new(lang::t("resignation.has_left"))
                         .ty(if tight { Type::Small } else { Type::Body })
                         .color(palette().ink_bad),
                 );
@@ -271,17 +280,23 @@ pub(super) fn front_strap(ui: &mut egui::Ui, game: &Game, r: &TurnReport) {
         .iter()
         .map(|d| {
             if d.role.is_empty() {
-                format!("{} quits the cabinet", d.name)
+                lang::fill("resignation.quits", &[("name", &d.name)])
             } else {
-                format!("{} quits as {}", d.name, d.role)
+                lang::fill(
+                    "resignation.quits_post",
+                    &[("name", &d.name), ("role", &d.role)],
+                )
             }
         })
         .collect();
     ui.label(
-        RichText::new(format!("Also today: {}.", names.join("; ")))
-            .ty(Type::Small)
-            .strong()
-            .color(palette().ink_bad),
+        RichText::new(lang::fill(
+            "resignation.also",
+            &[("who", &names.join("; "))],
+        ))
+        .ty(Type::Small)
+        .strong()
+        .color(palette().ink_bad),
     );
     ui.add_space(4.0);
 }

@@ -8,6 +8,7 @@ use super::scenery;
 use crate::daylight;
 use crate::fit::ShowFit;
 use crate::keys::Keys;
+use crate::lang;
 use crate::style::palette;
 use crate::style::{Type, TypeExt};
 use crate::widgets::{
@@ -115,11 +116,11 @@ impl LeaderApp {
                 // Slim padding keeps the bar as tall as the text beside it.
                 let menu = ui.scope(|ui| {
                     ui.spacing_mut().button_padding.y = 0.0;
-                    ui.add(crate::style::button("Menu"))
+                    ui.add(crate::style::button(lang::t("desk.top.menu")))
                 });
                 if menu
                     .inner
-                    .on_hover_text("Pause menu (Esc): save, options and quit")
+                    .on_hover_text(lang::t("desk.top.menu_hint"))
                     .clicked()
                 {
                     open_menu = true;
@@ -142,16 +143,20 @@ impl LeaderApp {
                 // Spell it out on the first turn; after that the mark is enough.
                 let party = &content.world.election.party;
                 let text = if game.state.turn == 0 {
-                    format!("Your party: {party}")
+                    lang::fill("desk.top.your_party", &[("party", &party)])
                 } else {
                     party.clone()
                 };
                 let hover = match content.leader.as_ref().filter(|l| !l.name.is_empty()) {
-                    Some(l) => format!(
-                        "You are {} {}. You lead the {party}.",
-                        content.world.game.leader_title, l.name
+                    Some(l) => lang::fill(
+                        "desk.top.you_are",
+                        &[
+                            ("title", &content.world.game.leader_title),
+                            ("name", &l.name),
+                            ("party", &party),
+                        ],
                     ),
-                    None => format!("You lead the {party}."),
+                    None => lang::fill("desk.top.you_lead", &[("party", &party)]),
                 };
                 // Right to left: the label first puts the star before it.
                 ui.label(
@@ -381,7 +386,7 @@ impl LeaderApp {
             }
             // The crisis folder stays away while the red box is still open.
             let mut on_desk = on_file && game.forming_government().is_none();
-            let main = egui::ScrollArea::vertical().show_fit(ui, "main panel", |ui| {
+            let main = egui::ScrollArea::vertical().show_fit(ui, "main-panel", |ui| {
                 ui.add_space(if view.compact { 2.0 } else { 10.0 });
                 match &mut self.screen {
                     Screen::Playing if game.forming_government().is_some() => {
@@ -570,7 +575,7 @@ impl LeaderApp {
                 let line = ui
                     .interact(phone, egui::Id::unique("desk-phone"), egui::Sense::click())
                     .on_hover_cursor(egui::CursorIcon::PointingHand)
-                    .on_hover_text("Ring the pollsters or the papers");
+                    .on_hover_text(lang::t("desk.phone.hint"));
                 if line.hovered() {
                     office_scene::highlight(ui.painter(), phone);
                 }
@@ -581,9 +586,9 @@ impl LeaderApp {
             if tray.is_positive() {
                 let waiting = game.in_tray().len();
                 let hover = match waiting {
-                    0 => "The in-tray: nothing put off".to_string(),
-                    1 => "The in-tray: 1 paper you slept on".to_string(),
-                    n => format!("The in-tray: {n} papers you slept on"),
+                    0 => lang::t("desk.tray.none").to_string(),
+                    1 => lang::t("desk.tray.one").to_string(),
+                    n => lang::fill("desk.tray.many", &[("n", &n)]),
                 };
                 let tray_line = ui
                     .interact(tray, egui::Id::unique("desk-tray"), egui::Sense::click())
@@ -631,7 +636,7 @@ impl LeaderApp {
         let mut asked = None;
         let mut pressed = None;
         let mut sacked = None;
-        let window = egui::Window::new("The phone")
+        let window = egui::Window::new(lang::t("desk.phone.title"))
             .open(&mut open)
             .collapsible(false)
             .resizable(false)
@@ -659,13 +664,13 @@ impl LeaderApp {
                     }
                 });
             });
-        note_window("phone window", window, below_bar);
+        note_window("phone-window", window, below_bar);
         self.view.phone = open;
 
         // The in-tray: what you put off, and when it lands on the desk again.
         if tray.is_positive() {
             let mut open = self.view.tray;
-            egui::Window::new("The in-tray")
+            egui::Window::new(lang::t("desk.tray.title"))
                 .open(&mut open)
                 .collapsible(false)
                 .resizable(false)
@@ -681,7 +686,7 @@ impl LeaderApp {
         // The statistics bureau's bulletin (#241), beside the slip it opens
         // from.
         let mut open = self.view.bulletin;
-        egui::Window::new("The bulletin")
+        egui::Window::new(lang::t("bureau.title"))
             .open(&mut open)
             .collapsible(false)
             .resizable(false)
@@ -693,7 +698,7 @@ impl LeaderApp {
         self.view.bulletin = open;
         // The voters' mood by region (#234), beside the ring it opens from.
         let mut open = self.view.moods;
-        let window = egui::Window::new("The mood of the country")
+        let window = egui::Window::new(lang::t("desk.moods"))
             .open(&mut open)
             .collapsible(false)
             .resizable(false)
@@ -703,11 +708,11 @@ impl LeaderApp {
                 let (hidden, briefed) = (self.view.hidden_stats, self.view.briefed);
                 crate::widgets::mood_grid(ui, game, hidden, briefed);
             });
-        note_window("mood window", window, below_bar);
+        note_window("mood-window", window, below_bar);
         self.view.moods = open;
         // The running crisis (#570), opened from its folder on the desk.
         let mut open = self.view.crisis;
-        egui::Window::new("The crisis folder")
+        egui::Window::new(lang::t("crisis.title"))
             .open(&mut open)
             .collapsible(false)
             .resizable(false)
@@ -721,7 +726,7 @@ impl LeaderApp {
             self.view.ministries = true;
         }
         let mut open = self.view.ministries;
-        egui::Window::new("The ministries")
+        egui::Window::new(lang::t("ministries.title"))
             .open(&mut open)
             .collapsible(false)
             .resizable(false)
@@ -736,7 +741,7 @@ impl LeaderApp {
         }
         let mut open = self.view.handover;
         let portraits = &mut self.portraits;
-        egui::Window::new("The handover file")
+        egui::Window::new(lang::t("handover.window"))
             .open(&mut open)
             .collapsible(false)
             .resizable(false)
@@ -747,7 +752,7 @@ impl LeaderApp {
                 egui::ScrollArea::vertical()
                     .max_height(room.y)
                     .min_scrolled_height(room.y)
-                    .show_fit(ui, "handover file", |ui| {
+                    .show_fit(ui, "handover-file", |ui| {
                         ui.vertical_centered(|ui| {
                             crate::widgets::handover_file(ui, game, portraits, None, |_| {});
                         });
@@ -811,18 +816,19 @@ fn note_window<R>(name: &'static str, window: Option<egui::InnerResponse<R>>, ro
 fn in_tray_section(ui: &mut egui::Ui, game: &sim::Game) {
     let tray = game.in_tray();
     if tray.is_empty() {
-        ui.label("Nothing here. Papers you sleep on wait in this tray until they come back.");
+        ui.label(lang::t("desk.tray.empty"));
         return;
     }
-    ui.label(
-        "Papers you slept on. Each comes back with its losses grown, and can't be put off again.",
-    );
+    ui.label(lang::t("desk.tray.about"));
     ui.add_space(4.0);
     let label = &game.content.world.game.turn_label;
     for (d, due) in tray {
         let when = match due.saturating_sub(game.state.turn) {
-            0 => "back any time now".to_string(),
-            n => format!("back in {n} {}", plural_turns(label, n)),
+            0 => lang::t("desk.tray.due_now").to_string(),
+            n => lang::fill(
+                "desk.tray.due",
+                &[("n", &n), ("turns", &plural_turns(label, n))],
+            ),
         };
         ui.horizontal_wrapped(|ui| {
             ui.label(RichText::new(&d.title).strong());
@@ -907,7 +913,7 @@ fn reelection_chance(ui: &mut egui::Ui, game: &sim::Game, hidden: bool, compact:
         // gives away which side of 50% the hidden chance is on.
         let word = vote_word(game);
         let (needle, color) = vote_word_look(word);
-        (word.to_string(), needle, color)
+        (word.label().to_string(), needle, color)
     } else {
         let color = if outlook.chance >= 50.0 {
             palette().good
@@ -918,35 +924,32 @@ fn reelection_chance(ui: &mut egui::Ui, game: &sim::Game, hidden: bool, compact:
         (reading, outlook.needle(), color)
     };
     let mut why = vec![if hidden {
-        "Whether you would keep office if the country voted now, \
-         allowing for how far the vote could still swing."
-            .to_string()
+        lang::t("desk.reelection.hidden").to_string()
     } else {
-        format!(
-            "{:.0}% chance of keeping office: the share of swings up to \
-             {:.0} points either way (the campaign plus {} {} still to \
-             play) in which you could govern. The needle shows {} seats \
-             against the {} needed; the line at the top is a majority.",
-            outlook.chance,
-            outlook.spread,
-            outlook.turns_left,
-            plural_turns(&cfg.turn_label, outlook.turns_left),
-            outlook.seats,
-            outlook.majority
+        lang::fill(
+            "desk.reelection.about",
+            &[
+                ("chance", &format!("{:.0}", outlook.chance)),
+                ("spread", &format!("{:.0}", outlook.spread)),
+                ("left", &outlook.turns_left),
+                ("turns", &plural_turns(&cfg.turn_label, outlook.turns_left)),
+                ("seats", &outlook.seats),
+                ("needed", &outlook.majority),
+            ],
         )
     }];
     if !hidden {
         why.push(String::new());
-        why.push(format!(
-            "If the election were held now: {:.1}% of the vote.",
-            now.yours().votes
+        why.push(lang::fill(
+            "desk.reelection.now",
+            &[("votes", &format!("{:.1}", now.yours().votes))],
         ));
         why.extend(now.explain(&game.content));
     }
     let promises = game.promises();
     if !promises.is_empty() {
         why.push(String::new());
-        why.push("Your campaign promises (break one and its voters remember):".into());
+        why.push(lang::t("desk.reelection.promises").into());
         why.extend(promises.iter().map(|p| format!("• {}", p.name)));
     }
     let why = why.join("\n");
@@ -959,7 +962,7 @@ fn reelection_chance(ui: &mut egui::Ui, game: &sim::Game, hidden: bool, compact:
     swingometer(ui, needle).on_hover_text(&why);
     let before = ui.min_rect().width();
     if !compact {
-        ui.label(RichText::new("RE-ELECTION CHANCE").chrome(Type::Label))
+        ui.label(RichText::new(lang::t("desk.reelection.title")).chrome(Type::Label))
             .on_hover_text(&why);
     }
     ui.min_rect().width() - before
@@ -1012,9 +1015,12 @@ fn clock_label(game: &sim::Game, term: u32) -> String {
     if game.content.goal().is_some() {
         let last = game.content.last_turn();
         let now = (game.state.turn + 1).min(last);
-        format!("Quarter {now} of {last}")
+        lang::fill("desk.clock.quarter", &[("now", &now), ("last", &last)])
     } else {
-        format!("Term {} of {}", term.min(cfg.terms), cfg.terms)
+        lang::fill(
+            "desk.clock.term",
+            &[("term", &term.min(cfg.terms)), ("terms", &cfg.terms)],
+        )
     }
 }
 
@@ -1023,14 +1029,19 @@ fn clock_hint(game: &sim::Game) -> String {
     let cfg = &game.content.world.game;
     match game.content.goal() {
         Some(g) => match &g.gold {
-            Some(gold) => format!("Goal: {}\nGold: {}", g.target.summary, gold.summary),
-            None => format!("Goal: {}", g.target.summary),
+            Some(gold) => lang::fill(
+                "desk.clock.goal_and_gold",
+                &[("goal", &g.target.summary), ("gold", &gold.summary)],
+            ),
+            None => lang::fill("desk.clock.goal", &[("goal", &g.target.summary)]),
         },
-        None => format!(
-            "{} {} of {} in this term",
-            cfg.turn_label,
-            game.turn_in_term(),
-            cfg.turns_per_term
+        None => lang::fill(
+            "desk.clock.turn",
+            &[
+                ("turn", &cfg.turn_label),
+                ("n", &game.turn_in_term()),
+                ("of", &cfg.turns_per_term),
+            ],
         ),
     }
 }
