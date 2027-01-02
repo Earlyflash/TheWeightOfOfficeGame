@@ -1,6 +1,6 @@
 # The Weight of Office — agent guide
 
-A political-leader simulation game (working title). Native desktop game for
+A political-leader simulation game. Native desktop game for
 **Windows and Linux**, to ship on **Steam**. Much of the development is meant
 to be done by automated agents; this file is their contract.
 

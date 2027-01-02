@@ -20,7 +20,7 @@ direction.
 | **Decisions and story** | Written with Claude, to rules about fairness and fiction that anyone can read. |
 | **Pictures** | Pixel art drawn by code that Claude wrote. We didn't use an image generator. |
 | **Music and sound** | Played by the game's own code, note by note, which Claude wrote. We didn't use a music generator. |
-| **Narration** | A computer voice made with Piper, from recordings Cori Samuel made. It reads the briefings in builds that include narration. |
+| **Narration** | An AI voice made with Piper, a speech generator, and trained on Cori Samuel's recordings. It's the only other AI tool we used. It reads the papers on your desk, and what came of your decisions, in builds that include narration. |
 | **This website** | Written and built with Claude too. |
 
 ## Where we didn't

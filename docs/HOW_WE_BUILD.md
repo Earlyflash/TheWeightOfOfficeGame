@@ -74,6 +74,7 @@ reaches `main`.
 Anyone can [suggest an idea](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/new?template=idea.yml),
 [share feedback](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/new?template=feedback.yml)
 or [report a bug](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/new?template=bug_report.yml).
+You can also [ask a question](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/new?template=question.yml).
 
 - **Nothing is built from it automatically.** The agents only build issues
   opened from Paul's account. If Paul wants yours in the game, he adds the
