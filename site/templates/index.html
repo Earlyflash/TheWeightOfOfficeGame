@@ -45,7 +45,9 @@
     <li class="frame paper"><h3>{{ o.title }}</h3><p>{{ o.text }}</p></li>
     {% endfor %}
   </ul>
+  <p>{{ pitch.questions }}</p>
   <p class="open-links">
+    <a class="button" href="{{ config.extra.ask }}">Ask a question</a>
     <a class="button" href="{{ config.extra.repo }}">Read the code</a>
     <a class="button" href="{{ get_url(path='/privacy/') }}">What we collect</a>
     <a class="button" href="{{ get_url(path='/statistics/') }}">See the statistics</a>

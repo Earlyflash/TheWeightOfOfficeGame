@@ -128,8 +128,10 @@
   <div class="press-words frame paper">
     {{ words[2] | safe }}
     {% for f in press.fact %}{% if "@" in f.text %}
-    <p>Questions, interviews or anything missing? Email <a href="mailto:{{ f.text }}">{{ f.text }}</a>.</p>
+    <p>For interviews, press questions or anything private, email <a href="mailto:{{ f.text }}">{{ f.text }}</a>.</p>
     {% endif %}{% endfor %}
+    <p>{{ pitch.questions }}</p>
+    <p class="press-links"><a class="button" href="{{ config.extra.ask }}">Ask a question</a></p>
   </div>
 </section>
 

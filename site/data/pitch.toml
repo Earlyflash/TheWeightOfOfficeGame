@@ -7,6 +7,8 @@ world = "Calder is an invented country, but you may recognise its problems: full
 openness_title = "We do things differently"
 openness_intro = "Most games ask you to take them on trust. We’d rather show you how this one is made."
 
+questions = "Questions about the game are asked and answered on GitHub, because we work in the open. Anyone can read them, and you need a free GitHub account to ask."
+
 [[openness]]
 title = "The code"
 text = "All of it is public, and so is the list of what we plan to build. Read it, build the game yourself, and follow every change as it’s made."
