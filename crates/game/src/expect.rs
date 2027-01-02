@@ -44,6 +44,11 @@ pub(crate) enum Expect {
     Independent,
     /// `questions`: the chamber is sitting (`--questions`, #208).
     Questions,
+    /// `hearing`: the inquiry sits this evening (`--inquiry`, #727).
+    Hearing,
+    /// `proved:note|out|witness|record`: the last answer given to it was
+    /// proved wrong by this.
+    Proved(sim::Proof),
     /// `projects`: the great projects are laid out to choose from (#578).
     Projects,
     /// `over`: the game has ended.
@@ -64,6 +69,11 @@ impl Expect {
             "government" => Expect::Government,
             "budget" => Expect::Budget,
             "questions" => Expect::Questions,
+            "hearing" => Expect::Hearing,
+            "proved:note" => Expect::Proved(sim::Proof::Note),
+            "proved:out" => Expect::Proved(sim::Proof::Out),
+            "proved:witness" => Expect::Proved(sim::Proof::Witness),
+            "proved:record" => Expect::Proved(sim::Proof::Record),
             "independent" => Expect::Independent,
             "projects" => Expect::Projects,
             "over" => Expect::Over,
@@ -98,6 +108,7 @@ impl Expect {
         };
         let playing = !game.is_over() && game.forming_government().is_none();
         let current = game.current_dilemma().filter(|_| playing);
+        let sits = (game.state.inquiry.as_ref()).filter(|i| i.turn == game.state.turn);
         let (met, what) = match self {
             Expect::Dilemma(id) => (
                 current.is_some_and(|d| d.id == *id),
@@ -150,6 +161,11 @@ impl Expect {
                 game.question().is_some() || !game.asked_today().is_empty(),
                 "--expect questions".into(),
             ),
+            Expect::Hearing => (sits.is_some(), "--expect hearing".into()),
+            Expect::Proved(by) => (
+                sits.and_then(|i| i.given.last()?.proved) == Some(*by),
+                format!("--expect proved:{by:?}").to_lowercase(),
+            ),
             Expect::Independent => (
                 (game.state.byelections.last())
                     .is_some_and(|b| b.independent && b.turn + 1 == game.state.turn),
@@ -166,6 +182,8 @@ impl Expect {
         let found = match self {
             Expect::Warning if current.is_some() => "no minister has a warning".into(),
             Expect::Crisis(_) if current.is_some() => "no crisis has got that far".into(),
+            Expect::Hearing => "no inquiry sits".into(),
+            Expect::Proved(_) => "nothing of the kind was shown".into(),
             Expect::Record => "no conflicting briefing has been settled".into(),
             Expect::Kept => "the last decision had no secret reason".into(),
             Expect::Revealed => "no secret reason has just come out".into(),
@@ -281,6 +299,8 @@ mod tests {
             "kept",
             "revealed",
             "government",
+            "hearing",
+            "proved:note",
             "over",
             "win",
             "typo",

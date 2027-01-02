@@ -3,7 +3,7 @@
 # said or did otherwise. Rules: crates/sim/src/inquiry.rs. Schema:
 # docs/CONTENT.md.
 #
-# Switched off until its screen (#727) and its ten decisions (#728) are in.
+# Switched off until its ten decisions (#728) are in.
 # The three decisions at the end are one example of each kind.
 
 enabled = false

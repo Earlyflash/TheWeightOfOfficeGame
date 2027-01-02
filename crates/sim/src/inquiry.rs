@@ -375,6 +375,8 @@ pub struct Hearing<'a> {
     pub number: u32,
     /// The decision it is about.
     pub origin: &'a Origin,
+    /// What you are told as it opens.
+    pub intro: String,
     pub text: String,
     /// What you can say, in [`Reply::ALL`] order.
     pub replies: [String; 3],
@@ -392,6 +394,18 @@ pub struct Testified {
     pub consequences: Vec<Consequence>,
     /// It told the country a secret you were still keeping.
     pub revealed: bool,
+}
+
+/// What proved a half-truth wrong, to put in front of the player.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Evidence {
+    pub proof: Proof,
+    /// Who signed the note or gave the statement, and their portrait
+    /// (`None` for a secret that is out or a record nobody thought of).
+    pub minister: Option<(String, String)>,
+    /// The account in the note or the statement, or the line that told the
+    /// country the secret. Empty for a record.
+    pub text: String,
 }
 
 /// Why a question can't be answered.
@@ -443,6 +457,7 @@ impl Game {
             topic,
             number: run.given.len() as u32 + 1,
             origin: &run.origin,
+            intro: run.fill(&cfg.intro),
             text: run.fill(&q.text),
             replies: Reply::ALL.map(|r| run.fill(q.reply(r))),
             counsel: (run.counsel.as_ref())
@@ -500,6 +515,65 @@ impl Game {
             consequences: changes.into_iter().map(consequence).collect(),
             revealed,
         })
+    }
+
+    /// What you said, word for word, when you gave the answer `given`.
+    pub fn testimony(&self, given: &Given) -> Option<String> {
+        let run = self.state.inquiry.as_ref()?;
+        let def = self.content.world.inquiry.decision.get(run.decision)?;
+        Some(run.fill(def.question(given.topic).reply(given.reply)))
+    }
+
+    /// What proved `given` wrong, or `None` if nothing did.
+    pub fn evidence_shown(&self, given: &Given) -> Option<Evidence> {
+        let proof = given.proved?;
+        let run = self.state.inquiry.as_ref()?;
+        let d = self.content.dilemma(&run.origin.dilemma);
+        let conflict = (self.state.conflicts.iter())
+            .find(|c| c.origin.turn == run.origin.turn && c.origin.dilemma == run.origin.dilemma);
+        let account = |i: usize| -> Option<String> {
+            let b = d?.briefings.as_ref()?;
+            Some(b.accounts.get(i)?.text.trim().to_string())
+        };
+        // Whose words they are, as the seats stood then.
+        let (minister, text) = match proof {
+            Proof::Note => {
+                let note = conflict.and_then(|c| c.note.as_ref());
+                let who = note.map(|n| (n.minister.clone(), n.holder.clone()));
+                (who, note.and_then(|n| account(n.account)))
+            }
+            Proof::Witness => {
+                let name = run.witness.get(&proof);
+                let nth = conflict.zip(name).and_then(|(c, name)| {
+                    let same = |key: &String| self.name_of(key).as_ref() == Some(name);
+                    c.holders.iter().position(same).map(|i| (c, i))
+                });
+                let face = nth.map(|(c, i)| c.holders[i].clone());
+                let who = name.map(|n| (n.clone(), face.unwrap_or_default()));
+                (who, nth.and_then(|(_, i)| account(i)))
+            }
+            Proof::Out => {
+                let line = d.and_then(|d| d.classified.as_ref());
+                (None, line.map(|c| c.revealed.trim().to_string()))
+            }
+            Proof::Record => (None, None),
+        };
+        Some(Evidence {
+            proof,
+            minister,
+            text: text.unwrap_or_default(),
+        })
+    }
+
+    /// The inquiry's report among `events` (a turn report's), and what it
+    /// found, if it came out with them.
+    pub fn inquiry_found<'a>(&self, events: &'a [LogEntry]) -> Option<(Finding, &'a LogEntry)> {
+        let run = self.state.inquiry.as_ref()?;
+        let finding = run.finding?;
+        let text = run.fill(&self.content.world.inquiry.finding(finding).text);
+        (events.iter())
+            .find(|e| e.origin.as_ref() == Some(&run.origin) && e.text == text)
+            .map(|e| (finding, e))
     }
 
     /// Open the inquiry if this is the evening for it. Call it once the next
@@ -652,10 +726,15 @@ impl Game {
         let seats = || self.content.world.advisors.iter().map(|a| a.id.as_str());
         let sits = |key: &str| seats().any(|s| self.in_cabinet(s) && self.holder_key(s) == key);
         let key = c.holders.iter().find(|key| !sits(key))?;
-        seats().find_map(|s| {
-            let last = self.state.appointed.get(s).copied().unwrap_or(0);
-            let nth = (0..=last).find(|n| self.holder_portrait_id(s, *n) == *key)?;
-            Some(self.holder_name(s, nth))
+        self.name_of(key)
+    }
+
+    /// The name behind a [`Game::holder_key`], whether or not they still sit.
+    fn name_of(&self, key: &str) -> Option<String> {
+        self.content.world.advisors.iter().find_map(|a| {
+            let last = self.state.appointed.get(&a.id).copied().unwrap_or(0);
+            let nth = (0..=last).find(|n| self.holder_portrait_id(&a.id, *n) == key)?;
+            Some(self.holder_name(&a.id, nth))
         })
     }
 

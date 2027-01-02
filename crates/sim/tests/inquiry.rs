@@ -301,6 +301,10 @@ fn it_asks_about_advice_in_writing_and_the_note_proves_you_wrong() {
         let t = g.testify(HalfTruth).unwrap();
         assert_eq!(t.given.proved, Some(Proof::Note));
         assert!(t.chair.contains("Hawk") && !t.chair.contains('{'));
+        assert_eq!(g.testimony(&t.given).unwrap(), "Partly.");
+        let e = g.evidence_shown(&t.given).unwrap();
+        assert_eq!(e.minister, Some(("Hawk".into(), "hawk".into())));
+        assert_eq!((e.proof, e.text.as_str()), (Proof::Note, "A few."));
         assert!(g.value("press") < before && !t.consequences[0].why.is_empty());
     }
     assert!(signed > 0 && hedged > 0);
@@ -367,8 +371,15 @@ fn a_secret_that_is_out_and_a_minister_who_left_are_evidence() {
     let before = run(&g).clone();
     g.state.resigned.push("dove".into());
     assert_eq!(run(&g), &before);
-    assert!(g.testify(HalfTruth).unwrap().chair.contains("Hawk"));
-    assert_eq!(g.testify(HalfTruth).unwrap().given.proved, None);
+    let t = g.testify(HalfTruth).unwrap();
+    assert!(t.chair.contains("Hawk"));
+    // Their own account, under their own face, whoever sits there now.
+    let e = g.evidence_shown(&t.given).unwrap();
+    assert_eq!(e.minister, Some(("Hawk".into(), "hawk".into())));
+    assert_eq!((e.proof, e.text.as_str()), (Proof::Witness, "A few."));
+    let t = g.testify(HalfTruth).unwrap();
+    assert_eq!(t.given.proved, None);
+    assert_eq!(g.evidence_shown(&t.given), None);
 }
 
 #[test]
@@ -421,6 +432,8 @@ fn report(chance: f32, replies: &[Reply]) -> (Option<Finding>, Game) {
         let text = def.text.trim().replace("{decision}", "The Crowd");
         let news = r.events.iter().find(|e| e.text == text).expect("news");
         assert_eq!(news.changes, def.effects);
+        let (found, entry) = g.inquiry_found(&r.events).expect("found");
+        assert!(found == f && std::ptr::eq(entry, news));
         assert_eq!(news.origin.as_ref().unwrap().dilemma, "crowd");
         assert!(g.state.flags.contains(f.flag()));
     }
