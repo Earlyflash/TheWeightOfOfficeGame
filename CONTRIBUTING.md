@@ -14,6 +14,8 @@ Anyone can suggest something: a dilemma, a feature, a fix.
    [Feedback](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/new?template=feedback.yml) or
    [Bug report](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/new?template=bug_report.yml)
    form. Say what it adds and why; you don't need to know the code.
+   Just asking? Use the
+   [Question](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/new?template=question.yml) form.
 2. **Paul reads it.** Nothing is built from it automatically. If he wants it
    in the game he adds the `accepted` label. An issue without the label
    stays open as a suggestion, and may never be built.

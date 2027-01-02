@@ -182,3 +182,45 @@ fn the_validator_wants_every_finding_answered() {
         assert!(found.contains(want), "{want}: {found}");
     }
 }
+
+#[test]
+fn the_decision_an_inquiry_asked_about_gets_a_chapter_that_says_so() {
+    use sim::inquiry::{Finding as Oath, InquiryRun};
+    let c = content();
+    let lines = &c.own_memoir.oath;
+    for (found, line) in [
+        (Oath::Candid, &lines.candid),
+        (Oath::Evasive, &lines.evasive),
+        (Oath::Misled, &lines.misled),
+    ] {
+        let mut g = finished(&c, 3);
+        assert!(chapters(&g).iter().all(|ch| ch.oath.is_none()));
+        let about = (g.state.history.iter().find(|o| !o.deputy))
+            .unwrap()
+            .clone();
+        // Nothing else to tell, so the book has room for it.
+        g.state.flags = [found.flag().to_string()].into();
+        g.state.inquiry = Some(InquiryRun {
+            turn: 14,
+            decision: 0,
+            origin: about.clone(),
+            minister: String::new(),
+            holds: [None; 3],
+            witness: Default::default(),
+            counsel: None,
+            given: Vec::new(),
+            due: 16,
+            finding: Some(found),
+        });
+        let mine = chapters(&g);
+        let asked = mine
+            .iter()
+            .find(|ch| ch.origin == about)
+            .expect("a chapter");
+        assert_eq!(asked.oath, Some(found));
+        assert!(mine.iter().filter(|ch| ch.oath.is_some()).count() == 1);
+        for told in [Telling::Stand, Telling::Own] {
+            assert!(asked.passage(&c, &told).ends_with(line.as_str()));
+        }
+    }
+}

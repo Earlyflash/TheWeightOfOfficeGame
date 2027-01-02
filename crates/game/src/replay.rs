@@ -61,6 +61,7 @@ impl LeaderApp {
                     | Step::PolicySet(_)
                     | Step::ProjectMoved(_)
                     | Step::Answered(_)
+                    | Step::Testified(_)
                     | Step::Opposition,
                 ) => {}
                 Err(e) => {

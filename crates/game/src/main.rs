@@ -152,6 +152,14 @@ struct Args {
     /// sits, with these answers given and the last one's landing on show.
     /// An automated run otherwise stays away.
     questions: Option<Vec<sim::Tone>>,
+    /// `--inquiry [ask][,truth|half|dont..]`: switch the inquiry on (#727)
+    /// and stop autoplay when it sits, at the door, or with `ask` in front
+    /// of the chair, or after these answers. With three of them and
+    /// `--report`, autoplay goes on to its report, or with `--expect over`
+    /// too, to the end of the game. Autoplay then believes
+    /// one minister wherever they disagree, asks for it in writing, and
+    /// answers question time.
+    inquiry: Option<InquiryShot>,
     /// `--byelections`: hold them (#242). An automated run otherwise has
     /// none, so its seeds keep showing what they were picked for.
     byelections: bool,
@@ -223,7 +231,7 @@ struct Args {
     /// screenshots. An "Error:" line if the report has no such page.
     report_page: Option<Result<widgets::ReportPage, String>>,
     /// Print an "Error:" line unless this is where autoplay stops
-    /// (`--expect dilemma:ID|raid:ID|papers:N|crisis:N|warning|record|kept|revealed|government|budget|projects|questions|independent|over|win`, #548).
+    /// (`--expect dilemma:ID|raid:ID|papers:N|crisis:N|warning|record|kept|revealed|government|budget|projects|questions|hearing[:ID]|proved:KIND|independent|over|win`, #548).
     expect: Vec<expect::Expect>,
     /// `--find-seed`: instead of opening the window, look for a seed that
     /// gives `--report-page` and `--expect` what they ask for.
@@ -290,8 +298,8 @@ struct Args {
     /// Paint only the title screen's backdrop, with no name or menu
     /// (`--title-scene`, with `--title-building`), for the website.
     title_scene: bool,
-    /// `--lang CODE`: the interface in content/lang/CODE.toml, or the
-    /// made-up `test` language, for this run (#79).
+    /// `--lang CODE`: the game in the language of content/lang/CODE.toml, or
+    /// the made-up `test` one, for this run (#79).
     lang: Option<String>,
     screenshot: Option<std::path::PathBuf>,
 }
@@ -382,6 +390,13 @@ impl Args {
                         it.next();
                     }
                     a.questions = Some(parse_tones(tones.as_deref()));
+                }
+                "--inquiry" => {
+                    let asked = it.peek().filter(|t| !t.starts_with("--")).cloned();
+                    if asked.is_some() {
+                        it.next();
+                    }
+                    a.inquiry = Some(InquiryShot::parse(asked.as_deref()));
                 }
                 "--projects" => {
                     let n = it.peek().and_then(|t| t.parse().ok());
@@ -504,7 +519,7 @@ impl Args {
                 },
                 "--help" | "-h" => {
                     println!(
-                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER[:region|wealth]] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N [--spend cabinet|voters]] [--back ID] [--write ID] [--chronicle] [--classic] [--no-timers] [--meters factions|cabinet] [--phone] [--tray] [--ministries] [--bulletin] [--moods] [--crisis [--crisis-folder]] [--budget [ID:LEVEL,..]] [--projects [N]] [--fund ID[:MOVE]] [--questions [TONE,..]] [--byelections] [--papers [N]] [--handover] [--sleep N] [--vote] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--unlock-all] [--choose-start] [--your-leader] [--leader] [--background ID] [--memoirs write|blame|reviews] [--hardest legacy|ask|pick|card|secret|story] [--guide [N]] [--how-to-play] [--credits] [--record [endings|dilemmas|career]] [--past-games N [--inherit]] [--seeds] [--packs] [--use-packs] [--careers [new|delete]] [--slot N] [--crash] [--consent [SHARE,CRASHES|again]] [--privacy] [--replay FILE] [--seats F] [--to-election] [--form-default] [--partners N] [--expect-over] [--report-page NAME] [--expect dilemma:ID|raid:ID|papers:N|crisis:N|warning|record|kept|revealed|government|budget|projects|questions|independent|over|win] [--find-seed] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--lang CODE] [--export-palette css]"
+                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER[:region|wealth]] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N [--spend cabinet|voters]] [--back ID] [--write ID] [--chronicle] [--classic] [--no-timers] [--meters factions|cabinet] [--phone] [--tray] [--ministries] [--bulletin] [--moods] [--crisis [--crisis-folder]] [--budget [ID:LEVEL,..]] [--projects [N]] [--fund ID[:MOVE]] [--questions [TONE,..]] [--inquiry [ask][,truth|half|dont..]] [--byelections] [--papers [N]] [--handover] [--sleep N] [--vote] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--unlock-all] [--choose-start] [--your-leader] [--leader] [--background ID] [--memoirs write|blame|reviews] [--hardest legacy|ask|pick|card|secret|story] [--guide [N]] [--how-to-play] [--credits] [--record [endings|dilemmas|career]] [--past-games N [--inherit]] [--seeds] [--packs] [--use-packs] [--careers [new|delete]] [--slot N] [--crash] [--consent [SHARE,CRASHES|again]] [--privacy] [--replay FILE] [--seats F] [--to-election] [--form-default] [--partners N] [--expect-over] [--report-page NAME] [--expect dilemma:ID|raid:ID|papers:N|crisis:N|warning|record|kept|revealed|government|budget|projects|questions|hearing[:ID]|proved:note|proved:out|proved:witness|proved:record|independent|over|win] [--find-seed] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--lang CODE] [--export-palette css]"
                     );
                     println!(
                         "Hidden stats are on by default; --show-stats starts with exact numbers."
@@ -565,6 +580,30 @@ fn parse_tones(v: Option<&str>) -> Vec<sim::Tone> {
         .collect()
 }
 
+/// `--inquiry`: how far into the hearing to go.
+#[derive(Clone, Debug, Default)]
+struct InquiryShot {
+    /// Past the door.
+    ask: bool,
+    replies: Vec<sim::Reply>,
+}
+
+impl InquiryShot {
+    fn parse(v: Option<&str>) -> InquiryShot {
+        let mut shot = InquiryShot::default();
+        for word in v.unwrap_or("").split(',') {
+            match word {
+                "ask" => shot.ask = true,
+                "truth" => shot.replies.push(sim::Reply::Truth),
+                "half" => shot.replies.push(sim::Reply::HalfTruth),
+                "dont" => shot.replies.push(sim::Reply::DontRecall),
+                _ => {}
+            }
+        }
+        shot
+    }
+}
+
 /// `1280x720` -> `[1280.0, 720.0]`.
 fn parse_size(v: &str) -> Option<[f32; 2]> {
     let (w, h) = v.split_once('x')?;
@@ -573,11 +612,12 @@ fn parse_size(v: &str) -> Option<[f32; 2]> {
 
 fn main() -> eframe::Result {
     let args = Args::parse();
-    lang::start(sim::find_content_dir().as_deref(), args.lang.as_deref());
-    crash::install(settings::settings_dir(args.automated()));
     let settings = settings::settings_dir(args.automated())
         .map(|d| Settings::load_from(&d))
         .unwrap_or_default();
+    let code = args.lang.as_deref().unwrap_or(&settings.language);
+    lang::start(sim::find_content_dir().as_deref(), Some(code));
+    crash::install(settings::settings_dir(args.automated()));
     // With --ui-scale, grow the window to match, like a hi-DPI screen.
     let z = args.ui_scale.filter(|z| *z > 0.0).unwrap_or(1.0);
     let [w, h] = args.size.unwrap_or(settings.resolution.map(|v| v as f32));
@@ -680,6 +720,8 @@ struct LeaderApp {
     telemetry: telemetry::Telemetry,
     /// How long each decision took, for the end of the game (#699).
     thinking: thinking::Thinking,
+    /// The last answer `--inquiry` gave, until the hearing shows it.
+    testified: Option<sim::Testified>,
     /// The window had focus on the last frame.
     was_focused: bool,
     /// The consent card, the privacy page and "What's sent".
@@ -712,6 +754,9 @@ impl LeaderApp {
         }
         if let Some(s) = &args.skip_subjects {
             settings.skip_subjects = s.split(',').map(str::to_string).collect();
+        }
+        if let Some(l) = &args.lang {
+            settings.language.clone_from(l);
         }
         if let Some(b) = args.title_building {
             settings.title_building = b;
@@ -899,6 +944,23 @@ impl LeaderApp {
             }
             _ => {}
         }
+        match (&app.args.inquiry, &app.game) {
+            (Some(shot), Some(game)) => {
+                if shot.ask {
+                    widgets::enter_hearing(&cc.egui_ctx, game);
+                }
+                if let Some(t) = app.testified.take() {
+                    widgets::testified(&cc.egui_ctx, game, t);
+                }
+                if let Some(n) = app.args.select {
+                    widgets::pick_reply(&cc.egui_ctx, game, n);
+                }
+            }
+            (None, Some(game)) if app.args.automated() => {
+                widgets::close_hearing(&cc.egui_ctx, game);
+            }
+            _ => {}
+        }
         match app.args.projects {
             Some(Some(n)) => widgets::pick_project(&cc.egui_ctx, n),
             None if app.args.automated() => widgets::close_projects(&cc.egui_ctx),
@@ -1011,12 +1073,13 @@ impl LeaderApp {
 
     /// Whether something else is on the desk ahead of the dilemma: the
     /// handover file, the year's budget, the great projects, question time,
-    /// or the choice between two papers.
+    /// the inquiry, or the choice between two papers.
     fn before_the_paper(&self, ctx: &egui::Context, game: &sim::Game) -> bool {
         self.handover.due(game)
             || widgets::budget_open(ctx, game)
             || widgets::projects_open(ctx, game)
             || widgets::questions_open(ctx, game)
+            || widgets::hearing_open(ctx, game)
             || widgets::evening_open(ctx, game)
     }
 
@@ -1173,6 +1236,31 @@ impl LeaderApp {
                 }
                 continue;
             }
+            if let Some(shot) = &self.args.inquiry {
+                if game.hearing().is_some() {
+                    for reply in &shot.replies {
+                        self.testified = game.testify(*reply).ok();
+                    }
+                    let waits = game.hearing().is_some() || !self.args.stop_on_report;
+                    if waits {
+                        break;
+                    }
+                }
+                // To the end, when that is what is asked for.
+                if !self.args.expect.contains(&expect::Expect::Over)
+                    && (game.state.inquiry.as_ref()).is_some_and(|i| i.finding.is_some())
+                {
+                    break;
+                }
+                // The inquiry never sits on an evening the chamber does, and
+                // the chamber would wait for ever for its answers.
+                while game.answer(sim::Tone::Deflect).is_ok() {}
+                if let Some(a) = game.accounts().first().map(|a| a.advisor.clone()) {
+                    // Refused when it was asked before; it stands either way.
+                    let _ = game.ask_in_writing(&a);
+                    let _ = game.back(Some(&a));
+                }
+            }
             if sleeps > 0 && game.can_defer() {
                 sleeps -= 1;
                 if let Ok(r) = game.defer() {
@@ -1305,6 +1393,7 @@ impl LeaderApp {
         let loaded = dir
             .ok_or_else(|| lang::t("title.no_content").to_string())
             .and_then(|d| Content::load_dir(d).map_err(|e| e.to_string()))
+            .map(lang::dilemmas)
             .and_then(|c| match args.crisis {
                 true => c.with_file(CRISIS_FIXTURE).map_err(|e| e.to_string()),
                 false => Ok(c),
@@ -1312,6 +1401,10 @@ impl LeaderApp {
             .map(|c| match args.skips_byelections() {
                 true => c.without_byelections(),
                 false => c,
+            })
+            .map(|c| match args.inquiry {
+                Some(_) => c.with_inquiry(true),
+                None => c,
             });
         match loaded {
             Ok(c) => Self {
@@ -1349,6 +1442,7 @@ impl LeaderApp {
                 audio: audio::Audio::silent(),
                 telemetry: Default::default(),
                 thinking: Default::default(),
+                testified: None,
                 was_focused: true,
                 privacy: Default::default(),
                 last_frame: std::time::Instant::now(),
@@ -1388,6 +1482,7 @@ impl LeaderApp {
                 audio: audio::Audio::silent(),
                 telemetry: Default::default(),
                 thinking: Default::default(),
+                testified: None,
                 was_focused: true,
                 privacy: Default::default(),
                 last_frame: std::time::Instant::now(),

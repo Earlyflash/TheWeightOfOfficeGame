@@ -9,6 +9,7 @@ use crate::crisis::CrisisOutcome;
 use crate::election::shortfall;
 use crate::game::{Ending, Game};
 use crate::inheritance::Inheritance;
+use crate::inquiry::{Finding, Given, Inquiry, Proof, Reply, Topic};
 use crate::projects::{ProjectDef, ProjectMove, ProjectOutcome};
 use crate::questions::Tone;
 use crate::rng::Rng;
@@ -453,6 +454,7 @@ fn play(game: &mut Game, policy: Policy, bot: &mut Rng, tally: &mut Tally) {
         }
         take_paper(game, policy, bot);
         answer_questions(game, policy, bot);
+        face_inquiry(game, policy, bot);
         let Some(d) = game.current_dilemma() else {
             break;
         };
@@ -563,6 +565,103 @@ fn answer_questions(game: &mut Game, policy: Policy, rng: &mut Rng) {
         };
         // Can't fail: there is a question.
         let _ = game.answer(tone);
+    }
+}
+
+/// Under oath. A careful bot gives the answer with the best expected result,
+/// knowing what its Justice Minister thinks the inquiry has but not what it
+/// holds. The random floor picks any answer.
+fn face_inquiry(game: &mut Game, policy: Policy, rng: &mut Rng) {
+    while game.hearing().is_some() {
+        let reply = if policy == Policy::Random {
+            Reply::ALL[rng.below(3) as usize]
+        } else {
+            best_reply(game, policy)
+        };
+        // Can't fail: there is a question.
+        let _ = game.testify(reply);
+    }
+}
+
+fn best_reply(game: &Game, policy: Policy) -> Reply {
+    let Some(run) = &game.state.inquiry else {
+        return Reply::Truth;
+    };
+    let cfg = &game.content.world.inquiry;
+    let thinks = run.counsel.as_ref().map(|(_, p)| *p);
+    let value = |fx: &Effects| score_effects(game, fx, policy, &mut game.meter_values());
+    let oath = Oath {
+        cfg,
+        thinks,
+        replies: Reply::ALL.map(|r| value(&cfg.reply(r).effects)),
+        proved: value(&cfg.proved.effects),
+        findings: Finding::ALL.map(|f| value(&cfg.finding(f).effects)),
+    };
+    let mut best = (f64::NEG_INFINITY, Reply::Truth);
+    for r in Reply::ALL {
+        let v = oath.expect(&run.given, r);
+        if v > best.0 {
+            best = (v, r);
+        }
+    }
+    best.1
+}
+
+/// What the answers to an inquiry are worth to a careful bot.
+struct Oath<'a> {
+    cfg: &'a Inquiry,
+    /// What its Justice Minister says the inquiry has (`Some(None)` =
+    /// nothing), if there is one.
+    thinks: Option<Option<Proof>>,
+    /// Each reply's own effects, in [`Reply::ALL`] order, those of a
+    /// half-truth proved wrong, and each finding's.
+    replies: [f64; 3],
+    proved: f64,
+    findings: [f64; 3],
+}
+
+impl Oath<'_> {
+    /// How likely a half-truth on `topic` is to be proved wrong, as far as
+    /// the bot can tell: it takes the minister at their word about what
+    /// there is, and allows for the chance that there is more, or that they
+    /// only say there is nothing.
+    fn risk(&self, topic: Topic) -> f64 {
+        let chance = self.cfg.chance as f64;
+        match self.thinks {
+            Some(Some(Proof::Record)) => 0.5 + 0.5 * chance,
+            Some(Some(p)) if p.covers(topic) => 1.0,
+            Some(None) => chance / 4.0,
+            _ => chance,
+        }
+    }
+
+    /// The best that can be expected from answering `reply` after `given`,
+    /// and as well as possible from then on.
+    fn expect(&self, given: &[Given], reply: Reply) -> f64 {
+        let topic = Topic::ALL[given.len()];
+        let after = |proved| {
+            let mut all = given.to_vec();
+            all.push(Given {
+                topic,
+                reply,
+                proved,
+            });
+            if all.len() == Topic::ALL.len() {
+                return self.findings[Finding::of(&all) as usize];
+            }
+            let next = Reply::ALL.map(|r| self.expect(&all, r));
+            next.into_iter().fold(f64::NEG_INFINITY, f64::max)
+        };
+        let times = given.iter().filter(|g| g.reply == reply).count() as f64 + 1.0;
+        let own = self.replies[reply as usize];
+        match reply {
+            Reply::Truth => own + after(None),
+            Reply::DontRecall => own * times + after(None),
+            Reply::HalfTruth => {
+                let p = self.risk(topic);
+                p * (self.proved + after(Some(Proof::Record))) + (1.0 - p) * (own + after(None))
+            }
+        }
     }
 }
 

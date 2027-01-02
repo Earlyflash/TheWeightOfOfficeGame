@@ -965,6 +965,10 @@ carry = [
   { flag = "farm_buyouts", kind = "unfinished", text = "Half the marsh farms have been bought out. The other half refuse to sell." },
   { flag = "managed_retreat", kind = "unfinished", text = "Some families took the money and left the floodplain. Their neighbours stayed." },
   { flag = "bank_failed", kind = "unfinished", text = "Savers who lost money in Ostrand Bank are still waiting for an answer.", unless = ["ostrand_savers_answered"] },
+  # What the inquiry found (inquiry.toml). A new finding replaces an old one.
+  { flag = "oath_candid", kind = "law", text = "Leaders give evidence in public now, since one did it well and nobody could think why not.", unless = ["oath_evasive", "oath_misled"] },
+  { flag = "oath_misled", kind = "law", text = "Misleading an inquiry is a crime now. It wasn't until a leader did it.", unless = ["oath_candid", "oath_evasive"] },
+  { flag = "oath_evasive", kind = "unfinished", text = "An inquiry ended without a straight answer, and people still write in to ask for one.", unless = ["oath_candid", "oath_misled"] },
 ]
 
 # What the Cabinet Secretary writes over the handover file, instead of the

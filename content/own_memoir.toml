@@ -20,6 +20,13 @@ stand = "I would take the same decision tomorrow. It was mine, and I will not pr
 own = "I got this one wrong, and other people had to live with it. I would give a good deal to have that day back."
 blame = "I was badly advised. {minister} sat at that table, and I listened when I should not have."
 
+# Added to the chapter that an inquiry asked you about under oath, by what it
+# found (inquiry.toml).
+[oath]
+candid = "I said so under oath, when it would have been easier not to."
+evasive = "I was asked about it under oath, and didn't quite answer."
+misled = "Under oath I left something out. They read it back to me."
+
 # The book's title, by how most of its chapters are told. "mixed" is for a
 # book with no one way in the majority.
 [titles]

@@ -12,13 +12,14 @@ use crate::pad::{Prompt, active, prompt};
 use crate::portraits::Portraits;
 use crate::style::{Type, TypeExt, large_text, palette};
 use eframe::egui::{self, Align, Key, Layout, Modifiers, RichText, Stroke, vec2};
+use sim::game::Consequence;
 use sim::questions::Answered;
 use sim::{Game, Tone};
 
 /// Between the three answers, and inside each.
 const GAP: f32 = 14.0;
 const MARGIN: f32 = 12.0;
-const FACE: f32 = 64.0;
+pub(super) const FACE: f32 = 64.0;
 
 /// The last answer while its landing is on show, and the turn's sitting put
 /// off by an automated run.
@@ -64,7 +65,7 @@ pub(crate) fn pick_tone(ctx: &egui::Context, game: &Game, n: usize) {
 }
 
 /// Running text, a size down when large text needs the room.
-fn running() -> Type {
+pub(super) fn running() -> Type {
     if large_text() {
         Type::Small
     } else {
@@ -105,12 +106,12 @@ pub(crate) fn question_card(
 }
 
 /// `text` with the player's leader written in.
-fn say(game: &Game, text: &str) -> String {
+pub(super) fn say(game: &Game, text: &str) -> String {
     game.content.leader_text(text.trim(), true)
 }
 
 /// A paper slip across the card, for what is said in the chamber.
-fn slip(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui)) {
+pub(super) fn slip(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui)) {
     let width = ui.available_width() - 2.0 * (MARGIN + EDGE);
     Pixel::new(Kind::Paper)
         .fill(palette().parchment)
@@ -125,7 +126,7 @@ fn slip(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui)) {
         });
 }
 
-fn topic(ui: &mut egui::Ui, text: &str) {
+pub(super) fn topic(ui: &mut egui::Ui, text: &str) {
     ui.label(
         RichText::new(text)
             .ty(Type::Label)
@@ -145,17 +146,8 @@ fn asked_page(
     let ctx = ui.ctx().clone();
     let cfg = &game.content.world.question_time;
     let q = game.question()?;
-    let all: Vec<usize> = (0..Tone::ALL.len()).collect();
-    let mut picked: Option<usize> = crate::memory::game(&ctx).get(picked_id(game)).flatten();
-    if !view.paused {
-        // The answers lie side by side, so left and right move between them.
-        let side = ctx.input_mut(|i| {
-            i32::from(i.consume_key(Modifiers::NONE, Key::ArrowRight))
-                - i32::from(i.consume_key(Modifiers::NONE, Key::ArrowLeft))
-        });
-        let step = if side == 0 { keys.step } else { side };
-        picked = keys::select(&all, picked, Keys { step, ..keys });
-    }
+    let picked: Option<usize> = crate::memory::game(&ctx).get(picked_id(game)).flatten();
+    let mut picked = pick(&ctx, view, keys, Tone::ALL.len(), picked);
     let mut give = keys.confirm;
     let rival = game
         .chief_rival()
@@ -188,43 +180,16 @@ fn asked_page(
         });
     }
     ui.add_space(8.0);
-    // Every answer is as tall as the wordiest, measured a frame earlier.
-    let width = ui.available_width();
-    let tall_id = egui::Id::unique(("question-height", &q.def.id, width as i32));
-    let tall: f32 = crate::memory::game(&ctx).get(tall_id).unwrap_or(0.0);
-    let mut tallest: f32 = 0.0;
-    ui.scope(|ui| {
-        ui.spacing_mut().item_spacing.x = GAP;
-        ui.columns(Tone::ALL.len(), |cols| {
-            for (n, tone) in Tone::ALL.into_iter().enumerate() {
-                let def = cfg.tone(tone);
-                let words = [
-                    def.name.clone(),
-                    say(game, q.def.answer(tone)),
-                    def.hint.clone(),
-                ];
-                let (used, clicked) = answer(&mut cols[n], n, &words, picked == Some(n), tall);
-                tallest = tallest.max(used);
-                if clicked {
-                    picked = Some(n);
-                }
-            }
-        });
-    });
-    if (tallest - tall).abs() > 0.5 {
-        crate::memory::game(&ctx).set(tall_id, tallest);
-        ctx.request_repaint();
-    }
+    let words: Vec<[String; 3]> = (Tone::ALL.into_iter())
+        .map(|tone| {
+            let def = cfg.tone(tone);
+            let said = say(game, q.def.answer(tone));
+            [def.name.clone(), said, def.hint.clone()]
+        })
+        .collect();
+    picked = answers(ui, &q.def.id, &words, picked);
     ui.add_space(if view.compact { 10.0 } else { 18.0 });
-    let hint = if active(&ctx) {
-        lang::fill("dilemma.keys.pick", &[("key", &prompt(&ctx, Prompt::Move))])
-    } else {
-        lang::fill("dilemma.keys.pick_number", &[("last", &Tone::ALL.len())])
-    };
-    let hint = lang::fill(
-        "questions.keys",
-        &[("pick", &hint), ("key", &prompt(&ctx, Prompt::Confirm))],
-    );
+    let hint = pick_hint(&ctx, words.len());
     let off = lang::t("questions.pick_first");
     give |= foot(
         ui,
@@ -236,9 +201,75 @@ fn asked_page(
     picked.filter(|_| give).map(|n| Tone::ALL[n])
 }
 
+/// What the keys make of `picked`, out of `n` answers.
+pub(super) fn pick(
+    ctx: &egui::Context,
+    view: View,
+    keys: Keys,
+    n: usize,
+    picked: Option<usize>,
+) -> Option<usize> {
+    if view.paused {
+        return picked;
+    }
+    // The answers lie side by side, so left and right move between them.
+    let side = ctx.input_mut(|i| {
+        i32::from(i.consume_key(Modifiers::NONE, Key::ArrowRight))
+            - i32::from(i.consume_key(Modifiers::NONE, Key::ArrowLeft))
+    });
+    let step = if side == 0 { keys.step } else { side };
+    let all: Vec<usize> = (0..n).collect();
+    keys::select(&all, picked, Keys { step, ..keys })
+}
+
+/// The answers side by side, each its name, what you would say and what it
+/// risks. Returns the one picked, `picked` unless another was clicked.
+pub(super) fn answers(
+    ui: &mut egui::Ui,
+    salt: impl std::hash::Hash + std::fmt::Debug,
+    words: &[[String; 3]],
+    mut picked: Option<usize>,
+) -> Option<usize> {
+    // Every answer is as tall as the wordiest, measured a frame earlier.
+    let width = ui.available_width();
+    let tall_id = egui::Id::unique(("question-height", salt, width as i32));
+    let tall: f32 = crate::memory::game(ui.ctx()).get(tall_id).unwrap_or(0.0);
+    let mut tallest: f32 = 0.0;
+    ui.scope(|ui| {
+        ui.spacing_mut().item_spacing.x = GAP;
+        ui.columns(words.len(), |cols| {
+            for (n, words) in words.iter().enumerate() {
+                let (used, clicked) = answer(&mut cols[n], n, words, picked == Some(n), tall);
+                tallest = tallest.max(used);
+                if clicked {
+                    picked = Some(n);
+                }
+            }
+        });
+    });
+    if (tallest - tall).abs() > 0.5 {
+        crate::memory::game(ui.ctx()).set(tall_id, tallest);
+        ui.ctx().request_repaint();
+    }
+    picked
+}
+
+/// Which keys pick one of `n` answers, and which gives it.
+pub(super) fn pick_hint(ctx: &egui::Context, n: usize) -> String {
+    let pick = if active(ctx) {
+        lang::fill("dilemma.keys.pick", &[("key", &prompt(ctx, Prompt::Move))])
+    } else {
+        lang::fill("dilemma.keys.pick_number", &[("last", &n)])
+    };
+    lang::fill(
+        "questions.keys",
+        &[("pick", &pick), ("key", &prompt(ctx, Prompt::Confirm))],
+    )
+}
+
 /// The card's one button, on the right, with the keys for it on the left.
 /// `ready` is `None` while the button is off. Returns true when clicked.
-fn foot(ui: &mut egui::Ui, label: &str, hint: &str, ready: Option<&str>) -> bool {
+pub(super) fn foot(ui: &mut egui::Ui, label: &str, hint: &str, ready: Option<&str>) -> bool {
     let mut clicked = false;
     ui.horizontal(|ui| {
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -308,6 +339,23 @@ fn answer(
     (used, resp.clicked())
 }
 
+/// What an answer moved, and why, on a paper slip.
+pub(super) fn effects(ui: &mut egui::Ui, game: &Game, hidden: bool, moved: &[Consequence]) {
+    for c in moved {
+        let Some(m) = game.content.meter(&c.meter) else {
+            continue;
+        };
+        let name = if hidden {
+            m.name.clone()
+        } else {
+            format!("{} {}", m.name, delta_text(c.delta))
+        };
+        let text = say(game, &format!("{name}: {}", c.why));
+        let mark = (arrow(c.delta), ink(m, c.delta));
+        icons::icon_label(ui, mark, RichText::new(text), Type::Small);
+    }
+}
+
 /// How your answer landed, and the truth of the question.
 fn landed_page(
     ui: &mut egui::Ui,
@@ -338,19 +386,7 @@ fn landed_page(
         topic(ui, verdict);
         let truth = format!("{} {}", a.truth, a.misled);
         ui.label(RichText::new(say(game, &truth)).ty(running()));
-        for c in &a.consequences {
-            let Some(m) = game.content.meter(&c.meter) else {
-                continue;
-            };
-            let name = if view.hidden_stats {
-                m.name.clone()
-            } else {
-                format!("{} {}", m.name, delta_text(c.delta))
-            };
-            let text = say(game, &format!("{name}: {}", c.why));
-            let mark = (arrow(c.delta), ink(m, c.delta));
-            icons::icon_label(ui, mark, RichText::new(text), Type::Small);
-        }
+        effects(ui, game, view.hidden_stats, &a.consequences);
     });
     if (a.minister, a.cabinet) != (0, 0) {
         ui.add_space(8.0);

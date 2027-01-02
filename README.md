@@ -62,6 +62,8 @@ the details.
 
 Playtest notes are the most useful thing you can send. Use the issue forms:
 
+- [Ask a question](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/new?template=question.yml)
+  about the game. We answer in public, because we work in the open.
 - [Share feedback](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/new?template=feedback.yml)
   on how a game felt, a dilemma that worked or didn't, or an idea.
 - [Report a bug](https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/new?template=bug_report.yml)

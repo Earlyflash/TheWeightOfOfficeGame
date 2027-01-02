@@ -232,9 +232,9 @@ impl Profile {
             .filter(|o| !o.deputy && counts(&o.dilemma))
             .filter_map(|o| {
                 let played = &game.content.dilemma(&o.dilemma)?.options;
-                let n = played.iter().position(|c| c.label == o.choice)?;
+                let n = played.iter().position(|c| c.key() == o.key())?;
                 let shipped = content.dilemma(&o.dilemma)?.options.get(n)?;
-                Some((o.dilemma.as_str(), shipped.label.as_str()))
+                Some((o.dilemma.as_str(), shipped.key()))
             })
             .collect();
         for (id, label) in picks {

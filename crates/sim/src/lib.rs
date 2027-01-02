@@ -21,6 +21,7 @@ pub mod evenings;
 pub mod forming;
 pub mod game;
 pub mod inheritance;
+pub mod inquiry;
 pub mod leader;
 pub mod leaks;
 pub mod legacy;
@@ -40,6 +41,7 @@ pub mod rotation;
 pub mod save;
 pub mod scenario;
 pub mod subjects;
+pub mod translation;
 pub mod unlocks;
 pub mod validate;
 pub mod voices;
@@ -63,6 +65,9 @@ pub use game::{
     ReshuffleError, Sacking, Seated, Snapshot, Swap, TurnReport, Upcoming,
 };
 pub use inheritance::{CarryDef, CarryKind, Inheritance};
+pub use inquiry::{
+    Evidence, Finding, Hearing, InquiryError, InquiryRun, Proof, Reply, Testified, Topic,
+};
 pub use leader::{Leader, LeaderChoices, Pronouns};
 pub use own_memoir::Memoir;
 pub use packs::{Pack, PackError, PackInfo, PackRef};

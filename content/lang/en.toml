@@ -5,6 +5,10 @@
 # the same keys. Keep each {placeholder} (in any order) and leave out what you
 # haven't translated: it stays in English. See docs/CONTENT.md, "Interface text".
 
+[language]
+# What this language calls itself, for the list in Options.
+name = "English"
+
 [common]
 back = "Back"
 page = "Page {n} of {of}"
@@ -190,6 +194,10 @@ about = "The game's papers are about real pain. Skip a subject and no paper abou
 note = "For your next new game. Your choice never leaves this computer."
 
 # The settings. An `about` has about 160 letters of room.
+[options.row.language]
+label = "Language"
+about = "The language the game is in. Takes effect after a restart."
+
 [options.row.window]
 label = "Window mode"
 about = "Windowed sits among your other windows. Borderless fills the screen but switches away quickly. Fullscreen takes the whole display."
@@ -540,6 +548,7 @@ memo = "Your deputy"
 note = "The paper you left"
 second_note = "The other paper you left"
 byelection = "Polling day"
+inquiry = "The inquiry"
 papers = "The papers"
 street = "The street"
 elsewhere = "Elsewhere"
@@ -1485,6 +1494,44 @@ papers = "In the papers"
 done = "Back to your desk"
 next = "Next question"
 go_on = "{key} to go on"
+
+# The inquiry under oath, and its report in the Courier.
+[hearing]
+before = "Before you go in"
+decision = "The decision"
+# `date` is when it was taken.
+about = "{title} · {date}"
+counsel = "{name}, {role}, walks you to the door"
+go_in = "Take the oath"
+go_in_keys = "{key} to go in"
+chair = "The chair of the inquiry"
+you = "You, under oath"
+next = "Next question"
+done = "Back to your desk"
+revealed = "You have told the country a secret you were keeping."
+
+# What proved a half-truth wrong.
+[hearing.evidence]
+title = "The evidence"
+note = "The note {name} signed"
+witness = "{name}'s statement"
+out = "What the papers have already printed"
+record = "The clerk's notes"
+record_text = "Four lines in a clerk's handwriting, with the time in the margin."
+
+[hearing.report]
+kicker = "Under oath · the inquiry reports"
+candid = "A straight answer"
+evasive = "Nothing proved, and little said"
+misled = "We were misled, says inquiry"
+answers = "Your three answers"
+unanswered = "No answer"
+disproved = "{reply}, proved wrong"
+
+[hearing.report.topic]
+told = "What you were told"
+knew = "When you knew"
+why = "Why you did it"
 
 # The reshuffle, on the phone.
 [reshuffle]

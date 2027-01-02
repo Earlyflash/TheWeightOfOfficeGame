@@ -88,7 +88,8 @@ of items waiting to be sent is `telemetry-queue.jsonl` in the save folder.
 
 Open an issue at
 <https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/new/choose> (you need a
-free GitHub account). Pick **Bug report** for something broken, or
+free GitHub account). Pick **Bug report** for something broken, **Question**
+to ask about the game, or
 **Feedback** for anything else: a dilemma that felt one-sided, a choice that
 seemed obviously right, confusing text, balance.
 

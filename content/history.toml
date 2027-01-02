@@ -243,6 +243,32 @@ biographer = "{They} let the country think that {they} had promoted a spy by mis
 opposition = "{They} gave Durmark's spy the top job in the civil service, and told us that {they} had no idea. Thirty years later we learned that even that wasn't true."
 textbook = "Elise Marrin, the head of {country}'s civil service, was exposed as a spy for Durmark. Papers opened thirty years later showed that the government had known when it appointed her."
 
+# What an inquiry said of your evidence (inquiry.toml), whatever it asked
+# about. Your own memoirs give that decision a chapter.
+[[fragment]]
+id = "dec_oath_candid"
+weight = 11
+requires = { flags = ["oath_candid"] }
+biographer = "A judge asked {them} three questions under oath, and {they} answered them. Of everything that was said about {them} in office, it was the report's one kind sentence that {they} kept."
+opposition = "{They} told an inquiry the truth, and we have been asked to say so. We only wish that {they} had told the rest of us first."
+textbook = "The {leader} gave evidence under oath to an inquiry, which praised the answers without approving of the decision. Later leaders were often compared with {them}."
+
+[[fragment]]
+id = "dec_oath_evasive"
+weight = 9
+requires = { flags = ["oath_evasive"] }
+biographer = "The inquiry was the one day {they} never liked to talk about. {They} had been careful, and nobody could say that {they} had lied. {They} knew what that was worth."
+opposition = "Asked three plain questions under oath, {they} gave three answers that nobody has understood since. The inquiry gave them a chapter of their own."
+textbook = "An inquiry into one of the {leader}'s decisions found nothing that it could prove, and complained about the evidence {they} gave. What {they} knew at the time is still argued over."
+
+[[fragment]]
+id = "dec_oath_misled"
+weight = 13
+requires = { flags = ["oath_misled"] }
+biographer = "{They} misled an inquiry, under oath, and I won't pretend otherwise. I think {they} {were} more ashamed of that afternoon than of the decision that it was about."
+opposition = "{They} swore to tell the truth, and then didn't. An inquiry says so on its first page, and we have had it framed."
+textbook = "An official inquiry found that the {leader} had misled it while under oath. The finding is usually given more space than the decision it had been asked to examine."
+
 # The devaluation (devaluation.toml): the date never came out, it did, or the
 # {leader} told everyone.
 [[fragment]]

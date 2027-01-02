@@ -153,7 +153,7 @@ impl Game {
         } else {
             // Not one a minister took on the same evening.
             let mine = self.state.history.iter().rev().find(|o| o.by.is_none());
-            mine.map(|o| (o.dilemma.clone(), o.choice.clone()))
+            mine.map(|o| (o.dilemma.clone(), o.key().to_string()))
         };
         let (content, now) = (std::sync::Arc::clone(&self.content), self.records());
         let mut moved: Vec<(usize, &str, i32)> = content

@@ -111,6 +111,8 @@ impl Tab {
             ],
             Tab::Audio => &[Row::Master, Row::Music, Row::Effects, Row::Voice, Row::Mute],
             Tab::Gameplay => &[
+                // First, so that `options_rows` can leave it out.
+                Row::Language,
                 Row::HiddenStats,
                 Row::Briefed,
                 Row::Estimates,
@@ -218,6 +220,7 @@ const SUBJECT_ROWS: [Row; sim::subjects::MAX_SUBJECTS] = [
 
 #[derive(Clone, Copy, PartialEq)]
 enum Row {
+    Language,
     Window,
     Resolution,
     UiScale,
@@ -256,6 +259,7 @@ enum Row {
 impl Row {
     fn label(self) -> &'static str {
         lang::t(match self {
+            Row::Language => "options.row.language.label",
             Row::Window => "options.row.window.label",
             Row::Resolution => "options.row.resolution.label",
             Row::UiScale => "options.row.ui_scale.label",
@@ -297,6 +301,7 @@ impl Row {
     /// does and, for a toggle, what On and Off mean.
     fn about(self) -> &'static str {
         lang::t(match self {
+            Row::Language => "options.row.language.about",
             Row::Window => "options.row.window.about",
             Row::Resolution => "options.row.resolution.about",
             Row::UiScale => "options.row.ui_scale.about",
@@ -537,12 +542,14 @@ impl LeaderApp {
         back && self.options.leave()
     }
 
-    /// The rows of the tab showing: as many subjects as the content has.
+    /// The rows of the tab showing: as many subjects as the content has, and
+    /// the language only when there is another to choose.
     fn options_rows(&self) -> &'static [Row] {
         let rows = self.options.tab.rows();
         let subjects = self.content.as_ref().map_or(0, |c| c.world.subjects.len());
         match self.options.tab {
             Tab::Subjects => &rows[..subjects.min(rows.len())],
+            Tab::Gameplay if lang::languages().len() < 2 => &rows[1..],
             _ => rows,
         }
     }
@@ -563,6 +570,10 @@ impl LeaderApp {
         let s = &self.settings;
         let v = &self.view;
         match row {
+            Row::Language => {
+                let named = lang::languages().iter().find(|(c, _)| *c == s.language);
+                Value::Choice(named.map_or(&s.language, |(_, name)| name).clone())
+            }
             Row::Window => Value::Choice(s.window.label().into()),
             Row::Resolution => Value::Choice(format!("{} x {}", s.resolution[0], s.resolution[1])),
             Row::UiScale => Value::Choice(format!("{}%", s.ui_scale)),
@@ -634,6 +645,15 @@ impl LeaderApp {
             };
         };
         match row {
+            Row::Language => {
+                let codes: Vec<&str> = (lang::languages().iter())
+                    .map(|(code, _)| code.as_str())
+                    .collect();
+                if codes.is_empty() {
+                    return;
+                }
+                s.language = cycle(&codes, s.language.as_str(), up, wrap).to_string();
+            }
             Row::Window => {
                 s.window = cycle(&WindowMode::ALL, s.window, up, wrap);
                 apply_window(ctx, s.window, s.resolution);

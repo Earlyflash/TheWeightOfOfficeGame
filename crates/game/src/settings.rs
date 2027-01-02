@@ -85,6 +85,8 @@ pub(crate) struct Settings {
     pub timers: bool,
     /// The first-game guide has been finished or skipped.
     pub guide_seen: bool,
+    /// The language's code (#79), read when the game starts.
+    pub language: String,
     /// Accessibility (#63): the colour palette, and less animation.
     pub colours: Colours,
     pub reduced_motion: bool,
@@ -135,6 +137,7 @@ impl Default for Settings {
             briefed: false,
             timers: true,
             guide_seen: false,
+            language: lang::DEFAULT.into(),
             colours: Colours::Standard,
             reduced_motion: false,
             font: BodyFont::Readable,
@@ -257,6 +260,7 @@ mod tests {
             skip_subjects: ["epidemics".to_string()].into(),
             packs: ["last_keepers".to_string()].into(),
             title_building: TitleBuilding::GlassForum,
+            language: "fr".into(),
             keys: Bindings {
                 defer: eframe::egui::Key::Q,
                 ..Bindings::default()

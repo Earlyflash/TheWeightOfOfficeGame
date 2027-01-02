@@ -349,6 +349,9 @@ pub fn validate(c: &Content) -> Vec<Issue> {
     for (at, message) in crate::questions::check(c) {
         err(at, message);
     }
+    for (at, message) in crate::inquiry::check(c) {
+        err(at, message);
+    }
     for (at, message) in crate::projects::check(c) {
         err(at, message);
     }
@@ -956,6 +959,7 @@ pub fn validate(c: &Content) -> Vec<Issue> {
     }
     settable.extend(crate::questions::flags(c).cloned());
     settable.extend(crate::classified::flags(c));
+    settable.extend(crate::inquiry::flags(c));
     for st in &c.world.newsroom.story {
         note_reads(&st.requires);
         settable.extend(st.set_flags.iter().cloned());
@@ -1098,6 +1102,7 @@ pub fn validate(c: &Content) -> Vec<Issue> {
             "partner_",
             "was_",
             "project_",
+            crate::inquiry::FLAG_PREFIX,
         ];
         let known = *f == crate::vote::RULE_BY_CABINET // for the history books
             || *f == crate::leaks::TOLERATED // the sim reads these two
@@ -1452,6 +1457,8 @@ pub fn validate(c: &Content) -> Vec<Issue> {
         }
     }
     out.extend(warnings);
+    let translations = crate::translation::check(c, &out);
+    out.extend(translations);
     out
 }
 
@@ -2163,12 +2170,12 @@ fn check_voices(c: &Content, err: &mut impl FnMut(String, String)) {
                 None => err(loc.clone(), format!("unknown dilemma '{d}'")),
                 Some(dl) => {
                     if let Some(ch) = choice
-                        && dl.options.iter().all(|o| &o.label != ch)
+                        && dl.options.iter().all(|o| o.key() != ch)
                     {
                         err(loc.clone(), format!("'{d}' has no option '{ch}'"));
                     }
                     if let Some(ch) = choice
-                        && dl.options.iter().any(|o| &o.label == ch && o.secret)
+                        && dl.options.iter().any(|o| o.key() == ch && o.secret)
                     {
                         err(
                             loc.clone(),
