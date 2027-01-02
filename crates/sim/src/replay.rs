@@ -92,6 +92,12 @@ pub enum Action {
         question: String,
         tone: crate::questions::Tone,
     },
+    /// Answered the inquiry on `topic` (see [`crate::inquiry`]). The topic is
+    /// a check, as for `Choose`.
+    Testify {
+        topic: crate::inquiry::Topic,
+        reply: crate::inquiry::Reply,
+    },
     /// After losing an election, chose to lead the opposition.
     LeadOpposition,
 }
@@ -180,6 +186,8 @@ pub enum Step {
     ProjectMoved(Box<crate::game::LogEntry>),
     /// Answered a question in the chamber.
     Answered(Box<crate::questions::Answered>),
+    /// Answered a question under oath.
+    Testified(Box<crate::inquiry::Testified>),
     /// Took up the offer to lead the opposition.
     Opposition,
 }
@@ -323,6 +331,14 @@ impl Replay {
                 game.answer(*tone)
                     .map(|a| Step::Answered(Box::new(a)))
                     .map_err(|e| diverged(format!("question `{question}`: {e}")))
+            }
+            Action::Testify { topic, reply } => {
+                if game.hearing().map(|h| h.topic) != Some(*topic) {
+                    return Err(diverged(format!("the inquiry isn't asking `{topic:?}`")));
+                }
+                game.testify(*reply)
+                    .map(|t| Step::Testified(Box::new(t)))
+                    .map_err(|e| diverged(format!("under oath: {e}")))
             }
             Action::LeadOpposition => game
                 .lead_opposition()

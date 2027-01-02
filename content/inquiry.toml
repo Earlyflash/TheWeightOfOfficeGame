@@ -1,0 +1,128 @@
+# Under oath (#726): once in a career, in the second term, an inquiry asks
+# about one decision of yours: what you were told, when you knew, and why you
+# said or did otherwise. Rules: crates/sim/src/inquiry.rs. Schema:
+# docs/CONTENT.md.
+#
+# Switched off until its screen (#727) and its ten decisions (#728) are in.
+# The three decisions at the end are one example of each kind.
+
+enabled = false
+from_turn = 3      # of the second term, counted from 1
+report_in = 2      # turns from the hearing to the report
+chance = 0.3       # that it can disprove a half-truth nothing else gives away
+title = "Under oath"
+intro = "A judge, two clerks and a jug of water. The inquiry has questions about one decision: {decision}."
+
+[truth]
+name = "The truth"
+hint = "It costs a little today, and nobody can use it against you later."
+chair = "The chair writes it down, and thanks you. The next page turns."
+effects = { press = -2 }
+why = { press = "It is an awkward thing to read over breakfast, even when it's honest." }
+
+[half_truth]
+name = "A half-truth"
+hint = "It costs nothing, unless they can show what you left out."
+chair = "The chair looks at you for a moment, and then at the clock. 'Thank you. We'll go on.'"
+
+[dont_recall]
+name = "I don't recall"
+hint = "Nobody can disprove it. Each time you say it, it sounds worse."
+chair = "'You don't recall,' the chair repeats, for the record. Somebody in the gallery laughs."
+effects = { press = -2 }
+why = { press = "The evening news counts the things you can't remember." }
+
+[proved]
+note = "The chair passes you a sheet of paper. It is the note {witness} signed for you, with the date in the corner. 'Would you like a moment?'"
+out = "'The whole country has read about this,' says the chair, quite gently. 'Would you like to give that answer again?'"
+witness = "'{witness} has left your cabinet, and has sent us a statement,' says the chair. 'It doesn't say what you have just said.'"
+record = "A clerk finds the page. Somebody took notes that evening, and kept them. The chair reads four lines aloud."
+effects = { press = -4, workers = -1, young = -1, retirees = -1 }
+why = { press = "Every bulletin runs your answer and the evidence side by side.", workers = "They'd lose their jobs for less.", young = "It is what they always said about politicians.", retirees = "You had sworn an oath." }
+
+[counsel]          # what the Justice Minister thinks it has
+minister = "justice"
+note = "There's a signed note, and I think they've got it. Don't say anything that it doesn't."
+out = "Half of this has been in the papers already. They'll have read every word. So should you."
+witness = "Somebody who was in the room has been talking to them. I'd assume they know what was said."
+record = "I think they've found something in the files. I can't tell you what it is."
+nothing = "Between ourselves, I think they're fishing. I don't believe that they have a thing."
+
+[findings.candid]  # the truth at least twice, and nothing proved wrong
+text = "The inquiry into '{decision}' reports. It doesn't say you were right. It says you answered, and that it wishes more people in public life would."
+effects = { press = 5, retirees = 2, young = 1 }
+why = { press = "The leader columns had another headline ready, and threw it away.", retirees = "You were asked a straight question and gave a straight answer.", young = "They hadn't expected that." }
+
+[findings.evasive]
+text = "The inquiry into '{decision}' reports. It can prove nothing against you, and spends a whole chapter on how hard that was to establish."
+effects = { press = -3, young = -1 }
+why = { press = "The chapter is printed in full.", young = "They have all heard an adult answer like that." }
+
+[findings.misled]  # a half-truth was proved wrong
+text = "The inquiry into '{decision}' reports. On page one it says that you misled it. The other three hundred pages say how."
+effects = { press = -4, workers = -1, young = -1, retirees = -2 }
+why = { press = "Page one is on every front page.", workers = "They want to know what else wasn't so.", young = "The word they use is shorter than 'misled'.", retirees = "An oath used to mean something." }
+
+# A secret you kept.
+[[decision]]
+dilemma = "three_ships"
+kind = "secret"
+weight = 8
+choices = ["Turn the ships away and give no reason", "Turn them away and blame the paperwork"]
+[decision.told]
+text = "Three ships of grain were waiting off Selm, and bread was dear. Before you sent them away, what had you been told about them?"
+truth = "That the grain was mouldy, and that it ruins the liver. One frightened clerk in Durmark had written to tell us."
+half_truth = "I was given the usual advice about the harbour and the price of bread. I weighed it and I decided."
+dont_recall = "There were a great many papers that week. I don't recall which of them mentioned the ships."
+[decision.knew]
+text = "When did you first know there was more to this than a cargo of cheap grain?"
+truth = "Before I signed the order. The letter was on my desk that evening, and I read it twice."
+half_truth = "One learns these things by degrees. I had a fuller picture later than I had at the time."
+dont_recall = "I don't recall the day. I remember the bread queues."
+[decision.why]
+text = "People queued from five in the morning. Why didn't you tell them why their bread had gone back to sea?"
+truth = "Four people could have written that letter. If I'd explained myself, three of them would have been asked about the fourth."
+half_truth = "I judged that an explanation would frighten people without feeding anybody."
+dont_recall = "I don't recall being asked to explain it. Perhaps I should have been."
+
+# An account you believed, and shouldn't have.
+[[decision]]
+dilemma = "port_strike"
+kind = "disputed"
+weight = 5
+[decision.told]
+text = "Your ministers disagreed about how long the dockers of Selm could hold out. What were you told?"
+truth = "Two different things. I believed {minister}, and {minister} was wrong."
+half_truth = "I was told that it was hard to say. Everybody was guessing, and so was I."
+dont_recall = "I don't recall the figures. I recall that nobody agreed on them."
+[decision.knew]
+text = "When did you know that {minister}'s account of the strike fund didn't hold up?"
+truth = "I had doubts that same evening. I told myself that there wasn't time for them."
+half_truth = "When the union filed its accounts, like everybody else."
+dont_recall = "I don't recall a moment when I knew. It came out, and we moved on."
+[decision.why]
+text = "You had two accounts in front of you. Why did you act on that one?"
+truth = "Because it suited what I already wanted to do. The other one would have cost me a harder evening."
+half_truth = "It was the better argued of the two. I would ask the same minister again."
+dont_recall = "I don't recall weighing one against the other. It was very late."
+
+# An account you had in writing.
+[[decision]]
+dilemma = "protest_capital"
+kind = "signed"
+weight = 4
+[decision.told]
+text = "On the night Liberty Square filled up, one of your ministers put an account of the crowd in writing. What did it say?"
+truth = "It said who was in the square, in plain words. {minister} signed it, and I kept it."
+half_truth = "It was a working note. It set out one view of the crowd, and there were others."
+dont_recall = "I don't recall the wording. I signed a great deal that night myself."
+[decision.knew]
+text = "When did you have that note in your hand?"
+truth = "Before I gave the order. I had asked for it. I wanted something I could hold."
+half_truth = "At some point that night. Papers were coming in until the morning."
+dont_recall = "I don't recall the hour. There was a clock in the room, and nobody was looking at it."
+[decision.why]
+text = "Why did you ask for it in writing, and then tell nobody that you had it?"
+truth = "I asked because I wasn't sure, and I said nothing because I didn't want anybody to know that."
+half_truth = "It's good practice to have things written down. I didn't think it was news."
+dont_recall = "I don't recall deciding not to mention it. Nobody asked me until today."

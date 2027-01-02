@@ -414,33 +414,40 @@ impl Game {
     }
 
     /// There is a paper on the desk and you run the country.
-    fn at_the_desk(&self) -> bool {
+    pub(crate) fn at_the_desk(&self) -> bool {
         !self.is_over()
             && !self.state.forming
             && !self.state.opposition
             && self.state.current.is_some()
     }
 
-    /// Whether question time opens this turn. Only on an evening with one
-    /// ordinary paper: never with breaking news, a crisis, an election card
-    /// or a budget waiting too. `first_turn` keeps it off the turn the great
-    /// projects are first laid out.
-    fn chamber_sits(&self) -> bool {
-        let cfg = &self.content.world.question_time;
-        let turn = self.state.turn;
-        let last = self.state.asked.last().map(|a| a.turn);
+    /// Whether there is one ordinary paper on the desk and nothing else:
+    /// never breaking news, a crisis, an election card or a new year's
+    /// budget.
+    pub(crate) fn quiet_evening(&self) -> bool {
         let new_year = (self.state.history.last())
             .is_none_or(|h| self.month_at(h.turn) / 12 < self.calendar_year());
-        cfg.enabled
-            && turn >= cfg.first_turn
-            && last.is_none_or(|l| turn - l >= cfg.every)
-            && self.at_the_desk()
+        self.at_the_desk()
             && self.state.evening.is_empty()
             && !self.crisis_turn()
             && !new_year
             && !self.campaign_quarter()
             && !self.speech_quarter()
             && self.urgent().is_none()
+    }
+
+    /// Whether question time opens this turn. Only on a quiet evening, and
+    /// never on the inquiry's (see [`crate::inquiry`]). `first_turn` keeps it
+    /// off the turn the great projects are first laid out.
+    fn chamber_sits(&self) -> bool {
+        let cfg = &self.content.world.question_time;
+        let turn = self.state.turn;
+        let last = self.state.asked.last().map(|a| a.turn);
+        cfg.enabled
+            && turn >= cfg.first_turn
+            && last.is_none_or(|l| turn - l >= cfg.every)
+            && (self.state.inquiry.as_ref()).is_none_or(|i| i.turn != turn)
+            && self.quiet_evening()
             && self.may_ask().len() >= cfg.questions as usize
     }
 
