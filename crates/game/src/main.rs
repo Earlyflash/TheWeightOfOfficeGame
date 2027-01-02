@@ -290,8 +290,8 @@ struct Args {
     /// Paint only the title screen's backdrop, with no name or menu
     /// (`--title-scene`, with `--title-building`), for the website.
     title_scene: bool,
-    /// `--lang CODE`: the interface in content/lang/CODE.toml, or the
-    /// made-up `test` language, for this run (#79).
+    /// `--lang CODE`: the game in the language of content/lang/CODE.toml, or
+    /// the made-up `test` one, for this run (#79).
     lang: Option<String>,
     screenshot: Option<std::path::PathBuf>,
 }
@@ -573,11 +573,12 @@ fn parse_size(v: &str) -> Option<[f32; 2]> {
 
 fn main() -> eframe::Result {
     let args = Args::parse();
-    lang::start(sim::find_content_dir().as_deref(), args.lang.as_deref());
-    crash::install(settings::settings_dir(args.automated()));
     let settings = settings::settings_dir(args.automated())
         .map(|d| Settings::load_from(&d))
         .unwrap_or_default();
+    let code = args.lang.as_deref().unwrap_or(&settings.language);
+    lang::start(sim::find_content_dir().as_deref(), Some(code));
+    crash::install(settings::settings_dir(args.automated()));
     // With --ui-scale, grow the window to match, like a hi-DPI screen.
     let z = args.ui_scale.filter(|z| *z > 0.0).unwrap_or(1.0);
     let [w, h] = args.size.unwrap_or(settings.resolution.map(|v| v as f32));
@@ -712,6 +713,9 @@ impl LeaderApp {
         }
         if let Some(s) = &args.skip_subjects {
             settings.skip_subjects = s.split(',').map(str::to_string).collect();
+        }
+        if let Some(l) = &args.lang {
+            settings.language.clone_from(l);
         }
         if let Some(b) = args.title_building {
             settings.title_building = b;
@@ -1305,6 +1309,7 @@ impl LeaderApp {
         let loaded = dir
             .ok_or_else(|| lang::t("title.no_content").to_string())
             .and_then(|d| Content::load_dir(d).map_err(|e| e.to_string()))
+            .map(lang::dilemmas)
             .and_then(|c| match args.crisis {
                 true => c.with_file(CRISIS_FIXTURE).map_err(|e| e.to_string()),
                 false => Ok(c),

@@ -2,6 +2,9 @@
 # with accents, so a screen that shows it is reading its words from a file.
 # It is left unfinished on purpose, to show the rest falling back to English.
 
+[language]
+name = "Tést"
+
 [common]
 back = "Bäçk"
 choose_hint = "{confirm} gôes on, {back} gôes back, {move} chööses"
@@ -31,6 +34,9 @@ about = "Cölours, fönts, spåcing and mötion, ånd sübjects to léave öut."
 
 [options.row.colours]
 label = "Cölours"
+
+[options.row.language]
+label = "Längüage"
 
 [options.row.font]
 label = "Réading fönt"

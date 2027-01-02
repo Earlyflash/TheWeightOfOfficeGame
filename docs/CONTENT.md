@@ -1837,7 +1837,8 @@ or has a cost without a `why`, a `[dilemma.deferred]` block on a dilemma with
 ministers' `briefs` or (once anyone briefs) on none, a dilemma `image` that
 isn't a PNG under `events/` or doesn't exist, an `away` option without
 `[deputy]` memos for every temperament in the cabinet, a subject that
-`world.toml` doesn't list.
+`world.toml` doesn't list, and anything wrong with a translated dilemma (see
+"Dilemmas in another language").
 
 Warnings: a subject nothing is about, overlong text/labels, missing outcome text, unreachable followups,
 every option gated, **dangling decisions** (a flag set but never read — every
@@ -1926,10 +1927,15 @@ broken file leaves the page empty rather than stopping the game.
 
 The front-end's own words (buttons, labels, notes) live in `lang/en.toml`,
 looked up by key. The simulation never reads them. Every screen is done (#79),
-and `crates/game/src/lang_lint.rs` fails on English written in the code. What
-the simulation writes (dilemmas, reports, meter names) is not translated yet.
+and `crates/game/src/lang_lint.rs` fails on English written in the code. The
+dilemmas are translated in files of their own, below. Other words from
+`content/` (`world.toml`, `press.toml`, `voices.toml`, the scenarios and so
+on) can't be translated yet.
 
 ```toml
+[language]
+name = "English"               # what it calls itself, for the list in Options
+
 [title.menu]
 quit = "Quit"                  # the key title.menu.quit
 
@@ -1943,12 +1949,50 @@ footer = "{version} · {count} dilemmas loaded · prototype build"
   joined in code: word order differs between languages.
 - Write keys out in full as literals. The tests check that each one is in
   `en.toml`, and that nothing there is unused.
-- A translation is `lang/<code>.toml` with the same keys, played with
-  `--lang <code>`. Keep every `{placeholder}`, in any order. An entry that is
+- A translation is `lang/<code>.toml` with the same keys. Options, Gameplay
+  offers every one there is (the row is hidden while there is only English)
+  and applies it on restart; `--lang <code>` plays in it for one run. Keep every `{placeholder}`, in any order. An entry that is
   missing falls back to English (debug builds list them); one that is empty,
   has other placeholders or isn't a key in English is reported and ignored.
   The tests fail on those in the files we ship.
 - `--lang test` shows a made-up, half-finished language
-  (`crates/game/fixtures/lang/test.toml`), to see which words come from a file.
+  (`crates/game/fixtures/lang/`), to see which words come from a file.
 - `en.toml` is also built into the game, so the words survive a missing
   `content/` folder.
+
+## Dilemmas in another language (`lang/<code>/dilemmas/*.toml`)
+
+A translation's dilemmas go in a folder named after its code, beside its
+`lang/<code>.toml`. The files have the shape of the English ones and are
+matched by dilemma id, so they can be split up in any way. The easiest start
+is to copy an English file and change its words:
+
+```toml
+[[dilemma]]
+id = "bombing_plot"              # the English dilemma it translates
+title = "La Saint-Jean"
+text = """..."""
+
+[[dilemma.options]]              # the same options, in the same order
+label = "Adopter la loi telle quelle"
+outcome = "..."
+why = { stability = "..." }
+```
+
+- **Leave out** what you haven't translated: it stays in English. A list
+  (options, advice, callbacks, delayed consequences) is matched by position,
+  so give it as many entries as the English has; an entry may be empty.
+- **Only words change.** Anything else (effects, flags, `advisor`, `chance`)
+  may be left out, or repeated exactly as in English. `hush` is a list of
+  words in your own language.
+- `{placeholders}` can move or be left out, but not added. Write your party as
+  `world.toml` names it ("Civic Union"): the player's own replaces it.
+- `[[crisis]]` works the same way, by crisis id.
+- `polsim validate` checks every language in `lang/`: an id that isn't in
+  English, a list of another length, a changed rule, and everything it checks
+  in the English words, such as their length. In the game, an entry that can't
+  be used is printed and stays in English.
+- The language changes no rule. Seeds, saves and replays work in all of them;
+  what is already in a career's records stays in the language it was played in.
+- In code, an option's label is not its name: use `Dilemma::taken` to find the
+  option behind a decision, and `Choice::key` to remember one.

@@ -139,6 +139,10 @@ pub struct Origin {
     pub dilemma: String,
     pub title: String,
     pub choice: String,
+    /// The option's label in English, when `choice` is a translation of it
+    /// (see [`crate::translation`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub english: Option<String>,
     /// Not your decision: your deputy took it while you were away, or the
     /// minister in `by` did.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -2250,6 +2254,7 @@ impl Game {
             dilemma: dilemma.id.clone(),
             title: dilemma.title.clone(),
             choice: choice.label.clone(),
+            english: choice.english.clone(),
             deputy: !by_you,
             by: minister.clone(),
         };
@@ -3482,7 +3487,7 @@ impl Game {
     fn origin_of(&self, flags: &[String]) -> Option<Origin> {
         self.state.history.iter().rev().find_map(|o| {
             let d = self.content.dilemma(&o.dilemma)?;
-            let c = d.options.iter().find(|c| c.label == o.choice)?;
+            let c = d.taken(o)?;
             (c.set_flags.iter().any(|f| flags.contains(f))
                 || c.promise.as_ref().is_some_and(|p| flags.contains(&p.flag)))
             .then(|| o.clone())

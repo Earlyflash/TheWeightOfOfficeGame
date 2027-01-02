@@ -1061,6 +1061,10 @@ pub struct Callback {
 #[serde(deny_unknown_fields)]
 pub struct Choice {
     pub label: String,
+    /// Its label in English, when it has been translated (see
+    /// [`crate::translation`]). Filled in by the loader, not authored.
+    #[serde(skip)]
+    pub english: Option<String>,
     #[serde(default)]
     pub description: String,
     /// Shown to the player after choosing.
@@ -1494,6 +1498,8 @@ pub struct Content {
     /// The voters by type, region and wealth band.
     groups: Vec<crate::electorate::Group>,
     version: String,
+    /// What a translation replaced (see [`crate::translation`]).
+    pub(crate) english: std::sync::Arc<crate::translation::English>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1633,6 +1639,7 @@ impl Content {
         out.skipped = self.skipped.clone();
         out.packs = self.packs.clone();
         out.art = self.art.clone();
+        out.english = self.english.clone();
         out.root = self.root.clone();
         out.scenario = Some(sc.id);
         out.refresh_version();
@@ -1647,12 +1654,22 @@ impl Content {
     }
 
     pub(crate) fn refresh_version(&mut self) {
-        self.version = fingerprint(
-            &self.world,
-            &self.dilemmas,
-            &self.scenarios,
-            self.scenario.as_deref(),
-        );
+        let active = self.scenario.as_deref();
+        let english = &self.english;
+        self.version = if english.dilemmas.is_empty() && english.crises.is_empty() {
+            fingerprint(&self.world, &self.dilemmas, &self.scenarios, active)
+        } else {
+            // The language you play in changes no rule.
+            let mut world = self.world.clone();
+            for c in &mut world.crisis {
+                if let Some(e) = english.crises.get(&c.id) {
+                    c.clone_from(e);
+                }
+            }
+            let plain = |d: &Dilemma| english.dilemmas.get(&d.id).unwrap_or(d).clone();
+            let dilemmas: Vec<_> = self.dilemmas.iter().map(plain).collect();
+            fingerprint(&world, &dilemmas, &self.scenarios, active)
+        };
         // The papers' slants steer the newsroom, so they count too.
         if !self.press.paper.is_empty() {
             self.add_to_version(&serde_json::to_string(&self.press.paper).unwrap_or_default());
@@ -1762,6 +1779,7 @@ impl Content {
             records,
             groups,
             version,
+            english: Default::default(),
         }
     }
 
@@ -1867,7 +1885,7 @@ fn parse_file<T: for<'de> Deserialize<'de>>(path: &Path) -> Result<T, ContentErr
     })
 }
 
-fn collect_toml(dir: &Path, out: &mut Vec<PathBuf>) -> std::io::Result<()> {
+pub(crate) fn collect_toml(dir: &Path, out: &mut Vec<PathBuf>) -> std::io::Result<()> {
     if !dir.exists() {
         return Ok(());
     }

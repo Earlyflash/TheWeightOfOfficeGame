@@ -12,9 +12,11 @@
 //!
 //! Nothing may call these before [`start`], or the language is settled as
 //! English: parse arguments by fixed names, not by what a label says.
-//! `lang_lint.rs` fails on English written in the code. What the simulation
-//! writes (dilemmas, scenarios) is translated apart from this.
+//! `lang_lint.rs` fails on English written in the code. The dilemmas are
+//! translated by the simulation (`sim::translation`), from a folder beside
+//! the language's file: [`dilemmas`].
 
+use sim::Content;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Display;
 use std::path::Path;
@@ -24,8 +26,42 @@ const ENGLISH: &str = include_str!("../../../content/lang/en.toml");
 /// A made-up language for screenshots and tests (`--lang test`).
 const TEST: &str = include_str!("../fixtures/lang/test.toml");
 
+/// The same for a few dilemmas.
+const TEST_DILEMMAS: &str = include_str!("../fixtures/lang/test-dilemmas.toml");
+pub(crate) const DEFAULT: &str = "en";
+
 /// The words in use, settled once at the start of a run.
 static WORDS: OnceLock<Words> = OnceLock::new();
+/// The language they are in, and every one there is to choose from.
+static CHOICE: OnceLock<Languages> = OnceLock::new();
+
+/// What Options offers.
+#[derive(Debug)]
+struct Languages {
+    /// The code this run started with.
+    code: String,
+    /// Codes and what each language calls itself, English first.
+    all: Vec<(String, String)>,
+}
+
+/// The languages to choose from: a code, and its name in that language.
+pub(crate) fn languages() -> &'static [(String, String)] {
+    CHOICE.get().map_or(&[], |c| &c.all)
+}
+
+/// `content` with its dilemmas in this run's language (see
+/// `sim::translation`). Problems are printed, never fatal.
+pub(crate) fn dilemmas(content: Content) -> Content {
+    let (content, problems) = match CHOICE.get().map_or(DEFAULT, |c| &c.code) {
+        DEFAULT => return content,
+        "test" => content.translated(&[("test-dilemmas.toml".into(), TEST_DILEMMAS.into())]),
+        code => content.in_language(code),
+    };
+    for p in problems {
+        eprintln!("{}: {}", p.location, p.message);
+    }
+    content
+}
 
 /// Words by key, such as `title.menu.quit`.
 type Entries = BTreeMap<String, String>;
@@ -51,23 +87,32 @@ pub(crate) fn fill(key: &'static str, values: &[Value]) -> String {
 /// folder, over the English built in. Problems are printed, never fatal.
 pub(crate) fn start(content: Option<&Path>, code: Option<&str>) {
     let read = |code: &str| {
-        // A code is a file name, never a path.
-        let plain = |c: char| c.is_ascii_alphanumeric() || c == '-';
         let file = format!("{code}.toml");
-        let path = content.filter(|_| code.chars().all(plain))?;
+        let path = content.filter(|_| is_code(code))?;
         std::fs::read_to_string(path.join("lang").join(file)).ok()
     };
     let mut words = Words::english();
+    let mut all = vec![(DEFAULT.to_string(), words.0["language.name"].to_string())];
+    let mut in_use = DEFAULT;
+    for code in content.map(codes).unwrap_or_default() {
+        if let Some(text) = read(&code) {
+            all.push((code.clone(), own_name(&code, &text)));
+        }
+    }
     if let Some(text) = read("en") {
         report("en", &words.lay_over(&text));
     }
-    if let Some(code) = code.filter(|c| *c != "en") {
+    if let Some(code) = code.filter(|c| *c != DEFAULT) {
         let text = match code {
             "test" => Some(TEST.to_string()),
             _ => read(code),
         };
         match text {
             Some(text) => {
+                in_use = code;
+                if all.iter().all(|(c, _)| c != code) {
+                    all.push((code.to_string(), own_name(code, &text)));
+                }
                 report(code, &words.lay_over(&text));
                 if cfg!(debug_assertions) {
                     let missing = words.missing(&text);
@@ -79,9 +124,38 @@ pub(crate) fn start(content: Option<&Path>, code: Option<&str>) {
             None => eprintln!("lang {code}: no content/lang/{code}.toml; using English"),
         }
     }
-    if WORDS.set(words).is_err() {
+    let choice = Languages {
+        code: in_use.to_string(),
+        all,
+    };
+    if WORDS.set(words).is_err() || CHOICE.set(choice).is_err() {
         eprintln!("lang: words were shown before the language was settled");
     }
+}
+
+/// Whether `code` can name a language: it is a file's name, never a path.
+fn is_code(code: &str) -> bool {
+    !code.is_empty() && (code.chars()).all(|c| c.is_ascii_alphanumeric() || c == '-')
+}
+
+/// The translations in the content folder, in order.
+fn codes(content: &Path) -> Vec<String> {
+    let mut out: Vec<String> = std::fs::read_dir(content.join("lang"))
+        .into_iter()
+        .flatten()
+        .filter_map(|e| Some(e.ok()?.path()))
+        .filter(|p| p.extension().is_some_and(|e| e == "toml"))
+        .filter_map(|p| Some(p.file_stem()?.to_str()?.to_string()))
+        .filter(|c| c != DEFAULT && is_code(c))
+        .collect();
+    out.sort();
+    out
+}
+
+/// What a language file calls its language, or else its code.
+fn own_name(code: &str, text: &str) -> String {
+    let named = parse(text).unwrap_or_default().remove("language.name");
+    (named.filter(|n| !n.trim().is_empty())).unwrap_or_else(|| code.to_string())
 }
 
 fn report(code: &str, problems: &[String]) {
@@ -264,6 +338,26 @@ mod tests {
         let got = substitute(text, &[("a", &"{b}"), ("b", &2)]);
         assert_eq!(got, "2 before {b}, 2");
         assert_eq!(substitute("no {end", &[]), "no {end");
+    }
+
+    #[test]
+    fn a_language_goes_by_its_own_name() {
+        let named = "[language]\nname = \"Français\"";
+        assert_eq!(own_name("fr", named), "Français");
+        assert_eq!(own_name("fr", "[title"), "fr");
+        assert_eq!(own_name("test", TEST), "Tést");
+        assert!(is_code("pt-BR") && !is_code("../en") && !is_code(""));
+        let content = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../content");
+        assert!(!codes(&content).contains(&DEFAULT.to_string()));
+    }
+
+    /// The made-up dilemmas still match the English ones.
+    #[test]
+    fn the_test_dilemmas_can_be_used() {
+        let content = Content::load_dir(sim::find_content_dir().unwrap()).unwrap();
+        let file = ("test-dilemmas.toml".into(), TEST_DILEMMAS.into());
+        let (_, problems) = content.translated(&[file]);
+        assert!(problems.is_empty(), "{problems:#?}");
     }
 
     /// The fonts draw the letters European languages add to English.

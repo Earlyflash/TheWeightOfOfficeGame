@@ -234,7 +234,7 @@ fn decision(game: &Game, f: &legacy::Fragment) -> Option<usize> {
     st.history.iter().rposition(|o| {
         let made = || {
             let d = game.content.dilemma(&o.dilemma)?;
-            d.options.iter().find(|c| c.label == o.choice)
+            d.taken(o)
         };
         let chosen = || made().is_some_and(|c| flags.iter().any(|f| sets(c, f)));
         !o.deputy && (chosen() || settled(o))

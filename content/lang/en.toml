@@ -5,6 +5,10 @@
 # the same keys. Keep each {placeholder} (in any order) and leave out what you
 # haven't translated: it stays in English. See docs/CONTENT.md, "Interface text".
 
+[language]
+# What this language calls itself, for the list in Options.
+name = "English"
+
 [common]
 back = "Back"
 page = "Page {n} of {of}"
@@ -190,6 +194,10 @@ about = "The game's papers are about real pain. Skip a subject and no paper abou
 note = "For your next new game. Your choice never leaves this computer."
 
 # The settings. An `about` has about 160 letters of room.
+[options.row.language]
+label = "Language"
+about = "The language the game is in. Takes effect after a restart."
+
 [options.row.window]
 label = "Window mode"
 about = "Windowed sits among your other windows. Borderless fills the screen but switches away quickly. Fullscreen takes the whole display."

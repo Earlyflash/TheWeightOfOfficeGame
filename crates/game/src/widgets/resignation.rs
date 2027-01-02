@@ -65,7 +65,7 @@ pub(super) fn departures(game: &Game, r: &TurnReport) -> Vec<Departure> {
                 .map_or_else(String::new, |a| a.role.clone());
             let warned = |o: &sim::game::Origin| -> Option<String> {
                 let d = game.content.dilemma(&o.dilemma)?;
-                let choice = d.options.iter().find(|x| x.label == o.choice)?;
+                let choice = d.taken(o)?;
                 choice
                     .advice
                     .iter()

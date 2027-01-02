@@ -235,9 +235,12 @@ impl Content {
     pub(crate) fn reword_stories(&mut self, change: &impl Fn(&str) -> String) {
         for d in &mut self.dilemmas {
             if let Some(mut new) = reword(d, change) {
-                // Neither is serialised, so both are carried over.
+                // None of these is serialised, so all are carried over.
                 new.source.clone_from(&d.source);
                 new.image.clone_from(&d.image);
+                for (c, old) in new.options.iter_mut().zip(&d.options) {
+                    c.english = old.english.as_deref().map(change);
+                }
                 *d = new;
             }
         }

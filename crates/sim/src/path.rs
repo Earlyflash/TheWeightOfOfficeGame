@@ -14,7 +14,7 @@
 //! with no hashing and a fixed order throughout.
 
 use crate::content::{Callback, Choice, Content, Dilemma, Effects, Requirements};
-use crate::game::Game;
+use crate::game::{Game, Origin};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// At most this many unseen dilemmas hang off one decision, so the map
@@ -121,12 +121,8 @@ fn choice_sets(d: &Dilemma, c: &Choice) -> BTreeSet<String> {
     out
 }
 
-fn chosen<'a>(content: &'a Content, dilemma: &str, label: &str) -> Option<&'a Choice> {
-    content
-        .dilemma(dilemma)?
-        .options
-        .iter()
-        .find(|o| o.label == label)
+fn chosen<'a>(content: &'a Content, o: &Origin) -> Option<&'a Choice> {
+    content.dilemma(&o.dilemma)?.taken(o)
 }
 
 /// Builds the map of a game (normally a finished one).
@@ -154,11 +150,7 @@ pub fn decision_graph(game: &Game) -> DecisionGraph {
         });
     }
     let decisions = st.history.len();
-    let picks: Vec<Option<&Choice>> = st
-        .history
-        .iter()
-        .map(|o| chosen(content, &o.dilemma, &o.choice))
-        .collect();
+    let picks: Vec<Option<&Choice>> = st.history.iter().map(|o| chosen(content, o)).collect();
     let sets: Vec<BTreeSet<String>> = (st.history.iter().zip(&picks))
         .map(|(o, c)| {
             let d = content.dilemma(&o.dilemma);

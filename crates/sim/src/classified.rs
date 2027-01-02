@@ -142,7 +142,7 @@ impl Game {
     /// it is a `secret` option, or the reason for it hasn't come out.
     pub fn kept_from_public(&self, o: &Origin) -> Option<&Choice> {
         let d = self.content.dilemma(&o.dilemma)?;
-        let c = d.options.iter().find(|c| c.label == o.choice)?;
+        let c = d.taken(o)?;
         let kept = |k: &Kept| k.origin.dilemma == o.dilemma && k.origin.turn == o.turn && !k.out;
         (c.secret || self.state.kept.iter().any(kept)).then_some(c)
     }
@@ -309,7 +309,7 @@ fn check_dilemma(c: &Content, d: &Dilemma, s: &Classified, err: &mut dyn FnMut(S
     }
     let told: BTreeSet<&str> = (d.options.iter())
         .filter(|o| o.tells)
-        .map(|o| o.label.as_str())
+        .map(Choice::key)
         .collect();
     for l in c.voices.line.iter().filter(|l| {
         l.dilemma.as_deref() == Some(d.id.as_str())
