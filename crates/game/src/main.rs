@@ -155,7 +155,8 @@ struct Args {
     /// `--inquiry [ask][,truth|half|dont..]`: switch the inquiry on (#727)
     /// and stop autoplay when it sits, at the door, or with `ask` in front
     /// of the chair, or after these answers. With three of them and
-    /// `--report`, autoplay goes on to its report. Autoplay then believes
+    /// `--report`, autoplay goes on to its report, or with `--expect over`
+    /// too, to the end of the game. Autoplay then believes
     /// one minister wherever they disagree, asks for it in writing, and
     /// answers question time.
     inquiry: Option<InquiryShot>,
@@ -230,7 +231,7 @@ struct Args {
     /// screenshots. An "Error:" line if the report has no such page.
     report_page: Option<Result<widgets::ReportPage, String>>,
     /// Print an "Error:" line unless this is where autoplay stops
-    /// (`--expect dilemma:ID|raid:ID|papers:N|crisis:N|warning|record|kept|revealed|government|budget|projects|questions|hearing|proved:KIND|independent|over|win`, #548).
+    /// (`--expect dilemma:ID|raid:ID|papers:N|crisis:N|warning|record|kept|revealed|government|budget|projects|questions|hearing[:ID]|proved:KIND|independent|over|win`, #548).
     expect: Vec<expect::Expect>,
     /// `--find-seed`: instead of opening the window, look for a seed that
     /// gives `--report-page` and `--expect` what they ask for.
@@ -518,7 +519,7 @@ impl Args {
                 },
                 "--help" | "-h" => {
                     println!(
-                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER[:region|wealth]] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N [--spend cabinet|voters]] [--back ID] [--write ID] [--chronicle] [--classic] [--no-timers] [--meters factions|cabinet] [--phone] [--tray] [--ministries] [--bulletin] [--moods] [--crisis [--crisis-folder]] [--budget [ID:LEVEL,..]] [--projects [N]] [--fund ID[:MOVE]] [--questions [TONE,..]] [--inquiry [ask][,truth|half|dont..]] [--byelections] [--papers [N]] [--handover] [--sleep N] [--vote] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--unlock-all] [--choose-start] [--your-leader] [--leader] [--background ID] [--memoirs write|blame|reviews] [--hardest legacy|ask|pick|card|secret|story] [--guide [N]] [--how-to-play] [--credits] [--record [endings|dilemmas|career]] [--past-games N [--inherit]] [--seeds] [--packs] [--use-packs] [--careers [new|delete]] [--slot N] [--crash] [--consent [SHARE,CRASHES|again]] [--privacy] [--replay FILE] [--seats F] [--to-election] [--form-default] [--partners N] [--expect-over] [--report-page NAME] [--expect dilemma:ID|raid:ID|papers:N|crisis:N|warning|record|kept|revealed|government|budget|projects|questions|hearing|proved:note|proved:out|proved:witness|proved:record|independent|over|win] [--find-seed] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--lang CODE] [--export-palette css]"
+                        "leader [--seed N] [--autoplay N] [--report] [--estimates] [--briefed] [--hidden-stats] [--poll TIER[:region|wealth]] [--reshuffle ID] [--swap A,B] [--sack-pick ID] [--continue] [--splash] [--ui-scale F] [--size WxH] [--select N [--spend cabinet|voters]] [--back ID] [--write ID] [--chronicle] [--classic] [--no-timers] [--meters factions|cabinet] [--phone] [--tray] [--ministries] [--bulletin] [--moods] [--crisis [--crisis-folder]] [--budget [ID:LEVEL,..]] [--projects [N]] [--fund ID[:MOVE]] [--questions [TONE,..]] [--inquiry [ask][,truth|half|dont..]] [--byelections] [--papers [N]] [--handover] [--sleep N] [--vote] [--pause] [--pause-options] [--options [TAB[:ROW]]] [--scenario ID] [--unlock-all] [--choose-start] [--your-leader] [--leader] [--background ID] [--memoirs write|blame|reviews] [--hardest legacy|ask|pick|card|secret|story] [--guide [N]] [--how-to-play] [--credits] [--record [endings|dilemmas|career]] [--past-games N [--inherit]] [--seeds] [--packs] [--use-packs] [--careers [new|delete]] [--slot N] [--crash] [--consent [SHARE,CRASHES|again]] [--privacy] [--replay FILE] [--seats F] [--to-election] [--form-default] [--partners N] [--expect-over] [--report-page NAME] [--expect dilemma:ID|raid:ID|papers:N|crisis:N|warning|record|kept|revealed|government|budget|projects|questions|hearing[:ID]|proved:note|proved:out|proved:witness|proved:record|independent|over|win] [--find-seed] [--calendar [S]] [--red-box [S]] [--cabinet-room [--scene-time S]] [--screenshot out.png] [--office-scene SEASON,LIGHT] [--lang CODE] [--export-palette css]"
                     );
                     println!(
                         "Hidden stats are on by default; --show-stats starts with exact numbers."
@@ -1245,7 +1246,10 @@ impl LeaderApp {
                         break;
                     }
                 }
-                if (game.state.inquiry.as_ref()).is_some_and(|i| i.finding.is_some()) {
+                // To the end, when that is what is asked for.
+                if !self.args.expect.contains(&expect::Expect::Over)
+                    && (game.state.inquiry.as_ref()).is_some_and(|i| i.finding.is_some())
+                {
                     break;
                 }
                 // The inquiry never sits on an evening the chamber does, and

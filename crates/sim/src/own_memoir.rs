@@ -14,6 +14,7 @@
 
 use crate::content::{Content, Effects, MeterRef};
 use crate::game::{Game, Origin};
+use crate::inquiry::Finding as Oath;
 use crate::legacy::{self, Part, Voice};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
@@ -65,6 +66,8 @@ pub struct Chapter {
     /// Who can be blamed: those who argued for it first. Empty when nobody
     /// spoke, or in a game saved before it was written down.
     pub table: Vec<Witness>,
+    /// An inquiry asked you about this decision under oath, and found this.
+    pub oath: Option<Oath>,
 }
 
 /// How a chapter was told, and whether the record backs it.
@@ -127,6 +130,26 @@ pub struct Passages {
     pub blame: String,
 }
 
+/// What you add to the chapter an inquiry asked about ([`crate::inquiry`]),
+/// by what it found.
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct OathLines {
+    pub candid: String,
+    pub evasive: String,
+    pub misled: String,
+}
+
+impl OathLines {
+    fn after(&self, found: Oath) -> &str {
+        match found {
+            Oath::Candid => &self.candid,
+            Oath::Evasive => &self.evasive,
+            Oath::Misled => &self.misled,
+        }
+    }
+}
+
 /// The book's titles, by how most of it is told.
 #[derive(Debug, Clone, Default, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -163,6 +186,8 @@ pub struct OwnMemoir {
     pub by: Bylines,
     #[serde(default)]
     pub passages: Passages,
+    #[serde(default)]
+    pub oath: OathLines,
     #[serde(default)]
     pub titles: Titles,
     #[serde(default)]
@@ -216,8 +241,15 @@ fn sets(c: &crate::content::Choice, flag: &String) -> bool {
         || (c.callbacks.iter()).any(|cb| cb.set_flags.contains(flag) || later(&cb.delayed))
 }
 
+/// The decision an inquiry reported on, and what it found.
+fn sworn(game: &Game) -> Option<(&Origin, Oath)> {
+    let run = game.state.inquiry.as_ref()?;
+    Some((&run.origin, run.finding?))
+}
+
 /// The decision of yours that a history fragment is about: the latest that
-/// set one of the flags it reads, or your last on a crisis whose end did.
+/// set one of the flags it reads, your last on a crisis whose end did, or
+/// the one an inquiry asked about if it reads what that found.
 fn decision(game: &Game, f: &legacy::Fragment) -> Option<usize> {
     let st = &game.state;
     let r = &f.requires;
@@ -231,7 +263,11 @@ fn decision(game: &Game, f: &legacy::Fragment) -> Option<usize> {
                 && end().is_some_and(|e| flags.iter().any(|f| e.set_flags.contains(f)))
         })
     };
+    let asked = sworn(game).filter(|(_, found)| flags.iter().any(|f| *f == found.flag()));
     st.history.iter().rposition(|o| {
+        if asked.is_some_and(|(about, _)| about == o) {
+            return true;
+        }
         let made = || {
             let d = game.content.dilemma(&o.dilemma)?;
             d.taken(o)
@@ -269,6 +305,9 @@ pub fn chapters(game: &Game) -> Vec<Chapter> {
                 }
             };
             Chapter {
+                oath: sworn(game)
+                    .filter(|(about, _)| **about == origin)
+                    .map(|(_, found)| found),
                 origin,
                 fragment: f.id.clone(),
                 harmed: game.harm(&changes, &[]) < 0,
@@ -301,10 +340,14 @@ impl Chapter {
     /// The chapter itself, in your own words.
     pub fn passage(&self, content: &Content, telling: &Telling) -> String {
         let p = &content.own_memoir.passages;
-        match telling {
+        let told = match telling {
             Telling::Stand => p.stand.clone(),
             Telling::Own => p.own.clone(),
             Telling::Blame(name) => p.blame.replace("{minister}", name),
+        };
+        match self.oath.map(|found| content.own_memoir.oath.after(found)) {
+            Some(line) if !line.is_empty() => format!("{told} {line}"),
+            _ => told,
         }
     }
 }
@@ -399,6 +442,7 @@ fn titles<'a>(all: &'a Titles, tellings: &[Telling]) -> &'a [String] {
 /// The longest a review line, a passage and a closing line may be, so the
 /// page fits at the largest text.
 const MAX_LINE: usize = 135;
+const MAX_OATH: usize = 60;
 const MAX_CLOSING: usize = 80;
 const MAX_TITLE: usize = 28;
 
@@ -426,6 +470,13 @@ pub(crate) fn check(c: &Content, err: &mut impl FnMut(String)) {
     look("passage own", &p.own, MAX_LINE, &[], &[]);
     let who = ["{minister}"];
     look("passage blame", &p.blame, MAX_LINE, &who, &who);
+    // Only a game with an inquiry needs them.
+    if !c.world.inquiry.is_empty() {
+        for found in Oath::ALL {
+            let loc = format!("oath {found:?}").to_lowercase();
+            look(&loc, m.oath.after(found), MAX_OATH, &[], &[]);
+        }
+    }
     let t = &m.titles;
     for (kind, list) in [
         ("stand", &t.stand),

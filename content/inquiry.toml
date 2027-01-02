@@ -3,10 +3,12 @@
 # said or did otherwise. Rules: crates/sim/src/inquiry.rs. Schema:
 # docs/CONTENT.md.
 #
-# Switched off until its ten decisions (#728) are in.
-# The three decisions at the end are one example of each kind.
+# The decisions at the end (#728) are all it can ask about. A secret weighs
+# most, then advice you had in writing, then an account you wrongly believed,
+# so the last is asked about only when there is nothing better. Each question
+# has to work whether or not a secret has come out since.
 
-enabled = false
+enabled = true
 from_turn = 3      # of the second term, counted from 1
 report_in = 2      # turns from the hearing to the report
 chance = 0.3       # that it can disprove a half-truth nothing else gives away
@@ -17,8 +19,8 @@ intro = "A judge, two clerks and a jug of water. The inquiry has questions about
 name = "The truth"
 hint = "It costs a little today, and nobody can use it against you later."
 chair = "The chair writes it down, and thanks you. The next page turns."
-effects = { press = -2 }
-why = { press = "It is an awkward thing to read over breakfast, even when it's honest." }
+effects = { press = -1, business = -1 }
+why = { press = "It is an awkward thing to read over breakfast, even when it's honest.", business = "Lenders get nervous when a leader says 'I knew' out loud." }
 
 [half_truth]
 name = "A half-truth"
@@ -29,8 +31,8 @@ chair = "The chair looks at you for a moment, and then at the clock. 'Thank you.
 name = "I don't recall"
 hint = "Nobody can disprove it. Each time you say it, it sounds worse."
 chair = "'You don't recall,' the chair repeats, for the record. Somebody in the gallery laughs."
-effects = { press = -2 }
-why = { press = "The evening news counts the things you can't remember." }
+effects = { press = -2, young = -1 }
+why = { press = "The evening news counts the things you can't remember.", young = "By the evening it's what they say when they haven't done their homework." }
 
 [proved]
 note = "The chair passes you a sheet of paper. It is the note {witness} signed for you, with the date in the corner. 'Would you like a moment?'"
@@ -110,7 +112,7 @@ dont_recall = "I don't recall weighing one against the other. It was very late."
 [[decision]]
 dilemma = "protest_capital"
 kind = "signed"
-weight = 4
+weight = 6
 [decision.told]
 text = "On the night Liberty Square filled up, one of your ministers put an account of the crowd in writing. What did it say?"
 truth = "It said who was in the square, in plain words. {minister} signed it, and I kept it."
@@ -126,3 +128,173 @@ text = "Why did you ask for it in writing, and then tell nobody that you had it?
 truth = "I asked because I wasn't sure, and I said nothing because I didn't want anybody to know that."
 half_truth = "It's good practice to have things written down. I didn't think it was news."
 dont_recall = "I don't recall deciding not to mention it. Nobody asked me until today."
+
+# The crown, in the week before it was cut.
+[[decision]]
+dilemma = "crown_friday"
+kind = "secret"
+weight = 8
+choices = ["Say the crown is safe, and cut it on Friday", "Refuse to comment, and cut it on Friday"]
+[decision.told]
+text = "In the week before the crown was cut, what had you been told about it?"
+truth = "That it would lose a fifth of its value on the Friday night. If anybody heard first, there'd be nothing left to save."
+half_truth = "I was told that it was under pressure. So was everybody who read a newspaper."
+dont_recall = "I don't recall one conversation about it. I recall a great many."
+[decision.knew]
+text = "On which day did you know what would happen on the Friday?"
+truth = "Before a reporter asked me whether the crown was safe. I knew when I answered him."
+half_truth = "Nothing is certain with a currency until it's done. I knew on the Friday, when it was."
+dont_recall = "I don't recall which day. It was a long week, and the days were all the same colour."
+[decision.why]
+text = "People signed for houses that week, in crowns they thought were safe. Why weren't they warned?"
+truth = "I couldn't warn them without warning the people who were betting against them. I chose, and they paid for it."
+half_truth = "No government comments on its currency. If it did that once, it would have to do it every day."
+dont_recall = "I don't recall anyone raising those families with me. That may be the worst thing I say today."
+
+# Elise Marrin, promoted, passed over or given a medal.
+[[decision]]
+dilemma = "good_servant"
+kind = "secret"
+weight = 8
+[decision.told]
+text = "Elise Marrin was due the top job in the civil service. What had you been told about her before you decided?"
+truth = "That she had been sending my papers to Durmark for six years."
+half_truth = "That she was able, and very well liked. Both of those were so."
+dont_recall = "I don't recall a particular paper about her. Everybody had something kind to say."
+[decision.knew]
+text = "When did you first know that this was no ordinary appointment?"
+truth = "Before she did. I had her file on my desk, and she had brought it in with the tea."
+half_truth = "One hears things about everybody who gets near a job like that. I took my time, as I should."
+dont_recall = "I don't recall a moment. She had been bringing me my papers every morning for years."
+[decision.why]
+text = "Why did you never explain what you had decided about her?"
+truth = "Because only one man could have told us, and the people he worked for can count to one."
+half_truth = "I don't discuss anybody's career in public. I'd want the same done for me."
+dont_recall = "I don't recall being asked to. People are polite when they're puzzled."
+
+# The talks with Durmark, wherever they led.
+[[decision]]
+dilemma = "lake_house"
+kind = "secret"
+weight = 8
+[decision.told]
+text = "While soldiers were dying at Kessel Pass, what had you been told about the chances of it ending?"
+truth = "That there was one. Their envoy and ours had been in the same kitchen, and both of them wanted to go home."
+half_truth = "That they were poor, as they had been for forty years. I was told to hope, and I did."
+dont_recall = "I don't recall anybody giving me odds. I recall the telegrams."
+[decision.knew]
+text = "When did you know that Durmark might be willing to stop?"
+truth = "Long before anybody else here did. I let the country go on thinking that there was no chance of it."
+half_truth = "One reads signs. There had been a few that year, and most signs turn out to be nothing."
+dont_recall = "I don't recall a day. Nobody rang a bell."
+[decision.why]
+text = "Families at Kessel were burying their sons. Why didn't you tell them what you knew?"
+truth = "Because Durmark's generals would have heard it too, and there'd have been nobody left to make peace with."
+half_truth = "I didn't want to offer them a hope that I couldn't be sure of keeping."
+dont_recall = "I don't recall deciding not to. I recall not being able to look at them."
+
+# Joss Tannen, left in his cell, pardoned or let out on a fault.
+[[decision]]
+dilemma = "wrong_man"
+kind = "secret"
+weight = 8
+[decision.told]
+text = "Joss Tannen was serving life for the warehouse fire in Selm. What had you been told about his case?"
+truth = "That he hadn't set it. The police knew, because one of theirs was sitting with the people who had."
+half_truth = "That he had appealed before, and would again. It's all in the file."
+dont_recall = "I don't recall the file well. There were forty like it."
+[decision.knew]
+text = "When did you know that there was more to it than another appeal?"
+truth = "The evening they brought it to me. I remember thinking that he'd be having his supper."
+half_truth = "There's more in every case, if you read far enough. I read as far as I was asked to."
+dont_recall = "I don't recall when I read it. I sign things that I have only read once."
+[decision.why]
+text = "Whatever you decided about Joss Tannen, you never told the country why. Why not?"
+truth = "Because our officer was still with them. One true word from me, and she'd have been dead by the morning."
+half_truth = "It isn't for somebody in my job to argue a case in the newspapers. That's what courts are for."
+dont_recall = "I don't recall being asked before today. I think about him more often than that."
+
+# The tablets, shared out, kept quiet about or bought from under Brask.
+[[decision]]
+dilemma = "eleven_days"
+kind = "secret"
+weight = 8
+[decision.told]
+text = "Some chemists were asking people to come back tomorrow. What had you been told about the tablets they wanted?"
+truth = "That there were eleven days of them left in the whole country, and three weeks until the next box."
+half_truth = "That deliveries were tight, and that people were working on it. Both of those were so."
+dont_recall = "I don't recall the number. I recall being told not to say it."
+[decision.knew]
+text = "When did you know that it was more than a late delivery?"
+truth = "On the first day, before a single chemist did."
+half_truth = "It became clearer as the days went on. I don't think there was one moment."
+dont_recall = "I don't recall which day it was. I did count them at the time."
+[decision.why]
+text = "The people who take those tablets could have stayed off ladders. Why weren't they told?"
+truth = "If I'd said it aloud, the shelves would have been empty by evening. Some of them would have had none at all."
+half_truth = "I didn't want to frighten anybody over something that we expected to put right."
+dont_recall = "I don't recall anyone arguing for it. I don't recall asking, either."
+
+# Ines Moravec, who had asked you not to tell.
+[[decision]]
+dilemma = "moravec_ill"
+kind = "secret"
+weight = 8
+[decision.told]
+text = "Ines Moravec read out a wrong figure in the chamber, and people drew their own conclusions. What had you been told?"
+truth = "That she was ill, and might have a year. She told me herself, with the door shut."
+half_truth = "That she had misread a line. Anybody can misread a line."
+dont_recall = "I don't recall what was said. I recall that she shut the door."
+[decision.knew]
+text = "When did you know that it was more than a slip?"
+truth = "Within the week. After that, I read every story about her knowing what was wrong with it."
+half_truth = "I had no complaint about her work. I kept an eye on it, as I would on anybody's."
+dont_recall = "I don't recall the date. I wasn't thinking about dates."
+[decision.why]
+text = "The papers said that she drank. Why did you let them go on saying it?"
+truth = "Because she had asked me not to tell anyone. It was hers to tell. I still think so, and I've just told you."
+half_truth = "If I answered every story about every minister, I'd never do anything else."
+dont_recall = "I don't recall reading them all. I'm told that she did."
+
+# The bank, and what was wrong with it.
+[[decision]]
+dilemma = "ostrand_first_queue"
+kind = "disputed"
+weight = 5
+minister = "finance"
+[decision.told]
+text = "Ostrand Bank couldn't pay what it owed, and your ministers disagreed about why. What were you told?"
+truth = "That its loans were good, and that they were dead. I heard both. I believed {minister}, and {minister} was wrong."
+half_truth = "I was told that nobody could be sure until the books were opened. That's true of any bank."
+dont_recall = "I don't recall the detail. I recall people telling me how long the queues were."
+[decision.knew]
+text = "When did you know that {minister} had been wrong about the bank?"
+truth = "Before I said so to anybody. I had hoped that it would turn out not to matter."
+half_truth = "When the accounts were gone through. I read them when everybody else did."
+dont_recall = "I don't recall being told in so many words. Things were moving very quickly."
+[decision.why]
+text = "Two million people had their wages paid into that bank. Why did you act on that one account?"
+truth = "The doors had to open on Monday, and {minister} sounded certain. I took that for knowing."
+half_truth = "Any choice would have been a risk. I took the one that had been best argued."
+dont_recall = "I don't recall choosing between accounts. I recall a weekend without any sleep."
+
+# How bad the fever was, signed and dated.
+[[decision]]
+dilemma = "fever"
+kind = "signed"
+weight = 6
+[decision.told]
+text = "When the fever reached the east, one of your ministers put an account of it in writing. What did it say?"
+truth = "It said how dangerous the fever was, and it didn't say 'perhaps'. {minister} signed it, and I kept it."
+half_truth = "It was an early estimate. It said what those always say: that more would be known later."
+dont_recall = "I don't recall the figures. There were new ones every morning."
+[decision.knew]
+text = "When did you have that note in your hand?"
+truth = "Before I decided anything. I had asked for it, because two people had told me two different things."
+half_truth = "It came in with everything else that week. We were all learning as we went."
+dont_recall = "I don't recall when it reached me. I recall which nights I slept."
+[decision.why]
+text = "You had that account signed. Why did the public never hear of it?"
+truth = "People would have asked who had disagreed with it, and I'd have had to tell them that somebody had."
+half_truth = "It was written for me. Ministers have to be able to write to me freely."
+dont_recall = "I don't recall anybody suggesting that we publish it. I wish that somebody had."
