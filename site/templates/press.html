@@ -43,7 +43,7 @@
   <h2 id="facts-title" class="nameplate">Fact sheet</h2>
   <dl class="facts frame paper">
     {% for f in press.fact %}
-    <div><dt>{{ f.name }}</dt><dd>{{ f.text }}</dd></div>
+    <div><dt>{{ f.name }}</dt><dd>{% if "@" in f.text %}<a href="mailto:{{ f.text }}">{{ f.text }}</a>{% else %}{{ f.text }}{% endif %}</dd></div>
     {% endfor %}
     <div><dt>Latest build</dt><dd><a href="{{ get_url(path='/releases/') }}">v{{ release.latest }}</a></dd></div>
     <div><dt>Source code</dt><dd><a href="{{ config.extra.repo }}">Public on GitHub</a></dd></div>
@@ -127,7 +127,11 @@
   <h2 id="using-title" class="nameplate">Using this material</h2>
   <div class="press-words frame paper">
     {{ words[2] | safe }}
-    <p class="press-links"><a class="button" href="{{ config.extra.repo }}/issues/new?template=feedback.yml">Ask a question on GitHub</a> <span>Questions there are public.</span></p>
+    {% for f in press.fact %}{% if "@" in f.text %}
+    <p>For interviews, press questions or anything private, email <a href="mailto:{{ f.text }}">{{ f.text }}</a>.</p>
+    {% endif %}{% endfor %}
+    <p>{{ pitch.questions }}</p>
+    <p class="press-links"><a class="button" href="{{ config.extra.ask }}">Ask a question</a></p>
   </div>
 </section>
 

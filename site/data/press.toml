@@ -4,10 +4,14 @@
 
 [[fact]]
 name = "Title"
-text = "The Weight of Office (working title)"
+text = "The Weight of Office"
 [[fact]]
 name = "Developer"
 text = "Paul (Earlyflash), independent and solo"
+# The page turns a text with an @ into an email link, here and under "Using this material".
+[[fact]]
+name = "Press and private questions"
+text = "info@theweightofoffice.com"
 [[fact]]
 name = "Genre"
 text = "Political decision game, single player"

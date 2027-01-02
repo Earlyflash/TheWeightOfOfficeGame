@@ -15,4 +15,5 @@ external_links_target_blank = false
 
 [extra]
 repo = "https://github.com/Earlyflash/TheWeightOfOfficeGame"
+ask = "https://github.com/Earlyflash/TheWeightOfOfficeGame/issues/new?template=question.yml"
 download = "https://github.com/Earlyflash/TheWeightOfOfficeGame/releases/latest"
