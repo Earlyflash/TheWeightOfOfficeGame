@@ -442,6 +442,15 @@ impl LeaderApp {
                             answered = true;
                         }
                     }
+                    // The inquiry sits, before the paper too (#727).
+                    Screen::Playing if crate::widgets::hearing_open(ui.ctx(), game) => {
+                        *shown_turn = game.state.turn;
+                        let reply = crate::widgets::hearing_card(ui, game, portraits, view, keys);
+                        if let Some(Ok(t)) = reply.map(|r| game.testify(r)) {
+                            crate::widgets::testified(ui.ctx(), game, t);
+                            answered = true;
+                        }
+                    }
                     // More papers than time: open one of them first (#568).
                     Screen::Playing if crate::widgets::evening_open(ui.ctx(), game) => {
                         *shown_turn = game.state.turn;

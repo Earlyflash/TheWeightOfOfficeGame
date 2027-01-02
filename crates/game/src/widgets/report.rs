@@ -63,6 +63,9 @@ pub(crate) enum ReportPage {
     /// from the second when you left two.
     Note,
     SecondNote,
+    /// The inquiry into one of your decisions reports (#727): a front page
+    /// of its own, ahead of the morning's.
+    Inquiry,
     /// The by-election you just fought (#242).
     Byelection,
     Papers,
@@ -99,7 +102,7 @@ const LETTERS: [&str; 8] = [
 ];
 
 impl ReportPage {
-    pub(crate) const ALL: [ReportPage; 19] = [
+    pub(crate) const ALL: [ReportPage; 20] = [
         ReportPage::Resignation(0),
         ReportPage::Resignation(1),
         ReportPage::Resignation(2),
@@ -108,6 +111,7 @@ impl ReportPage {
         ReportPage::Resignation(5),
         ReportPage::Resignation(6),
         ReportPage::Resignation(7),
+        ReportPage::Inquiry,
         ReportPage::Front,
         ReportPage::Memo,
         ReportPage::Note,
@@ -128,6 +132,7 @@ impl ReportPage {
             ReportPage::Memo => lang::t("report.page.memo"),
             ReportPage::Note => lang::t("report.page.note"),
             ReportPage::SecondNote => lang::t("report.page.second_note"),
+            ReportPage::Inquiry => lang::t("report.page.inquiry"),
             ReportPage::Byelection => lang::t("report.page.byelection"),
             ReportPage::Papers => lang::t("report.page.papers"),
             ReportPage::Street => lang::t("report.page.street"),
@@ -146,6 +151,7 @@ impl ReportPage {
             ReportPage::Memo => "memo",
             ReportPage::Note => "note",
             ReportPage::SecondNote => "note-2",
+            ReportPage::Inquiry => "inquiry",
             ReportPage::Byelection => "byelection",
             ReportPage::Papers => "papers",
             ReportPage::Street => "street",
@@ -167,7 +173,8 @@ impl ReportPage {
         let from = |s: ClueSource| !apart && r.clues.iter().any(|c| c.source == s);
         let papers = !r.papers.is_empty() || inset || from(ClueSource::Paper);
         let street = !game.street_voices(r).is_empty() || from(ClueSource::Street);
-        let inside = !r.callbacks.is_empty() || !r.events.is_empty();
+        let inquiry = game.inquiry_found(&r.events).is_some();
+        let inside = !r.callbacks.is_empty() || r.events.len() > usize::from(inquiry);
         let cabinet = !r.cabinet.is_empty() || !r.appointments.is_empty();
         let letters = r.cabinet.iter().filter(|c| c.resigned).count();
         Self::ALL
@@ -178,6 +185,7 @@ impl ReportPage {
                 ReportPage::Memo => r.deputy.is_some(),
                 ReportPage::Note => !r.delegated.is_empty(),
                 ReportPage::SecondNote => r.delegated.len() > 1,
+                ReportPage::Inquiry => inquiry,
                 ReportPage::Byelection => r.byelection.is_some(),
                 ReportPage::Papers => papers,
                 ReportPage::Street => street,
@@ -226,7 +234,8 @@ pub(crate) fn report_card(
         page = pages[0];
     }
     let at = pages.iter().position(|p| *p == page).unwrap_or(0);
-    newspaper(ui, page == ReportPage::Front, |ui| {
+    let front = matches!(page, ReportPage::Front | ReportPage::Inquiry);
+    newspaper(ui, front, |ui| {
         // Every page of one paper is as tall as its tallest page, so the
         // buttons under it stay put as you turn the pages (#420).
         // Never padded past the window, though: a page that fits on its
@@ -308,6 +317,8 @@ fn page_body(
     if page == ReportPage::Front {
         masthead(ui, game, r, number.as_deref());
         super::resignation::front_strap(ui, game, r);
+    } else if page == ReportPage::Inquiry {
+        masthead(ui, game, r, number.as_deref());
     } else {
         running_head(ui, game, r, number);
     }
@@ -329,6 +340,11 @@ fn page_body(
             let n = usize::from(page == ReportPage::SecondNote);
             if let Some(m) = r.delegated.get(n) {
                 memo_page(ui, game, portraits, m, hidden);
+            }
+        }
+        ReportPage::Inquiry => {
+            if let Some((finding, e)) = game.inquiry_found(&r.events) {
+                super::hearing::inquiry_page(ui, game, finding, e, hidden);
             }
         }
         ReportPage::Byelection => {
@@ -1300,7 +1316,7 @@ fn tally(ui: &mut egui::Ui, content: &Content, fx: &Effects, hidden: bool) {
 
 /// Whether what `add` sets would run off the page from here, measured out
 /// of sight.
-fn runs_off(ui: &mut egui::Ui, id: &str, add: impl FnOnce(&mut egui::Ui)) -> bool {
+pub(super) fn runs_off(ui: &mut egui::Ui, id: &str, add: impl FnOnce(&mut egui::Ui)) -> bool {
     let at = ui.cursor().min;
     let room = ui.clip_rect().bottom() - at.y - BELOW_PAGE;
     let page = egui::Rect::from_min_size(at, Vec2::new(ui.available_width(), 10_000.0));
@@ -1329,7 +1345,11 @@ fn follow_ups(ui: &mut egui::Ui, game: &Game, r: &TurnReport, hidden: bool) {
 /// a size down.
 fn stories(ui: &mut egui::Ui, game: &Game, r: &TurnReport, hidden: bool, small: bool) {
     let content = &game.content;
-    let (later, other): (Vec<_>, Vec<_>) = r.events.iter().partition(|e| e.origin.is_some());
+    // The inquiry's report has a page of its own.
+    let found = game.inquiry_found(&r.events).map(|(_, e)| e);
+    let (later, other): (Vec<_>, Vec<_>) = (r.events.iter())
+        .filter(|e| !found.is_some_and(|f| std::ptr::eq(f, *e)))
+        .partition(|e| e.origin.is_some());
     if r.callbacks.is_empty() && later.is_empty() && other.is_empty() {
         return;
     }
@@ -1850,6 +1870,7 @@ mod tests {
         }
         for (i, p) in news.iter().enumerate() {
             let name = [
+                "inquiry",
                 "front",
                 "memo",
                 "note",
@@ -1864,7 +1885,9 @@ mod tests {
             ][i];
             assert_eq!(ReportPage::parse(name), Some(*p));
         }
-        assert_eq!(news[0], ReportPage::Front);
+        // An inquiry's report is a front page of its own, ahead of the
+        // morning's (#727).
+        assert_eq!(news[..2], [ReportPage::Inquiry, ReportPage::Front]);
         // The street is the last page, after the news (#191).
         assert_eq!(ReportPage::ALL.last(), Some(&ReportPage::Street));
         assert_eq!(ReportPage::parse("back"), None);

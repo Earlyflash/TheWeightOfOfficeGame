@@ -18,6 +18,8 @@ mod evening;
 pub(crate) mod frame;
 mod gauges;
 mod handover;
+mod hearing;
+mod hearing_scene;
 mod hemicycle;
 mod history_books;
 pub(crate) mod icons;
@@ -58,6 +60,9 @@ pub(crate) use evening::{close_evening, evening_card, evening_open, pick_paper};
 pub(crate) use frame::{Kind, Pixel, plaque};
 pub(crate) use handover::{
     Handover, handover_card, handover_file, handover_verdict, take_handover_request, truth_page,
+};
+pub(crate) use hearing::{
+    close_hearing, enter_hearing, hearing_card, hearing_open, pick_reply, testified,
 };
 pub(crate) use hemicycle::{fix_seat_progress, set_reduced_motion};
 pub(crate) use history_books::{history_books, split};

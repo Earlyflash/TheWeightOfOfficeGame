@@ -65,7 +65,9 @@ pub use game::{
     ReshuffleError, Sacking, Seated, Snapshot, Swap, TurnReport, Upcoming,
 };
 pub use inheritance::{CarryDef, CarryKind, Inheritance};
-pub use inquiry::{Finding, Hearing, InquiryError, InquiryRun, Proof, Reply, Testified, Topic};
+pub use inquiry::{
+    Evidence, Finding, Hearing, InquiryError, InquiryRun, Proof, Reply, Testified, Topic,
+};
 pub use leader::{Leader, LeaderChoices, Pronouns};
 pub use own_memoir::Memoir;
 pub use packs::{Pack, PackError, PackInfo, PackRef};

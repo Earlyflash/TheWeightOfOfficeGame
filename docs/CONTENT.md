@@ -978,7 +978,10 @@ Once in a career an inquiry asks the player about one decision of theirs
 why they said or did otherwise. To each they give the truth, a half-truth or
 "I don't recall". It sits in the second term, on an evening with one ordinary
 paper and no question time, takes no turn, and reports `report_in` turns
-later. It is switched off until its screen (#727) and decisions (#728) are in.
+later. Its screen is in (#727, `crates/game/src/widgets/hearing.rs`); it is
+switched off until its decisions (#728) are. To look at it before then, run the
+game with `--inquiry [ask][,truth|half|dont..]`: autoplay stops when it sits, or
+with three answers and `--report` goes on to its page in the Courier.
 
 ```toml
 enabled = false
@@ -1039,7 +1042,8 @@ dont_recall = "..."
   `{choice}`; those of a `disputed` or `signed` decision also `{minister}`,
   whose account it was. Questions and answers other than `truth` can't contain
   the dilemma's `hush` words.
-- `Game::hearing` gives the question waiting, `Game::testify` answers it, and
+- `Game::hearing` gives the question waiting, `Game::testify` answers it,
+  `Game::evidence_shown` is what proved an answer wrong, and
   `GameState::inquiry` is the record. `Content::with_inquiry(true)` switches
   it on for tests and screenshots.
 
