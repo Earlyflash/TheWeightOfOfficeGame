@@ -267,7 +267,8 @@ fn the_english_left_in_the_code_only_goes_down() {
 fn keys_in_the_code_and_in_english_match() {
     let english = crate::lang::english_keys();
     let tables: BTreeSet<&str> = english.iter().filter_map(|k| k.split('.').next()).collect();
-    let mut used = BTreeSet::new();
+    // Read by lang.rs, which isn't searched.
+    let mut used = BTreeSet::from(["language.name".to_string()]);
     for (name, text) in files() {
         for l in literals(&text) {
             let key = |c: char| c.is_ascii_lowercase() || c.is_ascii_digit() || "._".contains(c);

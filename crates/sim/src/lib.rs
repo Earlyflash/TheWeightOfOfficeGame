@@ -40,6 +40,7 @@ pub mod rotation;
 pub mod save;
 pub mod scenario;
 pub mod subjects;
+pub mod translation;
 pub mod unlocks;
 pub mod validate;
 pub mod voices;

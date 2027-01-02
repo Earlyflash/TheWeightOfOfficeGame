@@ -697,7 +697,7 @@ fn codex_detail(
         for d in all {
             let every = Met {
                 games: 1,
-                picks: d.options.iter().map(|o| (o.label.clone(), 1)).collect(),
+                picks: d.options.iter().map(|o| (o.key().to_string(), 1)).collect(),
             };
             let hidden = at(&format!("measure-{}", d.id), inner)
                 .sizing_pass()
@@ -754,7 +754,7 @@ fn detail(ui: &mut egui::Ui, d: &Dilemma, met: Option<&Met>) {
     let picked: Vec<(&str, u32)> = d
         .options
         .iter()
-        .filter_map(|o| Some((o.label.as_str(), *met.picks.get(&o.label)?)))
+        .filter_map(|o| Some((o.label.as_str(), *met.picks.get(o.key())?)))
         .collect();
     if picked.is_empty() {
         let text = lang::t("record.codex.never_decided").to_string();

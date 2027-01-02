@@ -1,0 +1,21 @@
+# The dilemmas of the made-up language (`--lang test`, #79): one of them, for
+# a screenshot, with some of it left in English on purpose.
+
+[[dilemma]]
+id = "bombing_plot"
+title = "Mïdsummer"
+text = """
+Pölice håve föiled å plöt tö bömb thé Mïdsummer féstival ïn thé cåpital. {minister:interior} wånts å låw letting thé sécurity sérvices réad encrypted méssages wïthout å wårrant.
+"""
+[dilemma.briefings]
+[[dilemma.briefings.accounts]]
+advisor = "interior"
+text = "Thé mén wé håve wére önly hålf öf ït."
+[[dilemma.briefings.accounts]]
+
+[[dilemma.options]]
+label = "Påss thé låw ås wrïtten"
+[[dilemma.options]]
+label = "Påss ït wïth jüdicial wårrants"
+[[dilemma.options]]
+[[dilemma.options]]

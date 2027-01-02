@@ -1015,7 +1015,7 @@ fn lead_dilemma<'a>(game: &'a Game, r: &TurnReport) -> Option<&'a Dilemma> {
 /// never handed their predecessor's line.
 fn lead_quote(game: &Game, o: &sim::game::Origin) -> Option<String> {
     let d = game.content.dilemma(&o.dilemma)?;
-    let c = d.options.iter().find(|c| c.label == o.choice)?;
+    let c = d.taken(o)?;
     let said = |stance: Stance| {
         c.advice
             .iter()
@@ -1828,6 +1828,7 @@ mod tests {
             dilemma: dilemma.into(),
             title: String::new(),
             choice: choice.into(),
+            english: None,
             deputy: false,
             by: None,
         };

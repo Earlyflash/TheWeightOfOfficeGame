@@ -121,6 +121,7 @@ screens=(
   "game-over-pack|--seed 3 --autoplay 30 --report --form-default --use-packs --expect over"
   "game-over-score-pack|--seed 3 --autoplay 30 --report --form-default --use-packs --over-page score --expect over"
   "options|--options"
+  "options-language|--lang test --options gameplay:1"
   "options-keys|--options keys"
   "options-access|--options access:7"
   "options-subjects|--options subjects:3 --skip-subjects terror_attacks,epidemics"
