@@ -4,6 +4,7 @@
 
 use crate::LeaderApp;
 use crate::keys::{self, Action};
+use crate::lang;
 use crate::style::{Menu, Type, TypeExt, menu_look, menu_painter, palette};
 use crate::widgets::icons::{self, Icon};
 use crate::widgets::{Kind, Pixel, plaque};
@@ -79,20 +80,12 @@ impl LeaderApp {
                     let text = RichText::new(text).ty(Type::Body);
                     ui.label(text.color(palette().parchment));
                 };
-                ui.vertical_centered(|ui| plaque(ui, "PLAYER PACKS"));
+                ui.vertical_centered(|ui| plaque(ui, lang::t("packs.title")));
                 ui.add_space(gap);
-                body(
-                    ui,
-                    "Dilemmas written by other players. The ones you tick join the next \
-                     new game you start.",
-                );
+                body(ui, lang::t("packs.about"));
                 ui.add_space(gap);
                 if entries.is_empty() {
-                    body(
-                        ui,
-                        "There are no packs here yet. Put a pack's folder in your packs \
-                         folder and it will be listed on this card.",
-                    );
+                    body(ui, lang::t("packs.none"));
                     ui.add_space(gap);
                 }
                 if let Some(n) = list(ui, &entries, &mut state) {
@@ -102,25 +95,22 @@ impl LeaderApp {
                 let small = |ui: &mut egui::Ui, text: String| {
                     ui.label(RichText::new(text).ty(Type::Small).color(palette().muted));
                 };
-                small(
-                    ui,
-                    "With a pack in it, a game earns no medals or unlocks, and nothing about \
-                     it is ever sent to us. Daily challenges and picked seeds leave packs out."
-                        .into(),
-                );
+                small(ui, lang::t("packs.rules").into());
                 ui.add_space(8.0);
-                if wide_button(ui, "Open the packs folder", state.row == open_row).clicked() {
+                if wide_button(ui, lang::t("packs.open"), state.row == open_row).clicked() {
                     clicked = Some(open_row);
                 }
                 ui.add_space(8.0);
                 close |= crate::style::back_button(ui, state.row == back_row).clicked();
                 ui.add_space(6.0);
                 use crate::pad::{Prompt, prompt};
-                let hint = format!(
-                    "{} to choose, {} to go on, {} to go back",
-                    prompt(ctx, Prompt::Move),
-                    prompt(ctx, Prompt::Confirm),
-                    prompt(ctx, Prompt::Back)
+                let hint = lang::fill(
+                    "common.choose_hint",
+                    &[
+                        ("move", &prompt(ctx, Prompt::Move)),
+                        ("confirm", &prompt(ctx, Prompt::Confirm)),
+                        ("back", &prompt(ctx, Prompt::Back)),
+                    ],
                 );
                 ui.vertical_centered(|ui| {
                     ui.label(RichText::new(hint).ty(Type::Caption).color(palette().muted));
@@ -129,7 +119,7 @@ impl LeaderApp {
         px.bevel_on(ctx, &modal.response);
         // No scroll area here, so tell the UI walk if it spills.
         let spill = modal.response.rect.height() - ctx.content_rect().height();
-        crate::fit::note("player packs", spill);
+        crate::fit::note("player-packs", spill);
 
         let picked = clicked.and_then(|n| match entries.get(n) {
             Some(Entry::Fine(p, _)) => Some(p.info.id.clone()),
@@ -188,7 +178,10 @@ fn list(ui: &mut egui::Ui, entries: &[Entry], state: &mut PacksState) -> Option<
     }
     if pages > 1 {
         ui.horizontal(|ui| {
-            let w = crate::style::button_group_width(ui, &["Previous", "Next"]);
+            let w = crate::style::button_group_width(
+                ui,
+                &[lang::t("common.previous"), lang::t("common.next")],
+            );
             let mut turn = |ui: &mut egui::Ui, label: &str, to: Option<usize>| {
                 let button = crate::style::button(label).min_size(vec2(w, 0.0));
                 if ui.add_enabled(to.is_some(), button).clicked() {
@@ -197,9 +190,13 @@ fn list(ui: &mut egui::Ui, entries: &[Entry], state: &mut PacksState) -> Option<
                 }
             };
             let page = start / PER_PAGE;
-            turn(ui, "Previous", page.checked_sub(1));
-            turn(ui, "Next", Some(page + 1).filter(|p| *p < pages));
-            let at = format!("Page {} of {pages}", page + 1);
+            turn(ui, lang::t("common.previous"), page.checked_sub(1));
+            turn(
+                ui,
+                lang::t("common.next"),
+                Some(page + 1).filter(|p| *p < pages),
+            );
+            let at = lang::fill("common.page", &[("n", &(page + 1)), ("of", &pages)]);
             ui.label(RichText::new(at).ty(Type::Small).color(palette().muted));
         });
     }
@@ -216,22 +213,28 @@ impl Entry<'_> {
             Entry::Fine(p, _) => {
                 let i = &p.info;
                 let holds = [
-                    count(p.dilemmas.len(), "dilemma"),
-                    count(p.voices.len(), "street voice"),
+                    count(
+                        p.dilemmas.len(),
+                        "packs.holds.dilemma",
+                        "packs.holds.dilemmas",
+                    ),
+                    count(p.voices.len(), "packs.holds.voice", "packs.holds.voices"),
                 ];
                 let holds: Vec<String> = holds.into_iter().flatten().collect();
-                let about = format!(
-                    "By {}, version {}. {}.",
-                    i.author,
-                    i.version,
-                    holds.join(" and ")
+                let about = lang::fill(
+                    "packs.by",
+                    &[
+                        ("author", &i.author),
+                        ("version", &i.version),
+                        ("holds", &holds.join(lang::t("common.and_between"))),
+                    ],
                 );
                 (i.name.clone(), about)
             }
             Entry::Broken(b) => {
                 let folder = b.folder.file_name().unwrap_or_default();
                 let name = (b.name.clone()).unwrap_or_else(|| folder.to_string_lossy().into());
-                (name, format!("Can't be used. {}", why(b)))
+                (name, lang::fill("packs.broken", &[("why", &why(b))]))
             }
         };
         let name = RichText::new(name).ty(Type::Label);
@@ -318,12 +321,12 @@ fn why(b: &Broken) -> String {
     each.collect::<Vec<_>>().join(" ")
 }
 
-/// "3 dilemmas", or nothing for none.
-fn count(n: usize, what: &str) -> Option<String> {
+/// "3 dilemmas", or nothing for none. `one` and `many` are keys.
+fn count(n: usize, one: &'static str, many: &'static str) -> Option<String> {
     match n {
         0 => None,
-        1 => Some(format!("1 {what}")),
-        _ => Some(format!("{n} {what}s")),
+        1 => Some(lang::t(one).to_string()),
+        _ => Some(lang::fill(many, &[("n", &n)])),
     }
 }
 

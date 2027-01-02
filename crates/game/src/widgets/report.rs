@@ -10,7 +10,8 @@
 //! `sim::press`): friendly, neutral or harsh by their slant and the Press.
 
 use super::frame::EDGE;
-use super::{CARD_WIDTH, advisor_name, big_button, bullet, delta_text};
+use super::{CARD_WIDTH, advisor_name, big_button, bullet, delta_text, short_role};
+use crate::lang;
 use crate::portraits::Portraits;
 use crate::style::palette;
 use crate::style::{Type, TypeExt};
@@ -20,7 +21,9 @@ use sim::game::Consequence;
 use sim::{ClueSource, Content, Game, TurnReport};
 
 /// The paper's masthead. Fictional, like everything in Calder.
-const MASTHEAD: &str = "THE CALDER COURIER";
+fn paper_name() -> &'static str {
+    lang::t("report.masthead")
+}
 /// Width of the lead story's picture on a full-width page: twice its
 /// native 48 pixels, as the dilemma card draws it.
 const PICTURE_WIDTH: f32 = 96.0;
@@ -42,9 +45,6 @@ pub(super) fn tight(ui: &egui::Ui) -> bool {
     crate::style::line_spacing() != crate::style::LineSpacing::Normal
         && ui.clip_rect().height() < SHORT_SHEET
 }
-
-/// The byline under the lead story's headline.
-const BYLINE: &str = "By our political correspondent";
 
 /// One page of the morning paper. The report shows one page at a time so it
 /// fits the window without scrolling (#173): the front page with the lead
@@ -123,18 +123,18 @@ impl ReportPage {
 
     fn label(self) -> &'static str {
         match self {
-            ReportPage::Resignation(_) => "Resignation",
-            ReportPage::Front => "Front page",
-            ReportPage::Memo => "Your deputy",
-            ReportPage::Note => "The paper you left",
-            ReportPage::SecondNote => "The other paper you left",
-            ReportPage::Byelection => "Polling day",
-            ReportPage::Papers => "The papers",
-            ReportPage::Street => "The street",
-            ReportPage::Elsewhere => "Elsewhere",
-            ReportPage::Inside => "Inside",
-            ReportPage::Cabinet => "Cabinet corridors",
-            ReportPage::Appointment => "New at the table",
+            ReportPage::Resignation(_) => lang::t("report.page.resignation"),
+            ReportPage::Front => lang::t("report.page.front"),
+            ReportPage::Memo => lang::t("report.page.memo"),
+            ReportPage::Note => lang::t("report.page.note"),
+            ReportPage::SecondNote => lang::t("report.page.second_note"),
+            ReportPage::Byelection => lang::t("report.page.byelection"),
+            ReportPage::Papers => lang::t("report.page.papers"),
+            ReportPage::Street => lang::t("report.page.street"),
+            ReportPage::Elsewhere => lang::t("report.page.elsewhere"),
+            ReportPage::Inside => lang::t("report.page.inside"),
+            ReportPage::Cabinet => lang::t("report.page.cabinet"),
+            ReportPage::Appointment => lang::t("report.page.appointment"),
         }
     }
 
@@ -241,13 +241,13 @@ pub(crate) fn report_card(
         let next = pages.get(at + 1).copied();
         let prev = at.checked_sub(1).and_then(|i| pages.get(i)).copied();
         let label = if next.is_some() {
-            "Turn the page"
+            lang::t("report.next.turn")
         } else if r.election.as_ref().is_some_and(|e| e.count.is_some()) {
-            "To election night"
+            lang::t("report.next.election")
         } else if r.ending.is_some() {
-            "The verdict"
+            lang::t("report.next.verdict")
         } else {
-            "Continue"
+            lang::t("report.next.done")
         };
         let enter = crate::pad::prompt(ui.ctx(), crate::pad::Prompt::Confirm);
         let label = &format!("{label} ({enter})");
@@ -387,7 +387,7 @@ fn tallest_page(
     for &p in pages {
         let mut probe = ui.new_child(
             egui::UiBuilder::new()
-                .id_salt(("measure", p.label()))
+                .id_salt(("measure", p.name()))
                 .max_rect(ui.available_rect_before_wrap())
                 .layout(egui::Layout::top_down(egui::Align::Min))
                 .invisible(),
@@ -410,8 +410,8 @@ fn running_head(ui: &mut egui::Ui, game: &Game, r: &TurnReport, number: Option<S
     ui.add_space(2.0);
     band(
         ui,
-        MASTHEAD,
-        &number.unwrap_or_else(|| format!("No. {}", game.state.turn.max(1))),
+        paper_name(),
+        &number.unwrap_or_else(|| lang::fill("report.number", &[("n", &game.state.turn.max(1))])),
         &edition(game, r),
     );
     ui.add_space(8.0);
@@ -419,7 +419,7 @@ fn running_head(ui: &mut egui::Ui, game: &Game, r: &TurnReport, number: Option<S
 
 /// "Page 2 of 4".
 fn page_number(at: usize, of: usize) -> String {
-    format!("Page {} of {of}", at + 1)
+    lang::fill("common.page", &[("n", &(at + 1)), ("of", &of)])
 }
 
 /// "Page 2 of 4 · The papers", small and faded at the top of the page, as a
@@ -445,7 +445,7 @@ fn page_buttons(ui: &mut egui::Ui, has_back: bool, label: &str) -> (bool, bool) 
     }
     // Back sits to the left, with the same width kept free on the right, so
     // the forward button stays centred on every page.
-    let back_w = crate::style::button_group_width(ui, &["Back"]);
+    let back_w = crate::style::button_group_width(ui, &[lang::t("common.back")]);
     // big_button is at least 260 wide.
     let fwd_w = crate::style::button_group_width(ui, &[label]).max(260.0);
     let row = fwd_w + 2.0 * (back_w + GAP);
@@ -454,7 +454,7 @@ fn page_buttons(ui: &mut egui::Ui, has_back: bool, label: &str) -> (bool, bool) 
         ui.spacing_mut().item_spacing.x = GAP;
         ui.add_space(lead);
         back = ui
-            .add(crate::style::button("Back").min_size(Vec2::new(back_w, 44.0)))
+            .add(crate::style::button(lang::t("common.back")).min_size(Vec2::new(back_w, 44.0)))
             .clicked();
         forward = big_button(ui, label).clicked();
     });
@@ -639,7 +639,7 @@ fn masthead(ui: &mut egui::Ui, game: &Game, r: &TurnReport, number: Option<&str>
     // The name, with a crest either side.
     let title = ui
         .painter()
-        .layout_no_wrap(MASTHEAD.to_string(), Type::Title.font(), pal.ink);
+        .layout_no_wrap(paper_name().to_string(), Type::Title.font(), pal.ink);
     let (row, _) = ui.allocate_exact_size(
         Vec2::new(ui.available_width(), CREST_H * CREST_SCALE + 4.0),
         Sense::hover(),
@@ -670,14 +670,13 @@ fn masthead(ui: &mut egui::Ui, game: &Game, r: &TurnReport, number: Option<&str>
     band(
         ui,
         &edition(game, r),
-        &format!("No. {}", game.state.turn.max(1)),
-        number.unwrap_or(EAR),
+        &lang::fill("report.number", &[("n", &game.state.turn.max(1))]),
+        // The paper's ear: its boast and its price.
+        number.unwrap_or(lang::t("report.ear")),
     );
     ui.add_space(8.0);
 }
 
-/// The paper's ear: its boast and its price.
-const EAR: &str = "Independent since the founding · Two crowns";
 /// The crest's size in art pixels (crown included), and how many points
 /// each art pixel takes on the masthead.
 const CREST_W: f32 = 12.0;
@@ -771,9 +770,9 @@ pub(crate) fn clock(game: &Game, report: Option<&TurnReport>) -> (u32, String) {
 
 fn edition_label(date: &str, deferred: bool) -> String {
     if deferred {
-        format!("{date} · late edition")
+        lang::fill("report.late_edition", &[("date", &date)])
     } else {
-        format!("{date} edition")
+        lang::fill("report.edition", &[("date", &date)])
     }
 }
 
@@ -810,14 +809,20 @@ fn lead_story(
     // A secret's page carries the paper's story and yours: large text packs it.
     let packed = tight(ui) || (secret.is_some() && crate::style::large_text());
     let (kick, head) = match (deal, secret, origin) {
-        (Some(g), ..) => ("After the election", deal_headline(g).to_string()),
+        (Some(g), ..) => (
+            lang::t("report.lead.after_election"),
+            deal_headline(g).to_string(),
+        ),
         // The Courier hasn't heard it all: it leads on what the public can see.
         (None, Some((_, c)), _) => (
-            "This morning",
+            lang::t("report.lead.this_morning"),
             headline(c.headline.as_deref().unwrap_or("")),
         ),
         (None, None, Some(o)) => (o.title.as_str(), headline(&o.choice)),
-        (None, None, None) => ("Held over", "Cabinet puts off a decision".to_string()),
+        (None, None, None) => (
+            lang::t("report.lead.held_over"),
+            lang::t("report.lead.deferred").to_string(),
+        ),
     };
     let heading = |ui: &mut egui::Ui| {
         kicker(ui, kick, palette().stamp);
@@ -845,7 +850,7 @@ fn lead_story(
     }
     if r.escalated {
         ui.label(
-            RichText::new("Critics say the delay made it worse.")
+            RichText::new(lang::t("report.lead.escalated"))
                 .italics()
                 .color(palette().ink_faded),
         );
@@ -865,7 +870,7 @@ fn lead_story(
     // When packed, the note's own heading takes the byline's line.
     if secret.is_none() || !packed {
         ui.label(
-            RichText::new(BYLINE)
+            RichText::new(lang::t("report.byline"))
                 .ty(Type::Caption)
                 .italics()
                 .color(palette().ink_faded),
@@ -877,7 +882,7 @@ fn lead_story(
         // From here down it's a note to you, not the paper's story.
         kicker(
             ui,
-            &format!("For your eyes only: {}", o.title),
+            &lang::fill("report.lead.secret", &[("title", &o.title)]),
             palette().stamp,
         );
         vote(ui);
@@ -940,12 +945,12 @@ fn lead_story(
 /// How a decision put to cabinet was made (#447).
 fn vote_line(v: &sim::CabinetVote) -> String {
     if v.unanimous() {
-        "Cabinet chose this, without a vote against.".into()
+        lang::t("report.vote.unanimous").into()
     } else if v.tied {
-        "Cabinet chose this by lot, after a tied vote.".into()
+        lang::t("report.vote.tied").into()
     } else {
         let (won, cast) = (v.count(v.option), v.cast());
-        format!("Cabinet chose this, with {won} of {cast} votes.")
+        lang::fill("report.vote.carried", &[("won", &won), ("cast", &cast)])
     }
 }
 
@@ -969,9 +974,9 @@ fn formed<'a>(game: &'a Game, r: &TurnReport) -> Option<&'a sim::Government> {
 
 fn deal_headline(g: &sim::Government) -> &'static str {
     match g {
-        sim::Government::Coalition { .. } => "Coalition deal signed",
-        sim::Government::Minority => "Governing without a majority",
-        sim::Government::Opposition => "Into opposition",
+        sim::Government::Coalition { .. } => lang::t("report.deal.coalition"),
+        sim::Government::Minority => lang::t("report.deal.minority"),
+        sim::Government::Opposition => lang::t("report.deal.opposition"),
     }
 }
 
@@ -981,11 +986,14 @@ fn deal_headline(g: &sim::Government) -> &'static str {
 fn because(game: &Game, o: &sim::game::Origin) -> String {
     let when = dated(game, o.turn);
     if game.kept_from_public(o).is_some() {
-        format!("Between us: this is “{}”, your choice in {when}.", o.choice)
+        lang::fill(
+            "report.follow_up.between_us",
+            &[("choice", &o.choice), ("when", &when)],
+        )
     } else {
-        format!(
-            "Because of “{}”, the government's choice in {when}.",
-            o.choice
+        lang::fill(
+            "report.follow_up.because",
+            &[("choice", &o.choice), ("when", &when)],
         )
     }
 }
@@ -1033,14 +1041,13 @@ fn quote_line(text: &str, stance: Stance, name: &str, role: &str) -> String {
     let t = t
         .strip_suffix('.')
         .map_or(t.to_string(), |s| format!("{s},"));
-    let verb = match stance {
-        Stance::For => "said",
-        Stance::Against => "warned",
-    };
-    if role.is_empty() {
-        format!("“{t}” {verb} {name}.")
-    } else {
-        format!("“{t}” {verb} {name}, the {role}.")
+    let quote: &[lang::Value] = &[("quote", &t), ("name", &name)];
+    let whole: &[lang::Value] = &[("quote", &t), ("name", &name), ("role", &role)];
+    match (stance, role.is_empty()) {
+        (Stance::For, true) => lang::fill("report.quote.said", quote),
+        (Stance::Against, true) => lang::fill("report.quote.warned", quote),
+        (Stance::For, false) => lang::fill("report.quote.said_role", whole),
+        (Stance::Against, false) => lang::fill("report.quote.warned_role", whole),
     }
 }
 
@@ -1067,7 +1074,7 @@ fn memo_page(
         ui.vertical(|ui| {
             kicker(ui, &m.heading, palette().stamp);
             ui.label(
-                RichText::new(format!("A note from {}", m.name))
+                RichText::new(lang::fill("report.memo_from", &[("name", &m.name)]))
                     .ty(Type::Heading)
                     .strong()
                     .color(palette().ink),
@@ -1125,7 +1132,7 @@ fn morning_papers(ui: &mut egui::Ui, r: &TurnReport) {
         rule(ui, true);
         ui.add_space(2.0);
     }
-    kicker(ui, "What the papers say", palette().ink);
+    kicker(ui, lang::t("report.papers"), palette().ink);
     ui.add_space(4.0);
     let gap = 14.0;
     let n = r.papers.len() as f32;
@@ -1159,7 +1166,7 @@ fn other_news(ui: &mut egui::Ui, r: &TurnReport) {
     for (n, c) in news.enumerate() {
         if n == 0 {
             ui.add_space(if tight(ui) { 4.0 } else { 12.0 });
-            kicker(ui, "Also this morning", palette().ink);
+            kicker(ui, lang::t("report.also"), palette().ink);
         }
         ui.label(
             RichText::new(c.text.trim())
@@ -1175,9 +1182,9 @@ fn front_page(ui: &mut egui::Ui, p: &sim::press::FrontPage, width: f32) {
     use sim::press::Tone;
     const PAD: f32 = 10.0;
     let (take, color) = match p.tone {
-        Tone::Friendly => ("Praise", palette().ink_good),
-        Tone::Neutral => ("Wait and see", palette().ink_faded),
-        Tone::Harsh => ("On the attack", palette().ink_bad),
+        Tone::Friendly => (lang::t("report.tone.friendly"), palette().ink_good),
+        Tone::Neutral => (lang::t("report.tone.neutral"), palette().ink_faded),
+        Tone::Harsh => (lang::t("report.tone.harsh"), palette().ink_bad),
     };
     egui::Frame::new()
         .stroke(Stroke::new(1.0, palette().ink_faded))
@@ -1248,7 +1255,7 @@ fn numbers_box(ui: &mut egui::Ui, content: &Content, r: &TurnReport) {
         .inner_margin(10.0)
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
-            kicker(ui, "The numbers", palette().ink);
+            kicker(ui, lang::t("report.numbers"), palette().ink);
             rule(ui, false);
             for c in &r.consequences {
                 let name = meter_name(content, &c.meter);
@@ -1336,7 +1343,7 @@ fn stories(ui: &mut egui::Ui, game: &Game, r: &TurnReport, hidden: bool, small: 
     };
     for cb in &r.callbacks {
         ui.add_space(gap);
-        kicker(ui, "Follow-up", palette().stamp);
+        kicker(ui, lang::t("report.follow_up.title"), palette().stamp);
         ui.label(
             RichText::new(sentence(&cb.text))
                 .ty(story)
@@ -1348,7 +1355,11 @@ fn stories(ui: &mut egui::Ui, game: &Game, r: &TurnReport, hidden: bool, small: 
     for e in later {
         ui.add_space(gap);
         let Some(o) = &e.origin else { continue };
-        kicker(ui, &format!("Follow-up: {}", o.title), palette().stamp);
+        kicker(
+            ui,
+            &lang::fill("report.follow_up.about", &[("title", &o.title)]),
+            palette().stamp,
+        );
         ui.label(
             RichText::new(sentence(&e.text))
                 .ty(story)
@@ -1362,10 +1373,7 @@ fn stories(ui: &mut egui::Ui, game: &Game, r: &TurnReport, hidden: bool, small: 
                 .color(palette().ink_faded),
         );
         for p in &e.proven_right {
-            let who = p
-                .role
-                .trim_start_matches("Minister of ")
-                .trim_start_matches("the ");
+            let who = short_role(&p.role);
             ui.label(
                 RichText::new(format!("{who} ({}): “{}”", p.name, p.quote))
                     .ty(Type::Caption)
@@ -1377,7 +1385,7 @@ fn stories(ui: &mut egui::Ui, game: &Game, r: &TurnReport, hidden: bool, small: 
     }
     if !other.is_empty() {
         ui.add_space(gap);
-        kicker(ui, "In brief", palette().ink);
+        kicker(ui, lang::t("report.in_brief"), palette().ink);
         for e in other {
             bullet(
                 ui,
@@ -1422,7 +1430,7 @@ fn cabinet_lines(
     if small {
         ui.spacing_mut().item_spacing.y = 2.0;
     }
-    kicker(ui, "Cabinet corridors", palette().ink);
+    kicker(ui, lang::t("report.page.cabinet"), palette().ink);
     for (i, c) in r.cabinet.iter().enumerate() {
         let (_, role) = advisor_name(game, &c.advisor);
         // A resigning minister may already have been replaced.
@@ -1439,8 +1447,11 @@ fn cabinet_lines(
             ui.horizontal(|ui| {
                 portraits.show(ui, &face, name, 32.0, true);
                 ui.label(
-                    set(RichText::new(format!("{name} ({role}) has resigned")))
-                        .color(palette().ink_bad),
+                    set(RichText::new(lang::fill(
+                        "report.cabinet.resigned",
+                        &[("name", &name), ("role", &role)],
+                    )))
+                    .color(palette().ink_bad),
                 );
             });
             continue;
@@ -1480,9 +1491,12 @@ fn cabinet_lines(
                 ui.label(set(RichText::new(said)).italics().color(palette().ink));
                 if !hidden {
                     ui.label(
-                        RichText::new(format!("({} confidence)", delta_text(c.delta)))
-                            .ty(Type::Caption)
-                            .color(palette().ink_faded),
+                        RichText::new(lang::fill(
+                            "report.cabinet.confidence",
+                            &[("change", &delta_text(c.delta))],
+                        ))
+                        .ty(Type::Caption)
+                        .color(palette().ink_faded),
                     );
                 }
             });
@@ -1508,7 +1522,11 @@ fn appointments(ui: &mut egui::Ui, game: &Game, portraits: &mut Portraits, r: &T
     let set = |text: RichText| if small { text.ty(Type::Small) } else { text };
     for ap in &r.appointments {
         ui.add_space(8.0);
-        kicker(ui, &format!("New {}", ap.role), palette().stamp);
+        kicker(
+            ui,
+            &lang::fill("report.appointment.title", &[("role", &ap.role)]),
+            palette().stamp,
+        );
         ui.horizontal(|ui| {
             portraits.show(ui, &game.portrait_id(&ap.advisor), &ap.name, 48.0, false);
             ui.vertical(|ui| {
@@ -1520,15 +1538,14 @@ fn appointments(ui: &mut egui::Ui, game: &Game, portraits: &mut Portraits, r: &T
                 );
                 ui.label(set(RichText::new(&ap.bio)).italics());
                 ui.label(
-                    RichText::new(format!(
-                        "Replaces {}. Starts with a clean slate{}",
-                        ap.replaces,
-                        if tight(ui) {
-                            "."
-                        } else {
-                            ": no grudges, no favours owed."
-                        }
-                    ))
+                    RichText::new(if tight(ui) {
+                        lang::fill(
+                            "report.appointment.replaces_short",
+                            &[("name", &ap.replaces)],
+                        )
+                    } else {
+                        lang::fill("report.appointment.replaces", &[("name", &ap.replaces)])
+                    })
                     .ty(Type::Caption)
                     .color(palette().ink_faded),
                 );
@@ -1551,9 +1568,9 @@ impl Reaction {
     /// partner's minister).
     fn fallback(self) -> &'static str {
         match self {
-            Reaction::Heard => "Felt heard.",
-            Reaction::Overruled => "Feels overruled.",
-            Reaction::PassedOver => "Was passed over.",
+            Reaction::Heard => lang::t("report.cabinet.heard"),
+            Reaction::Overruled => lang::t("report.cabinet.overruled"),
+            Reaction::PassedOver => lang::t("report.cabinet.passed_over"),
         }
     }
 }
@@ -1619,10 +1636,16 @@ fn appointment_choice(ui: &mut egui::Ui, game: &Game, portraits: &mut Portraits,
                 let b = ui
                     .scope(|ui| {
                         ui.visuals_mut().override_text_color = None;
-                        ui.add(crate::style::button(format!("Appoint {} instead", s.name)))
+                        ui.add(crate::style::button(lang::fill(
+                            "report.appointment.instead",
+                            &[("name", &s.name)],
+                        )))
                     })
                     .inner
-                    .on_hover_text(format!("{} takes the seat instead.", s.name));
+                    .on_hover_text(lang::fill(
+                        "report.appointment.instead_hint",
+                        &[("name", &s.name)],
+                    ));
                 ui.label(RichText::new(s.blurb()).ty(Type::Caption).italics());
                 if b.clicked() {
                     let ask = (advisor.to_string(), i);
@@ -1637,12 +1660,13 @@ fn appointment_choice(ui: &mut egui::Ui, game: &Game, portraits: &mut Portraits,
 /// already in post and how many alternatives there are (#382).
 fn in_line_caption(newcomer: &str, others: usize) -> String {
     let who = if others == 1 {
-        "one other name is in line".to_string()
+        lang::t("report.appointment.one_other").to_string()
     } else {
-        format!("{others} others are in line")
+        lang::fill("report.appointment.others", &[("n", &others)])
     };
-    format!(
-        "{newcomer} takes the seat unless you choose otherwise: {who}. You can switch until your next decision."
+    lang::fill(
+        "report.appointment.about",
+        &[("name", &newcomer), ("others", &who)],
     )
 }
 
@@ -1658,14 +1682,18 @@ fn election_inset(ui: &mut egui::Ui, game: &Game, el: &sim::game::ElectionResult
             ui.set_width(ui.available_width());
             ui.visuals_mut().override_text_color = None;
             let (msg, color) = if el.won {
-                ("RE-ELECTED", palette().good)
+                (lang::t("report.election.won"), palette().good)
             } else {
-                ("DEFEATED", palette().bad)
+                (lang::t("report.election.lost"), palette().bad)
             };
             ui.label(
-                RichText::new(format!(
-                    "Election day: {} {:.1}% — {msg}",
-                    content.world.election.party, el.share
+                RichText::new(lang::fill(
+                    "report.election.day",
+                    &[
+                        ("party", &content.world.election.party),
+                        ("share", &format!("{:.1}", el.share)),
+                        ("result", &msg),
+                    ],
                 ))
                 .ty(Type::Heading)
                 .color(color),

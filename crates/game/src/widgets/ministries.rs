@@ -5,6 +5,7 @@
 
 use super::ministry::{self, ICON};
 use crate::fit::ShowFit;
+use crate::lang;
 use crate::style::palette;
 use crate::style::{Type, TypeExt};
 use eframe::egui::{self, RichText, vec2};
@@ -42,14 +43,14 @@ pub(crate) fn ministries_section(ui: &mut egui::Ui, game: &Game) {
         // As tall as the button, so the words sit on its middle.
         ui.set_min_height(Type::Label.size() + 2.0 * ui.spacing().button_padding.y);
         ui.label(
-            RichText::new("Who runs what, and what each department watches.")
+            RichText::new(lang::t("ministries.about"))
                 .ty(Type::Small)
                 .color(palette().muted),
         );
         if game.content.world.dossier.is_some()
             && ui
-                .add(crate::style::button("Handover file"))
-                .on_hover_text("What the last Cabinet Secretary wrote about your ministers")
+                .add(crate::style::button(lang::t("handover.title")))
+                .on_hover_text(lang::t("ministries.handover_hint"))
                 .clicked()
         {
             super::handover::request_handover(ui.ctx());
@@ -105,22 +106,30 @@ fn entry(ui: &mut egui::Ui, game: &Game, a: &sim::content::AdvisorDef) {
         // How often their accounts of the facts held up (#210).
         if let Some(text) = super::accounts::record_text(game, &a.id) {
             let (right, all) = game.track_record(&a.id);
-            ui.label(RichText::new(format!("{right} of {all} right")).ty(Type::Caption))
-                .on_hover_text(text);
+            ui.label(
+                RichText::new(lang::fill(
+                    "ministries.right",
+                    &[("right", &right), ("of", &all)],
+                ))
+                .ty(Type::Caption),
+            )
+            .on_hover_text(text);
         }
     });
     let who = if game.in_cabinet(&a.id) {
         match game.minister_party(&a.id) {
-            Some((_, p)) => format!(
-                "{} ({}, your coalition partner), {}",
-                game.minister_name(&a.id),
-                p.name,
-                a.role
+            Some((_, p)) => lang::fill(
+                "ministries.partner",
+                &[
+                    ("name", &game.minister_name(&a.id)),
+                    ("party", &p.name),
+                    ("role", &a.role),
+                ],
             ),
             None => format!("{}, {}", game.minister_name(&a.id), a.role),
         }
     } else {
-        format!("{}: the seat is empty", a.role)
+        lang::fill("ministries.seat_empty", &[("role", &a.role)])
     };
     ui.label(RichText::new(who).ty(Type::Small).strong());
     if !a.remit.is_empty() {
@@ -138,7 +147,7 @@ fn entry(ui: &mut egui::Ui, game: &Game, a: &sim::content::AdvisorDef) {
             .collect::<Vec<_>>()
             .join(" · ");
         ui.label(
-            RichText::new(format!("Cares about: {meters}"))
+            RichText::new(lang::fill("ministries.cares", &[("meters", &meters)]))
                 .ty(Type::Caption)
                 .color(palette().muted),
         );

@@ -173,10 +173,10 @@ mod tests {
 
     #[test]
     fn hidden_reading_takes_needle_and_colour_from_the_word() {
-        use crate::widgets::vote_word_look;
-        assert_eq!(vote_word_look("ahead"), (0.8, palette().good));
-        assert_eq!(vote_word_look("behind"), (0.2, palette().bad));
-        assert_eq!(vote_word_look("too close to call"), (0.5, palette().gold));
+        use crate::widgets::{VoteWord, vote_word_look};
+        assert_eq!(vote_word_look(VoteWord::Ahead), (0.8, palette().good));
+        assert_eq!(vote_word_look(VoteWord::Behind), (0.2, palette().bad));
+        assert_eq!(vote_word_look(VoteWord::Close), (0.5, palette().gold));
     }
 
     #[test]

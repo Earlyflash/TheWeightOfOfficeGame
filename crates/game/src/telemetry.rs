@@ -16,6 +16,7 @@
 //!
 //! The sim is untouched: everything is read from `sim::Game` as it is.
 
+use crate::lang;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -143,7 +144,7 @@ pub(crate) struct Config {
 impl std::fmt::Debug for Config {
     /// Never print the key.
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Config")
+        f.debug_struct("Config") // lang-ok: a debug print
             .field("url", &self.url)
             .field("key_id", &self.key_id)
             .finish_non_exhaustive()
@@ -586,7 +587,7 @@ impl Telemetry {
         let mut s = self.shared.lock().expect("telemetry lock");
         s.items.clear();
         s.persist();
-        s.status = Some("Deleting your data…".into());
+        s.status = Some(lang::t("options.status.deleting").into());
         let _ = tx.send(Msg::Delete(s.identity.clone()));
         true
     }
@@ -603,7 +604,7 @@ impl Telemetry {
     pub(crate) fn pending(&self) -> String {
         let s = self.shared.lock().expect("telemetry lock");
         if s.items.is_empty() {
-            return "Nothing is waiting to be sent.".into();
+            return lang::t("privacy.nothing_waiting").into();
         }
         s.items
             .iter()
@@ -975,9 +976,9 @@ fn sender(rx: mpsc::Receiver<Msg>, shared: Arc<Mutex<Shared>>, cfg: Config) {
                 let mut s = shared.lock().expect("telemetry lock");
                 if ok {
                     s.identity = Identity::fresh();
-                    s.status = Some("Your data was deleted, and you have a new ID.".into());
+                    s.status = Some(lang::t("options.status.deleted").into());
                 } else {
-                    s.status = Some("Couldn't reach the server. Try again later.".into());
+                    s.status = Some(lang::t("options.status.unreachable").into());
                 }
                 continue;
             }
@@ -1017,6 +1018,7 @@ fn send_all(agent: &ureq::Agent, cfg: &Config, shared: &Arc<Mutex<Shared>>) -> b
     }
 }
 
+// lang-ok: names in a request
 fn signed<B>(
     req: ureq::RequestBuilder<B>,
     cfg: &Config,
@@ -1032,6 +1034,7 @@ fn signed<B>(
 }
 
 /// POST `body` and return the status, or `None` if the request failed.
+// lang-ok: names in a request
 fn post(agent: &ureq::Agent, cfg: &Config, route: &str, body: &[u8]) -> Option<u16> {
     let req = agent
         .post(format!("{}{route}", cfg.url))
@@ -1043,6 +1046,7 @@ fn post(agent: &ureq::Agent, cfg: &Config, route: &str, body: &[u8]) -> Option<u
 }
 
 /// `DELETE /v1/install/{id}`: true once the server answered 204.
+// lang-ok: names in a request
 fn delete(agent: &ureq::Agent, cfg: &Config, identity: &Identity) -> bool {
     let route = format!("/v1/install/{}", identity.id);
     let req = agent

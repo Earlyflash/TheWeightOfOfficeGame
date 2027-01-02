@@ -5,6 +5,7 @@
 //! says more than the numbers would. Presentation only.
 
 use crate::assets;
+use crate::lang;
 use crate::style::palette;
 use eframe::egui::{Color32, Painter, Pos2, Rect, vec2};
 use sim::content::{CABINET_BANDS, band_index};
@@ -110,10 +111,16 @@ pub(crate) fn paint_mood(painter: &Painter, mood: usize, at: Pos2, px: f32, ppp:
 pub(crate) fn mood_tip(name: &str, confidence: i32, resign_below: i32, hidden: bool) -> String {
     let word = CABINET_BANDS[mood(confidence, resign_below)];
     if hidden {
-        format!("{name} is {word}.")
+        lang::fill("cabinet.mood", &[("name", &name), ("word", &word)])
     } else {
-        format!(
-            "{name} is {word}: confidence {confidence} of 100. At {resign_below} or below they resign."
+        lang::fill(
+            "cabinet.mood_exact",
+            &[
+                ("name", &name),
+                ("word", &word),
+                ("confidence", &confidence),
+                ("limit", &resign_below),
+            ],
         )
     }
 }

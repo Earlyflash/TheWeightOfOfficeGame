@@ -7,6 +7,7 @@
 
 use super::icons::{MARK_BALLOT, MARK_CRISIS, MARK_CROSS, MARK_DIAMOND, paint_mark};
 use super::{ministry, when};
+use crate::lang;
 use crate::style::{Type, TypeExt, palette};
 use eframe::egui::{
     self, Color32, Pos2, Rect, RichText, Sense, Shape, Stroke, Vec2, epaint::QuadraticBezierShape,
@@ -274,17 +275,24 @@ pub(crate) fn timeline(ui: &mut egui::Ui, game: &Game, notebook: bool) {
 fn quarter_detail(ui: &mut egui::Ui, game: &Game, q: &Quarter, i: usize, n: usize) {
     ui.set_max_width(260.0);
     ui.label(
-        RichText::new(format!("Quarter {} of {n}, {}", i + 1, when(game, q.turn)))
-            .ty(Type::Small)
-            .strong(),
+        RichText::new(lang::fill(
+            "timeline.quarter",
+            &[("n", &(i + 1)), ("of", &n), ("date", &when(game, q.turn))],
+        ))
+        .ty(Type::Small)
+        .strong(),
     );
     if !q.reached {
-        ui.label(RichText::new("Still to come.").ty(Type::Caption).italics());
+        ui.label(
+            RichText::new(lang::t("timeline.to_come"))
+                .ty(Type::Caption)
+                .italics(),
+        );
     }
     for e in game.state.log.iter().filter(|e| e.turn == q.turn) {
         if let Some(crisis) = super::crisis::entry_of(game, e) {
             ui.label(
-                RichText::new(format!("Crisis: {crisis}"))
+                RichText::new(lang::fill("timeline.crisis", &[("title", &crisis)]))
                     .ty(Type::Caption)
                     .strong(),
             );
@@ -294,10 +302,9 @@ fn quarter_detail(ui: &mut egui::Ui, game: &Game, q: &Quarter, i: usize, n: usiz
             super::icons::icon_label(
                 ui,
                 (super::icons::Icon::Echo, palette().echo),
-                RichText::new(format!(
-                    "because of: {} ({})",
-                    o.cause(),
-                    when(game, o.turn)
+                RichText::new(lang::fill(
+                    "timeline.because",
+                    &[("cause", &o.cause()), ("date", &when(game, o.turn))],
                 ))
                 .italics()
                 .color(palette().echo),
@@ -307,9 +314,9 @@ fn quarter_detail(ui: &mut egui::Ui, game: &Game, q: &Quarter, i: usize, n: usiz
     }
     if i + 1 == n {
         ui.label(
-            RichText::new(format!(
-                "Election: {}",
-                sim::calendar::date_label(game.election_month())
+            RichText::new(lang::fill(
+                "timeline.election",
+                &[("date", &sim::calendar::date_label(game.election_month()))],
             ))
             .ty(Type::Caption)
             .italics(),

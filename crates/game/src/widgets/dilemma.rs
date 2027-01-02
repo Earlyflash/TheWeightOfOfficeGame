@@ -4,11 +4,13 @@
 //! paper slip in it; the one you pick gets a red rubber stamp.
 
 use super::cabinet::{Line, cabinet_room};
+use super::danger::SinkWarning;
 use super::frame::{self, Kind, Pixel};
 use super::icons::{ICON, Icon, icon_px, paint_icon};
 use super::{View, advisor_name, changes_row_in};
 use crate::assets::whole_scale;
 use crate::keys::Keys;
+use crate::lang;
 use crate::portraits::{NATIVE, Portraits};
 use crate::style::{Type, TypeExt};
 use crate::style::{large_text, palette};
@@ -79,11 +81,11 @@ pub(crate) fn dilemma_card(
         title_tab(ui, game, &d.title)
     } else {
         let label = super::crisis::paper_tab(game)
-            .unwrap_or_else(|| format!("CABINET PAPER · No. {}", game.state.turn + 1));
+            .unwrap_or_else(|| lang::fill("dilemma.tab", &[("n", &(game.state.turn + 1))]));
         Tab {
             label,
             tip: None,
-            vote: VOTE_LABELS[0],
+            vote: vote_labels()[0],
         }
     };
     let body = |ui: &mut egui::Ui| {
@@ -147,10 +149,9 @@ pub(crate) fn dilemma_card(
                 }
                 if let Some(a) = briefer.filter(|_| !view.compact) {
                     ui.label(
-                        RichText::new(format!(
-                            "{} · {} briefs the cabinet",
-                            game.minister_name(&a.id),
-                            a.role
+                        RichText::new(lang::fill(
+                            "dilemma.briefs",
+                            &[("name", &game.minister_name(&a.id)), ("role", &a.role)],
                         ))
                         .color(palette().accent)
                         .strong(),
@@ -263,9 +264,9 @@ fn not_to_be_told(ui: &mut egui::Ui, d: &sim::Dilemma) {
     };
     // In large text the whole marking would leave the lines too little width.
     let marking = if large_text() {
-        "Secret"
+        lang::t("dilemma.secret.short")
     } else {
-        "Secret: not to leave this room"
+        lang::t("dilemma.secret.full")
     };
     ui.add_space(4.0);
     ui.horizontal_top(|ui| {
@@ -285,7 +286,7 @@ fn not_to_be_told(ui: &mut egui::Ui, d: &sim::Dilemma) {
         ui.vertical(|ui| {
             ui.spacing_mut().item_spacing.y = 2.0;
             ui.label(RichText::new(s.reason.trim()).ty(Type::Small));
-            let sees = format!("What the country sees: {}", s.public.trim());
+            let sees = lang::fill("dilemma.secret.public", &[("story", &s.public.trim())]);
             ui.label(
                 RichText::new(sees)
                     .ty(Type::Small)
@@ -410,12 +411,18 @@ fn capital_on_tab(ui: &egui::Ui, game: &Game, view: View) -> bool {
         return false;
     };
     let capital = super::capital::widest_label(ui, game) + button_gaps(ui);
-    tab_buttons(ui, game, VOTE_LABELS[0]) + capital <= strip.width()
+    tab_buttons(ui, game, vote_labels()[0]) + capital <= strip.width()
 }
 
 /// What the cabinet vote's button says, longest first: a long title on the
 /// folder's tab leaves less room beside it (#605).
-const VOTE_LABELS: [&str; 3] = ["Put it to cabinet", "Cabinet vote", "Vote"];
+fn vote_labels() -> [&'static str; 3] {
+    [
+        lang::t("dilemma.vote.button"),
+        lang::t("dilemma.vote.button_short"),
+        lang::t("dilemma.vote.button_shortest"),
+    ]
+}
 
 /// What a button takes up beyond its words: its padding and the gap after it.
 fn button_gaps(ui: &egui::Ui) -> f32 {
@@ -426,11 +433,11 @@ fn button_gaps(ui: &egui::Ui) -> f32 {
 /// the cabinet's.
 fn tab_buttons(ui: &egui::Ui, game: &Game, vote: &str) -> f32 {
     let mut words = vec![match game.vote() {
-        Some(_) => "Carry it out",
-        None => "Decide",
+        Some(_) => lang::t("dilemma.carry_out"),
+        None => lang::t("dilemma.decide"),
     }];
     if game.can_defer() {
-        words.push("Sleep on it");
+        words.push(lang::t("dilemma.sleep"));
     }
     if game.can_put_to_cabinet() {
         words.push(vote);
@@ -462,14 +469,17 @@ fn title_tab(ui: &egui::Ui, game: &Game, title: &str) -> Tab {
         tip: None,
         vote,
     };
-    let numbered = format!("No. {} · {title}", game.state.turn + 1);
-    if fits(&numbered, VOTE_LABELS[0]) {
-        return tab(numbered, VOTE_LABELS[0]);
+    let numbered = lang::fill(
+        "dilemma.tab_titled",
+        &[("n", &(game.state.turn + 1)), ("title", &title)],
+    );
+    if fits(&numbered, vote_labels()[0]) {
+        return tab(numbered, vote_labels()[0]);
     }
-    if let Some(vote) = VOTE_LABELS.into_iter().find(|v| fits(title, v)) {
+    if let Some(vote) = vote_labels().into_iter().find(|v| fits(title, v)) {
         return tab(title.to_string(), vote);
     }
-    let vote = VOTE_LABELS[VOTE_LABELS.len() - 1];
+    let vote = vote_labels()[vote_labels().len() - 1];
     let mut words: Vec<&str> = title.split(' ').collect();
     let cut = |words: &[&str]| format!("{}…", words.join(" ").trim_end_matches([',', ':']));
     while words.len() > 1 && !fits(&cut(&words), vote) {
@@ -556,11 +566,8 @@ fn room_lines<'a>(
                     role: role.to_string(),
                     stance: None,
                     text: match figures(game, id, view).filter(|_| view.briefed) {
-                        Some(f) => format!(
-                            "{f} The floor is yours. Pick an option and we'll each say our piece."
-                        ),
-                        None => "The floor is yours. Pick an option and we'll each say our piece."
-                            .into(),
+                        Some(f) => lang::fill("dilemma.floor_figures", &[("figures", &f)]),
+                        None => lang::t("dilemma.floor").into(),
                     },
                     color: palette().accent,
                     ballot: false,
@@ -573,8 +580,11 @@ fn room_lines<'a>(
         .map(|a| {
             let (name, role) = advisor_name(game, &a.advisor);
             let (mark, color) = match a.stance {
-                Stance::For => ((Icon::Tick, "for"), palette().good),
-                Stance::Against => ((Icon::Cross, "against"), palette().bad),
+                Stance::For => ((Icon::Tick, lang::t("dilemma.stance.for")), palette().good),
+                Stance::Against => (
+                    (Icon::Cross, lang::t("dilemma.stance.against")),
+                    palette().bad,
+                ),
             };
             Line {
                 advisor: &a.advisor,
@@ -597,7 +607,10 @@ fn account<'a>(game: &'a Game, a: &'a sim::Account) -> Line<'a> {
         .note()
         .filter(|n| game.accounts()[n.account].advisor == a.advisor);
     let text = match note {
-        Some(n) => format!("“{}”\nIn writing: “{}”", a.text, n.text),
+        Some(n) => lang::fill(
+            "dilemma.in_writing",
+            &[("account", &a.text), ("note", &n.text)],
+        ),
         None => format!("“{}”", a.text),
     };
     Line {
@@ -630,7 +643,7 @@ fn vote_lines<'a>(
                 header: name.to_string(),
                 role: role.to_string(),
                 stance: None,
-                text: format!("Aye to {}", n + 1),
+                text: lang::fill("dilemma.vote.aye", &[("n", &(n + 1))]),
                 color: if carried {
                     palette().good
                 } else {
@@ -645,20 +658,19 @@ fn vote_lines<'a>(
 /// The count, in words: "Carried with 2 of 3 votes. 5 ministers abstained."
 fn vote_summary(vote: &CabinetVote) -> String {
     let count = if vote.unanimous() {
-        "The cabinet was unanimous.".to_string()
+        lang::t("dilemma.vote.unanimous").to_string()
     } else if vote.tied {
-        "The vote was tied and settled by lot.".to_string()
+        lang::t("dilemma.vote.tied").to_string()
     } else {
-        format!(
-            "Carried with {} of {} votes.",
-            vote.count(vote.option),
-            vote.cast()
+        lang::fill(
+            "dilemma.vote.carried",
+            &[("won", &vote.count(vote.option)), ("cast", &vote.cast())],
         )
     };
     match vote.ballots.len() - vote.cast() {
         0 => count,
-        1 => format!("{count} One minister abstained."),
-        n => format!("{count} {n} ministers abstained."),
+        1 => lang::fill("dilemma.vote.one_abstained", &[("count", &count)]),
+        n => lang::fill("dilemma.vote.abstained", &[("count", &count), ("n", &n)]),
     }
 }
 
@@ -684,7 +696,7 @@ fn figures(game: &Game, advisor: &str, view: View) -> Option<String> {
             })
         })
         .collect();
-    (!said.is_empty()).then(|| format!("“My figures this quarter: {}.”", said.join(", ")))
+    (!said.is_empty()).then(|| lang::fill("dilemma.figures", &[("figures", &said.join(", "))]))
 }
 
 /// The row under the options: the keys on the left, and on the right
@@ -714,9 +726,9 @@ fn footer(
     ui.horizontal(|ui| {
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             let label = if game.vote().is_some() {
-                "Carry it out"
+                lang::t("dilemma.carry_out")
             } else {
-                "Decide"
+                lang::t("dilemma.decide")
             };
             let button = egui::Button::new(RichText::new(label).ty(Type::Label).strong())
                 .fill(palette().accent.gamma_multiply(0.35))
@@ -733,13 +745,13 @@ fn footer(
                     }
                 }
                 None => {
-                    resp.on_disabled_hover_text("Pick an option first.");
+                    resp.on_disabled_hover_text(lang::t("dilemma.pick_first"));
                 }
             }
             if sleep_on_it(ui, game) {
                 picked = Some(Decision::Defer);
             }
-            if put_to_cabinet(ui, game, on_tab.unwrap_or(VOTE_LABELS[0])) {
+            if put_to_cabinet(ui, game, on_tab.unwrap_or(vote_labels()[0])) {
                 picked = Some(Decision::Vote);
             }
             if let Some(&(index, c)) = chosen.filter(|_| !hint && capital_on_tab(ui, game, view))
@@ -770,24 +782,39 @@ fn key_hint(ui: &mut egui::Ui, game: &Game, options: usize, selected: bool, can_
         return;
     }
     let mut parts = vec![if active(&ctx) {
-        format!("{} to pick", prompt(&ctx, Prompt::Move))
+        lang::fill("dilemma.keys.pick", &[("key", &prompt(&ctx, Prompt::Move))])
     } else {
-        format!("1–{options} to pick")
+        lang::fill("dilemma.keys.pick_number", &[("last", &options)])
     }];
     if selected {
-        parts.push(format!("{} to decide", prompt(&ctx, Prompt::Confirm)));
+        parts.push(lang::fill(
+            "dilemma.keys.decide",
+            &[("key", &prompt(&ctx, Prompt::Confirm))],
+        ));
     }
     if game.can_defer() {
-        parts.push(format!("{} to sleep on it", prompt(&ctx, Prompt::Defer)));
+        parts.push(lang::fill(
+            "dilemma.keys.sleep",
+            &[("key", &prompt(&ctx, Prompt::Defer))],
+        ));
     }
     if game.can_put_to_cabinet() {
-        parts.push(format!("{} for a vote", prompt(&ctx, Prompt::Vote)));
+        parts.push(lang::fill(
+            "dilemma.keys.vote",
+            &[("key", &prompt(&ctx, Prompt::Vote))],
+        ));
     }
     if can_spend {
-        parts.push(format!("{} for capital", prompt(&ctx, Prompt::Capital)));
+        parts.push(lang::fill(
+            "dilemma.keys.capital",
+            &[("key", &prompt(&ctx, Prompt::Capital))],
+        ));
     } else {
         // One or the other: together they wrap at 1280 points wide.
-        parts.push(format!("{} for the menu", prompt(&ctx, Prompt::Back)));
+        parts.push(lang::fill(
+            "dilemma.keys.menu",
+            &[("key", &prompt(&ctx, Prompt::Back))],
+        ));
     }
     ui.add(
         egui::Label::new(
@@ -835,15 +862,18 @@ fn put_to_cabinet(ui: &mut egui::Ui, game: &Game, label: &str) -> bool {
         return false;
     }
     let left = match game.votes_left() {
-        1 => "This is your last vote this term.".to_string(),
-        n => format!("You have {n} votes left this term."),
+        1 => lang::t("dilemma.vote.last").to_string(),
+        n => lang::fill("dilemma.vote.left", &[("n", &n)]),
     };
-    let hint = format!(
-        "Let your ministers decide. Each votes for the option they argue \
-         for, or the one that suits their department, and you must carry out whatever wins. Nobody holds it against \
-         you for being overruled, but it costs {}: the press will ask who is \
-         in charge. {left}",
-        price(game, &game.content.world.cabinet.vote_effects)
+    let hint = lang::fill(
+        "dilemma.vote.about",
+        &[
+            (
+                "cost",
+                &price(game, &game.content.world.cabinet.vote_effects),
+            ),
+            ("left", &left),
+        ],
     );
     ui.add(quiet_button(label)).on_hover_text(hint).clicked()
 }
@@ -855,14 +885,11 @@ fn sleep_on_it(ui: &mut egui::Ui, game: &Game) -> bool {
         return false;
     }
     let cfg = &game.content.world.defer;
-    let hint = format!(
-        "Put this off for {} turns. Being seen to dither costs {} now, \
-             and when it comes back every option will hurt more. You can only \
-             put it off once.",
-        cfg.in_turns,
-        price(game, &cfg.cost)
+    let hint = lang::fill(
+        "dilemma.sleep_about",
+        &[("turns", &cfg.in_turns), ("cost", &price(game, &cfg.cost))],
     );
-    ui.add(quiet_button("Sleep on it"))
+    ui.add(quiet_button(lang::t("dilemma.sleep")))
         .on_hover_text(hint)
         .clicked()
 }
@@ -904,7 +931,7 @@ fn option_row(
         // It takes the great project's money (#578): the cost is the year.
         ui.horizontal(|ui| {
             ui.label(
-                RichText::new("Project loses a year")
+                RichText::new(lang::t("dilemma.project_year"))
                     .ty(Type::Caption)
                     .color(ink.1),
             );
@@ -912,9 +939,9 @@ fn option_row(
         });
     };
     let stamp_word = match vote {
-        Some(v) if v.tied => "CARRIED BY LOT",
-        Some(_) => "CARRIED",
-        None => "CHOSEN",
+        Some(v) if v.tied => lang::t("dilemma.stamp.lot"),
+        Some(_) => lang::t("dilemma.stamp.carried"),
+        None => lang::t("dilemma.stamp.chosen"),
     };
     let mut squeezed = false;
     let pad = slip_pad(game, view);
@@ -975,12 +1002,12 @@ fn option_row(
                             Stroke::new(1.5, color),
                             egui::StrokeKind::Outside,
                         );
-                        let verb = match (vote, stance) {
-                            (Some(_), _) => "voted for",
-                            (None, Stance::For) => "is for",
-                            (None, Stance::Against) => "is against",
-                        };
-                        face.on_hover_text(format!("{name} ({role}) {verb} this"));
+                        let who: &[lang::Value] = &[("name", &name), ("role", &role)];
+                        face.on_hover_text(match (vote, stance) {
+                            (Some(_), _) => lang::fill("dilemma.face.voted", who),
+                            (None, Stance::For) => lang::fill("dilemma.face.for", who),
+                            (None, Stance::Against) => lang::fill("dilemma.face.against", who),
+                        });
                     }
                     // A gap only after faces: with nobody against, the first
                     // face still ends where the other slips' do (#459).
@@ -1010,8 +1037,9 @@ fn option_row(
                         0.0
                     };
                     squeezed = label_w + stamp_w > ui.available_width();
-                    // The label, its stamp and (packed) the estimates, on one line.
-                    let line = |ui: &mut egui::Ui, inline: bool| {
+                    // The label, its stamp and (packed) the warning that this
+                    // could end the government and the estimates, on one line.
+                    let line = |ui: &mut egui::Ui, warn: Option<&SinkWarning>, inline: bool| {
                         let label = egui::Label::new(
                             RichText::new(&c.label)
                                 .ty(Type::Label)
@@ -1022,8 +1050,12 @@ fn option_row(
                         if selected && !squeezed {
                             stamp(ui, stamp_word);
                         }
+                        if let Some(warn) = warn {
+                            ui.add_space(BESIDE);
+                            warn.show(ui, palette().ink_bad);
+                        }
                         if inline {
-                            ui.add_space(12.0);
+                            ui.add_space(BESIDE);
                             estimates(ui);
                         }
                     };
@@ -1033,24 +1065,57 @@ fn option_row(
                     // wrap over more lines than they save (#173).
                     let inline = view.compact
                         && view.estimates
-                        && one_line_width(ui, |ui| line(ui, true)) <= ui.available_width();
+                        && one_line_width(ui, |ui| line(ui, None, true)) <= ui.available_width();
+                    // So does the warning on a packed slip, in fewer words if
+                    // it must: beside the label when nothing else is waiting
+                    // for a line of its own, or else beside the estimates.
+                    // Two warned slips would push Decide off a short window
+                    // (#695).
+                    let below = view.estimates && !inline;
+                    let mut warn = SinkWarning::new(game, c, spend);
+                    let mut beside = false;
+                    if let Some(warn) = warn.as_mut().filter(|_| view.compact) {
+                        let rest = if below {
+                            one_line_width(ui, |ui| estimates(ui))
+                        } else {
+                            one_line_width(ui, |ui| line(ui, None, inline))
+                        };
+                        let gaps = BESIDE + 2.0 * ui.spacing().item_spacing.x;
+                        let room = ui.available_width() - rest - gaps;
+                        beside = warn.fit(room, |w| w.width(ui));
+                    }
+                    let on_label = warn.as_ref().filter(|_| beside && !below);
                     ui.horizontal(|ui| {
                         // A one-line slip centres its label on the faces.
                         if inline || !view.estimates {
                             ui.set_min_height(face_h);
                         }
-                        line(ui, inline);
+                        line(ui, on_label, inline);
                     });
-                    super::danger::sink_line(ui, game, c, spend, palette().ink_bad);
+                    if let Some(warn) = warn.as_ref().filter(|_| !beside) {
+                        // The label's line leaves air enough on a packed slip.
+                        if view.compact {
+                            ui.add_space(-ui.spacing().item_spacing.y);
+                        }
+                        warn.show(ui, palette().ink_bad);
+                    }
                     // Picking a slip can push its estimates off the label's
                     // line. In a tight list they take over the line about
                     // your past, so the paper keeps its height (#576).
-                    let crowded = selected && pad < 3 && view.estimates && !inline;
+                    let crowded = selected && pad < 3 && below;
                     if let Some(reason) = game.open_because(c).filter(|_| !crowded) {
                         past_line(ui, reason);
                     }
-                    if view.estimates && !inline {
-                        estimates(ui);
+                    match warn.as_ref().filter(|_| beside) {
+                        Some(warn) if below => {
+                            ui.horizontal(|ui| {
+                                warn.show(ui, palette().ink_bad);
+                                ui.add_space(BESIDE);
+                                estimates(ui);
+                            });
+                        }
+                        _ if below => estimates(ui),
+                        _ => {}
                     }
                 });
             });
@@ -1135,6 +1200,9 @@ fn one_line_width(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui)) -> f32 {
     add(&mut probe);
     probe.min_rect().width()
 }
+
+/// The gap between the things that share a line on a packed slip.
+const BESIDE: f32 = 12.0;
 
 /// Width of the numbered tear-off stub at the left of each option slip.
 const STUB: f32 = 30.0;

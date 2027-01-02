@@ -218,6 +218,8 @@ screens=(
   "good-servant|--seed 87 --autoplay 10 --select 0 --estimates --form-default --expect dilemma:good_servant"
   "good-servant-price|--seed 110 --autoplay 17 --select 3 --estimates --form-default --expect dilemma:good_servant_price"
   "zero-hour-warning|--seed 540 --autoplay 10 --select 0 --estimates --expect dilemma:zero_hour_warning"
+  "zero-hour-warning-broke|--seed 160 --autoplay 10 --select 0 --estimates --expect dilemma:zero_hour_warning"
+  "zero-hour-warning-broke-banks|--seed 160 --autoplay 10 --select 1 --estimates --expect dilemma:zero_hour_warning"
   "zero-hour|--seed 949 --autoplay 16 --select 2 --estimates --form-default --expect dilemma:zero_hour"
   "zero-hour-after|--seed 907 --autoplay 16 --select 1 --estimates --form-default --expect dilemma:zero_hour_after"
   "ally-strikes|--seed 59 --autoplay 10 --select 0 --estimates --write interior --expect dilemma:ally_strikes"

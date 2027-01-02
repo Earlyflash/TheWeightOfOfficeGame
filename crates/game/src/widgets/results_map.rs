@@ -11,6 +11,7 @@
 
 use super::gauges::{on_arc, paint_cells};
 use super::hemicycle::{on_side, party_colour};
+use crate::lang;
 use crate::style::palette;
 use crate::style::{Type, TypeExt};
 use eframe::egui::{self, Color32, Pos2, Rect, RichText, Sense, Stroke, Vec2};
@@ -69,9 +70,9 @@ pub(super) fn draw_map(
                 let p = r.winner();
                 format!("{}: {} {:.0}%", def.name, party_name(game, p), r.votes[p])
             } else if counting == Some(i) {
-                format!("{}: counting now", def.name)
+                lang::fill("election.map.now", &[("region", &def.name)])
             } else {
-                format!("{}: still counting", def.name)
+                lang::fill("election.map.still", &[("region", &def.name)])
             };
             ui.label(text);
         }
@@ -269,12 +270,15 @@ pub(super) fn draw_swingometer(
         );
     }
 
-    ui.label(crate::style::section_text("Swing since the last vote"));
+    ui.label(crate::style::section_text(lang::t("election.map.swing")));
     let party = &game.content.world.election.party;
     let text = if shown < 1.0 {
-        format!("{party}: counting…")
+        lang::fill("election.map.party_counting", &[("party", &party)])
     } else {
-        format!("{party}: {swing:+.1} points")
+        lang::fill(
+            "election.map.points",
+            &[("party", &party), ("swing", &format!("{swing:+.1}"))],
+        )
     };
     ui.label(
         RichText::new(text)
@@ -313,9 +317,12 @@ pub(super) fn tally(
         .sum::<f32>()
         .max(0.0);
     ui.label(
-        RichText::new(format!("{counted:.0}% of the vote counted"))
-            .color(palette().muted)
-            .ty(Type::Caption),
+        RichText::new(lang::fill(
+            "election.map.counted",
+            &[("share", &format!("{counted:.0}"))],
+        ))
+        .color(palette().muted)
+        .ty(Type::Caption),
     );
     for &i in declared.iter().rev() {
         let r = &el.regions[i];
@@ -326,7 +333,7 @@ pub(super) fn tally(
             let ours = p == 0 || on_side(count, &count.parties[p], false);
             let mut carried = party_name(game, p);
             if p == 0 && super::hemicycle::long_name(&carried) {
-                carried = "your party".into();
+                carried = lang::t("election.seats.your_party").into();
             }
             ui.label(
                 RichText::new(format!("{}: {carried}", defs[i].name))
@@ -342,9 +349,10 @@ pub(super) fn party_name(game: &Game, index: usize) -> String {
     if index == 0 {
         el.party.clone()
     } else {
-        el.parties
-            .get(index - 1)
-            .map_or_else(|| "The opposition".into(), |p| p.name.clone())
+        el.parties.get(index - 1).map_or_else(
+            || lang::t("election.map.opposition").into(),
+            |p| p.name.clone(),
+        )
     }
 }
 
@@ -362,9 +370,9 @@ fn previous_share(game: &Game, el: &ElectionResult) -> f32 {
 
 fn since(game: &Game, el: &ElectionResult) -> &'static str {
     if game.state.elections.iter().any(|e| e.term < el.term) {
-        "last time"
+        lang::t("election.map.last_time")
     } else {
-        "when you took office"
+        lang::t("election.map.took_office")
     }
 }
 

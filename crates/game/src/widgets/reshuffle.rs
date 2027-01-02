@@ -3,6 +3,7 @@
 //! phone window under the press office. See `sim::Game::reshuffle` and
 //! `sim::Game::swap`.
 
+use crate::lang;
 use crate::style::palette;
 use crate::style::{Type, TypeExt};
 use eframe::egui::{self, RichText};
@@ -33,10 +34,10 @@ pub(crate) fn reshuffle_section(ui: &mut egui::Ui, game: &Game) -> Option<Reshuf
     if cab.reshuffles_per_term == 0 {
         return None;
     }
-    ui.label(crate::style::section_text("The reshuffle"));
+    ui.label(crate::style::section_text(lang::t("reshuffle.title")));
     if game.reshuffles_left() == 0 {
         ui.label(
-            RichText::new("Done for this term.")
+            RichText::new(lang::t("reshuffle.done"))
                 .ty(Type::Caption)
                 .color(palette().muted),
         );
@@ -52,13 +53,11 @@ pub(crate) fn reshuffle_section(ui: &mut egui::Ui, game: &Game) -> Option<Reshuf
                 .map_or(k.as_str(), |m| m.name.as_str())
         })
         .collect::<Vec<_>>()
-        .join(" and ");
+        .join(lang::t("common.and_between"));
     ui.label(
-        RichText::new(format!(
-            "Once a term: sack a minister and choose who replaces them (costs {hurts}), or swap two ministers' departments."
-        ))
-        .ty(Type::Caption)
-        .color(palette().muted),
+        RichText::new(lang::fill("reshuffle.about", &[("cost", &hurts)]))
+            .ty(Type::Caption)
+            .color(palette().muted),
     );
     let seats: Vec<_> = game
         .content
@@ -95,7 +94,7 @@ pub(crate) fn reshuffle_section(ui: &mut egui::Ui, game: &Game) -> Option<Reshuf
     ui.horizontal(|ui| {
         let shown = picked
             .as_deref()
-            .map_or("Choose a minister", |id| game.minister_name(id));
+            .map_or(lang::t("reshuffle.choose"), |id| game.minister_name(id));
         egui::ComboBox::from_id_salt("reshuffle-pick")
             .selected_text(RichText::new(shown).ty(Type::Label))
             .width(170.0)
@@ -117,18 +116,18 @@ pub(crate) fn reshuffle_section(ui: &mut egui::Ui, game: &Game) -> Option<Reshuf
             .and_then(|(id, i)| game.content.advisor(id)?.successors.get(i))
             .map(|s| (s.name.as_str(), s.blurb()));
         let hover = match (&ok, incoming) {
-            (None, _) => "Pick a minister first.".to_string(),
-            (Some(Ok(())), Some((name, bio))) => format!("{name} takes the seat. {bio}"),
-            (Some(Err(ReshuffleError::NoReplacement)), _) => {
-                "Nobody is lined up to replace them.".into()
+            (None, _) => lang::t("reshuffle.pick_first").to_string(),
+            (Some(Ok(())), Some((name, bio))) => {
+                lang::fill("reshuffle.replaces", &[("name", &name), ("bio", &bio)])
             }
-            (Some(Err(e)), _) => format!("Not now: {e}."),
+            (Some(Err(ReshuffleError::NoReplacement)), _) => lang::t("reshuffle.nobody").into(),
+            (Some(Err(e)), _) => lang::fill("reshuffle.not_now", &[("why", &e)]),
             (Some(Ok(())), None) => String::new(),
         };
         let b = ui
             .add_enabled(
                 matches!(ok, Some(Ok(()))),
-                crate::style::button("Sack").min_size(action_size(ui)),
+                crate::style::button(lang::t("reshuffle.sack")).min_size(action_size(ui)),
             )
             .on_hover_text(&hover)
             .on_disabled_hover_text(&hover);
@@ -162,7 +161,7 @@ pub(crate) fn reshuffle_section(ui: &mut egui::Ui, game: &Game) -> Option<Reshuf
                     }
                 });
             ui.label(
-                RichText::new("comes in")
+                RichText::new(lang::t("reshuffle.comes_in"))
                     .ty(Type::Caption)
                     .color(palette().muted),
             );
@@ -202,11 +201,11 @@ fn swap_row(
     ui.horizontal(|ui| {
         let shown = other
             .as_deref()
-            .map_or("Swap with…", |o| game.minister_name(o));
+            .map_or(lang::t("reshuffle.swap_with"), |o| game.minister_name(o));
         egui::ComboBox::from_id_salt("reshuffle-swap")
             .selected_text(RichText::new(shown).ty(Type::Label))
             .width(170.0)
-.icon(super::icons::drop_icon)
+            .icon(super::icons::drop_icon)
             .show_ui(ui, |ui| {
                 for a in seats.iter().filter(|a| a.id != id) {
                     let text = format!("{} ({})", game.minister_name(&a.id), a.role);
@@ -222,23 +221,29 @@ fn swap_row(
         let hover = match (&ok, other.as_deref()) {
             (Some(Ok(())), Some(o)) => {
                 let sore = if game.move_grudge(id) + game.move_grudge(o) < 0 {
-                    " A move they didn't ask for costs some goodwill."
+                    lang::t("reshuffle.grudge")
                 } else {
                     ""
                 };
-                format!(
-                    "{} goes to {} and {} to {}. Each takes their own way of briefing with them.{sore}",
-                    game.minister_name(id),
-                    role(o),
-                    game.minister_name(o),
-                    role(id)
+                lang::fill(
+                    "reshuffle.swap_hint",
+                    &[
+                        ("name", &game.minister_name(id)),
+                        ("role", &role(o)),
+                        ("other", &game.minister_name(o)),
+                        ("other_role", &role(id)),
+                        ("grudge", &sore),
+                    ],
                 )
             }
-            (Some(Err(e)), _) => format!("Not now: {e}."),
-            _ => "Pick who they swap with.".to_string(),
+            (Some(Err(e)), _) => lang::fill("reshuffle.not_now", &[("why", &e)]),
+            _ => lang::t("reshuffle.pick_swap").to_string(),
         };
         let b = ui
-            .add_enabled(matches!(ok, Some(Ok(()))), crate::style::button("Swap").min_size(action_size(ui)))
+            .add_enabled(
+                matches!(ok, Some(Ok(()))),
+                crate::style::button(lang::t("reshuffle.swap")).min_size(action_size(ui)),
+            )
             .on_hover_text(&hover)
             .on_disabled_hover_text(&hover);
         if b.clicked() {
@@ -251,5 +256,11 @@ fn swap_row(
 
 /// Sack and Swap share one width so the reshuffle's two rows line up.
 fn action_size(ui: &egui::Ui) -> egui::Vec2 {
-    egui::vec2(crate::style::button_group_width(ui, &["Sack", "Swap"]), 0.0)
+    egui::vec2(
+        crate::style::button_group_width(
+            ui,
+            &[lang::t("reshuffle.sack"), lang::t("reshuffle.swap")],
+        ),
+        0.0,
+    )
 }

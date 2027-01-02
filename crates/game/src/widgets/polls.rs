@@ -4,6 +4,7 @@
 //! on the factions.
 
 use super::your_mark;
+use crate::lang;
 use crate::style::palette;
 use crate::style::{Type, TypeExt};
 use eframe::egui::{self, Color32, RichText};
@@ -17,17 +18,15 @@ pub(crate) fn polls_section(ui: &mut egui::Ui, game: &Game) -> Option<(String, P
     if content.world.polls.tiers.is_empty() {
         return None;
     }
-    ui.label(crate::style::section_text("The pollsters"));
+    ui.label(crate::style::section_text(lang::t("polls.title")));
     if let Some(poll) = game.latest_poll() {
         latest(ui, game, poll);
         ui.add_space(4.0);
     } else {
         ui.label(
-            RichText::new(
-                "No polls yet. Until you commission one, the factions' moods are guesswork.",
-            )
-            .ty(Type::Caption)
-            .color(palette().muted),
+            RichText::new(lang::t("polls.none"))
+                .ty(Type::Caption)
+                .color(palette().muted),
         );
     }
     commission(ui, game)
@@ -45,9 +44,9 @@ fn latest(ui: &mut egui::Ui, game: &Game, poll: &Poll) {
         .unwrap_or(&poll.tier);
     let turn = content.world.game.turn_label.to_lowercase();
     let age = match game.state.turn.saturating_sub(poll.turn) {
-        0 => format!("this {turn}"),
-        1 => format!("1 {turn} ago"),
-        n => format!("{n} {turn}s ago"),
+        0 => lang::fill("polls.now", &[("turn", &turn)]),
+        1 => lang::fill("polls.one_ago", &[("turn", &turn)]),
+        n => lang::fill("polls.ago", &[("n", &n), ("turn", &turn)]),
     };
     ui.label(
         RichText::new(format!("{name} (±{:.0}) · {age}", poll.margin))
@@ -60,10 +59,13 @@ fn latest(ui: &mut egui::Ui, game: &Game, poll: &Poll) {
             RichText::new(format!("{:.0}% ±{:.0}", r.estimate, poll.margin))
                 .color(fade(palette().accent)),
         )
-        .on_hover_text(format!(
-            "Somewhere from {:.0}% to {:.0}%{words}.",
-            r.low.floor(),
-            r.high.ceil()
+        .on_hover_text(lang::fill(
+            "polls.range",
+            &[
+                ("low", &format!("{:.0}", r.low.floor())),
+                ("high", &format!("{:.0}", r.high.ceil())),
+                ("words", &words),
+            ],
         ));
         ui.end_row();
     };
@@ -78,7 +80,7 @@ fn latest(ui: &mut egui::Ui, game: &Game, poll: &Poll) {
                 let words = if lo == hi {
                     format!(": {lo}")
                 } else {
-                    format!(": somewhere between {lo} and {hi}")
+                    lang::fill("polls.between", &[("low", &lo), ("high", &hi)])
                 };
                 reading(ui, &f.name, r, &words);
             }
@@ -97,7 +99,7 @@ fn latest(ui: &mut egui::Ui, game: &Game, poll: &Poll) {
         };
         for (id, name) in cells {
             if let Some(r) = poll.cells.get(id) {
-                reading(ui, name, r, " approve of you");
+                reading(ui, name, r, lang::t("polls.approve"));
             }
         }
     });
@@ -116,12 +118,15 @@ fn vote_row(ui: &mut egui::Ui, game: &Game, poll: &Poll, fade: &dyn Fn(Color32) 
     };
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 4.0;
-        let why = "Your party's share of the national vote.";
+        let why = lang::t("polls.vote_hint");
         your_mark(ui, fade(palette().muted), Type::Body).on_hover_text(why);
         ui.label(
-            RichText::new(format!("{} vote", game.content.world.election.party))
-                .strong()
-                .color(fade(palette().muted)),
+            RichText::new(lang::fill(
+                "polls.vote",
+                &[("party", &game.content.world.election.party)],
+            ))
+            .strong()
+            .color(fade(palette().muted)),
         )
         .on_hover_text(why);
     });
@@ -130,16 +135,21 @@ fn vote_row(ui: &mut egui::Ui, game: &Game, poll: &Poll, fade: &dyn Fn(Color32) 
             .strong()
             .color(fade(color)),
     )
-    .on_hover_text(format!(
-        "Somewhere from {:.0}% to {:.0}%. {}",
-        v.low.floor(),
-        v.high.ceil(),
-        match (low_wins, mid_wins, high_wins) {
-            (true, _, _) => "Enough to form a government.",
-            (_, _, false) => "Not enough to form a government.",
-            (_, true, _) => "Probably enough to form a government.",
-            _ => "Probably not enough to form a government.",
-        }
+    .on_hover_text(lang::fill(
+        "polls.vote_range",
+        &[
+            ("low", &format!("{:.0}", v.low.floor())),
+            ("high", &format!("{:.0}", v.high.ceil())),
+            (
+                "verdict",
+                &match (low_wins, mid_wins, high_wins) {
+                    (true, _, _) => lang::t("polls.verdict.enough"),
+                    (_, _, false) => lang::t("polls.verdict.not_enough"),
+                    (_, true, _) => lang::t("polls.verdict.probably"),
+                    _ => lang::t("polls.verdict.probably_not"),
+                },
+            ),
+        ],
     ));
     ui.end_row();
 }
@@ -154,7 +164,7 @@ fn commission(ui: &mut egui::Ui, game: &Game) -> Option<(String, PollBy)> {
         let choices: Vec<PollBy> = std::iter::once(PollBy::Nation)
             .chain(polls.breakdowns.iter().map(|b| b.by))
             .collect();
-        let labels: Vec<&str> = std::iter::once("National")
+        let labels: Vec<&str> = std::iter::once(lang::t("polls.national"))
             .chain(polls.breakdowns.iter().map(|b| b.name.as_str()))
             .collect();
         let at = choices.iter().position(|b| *b == by).unwrap_or(0);
@@ -163,8 +173,11 @@ fn commission(ui: &mut egui::Ui, game: &Game) -> Option<(String, PollBy)> {
             crate::memory::game(ui.ctx()).set(key, by);
         }
         let about = match polls.breakdowns.iter().find(|b| b.by == by) {
-            Some(b) => format!("{} Extra: {}.", b.description, price(game, &b.cost)),
-            None => "Asks every type of voter, all over the country.".to_string(),
+            Some(b) => lang::fill(
+                "polls.by_about",
+                &[("about", &b.description), ("cost", &price(game, &b.cost))],
+            ),
+            None => lang::t("polls.national_about").to_string(),
         };
         ui.label(
             RichText::new(about)
@@ -180,14 +193,16 @@ fn commission(ui: &mut egui::Ui, game: &Game) -> Option<(String, PollBy)> {
         for (t, label) in polls.tiers.iter().zip(labels.iter()) {
             let cost = game.poll_price(&t.id, by).unwrap_or_default();
             let ok = game.can_poll_by(&t.id, by);
-            let mut hover = format!(
-                "{}\nReadings within ±{:.0}. Cost: {}.",
-                t.description,
-                t.margin,
-                price(game, &cost)
+            let mut hover = lang::fill(
+                "polls.hint",
+                &[
+                    ("about", &t.description),
+                    ("margin", &format!("{:.0}", t.margin)),
+                    ("cost", &price(game, &cost)),
+                ],
             );
             if let Err(e) = &ok {
-                hover.push_str(&format!("\nNot now: {e}."));
+                hover.push_str(&lang::fill("polls.not_now", &[("why", &e)]));
             }
             let b = ui
                 .add_enabled(
@@ -217,7 +232,7 @@ fn price(game: &Game, cost: &Effects) -> String {
         })
         .collect();
     if parts.is_empty() {
-        "free".to_string()
+        lang::t("polls.free").to_string()
     } else {
         parts.join(", ")
     }
@@ -230,5 +245,5 @@ fn tier_label(t: &sim::content::PollTier) -> String {
 
 /// "Street poll" -> "Street", for compact buttons.
 fn short_name(name: &str) -> &str {
-    name.strip_suffix(" poll").unwrap_or(name)
+    name.strip_suffix(" poll").unwrap_or(name) // lang-ok: as the content names them
 }

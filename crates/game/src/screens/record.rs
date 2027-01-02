@@ -6,6 +6,7 @@ use super::privacy::button;
 use crate::LeaderApp;
 use crate::fit::ShowFit;
 use crate::keys::{self, Action};
+use crate::lang;
 use crate::profile::{Career, Met, Profile};
 use crate::style::{Menu, Type, TypeExt, large_text, menu_look, palette};
 use crate::widgets::icons::{self, Icon};
@@ -46,17 +47,22 @@ impl RecordTab {
 
     fn label(self) -> &'static str {
         match self {
-            RecordTab::Endings => "Endings",
-            RecordTab::Dilemmas => "Dilemmas",
-            RecordTab::Career => "Career",
-            RecordTab::Compare => "Compare",
+            RecordTab::Endings => lang::t("record.tab.endings"),
+            RecordTab::Dilemmas => lang::t("record.tab.dilemmas"),
+            RecordTab::Career => lang::t("record.tab.career"),
+            RecordTab::Compare => lang::t("record.tab.compare"),
         }
     }
 
     pub(crate) fn parse(s: &str) -> Option<RecordTab> {
-        Self::ALL
-            .into_iter()
-            .find(|t| t.label().eq_ignore_ascii_case(s))
+        // Fixed names, read before the language is settled.
+        Some(match s.to_ascii_lowercase().as_str() {
+            "endings" => RecordTab::Endings,
+            "dilemmas" => RecordTab::Dilemmas,
+            "career" => RecordTab::Career,
+            "compare" => RecordTab::Compare,
+            _ => return None,
+        })
     }
 
     /// The tab `by` places along, going round at the ends.
@@ -138,7 +144,7 @@ impl LeaderApp {
             .show(ctx, |ui| {
                 let screen = ctx.content_rect();
                 ui.set_width(WIDTH.min(screen.width() - 80.0));
-                ui.vertical_centered(|ui| plaque(ui, "YOUR RECORD"));
+                ui.vertical_centered(|ui| plaque(ui, lang::t("record.title")));
                 ui.add_space(10.0);
                 let labels = RecordTab::ALL.map(RecordTab::label);
                 let at = RecordTab::ALL.iter().position(|t| *t == state.tab);
@@ -148,7 +154,7 @@ impl LeaderApp {
                 ui.add_space(8.0);
                 egui::ScrollArea::vertical()
                     .max_height(screen.height() - CHROME)
-                    .show_fit(ui, "your record", |ui| {
+                    .show_fit(ui, "your-record", |ui| {
                         // One height for every tab, so the card stays put.
                         ui.set_min_height(CODEX + 28.0);
                         match state.tab {
@@ -165,19 +171,26 @@ impl LeaderApp {
                 ui.add_space(6.0);
                 ui.vertical_centered(|ui| {
                     let pad = crate::pad::active(ui.ctx());
-                    let arrows = if pad { "D-pad" } else { "Arrows" };
+                    let arrows = if pad {
+                        lang::t("keys.name.dpad")
+                    } else {
+                        lang::t("record.arrows")
+                    };
                     let what = match state.tab {
-                        RecordTab::Dilemmas => "to change tab and dilemma",
+                        RecordTab::Dilemmas => lang::t("record.change_dilemma"),
                         RecordTab::Compare if profile.runs.len() > 2 => {
-                            "to change tab and the second game"
+                            lang::t("record.change_game")
                         }
-                        _ => "to change tab",
+                        _ => lang::t("record.change_tab"),
                     };
                     let back = crate::pad::prompt(ui.ctx(), crate::pad::Prompt::Back);
                     ui.label(
-                        RichText::new(format!("{arrows} {what} · {back} to go back"))
-                            .ty(Type::Caption)
-                            .color(palette().muted),
+                        RichText::new(lang::fill(
+                            "record.hint",
+                            &[("keys", &arrows), ("change", &what), ("back", &back)],
+                        ))
+                        .ty(Type::Caption)
+                        .color(palette().muted),
                     );
                 });
             });
@@ -190,9 +203,9 @@ impl LeaderApp {
 /// "once", "twice", "3 times".
 fn times(n: u32) -> String {
     match n {
-        1 => "once".into(),
-        2 => "twice".into(),
-        n => format!("{n} times"),
+        1 => lang::t("record.once").into(),
+        2 => lang::t("record.twice").into(),
+        n => lang::fill("record.times", &[("n", &n)]),
     }
 }
 
@@ -243,8 +256,8 @@ fn all_endings(c: &Content, known: &Profile) -> Vec<EndingDef> {
     let terms = c.world.game.terms.max(1);
     let mut out = vec![one(
         "retired",
-        "Undefeated",
-        "You served every term and handed over the keys.",
+        lang::t("record.ending.retired.name"),
+        lang::t("record.ending.retired.about"),
         true,
     )];
     if c.scenarios.iter().any(|s| s.goal.is_some()) {
@@ -253,20 +266,20 @@ fn all_endings(c: &Content, known: &Profile) -> Vec<EndingDef> {
         out.extend([
             one(
                 &cause(gold),
-                "Goal met, with gold",
-                "You did more than the scenario asked.",
+                lang::t("record.ending.gold.name"),
+                lang::t("record.ending.gold.about"),
                 true,
             ),
             one(
                 &cause(met),
-                "Goal met",
-                "You did what the scenario asked, in the time it gave.",
+                lang::t("record.ending.met.name"),
+                lang::t("record.ending.met.about"),
                 true,
             ),
             one(
                 &cause(ScenarioResult::Failed),
-                "Out of time",
-                "Still in office, with the scenario's goal unmet.",
+                lang::t("record.ending.failed.name"),
+                lang::t("record.ending.failed.about"),
                 false,
             ),
         ]);
@@ -283,10 +296,10 @@ fn all_endings(c: &Content, known: &Profile) -> Vec<EndingDef> {
         }
         out.push(EndingDef {
             causes,
-            name: format!("Voted out, term {term}"),
+            name: lang::fill("record.ending.voted_out.name", &[("term", &term)]),
             about: match term {
-                1 => "The country gave you one term and no more.".into(),
-                _ => "They had you back once, and then thought again.".into(),
+                1 => lang::t("record.ending.voted_out.first").into(),
+                _ => lang::t("record.ending.voted_out.later").into(),
             },
             good: false,
         });
@@ -295,8 +308,8 @@ fn all_endings(c: &Content, known: &Profile) -> Vec<EndingDef> {
     if has_opposition.is_some_and(|o| c.dilemma(&o.dilemma).is_some()) {
         out.push(one(
             "opposition",
-            "Across the chamber",
-            "You lost the vote and stayed to lead the opposition.",
+            lang::t("record.ending.opposition.name"),
+            lang::t("record.ending.opposition.about"),
             false,
         ));
     }
@@ -304,15 +317,15 @@ fn all_endings(c: &Content, known: &Profile) -> Vec<EndingDef> {
     for m in meters.filter(|m| m.fail_below.is_some() || m.fail_above.is_some()) {
         out.push(EndingDef {
             causes: vec![format!("collapse:{}", m.id)],
-            name: format!("Fallen: {}", m.name),
+            name: lang::fill("record.ending.fallen", &[("meter", &m.name)]),
             about: first_sentence(&m.fail_text).to_string(),
             good: false,
         });
     }
     out.push(one(
         "cabinet_collapse",
-        "Abandoned",
-        "Too many ministers walked out, and the rest followed.",
+        lang::t("record.ending.abandoned.name"),
+        lang::t("record.ending.abandoned.about"),
         false,
     ));
     out
@@ -323,7 +336,7 @@ pub(super) fn ending_name(c: &Content, cause: &str) -> String {
     let mut known = Profile::default();
     known.endings.insert(cause.to_string(), 1);
     let ending = (all_endings(c, &known).into_iter()).find(|e| e.reached(&known) > 0);
-    ending.map_or_else(|| "Out of office".to_string(), |e| e.name)
+    ending.map_or_else(|| lang::t("record.ending.other").to_string(), |e| e.name)
 }
 
 fn first_sentence(text: &str) -> &str {
@@ -423,7 +436,10 @@ fn endings_page(ui: &mut egui::Ui, c: &Content, profile: &Profile) {
     let found = endings.iter().filter(|e| e.reached(profile) > 0).count();
     progress(
         ui,
-        format!("You have reached {found} of {} endings.", endings.len()),
+        lang::fill(
+            "record.endings_found",
+            &[("n", &found), ("of", &endings.len())],
+        ),
     );
     let tile = |e: &EndingDef, n: u32| {
         let (icon, color) = match (n, e.good) {
@@ -434,7 +450,11 @@ fn endings_page(ui: &mut egui::Ui, c: &Content, profile: &Profile) {
         let lines = if n == 0 {
             vec![
                 ("???".to_string(), Type::Label, pal.muted),
-                ("Not reached yet".to_string(), Type::Small, pal.muted),
+                (
+                    lang::t("record.not_reached").to_string(),
+                    Type::Small,
+                    pal.muted,
+                ),
             ]
         } else {
             vec![
@@ -505,7 +525,10 @@ fn codex_page(
     let count = order.iter().filter(|d| met(d).is_some()).count();
     progress(
         ui,
-        format!("You have met {count} of {} dilemmas.", c.dilemmas.len()),
+        lang::fill(
+            "record.codex.met",
+            &[("n", &count), ("of", &c.dilemmas.len())],
+        ),
     );
     let full = ui.available_width();
     if still {
@@ -519,7 +542,7 @@ fn codex_page(
                 .x
         });
         let spill = widest.fold(0.0, f32::max) - (LIST - 24.0);
-        crate::fit::note("dilemma titles", spill);
+        crate::fit::note("dilemma-titles", spill);
     }
     ui.horizontal_top(|ui| {
         ui.spacing_mut().item_spacing.x = GAP;
@@ -557,9 +580,16 @@ fn page_buttons(ui: &mut egui::Ui, pick: &mut usize, len: usize) {
     let row = ui
         .horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 0.0;
-            let previous = button(ui, "Previous", size, false, false, back.is_some());
+            let previous = button(
+                ui,
+                lang::t("common.previous"),
+                size,
+                false,
+                false,
+                back.is_some(),
+            );
             ui.add_space(LIST - 2.0 * size.x);
-            let next = button(ui, "Next", size, false, false, on.is_some());
+            let next = button(ui, lang::t("common.next"), size, false, false, on.is_some());
             if previous.clicked() {
                 *pick = back.unwrap_or(*pick);
             }
@@ -572,10 +602,12 @@ fn page_buttons(ui: &mut egui::Ui, pick: &mut usize, len: usize) {
     ui.painter().text(
         row.center(),
         Align2::CENTER_CENTER,
-        format!(
-            "Page {} of {}",
-            *pick / PER_PAGE + 1,
-            len.div_ceil(PER_PAGE)
+        lang::fill(
+            "common.page",
+            &[
+                ("n", &(*pick / PER_PAGE + 1)),
+                ("of", &len.div_ceil(PER_PAGE)),
+            ],
         ),
         Type::Small.font(),
         palette().muted,
@@ -675,7 +707,7 @@ fn codex_detail(
             detail(&mut child, d, Some(&every));
             worst = worst.max(child.min_rect().height() - inner.height());
         }
-        crate::fit::note("dilemma codex", worst);
+        crate::fit::note("dilemma-codex", worst);
     }
 }
 
@@ -702,19 +734,19 @@ fn detail(ui: &mut egui::Ui, d: &Dilemma, met: Option<&Met>) {
     };
     say(ui, title.to_string(), Type::Heading, pal.gold);
     let story = match arc(d) {
-        Some(a) => format!("Storyline: {a}"),
-        None => "A dilemma that stands alone".to_string(),
+        Some(a) => lang::fill("record.codex.story", &[("name", &a)]),
+        None => lang::t("record.codex.alone").to_string(),
     };
     say(ui, story, Type::Small, pal.muted);
     ui.add_space(gap);
     let Some(met) = met else {
-        let text = "It has not reached your desk yet.".to_string();
+        let text = lang::t("record.codex.not_met").to_string();
         say(ui, text, Type::Body, pal.parchment);
         return;
     };
     let games = match met.games {
-        1 => "It came up in 1 game.".to_string(),
-        n => format!("It came up in {n} games."),
+        1 => lang::t("record.codex.one_game").to_string(),
+        n => lang::fill("record.codex.games", &[("n", &n)]),
     };
     say(ui, games, Type::Body, pal.parchment);
     ui.add_space(gap);
@@ -725,11 +757,11 @@ fn detail(ui: &mut egui::Ui, d: &Dilemma, met: Option<&Met>) {
         .filter_map(|o| Some((o.label.as_str(), *met.picks.get(&o.label)?)))
         .collect();
     if picked.is_empty() {
-        let text = "You have never decided it yourself.".to_string();
+        let text = lang::t("record.codex.never_decided").to_string();
         say(ui, text, Type::Body, pal.muted);
         return;
     }
-    ui.label(crate::style::section_text("How often you chose"));
+    ui.label(crate::style::section_text(lang::t("record.codex.chose")));
     ui.add_space(2.0);
     for (label, n) in &picked {
         // The share in a column of its own, the option wrapping beside it.
@@ -747,8 +779,8 @@ fn detail(ui: &mut egui::Ui, d: &Dilemma, met: Option<&Met>) {
     let left = d.options.len() - picked.len();
     if left > 0 {
         let text = match left {
-            1 => "1 option you have never picked".to_string(),
-            n => format!("{n} options you have never picked"),
+            1 => lang::t("record.codex.one_unpicked").to_string(),
+            n => lang::fill("record.codex.unpicked", &[("n", &n)]),
         };
         say(ui, text, Type::Small, pal.muted);
     }
@@ -758,12 +790,12 @@ fn detail(ui: &mut egui::Ui, d: &Dilemma, met: Option<&Met>) {
 
 fn compare_page(ui: &mut egui::Ui, c: &Content, profile: &Profile) {
     let text = match profile.runs.len() {
-        0 => "Finish a game and it goes here, to set beside your next.".to_string(),
-        1 => "Your last game. Finish another to compare the two.".to_string(),
-        n => format!("Your last {n} games, newest first. Click two to compare their votes."),
+        0 => lang::t("record.compare.none").to_string(),
+        1 => lang::t("record.compare.one").to_string(),
+        n => lang::fill("record.compare.many", &[("n", &n)]),
     };
     let text = match super::compare::any_linked(profile) {
-        true => format!("{text} A line joins careers that followed one another."),
+        true => lang::fill("record.compare.linked", &[("text", &text)]),
         false => text,
     };
     progress(ui, text);
@@ -781,9 +813,9 @@ fn career_page(ui: &mut egui::Ui, profile: &Profile) {
     let career = &profile.career;
     let pal = palette();
     if career.played == 0 {
-        progress(ui, "Finish a game and its figures go here.".into());
+        progress(ui, lang::t("record.career.none").into());
     } else {
-        progress(ui, "Every game you have finished, added up.".into());
+        progress(ui, lang::t("record.career.about").into());
     }
     let shown: Vec<_> = career_figures(career)
         .into_iter()
@@ -803,58 +835,66 @@ fn career_page(ui: &mut egui::Ui, profile: &Profile) {
         .peekable();
     if books.peek().is_some() {
         ui.add_space(10.0);
-        crate::widgets::section(ui, "YOUR MEMOIRS");
+        crate::widgets::section(ui, lang::t("memoir.title"));
     }
     for book in books {
         let title = RichText::new(format!("\"{}\"", book.title)).ty(Type::Label);
         ui.label(title.color(pal.gold));
-        ui.label(RichText::new(format!("A school history: {}", book.line)).ty(Type::Small));
+        ui.label(
+            RichText::new(lang::fill("record.career.book", &[("line", &book.line)]))
+                .ty(Type::Small),
+        );
     }
 }
 
 /// The career figures: name, value and a line about it.
 fn career_figures(c: &Career) -> Vec<(&'static str, String, String)> {
-    let none = || "None yet".to_string();
+    let none = || lang::t("record.career.no_figure").to_string();
     let (lean, lean_note) = match c.average_lean() {
         Some(l) => {
             let side = match l {
-                l if l <= -0.05 => format!("{:.1} to the left, out of 3", -l),
-                l if l >= 0.05 => format!("{l:.1} to the right, out of 3"),
-                _ => "As near the middle as it gets".to_string(),
+                l if l <= -0.05 => {
+                    lang::fill("record.career.left", &[("n", &format!("{:.1}", -l))])
+                }
+                l if l >= 0.05 => lang::fill("record.career.right", &[("n", &format!("{l:.1}"))]),
+                _ => lang::t("record.career.middle").to_string(),
             };
             (sim::game::lean_label(l).to_string(), side)
         }
-        None => (none(), "How your decisions lean, left to right".to_string()),
+        None => (none(), lang::t("record.career.lean_about").to_string()),
     };
     let (minister, walked) = match c.most_resigned() {
-        Some((name, n)) => (name.to_string(), format!("Walked out {}", times(n))),
-        None => (none(), "No minister has walked out on you".to_string()),
+        Some((name, n)) => (
+            name.to_string(),
+            lang::fill("record.career.walked", &[("times", &times(n))]),
+        ),
+        None => (none(), lang::t("record.career.no_walkouts").to_string()),
     };
     vec![
         (
-            "Games played",
+            lang::t("record.career.played"),
             c.played.to_string(),
-            "Seen through to an ending".into(),
+            lang::t("record.career.played_about").into(),
         ),
         (
-            "Games won",
+            lang::t("record.career.won"),
             c.won.to_string(),
             match c.played {
-                0 => "Every term served, or a goal met".into(),
-                n => format!("{}% of the games you played", percent(c.won, n)),
+                0 => lang::t("record.career.won_about").into(),
+                n => lang::fill("record.career.won_share", &[("share", &percent(c.won, n))]),
             },
         ),
         (
-            "Decisions taken",
+            lang::t("record.career.decisions"),
             c.decisions.to_string(),
-            "By you, or by your deputy while you were away".into(),
+            lang::t("record.career.decisions_about").into(),
         ),
-        ("Average lean", lean, lean_note),
-        ("Most resigned", minister, walked),
+        (lang::t("record.career.lean"), lean, lean_note),
+        (lang::t("record.career.resigned"), minister, walked),
         (
-            "Best vote",
+            lang::t("record.career.vote"),
             c.best_vote.map_or_else(none, |v| format!("{v:.1}%")),
-            "Your highest share at an election".into(),
+            lang::t("record.career.vote_about").into(),
         ),
     ]
 }

@@ -5,6 +5,7 @@
 
 use super::hemicycle::party_colour;
 use super::results_map::{paint_map, party_name};
+use crate::lang;
 use crate::style::{Type, TypeExt, palette};
 use eframe::egui::{self, RichText, Sense, Stroke, Vec2};
 use sim::byelection::grouped;
@@ -29,7 +30,11 @@ pub(super) fn byelection_page(ui: &mut egui::Ui, game: &Game, b: &Byelection) {
         palette().ink_bad
     };
     let name = place.map_or("", |i| regions[i].name.as_str());
-    super::report::kicker(ui, &format!("By-election · {name}"), palette().stamp);
+    super::report::kicker(
+        ui,
+        &lang::fill("byelection.title", &[("name", &name)]),
+        palette().stamp,
+    );
     ui.label(
         RichText::new(b.headline(content))
             .ty(if tight { Type::Lead } else { Type::Heading })
@@ -50,11 +55,11 @@ pub(super) fn byelection_page(ui: &mut egui::Ui, game: &Game, b: &Byelection) {
     let size = if tight { Type::Small } else { Type::Body };
     let told = b.reckoning();
     if !told.is_empty() {
-        super::report::kicker(ui, "What you were told", palette().ink);
+        super::report::kicker(ui, lang::t("byelection.told"), palette().ink);
         ui.label(RichText::new(told).ty(size));
         ui.add_space(if tight { 2.0 } else { 6.0 });
     }
-    super::report::kicker(ui, "In parliament", palette().ink);
+    super::report::kicker(ui, lang::t("byelection.parliament"), palette().ink);
     ui.label(RichText::new(b.arithmetic(content)).ty(size));
 }
 

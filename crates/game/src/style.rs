@@ -4,6 +4,7 @@
 //! come from a [`Palette`], so the game reads as one set and a colourblind
 //! variant can swap colours in one place (see `docs/ART.md`).
 
+use crate::lang;
 use eframe::egui::{self, Color32, FontFamily, FontId, RichText, Vec2};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
@@ -242,10 +243,19 @@ impl Colours {
     ];
 
     pub(crate) fn label(self) -> &'static str {
+        lang::t(match self {
+            Colours::Standard => "options.colours.standard",
+            Colours::Colourblind => "options.colours.colourblind",
+            Colours::HighContrast => "options.colours.high_contrast",
+        })
+    }
+
+    /// What telemetry calls it (docs/PRIVACY.md), whatever the language.
+    pub(crate) fn sent_as(self) -> &'static str {
         match self {
-            Colours::Standard => "Standard",
-            Colours::Colourblind => "Colour-blind",
-            Colours::HighContrast => "High contrast",
+            Colours::Standard => "standard",
+            Colours::Colourblind => "colour-blind",
+            Colours::HighContrast => "high contrast", // lang-ok: sent, never shown
         }
     }
 
@@ -370,8 +380,8 @@ impl BodyFont {
 
     pub(crate) fn label(self) -> &'static str {
         match self {
-            BodyFont::Readable => "Hyperlegible",
-            BodyFont::Dyslexic => "OpenDyslexic",
+            BodyFont::Readable => "Hyperlegible", // lang-ok: a font's name
+            BodyFont::Dyslexic => "OpenDyslexic", // lang-ok: a font's name
         }
     }
 
@@ -410,17 +420,17 @@ impl LineSpacing {
     }
 
     pub(crate) fn label(self) -> &'static str {
-        match self {
-            LineSpacing::Normal => "Normal",
-            LineSpacing::Relaxed => "Relaxed",
-            LineSpacing::Wide => "Wide",
-        }
+        lang::t(match self {
+            LineSpacing::Normal => "options.spacing.normal",
+            LineSpacing::Relaxed => "options.spacing.relaxed",
+            LineSpacing::Wide => "options.spacing.wide",
+        })
     }
 
     pub(crate) fn parse(s: &str) -> Option<LineSpacing> {
         LineSpacing::ALL
             .into_iter()
-            .find(|l| l.label().eq_ignore_ascii_case(s))
+            .find(|l| format!("{l:?}").eq_ignore_ascii_case(s))
     }
 
     fn index(self) -> u8 {
@@ -864,7 +874,7 @@ pub(crate) fn back_button(ui: &mut egui::Ui, focused: bool) -> egui::Response {
     p.text(
         rect.center(),
         egui::Align2::CENTER_CENTER,
-        "Back",
+        lang::t("common.back"),
         Type::Label.font(),
         look.ink,
     );

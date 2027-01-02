@@ -136,7 +136,7 @@ pub fn decode_png(bytes: &[u8]) -> Result<egui::ColorImage, Box<dyn std::error::
         png::Transformations::normalize_to_color8() | png::Transformations::ALPHA,
     );
     let mut reader = dec.read_info()?;
-    let mut buf = vec![0; reader.output_buffer_size().ok_or("image too large")?];
+    let mut buf = vec![0; reader.output_buffer_size().ok_or("image too large")?]; // lang-ok: a log line
     let info = reader.next_frame(&mut buf)?;
     let bytes = &buf[..info.buffer_size()];
     let size = [info.width as usize, info.height as usize];
@@ -148,7 +148,7 @@ pub fn decode_png(bytes: &[u8]) -> Result<egui::ColorImage, Box<dyn std::error::
             .iter()
             .flat_map(|&[l, a]| [l, l, l, a])
             .collect(),
-        other => return Err(format!("unsupported colour type {other:?}").into()),
+        other => return Err(format!("unsupported colour type {other:?}").into()), // lang-ok: a log line
     };
     Ok(egui::ColorImage::from_rgba_unmultiplied(size, &rgba))
 }

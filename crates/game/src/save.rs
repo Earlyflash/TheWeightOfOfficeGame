@@ -8,6 +8,7 @@
 //! the (de)serialising; this module only moves text to and from disk.
 
 use crate::LeaderApp;
+use crate::lang;
 use sim::{Content, Game, Pack, SaveGame};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -96,35 +97,41 @@ impl Career {
         let leader = g.content.leader.as_ref();
         let named = leader.filter(|l| l.surname().is_some());
         let world = &g.content.world;
-        let term = format!(
-            "Term {}, {} {}",
-            g.term(),
-            world.game.turn_label,
-            g.turn_in_term()
+        let term = lang::fill(
+            "careers.term",
+            &[
+                ("term", &g.term()),
+                ("turn", &world.game.turn_label),
+                ("n", &g.turn_in_term()),
+            ],
         );
         let start = g.content.active_scenario().map_or(String::new(), |s| {
             format!(" · {} ({})", s.name, s.difficulty.label())
         });
         let start = match g.state.inheritance {
-            Some(_) => format!(" · {}", crate::screens::OLD_COUNTRY),
+            Some(_) => format!(" · {}", crate::screens::old_country()),
             None => start,
         };
         let start = match g.uses_packs() {
-            true => format!("{start} · with player packs"),
+            true => lang::fill("careers.with_packs", &[("start", &start)]),
             false => start,
         };
         let who = named.map_or(String::new(), |_| {
             format!("{} · ", g.content.leader_address())
         });
         Career {
-            name: named.map_or(format!("The {}", world.game.leader_title), |l| {
-                l.name.clone()
-            }),
+            name: named.map_or(
+                lang::fill("common.the_title", &[("title", &world.game.leader_title)]),
+                |l| l.name.clone(),
+            ),
             lines: [
                 format!("{} · {}", world.election.party, g.date_label()),
                 format!("{term}{start}"),
             ],
-            summary: format!("{who}{term} · {} decisions taken", g.decisions_taken()),
+            summary: lang::fill(
+                "careers.summary",
+                &[("who", &who), ("term", &term), ("n", &g.decisions_taken())],
+            ),
         }
     }
 }

@@ -5,6 +5,7 @@
 //! the numbers" on, a whole row is off by as much as its minister is.
 
 use super::mood::{MOOD, paint_mood};
+use crate::lang;
 use crate::style::{Type, TypeExt, palette};
 use eframe::egui::{self, FontId, Rect, RichText, Sense, Vec2, pos2, vec2};
 use sim::content::{FACTION_BANDS, band_index};
@@ -17,7 +18,9 @@ const ROW: f32 = 34.0;
 /// Points per art pixel of a badge.
 const PX: f32 = 2.0;
 
-const HOVER: &str = "How each kind of voter feels in each region. Click to see.";
+fn hover() -> &'static str {
+    lang::t("mood.hint")
+}
 
 /// Whether there is a grid to show: regions with voters in them.
 fn has_regions(game: &Game) -> bool {
@@ -26,9 +29,12 @@ fn has_regions(game: &Game) -> bool {
 
 /// The slip beside the "Your voters" heading. Returns whether it was clicked.
 pub(super) fn slip(ui: &mut egui::Ui, game: &Game, heading: Rect) -> bool {
-    let words = ["By region".to_string(), "Map".to_string()];
+    let words = [
+        lang::t("mood.slip").to_string(),
+        lang::t("mood.slip_short").to_string(),
+    ];
     has_regions(game)
-        && super::bureau::paper_slip(ui, "mood-slip", heading, &words, palette().ink, HOVER)
+        && super::bureau::paper_slip(ui, "mood-slip", heading, &words, palette().ink, hover())
 }
 
 /// The same way in from the "Faction approval" heading, which leaves room
@@ -46,8 +52,8 @@ pub(super) fn badge_button(ui: &mut egui::Ui, game: &Game, heading: Rect) -> boo
     let r = ui
         .interact(rect, egui::Id::unique("mood-badge"), Sense::click())
         .on_hover_cursor(egui::CursorIcon::PointingHand)
-        .on_hover_text(HOVER);
-    r.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, "Voters by region"));
+        .on_hover_text(hover());
+    r.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, lang::t("mood.title")));
     let ppp = ui.ctx().pixels_per_point();
     let drawn = paint_mood(ui.painter(), 2, rect.min, PX, ppp);
     if r.hovered() || r.has_focus() {
@@ -141,10 +147,9 @@ pub(crate) fn mood_grid(ui: &mut egui::Ui, game: &Game, hidden: bool, briefed: b
             );
             let value = cell(game, f, &r.id, briefed);
             let tip = match value {
-                None => format!(
-                    "No {} to speak of in {}.",
-                    f.name.to_lowercase(),
-                    r.within()
+                None => lang::fill(
+                    "mood.nobody",
+                    &[("voters", &f.name.to_lowercase()), ("region", &r.within())],
                 ),
                 Some(v) => {
                     let word = FACTION_BANDS[badge(f, v)];
@@ -153,7 +158,15 @@ pub(crate) fn mood_grid(ui: &mut egui::Ui, game: &Game, hidden: bool, briefed: b
                     } else {
                         format!(" ({v})")
                     };
-                    format!("{} in {}: {word}{number}.", f.name, r.within())
+                    lang::fill(
+                        "mood.cell",
+                        &[
+                            ("voters", &f.name),
+                            ("region", &r.within()),
+                            ("mood", &word),
+                            ("number", &number),
+                        ],
+                    )
                 }
             };
             let resp = ui.interact(at, ui.scope_id().with(("mood", i, n)), Sense::hover());
@@ -199,9 +212,9 @@ pub(crate) fn mood_grid(ui: &mut egui::Ui, game: &Game, hidden: bool, briefed: b
         }
     });
     let note = if briefed {
-        "As your ministers tell it. A poll by region puts numbers on it."
+        lang::t("mood.briefed")
     } else {
-        "What your people in the regions hear. A poll by region puts numbers on it."
+        lang::t("mood.heard")
     };
     ui.label(RichText::new(note).ty(Type::Caption).color(palette().muted));
 }

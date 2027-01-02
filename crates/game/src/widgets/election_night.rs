@@ -22,6 +22,7 @@ use super::results_map::{
     DIAL, declare_order, draw_map, draw_swingometer, has_map, party_name, tally,
 };
 use super::{Kind, Pixel, big_button};
+use crate::lang;
 use crate::style::palette;
 use crate::style::{Type, TypeExt};
 use eframe::egui::{self, Color32, RichText, Vec2};
@@ -464,7 +465,7 @@ pub(crate) fn election_night(
         for w in words {
             ui.label(RichText::new(w).ty(Type::Body));
         }
-        crate::fit::note("election night", ui.min_rect().bottom() - full.bottom());
+        crate::fit::note("election-night", ui.min_rect().bottom() - full.bottom());
     }
 
     // Until the verdict, how to skip; the way on is on the verdict.
@@ -476,9 +477,9 @@ pub(crate) fn election_night(
         ui.scope_builder(egui::UiBuilder::new().max_rect(bottom), |ui| {
             ui.vertical_centered(|ui| {
                 ui.label(
-                    RichText::new(format!(
-                        "Click or press {} to skip to the result",
-                        crate::pad::go_on_key(ui.ctx())
+                    RichText::new(lang::fill(
+                        "election.skip",
+                        &[("key", &crate::pad::go_on_key(ui.ctx()))],
                     ))
                     .ty(Type::Caption)
                     .color(palette().muted),
@@ -503,7 +504,7 @@ fn explanation(game: &Game, el: &ElectionResult, count: &Count) -> Vec<String> {
     }
     lines.extend(game.explain_moves(el));
     if hung {
-        lines.push("No party has a majority. Next, you choose how to govern.".into());
+        lines.push(lang::t("election.hung").into());
     }
     lines
 }
@@ -525,13 +526,16 @@ fn header(
     let place = world
         .game
         .country
-        .trim_start_matches("the ")
-        .trim_start_matches("Republic of ");
+        .trim_start_matches("the ") // lang-ok: as the content names the country
+        .trim_start_matches("Republic of "); // lang-ok: as the content names the country
     ui.horizontal(|ui| {
         ui.label(
-            RichText::new(format!("{} DECIDES", place.to_uppercase()))
-                .ty(Type::Title)
-                .color(palette().gold),
+            RichText::new(lang::fill(
+                "election.title",
+                &[("country", &place.to_uppercase())],
+            ))
+            .ty(Type::Title)
+            .color(palette().gold),
         );
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             ui.label(
@@ -539,7 +543,7 @@ fn header(
                     .ty(Type::Heading)
                     .color(palette().parchment),
             );
-            ui.label(crate::style::section_text("Election night ·"));
+            ui.label(crate::style::section_text(lang::t("election.night")));
         });
     });
 
@@ -556,49 +560,52 @@ fn header(
         steps[k]
             .region
             .map(|r| world.election.regions[r].name.clone())
-            .unwrap_or_else(|| "the country".into())
+            .unwrap_or_else(|| lang::t("election.whole_country").into())
     };
     let (text, color) = match night.phase {
         Phase::Intro => (
-            "The polls have closed. The count begins.".to_string(),
+            lang::t("election.now.closed").to_string(),
             palette().parchment,
         ),
         _ if night.done() => verdict(game, count),
-        Phase::Hold => (
-            "Every seat is in. The returning officer steps up…".to_string(),
-            palette().gold,
-        ),
+        Phase::Hold => (lang::t("election.now.all_in").to_string(), palette().gold),
         _ if govt >= count.majority => (
-            format!(
-                "MAJORITY! Your side passes {} with {left} seats still to come.",
-                count.majority
+            lang::fill(
+                "election.now.majority",
+                &[("needed", &count.majority), ("left", &left)],
             ),
             palette().good,
         ),
         _ if govt + left < count.majority => (
-            format!(
-                "Out of reach: even all {left} seats left would leave you short of {}.",
-                count.majority
+            lang::fill(
+                "election.now.lost",
+                &[("left", &left), ("needed", &count.majority)],
             ),
             palette().bad,
         ),
         Phase::Waiting(k) if k + 1 == steps.len() && k > 0 => (
-            format!(
-                "It comes down to {}: {} more seats needed, {left} still to declare.",
-                region_name(k),
-                count.majority - govt
+            lang::fill(
+                "election.now.last",
+                &[
+                    ("region", &region_name(k)),
+                    ("more", &(count.majority - govt)),
+                    ("left", &left),
+                ],
             ),
             palette().gold,
         ),
         Phase::Waiting(k) => (
-            format!("Waiting on {}…", region_name(k)),
+            lang::fill("election.now.waiting", &[("region", &region_name(k))]),
             palette().parchment,
         ),
         Phase::Declaring(k) => (
-            format!(
-                "{} declaring. Your side: {govt}, needing {}.",
-                region_name(k),
-                count.majority
+            lang::fill(
+                "election.now.declaring",
+                &[
+                    ("region", &region_name(k)),
+                    ("seats", &govt),
+                    ("needed", &count.majority),
+                ],
             ),
             palette().parchment,
         ),
@@ -622,9 +629,9 @@ fn header(
                     ui.label(RichText::new(text).ty(size).color(color));
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         let label = if ending {
-                            "The verdict"
+                            lang::t("election.verdict")
                         } else {
-                            "Back to work"
+                            lang::t("election.back")
                         };
                         let enter = crate::pad::prompt(ui.ctx(), crate::pad::Prompt::Confirm);
                         go_on = big_button(ui, &format!("{label} ({enter})")).clicked();
@@ -650,10 +657,12 @@ fn header(
                 let (sw, _) = ui.allocate_exact_size(Vec2::splat(12.0), egui::Sense::hover());
                 ui.painter().rect_filled(sw, 1.0, party_colour(w));
                 ui.label(
-                    RichText::new(format!(
-                        "Last declared: {} for {}",
-                        world.election.regions[r].name,
-                        party_name(game, w)
+                    RichText::new(lang::fill(
+                        "election.last_declared",
+                        &[
+                            ("region", &world.election.regions[r].name),
+                            ("party", &party_name(game, w)),
+                        ],
                     ))
                     .ty(Type::Body)
                     .color(palette().muted),
@@ -676,19 +685,25 @@ fn verdict(game: &Game, count: &Count) -> (String, Color32) {
     // Waiting for you to form a government: no verdict yet.
     if game.forming_government().is_some_and(|c| c == count) {
         (
-            format!("HUNG PARLIAMENT: {party} must make a deal"),
+            lang::fill("election.result.hung", &[("party", &party)]),
             palette().gold,
         )
     } else if !count.won {
-        (format!("DEFEATED: {party} falls short"), palette().bad)
+        (
+            lang::fill("election.result.lost", &[("party", &party)]),
+            palette().bad,
+        )
     } else if names.is_empty() {
         (
-            format!("RE-ELECTED: a majority for {party}"),
+            lang::fill("election.result.won", &[("party", &party)]),
             palette().good,
         )
     } else {
         (
-            format!("RE-ELECTED in coalition with {}", names.join(" and ")),
+            lang::fill(
+                "election.result.coalition",
+                &[("parties", &names.join(lang::t("common.and_between")))],
+            ),
             palette().good,
         )
     }

@@ -7,6 +7,7 @@ use super::title::{menu_button, panel_frame};
 use super::title_scene;
 use crate::LeaderApp;
 use crate::keys::{self, Action};
+use crate::lang;
 use crate::profile::Profile;
 use crate::style::{Type, TypeExt, palette, section_text};
 use crate::widgets::{Band, TURNER, page_turner, plaque};
@@ -16,7 +17,9 @@ use sim::{CarryKind, Content, Ending, Game, Inheritance, Pronouns, ScenarioResul
 use std::sync::Arc;
 
 /// What the start is called in lists.
-pub(crate) const NAME: &str = "The Calder you left";
+pub(crate) fn name() -> &'static str {
+    lang::t("inherit.name")
+}
 
 const WIDTH: f32 = 940.0;
 /// Between the two columns, and between the lines in one.
@@ -73,31 +76,39 @@ impl Past {
     /// How the leader is remembered, in a sentence or two without the name.
     pub(crate) fn remembered(&self, c: &Content) -> String {
         let how = match &self.left.ending {
-            Ending::Retired { terms: 1 } => "Left undefeated after one term.".into(),
-            Ending::Retired { terms } => format!("Left undefeated after {terms} terms."),
-            Ending::LostElection { term, share } => {
-                format!("Voted out at the end of term {term}, with {share:.1}% of the vote.")
+            Ending::Retired { terms: 1 } => lang::t("inherit.left.undefeated_one").into(),
+            Ending::Retired { terms } => {
+                lang::fill("inherit.left.undefeated", &[("terms", &terms)])
             }
+            Ending::LostElection { term, share } => lang::fill(
+                "inherit.left.voted_out",
+                &[("term", &term), ("share", &format!("{share:.1}"))],
+            ),
             Ending::Opposition { term, .. } => {
-                format!("Voted out at the end of term {term}, and stayed to lead the opposition.")
+                lang::fill("inherit.left.opposition", &[("term", &term)])
             }
-            Ending::CabinetCollapse { .. } => "Abandoned by {their} own cabinet.".into(),
+            Ending::CabinetCollapse { .. } => lang::t("inherit.left.abandoned").into(),
             Ending::Collapse { meter, .. } => {
                 let name = c.meter(meter).map_or(meter.as_str(), |m| &m.name);
-                format!("Forced out of office early. What gave way: {name}.")
+                lang::fill("inherit.left.forced_out", &[("meter", &name)])
             }
             Ending::Scenario { quarters, result } => {
                 let goal = match result {
-                    ScenarioResult::Failed => "unmet",
-                    _ => "met",
+                    ScenarioResult::Failed => lang::t("inherit.left.unmet"),
+                    _ => lang::t("inherit.left.met"),
                 };
-                format!("Left after {quarters} quarters, with the goal {goal}.")
+                lang::fill(
+                    "inherit.left.scenario",
+                    &[("quarters", &quarters), ("goal", &goal)],
+                )
             }
         };
         let lean = sim::game::lean_label(self.lean).to_lowercase();
         let them = (self.left.leader.as_ref()).map_or(Pronouns::They, |l| l.pronouns);
-        them.fill(&format!(
-            "{how} The history books have {{them}} down as {lean}."
+        // The leader's pronouns go in last: both parts may ask for them.
+        them.fill(&lang::fill(
+            "inherit.left.remembered",
+            &[("how", &how), ("them", &"{them}"), ("lean", &lean)],
         ))
     }
 }
@@ -112,18 +123,30 @@ pub(crate) fn who_led(c: &Content, left: &Inheritance) -> String {
                 "" => &c.world.election.party,
                 p => p,
             };
-            format!("{title} {} of the {party}", l.name)
+            lang::fill(
+                "inherit.who",
+                &[("title", &title), ("name", &l.name), ("party", &party)],
+            )
         }
-        None => format!("the last {title}"),
+        None => lang::fill("inherit.who_unnamed", &[("title", &title)]),
     }
 }
 
 /// Small numbers in words.
 pub(super) fn count(n: u32) -> String {
-    const WORDS: [&str; 10] = [
-        "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
+    let words = [
+        lang::t("common.count.one"),
+        lang::t("common.count.two"),
+        lang::t("common.count.three"),
+        lang::t("common.count.four"),
+        lang::t("common.count.five"),
+        lang::t("common.count.six"),
+        lang::t("common.count.seven"),
+        lang::t("common.count.eight"),
+        lang::t("common.count.nine"),
+        lang::t("common.count.ten"),
     ];
-    (n.checked_sub(1).and_then(|i| WORDS.get(i as usize)))
+    (n.checked_sub(1).and_then(|i| words.get(i as usize)))
         .map_or_else(|| n.to_string(), |w| w.to_string())
 }
 
@@ -148,11 +171,14 @@ fn treasury(c: &Content, left: &Inheritance, hidden: bool) -> Option<String> {
         now.to_string()
     };
     let beside = match now.cmp(&m.start) {
-        std::cmp::Ordering::Less => "emptier than most new leaders find it",
-        std::cmp::Ordering::Equal => "much as most new leaders find it",
-        std::cmp::Ordering::Greater => "fuller than most new leaders find it",
+        std::cmp::Ordering::Less => lang::t("inherit.treasury.less"),
+        std::cmp::Ordering::Equal => lang::t("inherit.treasury.same"),
+        std::cmp::Ordering::Greater => lang::t("inherit.treasury.more"),
     };
-    Some(format!("{amount}, and {beside}."))
+    Some(lang::fill(
+        "inherit.treasury.about",
+        &[("amount", &amount), ("compared", &beside)],
+    ))
 }
 
 /// A line of a column: a heading, or words with or without a mark.
@@ -177,17 +203,20 @@ fn columns(c: &Content, left: &Inheritance, hidden: bool) -> [Vec<Line>; 2] {
         }
         lines
     };
-    let mut laws = vec![Line::Heading("Laws still in force")];
-    laws.extend(of(
-        CarryKind::Law,
-        "None of the last government's laws outlasted it.",
-    ));
+    let mut laws = vec![Line::Heading(lang::t("inherit.laws"))];
+    laws.extend(of(CarryKind::Law, lang::t("inherit.no_laws")));
     let mut rest = Vec::new();
     if let Some(t) = treasury(c, left, hidden) {
-        rest.extend([Line::Heading("The treasury"), Line::Plain(t)]);
+        rest.extend([
+            Line::Heading(lang::t("inherit.treasury.title")),
+            Line::Plain(t),
+        ]);
     }
-    rest.push(Line::Heading("Unfinished business"));
-    rest.extend(of(CarryKind::Unfinished, "Nothing was left half done."));
+    rest.push(Line::Heading(lang::t("inherit.unfinished")));
+    rest.extend(of(
+        CarryKind::Unfinished,
+        lang::t("inherit.nothing_unfinished"),
+    ));
     [laws, rest]
 }
 
@@ -321,16 +350,17 @@ impl LeaderApp {
                 let left = screen.center().x - width / 2.0;
                 let top = screen.top() + (screen.height() * 0.06).max(16.0);
                 let panel = egui::Rect::from_min_size(pos2(left, top), vec2(width, 10.0));
-                let card =
-                    ui.scope_builder(egui::UiBuilder::new().max_rect(panel), |ui| {
-                        panel_frame().show(ui, |ui| {
+                let card = ui.scope_builder(egui::UiBuilder::new().max_rect(panel), |ui| {
+                    panel_frame().show(ui, |ui| {
                         ui.set_width(width - 40.0);
-                        ui.vertical_centered(|ui| plaque(ui, &NAME.to_uppercase()));
-                        let intro = format!(
-                            "{} years on, someone new takes the oath. This is what they take over.",
-                            capital(&count(cfg.years))
+                        ui.vertical_centered(|ui| plaque(ui, &name().to_uppercase()));
+                        let intro =
+                            lang::fill("inherit.about", &[("years", &capital(&count(cfg.years)))]);
+                        ui.label(
+                            RichText::new(intro)
+                                .ty(Type::Body)
+                                .color(palette().parchment),
                         );
-                        ui.label(RichText::new(intro).ty(Type::Body).color(palette().parchment));
                         ui.add_space(8.0);
                         ui.horizontal(|ui| {
                             if let Some(l) = &past.left.leader {
@@ -376,35 +406,51 @@ impl LeaderApp {
                             l.paint(ui, *page, pos2(x, rect.top()));
                         }
                         if pages > 1 {
-                            *page = page_turner(ui, ["Back a page", "More"], *page, pages);
+                            *page = page_turner(
+                                ui,
+                                [lang::t("inherit.page_back"), lang::t("inherit.page_on")],
+                                *page,
+                                pages,
+                            );
                         }
 
                         ui.add_space(12.0);
                         ui.horizontal(|ui| {
                             let w = (ui.available_width() - 12.0) / 2.0;
-                            back |= menu_button(ui, "Back", w, false, false, t).clicked();
-                            ui.add_space(4.0);
-                            begin |= menu_button(ui, "Next: your leader", w, true, false, t)
+                            back |= menu_button(ui, lang::t("common.back"), w, false, false, t)
                                 .clicked();
+                            ui.add_space(4.0);
+                            begin |= menu_button(
+                                ui,
+                                lang::t("title.start.next_leader"),
+                                w,
+                                true,
+                                false,
+                                t,
+                            )
+                            .clicked();
                         });
                         use crate::pad::{Prompt, prompt};
                         let aside = if pages > 1 {
-                            "left / right to turn the page, "
+                            lang::t("inherit.turn_hint")
                         } else {
                             ""
                         };
-                        let hint = format!(
-                            "{aside}{} to go on, {} to go back",
-                            prompt(ui.ctx(), Prompt::Confirm),
-                            prompt(ui.ctx(), Prompt::Back)
+                        let hint = lang::fill(
+                            "inherit.hint",
+                            &[
+                                ("turn", &aside),
+                                ("confirm", &prompt(ui.ctx(), Prompt::Confirm)),
+                                ("back", &prompt(ui.ctx(), Prompt::Back)),
+                            ],
                         );
                         let hint = RichText::new(hint).ty(Type::Caption);
                         ui.label(hint.color(palette().muted));
                     });
-                    });
+                });
                 // No scroll area here, so tell the UI walk if it spills.
                 let bottom = card.response.rect.bottom();
-                crate::fit::note("what you inherit", bottom - screen.bottom());
+                crate::fit::note("what-you-inherit", bottom - screen.bottom());
             });
 
         if shot {

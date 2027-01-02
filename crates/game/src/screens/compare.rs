@@ -4,6 +4,7 @@
 
 use super::record::ending_name;
 use super::title::long_date;
+use crate::lang;
 use crate::profile::{Profile, Run};
 use crate::style::{Menu, Type, TypeExt, menu_look, palette};
 use crate::widgets::{chart_chip, chart_grid};
@@ -41,9 +42,9 @@ impl Measure {
     /// Every figure there is, with its name.
     fn all(c: &Content) -> Vec<(Measure, String)> {
         let mut out = vec![
-            (Measure::Vote, "Final vote".to_string()),
-            (Measure::Months, "Time in office".to_string()),
-            (Measure::Lean, "Lean".to_string()),
+            (Measure::Vote, lang::t("compare.vote").to_string()),
+            (Measure::Months, lang::t("compare.months").to_string()),
+            (Measure::Lean, lang::t("compare.lean").to_string()),
         ];
         out.extend((c.meters()).map(|m| (Measure::Meter(m.id.clone()), m.name.clone())));
         out
@@ -60,14 +61,18 @@ impl Measure {
             }
             Measure::Months => {
                 let to = run.months as f32 / longest.max(1) as f32;
-                Some((0.0, to, format!("{} months", run.months)))
+                Some((
+                    0.0,
+                    to,
+                    lang::fill("compare.n_months", &[("n", &run.months)]),
+                ))
             }
             Measure::Lean => {
                 let l = run.lean.clamp(-LEAN_END, LEAN_END);
                 let text = match l {
-                    l if l <= -0.05 => format!("{:.1} left", -l),
-                    l if l >= 0.05 => format!("{l:.1} right"),
-                    _ => "Centre".to_string(),
+                    l if l <= -0.05 => lang::fill("compare.left", &[("n", &format!("{:.1}", -l))]),
+                    l if l >= 0.05 => lang::fill("compare.right", &[("n", &format!("{l:.1}"))]),
+                    _ => lang::t("compare.centre").to_string(),
                 };
                 Some((0.5, 0.5 + l / (2.0 * LEAN_END), text))
             }
@@ -238,7 +243,7 @@ pub(super) fn any_linked(profile: &Profile) -> bool {
 /// What to call a game in the list.
 fn run_name(c: &Content, run: &Run, this: bool) -> String {
     if this {
-        "This game".into()
+        lang::t("compare.this_game").into()
     } else {
         ending_name(c, &run.ending)
     }
@@ -272,7 +277,7 @@ fn row(
         ui.scope_id().with(("run", r.top() as i32)),
         Sense::click(),
     );
-    let figure = bar.map_or("no figure", |b| b.2.as_str());
+    let figure = bar.map_or(lang::t("compare.no_figure"), |b| b.2.as_str());
     resp.widget_info(|| {
         let label = format!("{name}, {figure}");
         egui::WidgetInfo::selected(egui::Role::CheckBox, true, pick.is_some(), label)
@@ -322,9 +327,9 @@ fn about(ui: &mut egui::Ui, c: &Content, run: &Run) {
     }
     if let Some(began) = &run.began {
         let who = super::inherit::who_led(c, began);
-        ui.label(small(format!("Took over the country left by {who}")));
+        ui.label(small(lang::fill("compare.took_over", &[("who", &who)])));
     }
-    ui.label(small(format!("Seed {}", run.seed)));
+    ui.label(small(lang::fill("compare.seed", &[("n", &run.seed)])));
 }
 
 fn day(run: &Run) -> String {
@@ -344,7 +349,7 @@ fn vote_lines(
     let pal = palette();
     let p = ui.painter();
     let font = Type::Caption.font();
-    let key_h = line(ui, "Ag", f32::INFINITY, pal.parchment).size().y + 2.0;
+    let key_h = line(ui, "Ag", f32::INFINITY, pal.parchment).size().y + 2.0; // lang-ok: the tallest letters, to measure
     let chart = r.with_max_y(r.bottom() - 2.0 * key_h - ROW_GAP);
     let area = chart_grid(p, chart);
     let turns = (picks.iter().map(|n| runs[*n].vote.len()))
@@ -355,7 +360,7 @@ fn vote_lines(
     p.text(
         pos2(area.left(), chart.top()),
         Align2::LEFT_TOP,
-        "Projected vote %",
+        lang::t("chart.vote"),
         font.clone(),
         pal.parchment,
     );
@@ -374,7 +379,7 @@ fn vote_lines(
             p.text(
                 pos2(x, area.bottom() + 4.0),
                 Align2::LEFT_TOP,
-                format!("Term {}", t / term + 1),
+                lang::fill("chart.term", &[("n", &(t / term + 1))]),
                 font.clone(),
                 pal.muted,
             );
@@ -384,7 +389,7 @@ fn vote_lines(
         p.text(
             area.center(),
             Align2::CENTER_CENTER,
-            "Click a game to see its line",
+            lang::t("compare.click"),
             font,
             pal.parchment,
         );

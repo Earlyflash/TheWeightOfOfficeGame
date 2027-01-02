@@ -5,6 +5,7 @@
 //! instead of scrolling; hover a row for its effects and the roads you
 //! didn't take.
 
+use crate::lang;
 use crate::style::{Type, TypeExt, palette};
 use crate::widgets::icons::{ICON, Icon, icon_px, paint_icon};
 use crate::widgets::{bullet, changes_row_in, when};
@@ -24,9 +25,18 @@ fn line(t: Type, ui: &egui::Ui) -> f32 {
         .unwrap_or_else(|| ui.fonts_mut(|f| f.row_height(&t.font())))
 }
 
-/// What came of decision `i`, in one line, and whether it led on to a
-/// later dilemma (drawn gold) rather than only a delayed consequence.
-fn outcome_line(map: &DecisionGraph, i: usize) -> (String, bool) {
+/// How far a decision reached, which sets the colour of its line.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Reach {
+    /// It led on to a later dilemma.
+    Led,
+    /// Only a delayed consequence.
+    Later,
+    Nothing,
+}
+
+/// What came of decision `i`, in one line, and how far it reached.
+fn outcome_line(map: &DecisionGraph, i: usize) -> (String, Reach) {
     let out = || map.edges.iter().filter(move |e| e.from == i);
     let led: Vec<&str> = out()
         .filter(|e| matches!(e.link, Link::Flag(_) | Link::Followup))
@@ -39,20 +49,24 @@ fn outcome_line(map: &DecisionGraph, i: usize) -> (String, bool) {
     let untaken = out().filter(|e| e.link == Link::Untaken).count();
     let mut parts = Vec::new();
     if !led.is_empty() {
-        parts.push(format!("Led to: {}", led.join(", ")));
+        parts.push(lang::fill("road.led_to", &[("what", &led.join(", "))]));
     }
     if let Some(l) = later.first() {
-        parts.push(format!("Later: {l}"));
+        parts.push(lang::fill("road.later", &[("what", &l)]));
     }
     if !parts.is_empty() {
-        return (parts.join("  ·  "), !led.is_empty());
+        let reach = match led.is_empty() {
+            true => Reach::Later,
+            false => Reach::Led,
+        };
+        return (parts.join("  ·  "), reach);
     }
     let text = match untaken {
-        0 => "Nothing more came of it.".to_string(),
-        1 => "Another choice would have opened a different road.".to_string(),
-        n => format!("Other choices would have opened {n} different roads."),
+        0 => lang::t("road.nothing").to_string(),
+        1 => lang::t("road.untaken_one").to_string(),
+        n => lang::fill("road.untaken", &[("n", &n)]),
     };
-    (text, false)
+    (text, Reach::Nothing)
 }
 
 pub(crate) fn decision_map(ui: &mut egui::Ui, game: &Game) {
@@ -60,12 +74,12 @@ pub(crate) fn decision_map(ui: &mut egui::Ui, game: &Game) {
     let decisions = game.state.history.len();
     let pal = palette();
     if decisions == 0 {
-        ui.label(RichText::new("You took no decisions.").color(pal.muted));
+        ui.label(RichText::new(lang::t("road.none")).color(pal.muted));
         return;
     }
     let top = ui.cursor().top();
     ui.label(
-        RichText::new("Every decision you took, oldest first, and what came of it. Hover one for its effects.")
+        RichText::new(lang::t("road.about"))
             .ty(Type::Caption)
             .color(pal.muted),
     );
@@ -157,17 +171,15 @@ pub(crate) fn decision_map(ui: &mut egui::Ui, game: &Game) {
             ui,
             y + body,
             small,
-            RichText::new(format!("You chose: {}", node.detail))
+            RichText::new(lang::fill("road.chose", &[("option", &node.detail)]))
                 .ty(Type::Small)
                 .color(pal.text),
         );
-        let (what, led) = outcome_line(&map, i);
-        let ink = if led {
-            pal.gold
-        } else if what.starts_with("Later") {
-            pal.echo
-        } else {
-            pal.muted
+        let (what, reach) = outcome_line(&map, i);
+        let ink = match reach {
+            Reach::Led => pal.gold,
+            Reach::Later => pal.echo,
+            Reach::Nothing => pal.muted,
         };
         put(
             ui,
@@ -180,7 +192,12 @@ pub(crate) fn decision_map(ui: &mut egui::Ui, game: &Game) {
     // Page buttons, only when the road runs over more than one page.
     ui.add_space(6.0);
     if pages > 1 {
-        page = super::page_turner(ui, ["Earlier", "Later"], page, pages);
+        page = super::page_turner(
+            ui,
+            [lang::t("road.page_back"), lang::t("road.page_on")],
+            page,
+            pages,
+        );
     }
     crate::memory::game(ui.ctx()).set(id, page);
 
@@ -205,8 +222,11 @@ pub(crate) fn decision_map(ui: &mut egui::Ui, game: &Game) {
             ui.set_max_width(340.0);
             ui.label(RichText::new(&n.title).strong());
             ui.label(
-                RichText::new(format!("{}  You chose: {}", when(game, n.turn), n.detail))
-                    .ty(Type::Small),
+                RichText::new(lang::fill(
+                    "road.chose_when",
+                    &[("date", &when(game, n.turn)), ("option", &n.detail)],
+                ))
+                .ty(Type::Small),
             );
             changes_row_in(ui, &game.content, &n.changes, false, inks);
             let out: Vec<_> = map.edges.iter().filter(|e| e.from == i).collect();
@@ -225,29 +245,24 @@ pub(crate) fn decision_map(ui: &mut egui::Ui, game: &Game) {
                 }
             };
             section(
-                "It led to:",
+                lang::t("road.it_led_to"),
                 out.iter()
                     .filter(|e| matches!(e.link, Link::Flag(_) | Link::Followup))
                     .map(|e| map.nodes[e.to].title.clone())
                     .collect(),
             );
             section(
-                "Later, because of it:",
+                lang::t("road.because"),
                 out.iter()
                     .filter(|e| e.link == Link::Because)
                     .map(|e| map.nodes[e.to].detail.clone())
                     .collect(),
             );
             section(
-                "Roads not taken:",
+                lang::t("road.not_taken"),
                 out.iter()
                     .filter(|e| e.link == Link::Untaken)
-                    .map(|e| {
-                        format!(
-                            "\"{}\" would have brought something else to your desk.",
-                            map.nodes[e.to].detail
-                        )
-                    })
+                    .map(|e| lang::fill("road.would_have", &[("option", &map.nodes[e.to].detail)]))
                     .collect(),
             );
         }

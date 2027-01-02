@@ -10,6 +10,7 @@ use super::frame::{EDGE, Kind, Pixel};
 use super::icons::{self, Icon};
 use super::{View, delta_text, trend};
 use crate::keys::{self, Keys};
+use crate::lang;
 use crate::style::{LineSpacing, Type, TypeExt, large_text, line_spacing, palette};
 use eframe::egui::{self, Key, Modifiers, Rect, RichText, Sense, Stroke, pos2, vec2};
 use sim::content::{Effects, Reasons};
@@ -105,9 +106,9 @@ pub(crate) fn draft_budget(
     let i = policies
         .iter()
         .position(|p| p.id == id)
-        .ok_or("no such policy")?;
+        .ok_or("no such policy")?; // lang-ok: read on the command line
     if !(1..=policies[i].levels.len()).contains(&level) {
-        return Err("no such level");
+        return Err("no such level"); // lang-ok: read on the command line
     }
     let mut d = draft(ctx, game);
     d.levels[i] = level - 1;
@@ -255,16 +256,10 @@ pub(crate) fn budget_card(
                 let plain = ui.visuals().override_text_color;
                 ui.visuals_mut().override_text_color = Some(palette().ink);
                 ui.spacing_mut().item_spacing.y = if tight { 2.0 } else { 4.0 };
-                let title = format!("The budget, Year {}", d.year + 1);
+                let title = lang::fill("budget.title", &[("year", &(d.year + 1))]);
                 ui.label(RichText::new(title).ty(Type::Heading));
                 if !crowded {
-                    ui.label(
-                        RichText::new(
-                            "Once a year you may move each policy. What you sign is felt within \
-                         the year and stands until you change it.",
-                        )
-                        .ty(Type::Small),
-                    );
+                    ui.label(RichText::new(lang::t("budget.about")).ty(Type::Small));
                 }
                 ui.add_space(if tight { 2.0 } else { 8.0 });
                 let column = (width - GAP) / 2.0;
@@ -302,9 +297,9 @@ pub(crate) fn budget_card(
                 ui.visuals_mut().override_text_color = plain;
                 let enter = crate::pad::prompt(ui.ctx(), crate::pad::Prompt::Confirm);
                 let label = if d.changes(game).is_empty() && d.project.is_none() {
-                    format!("Leave it as it stands ({enter})")
+                    lang::fill("budget.leave", &[("key", &enter)])
                 } else {
-                    format!("Sign the budget ({enter})")
+                    lang::fill("budget.sign", &[("key", &enter)])
                 };
                 ui.vertical_centered(|ui| signed |= super::big_button(ui, &label).clicked());
             });
@@ -392,12 +387,15 @@ pub(super) fn effect_lines<'a>(
         .collect()
 }
 
-const NEUTRAL: &str = "It moves nothing by itself.";
+/// What a level that moves no meter says.
+fn neutral() -> &'static str {
+    lang::t("budget.neutral")
+}
 
 /// Those lines, each with its arrow.
 pub(super) fn reasons(ui: &mut egui::Ui, lines: &[(&MeterDef, i32, String)], ty: Type) {
     if lines.is_empty() {
-        ui.label(RichText::new(NEUTRAL).ty(ty).color(palette().ink_aside));
+        ui.label(RichText::new(neutral()).ty(ty).color(palette().ink_aside));
     }
     for (m, change, text) in lines {
         let mark = (arrow(*change), ink(m, *change));
@@ -421,7 +419,7 @@ fn reasons_height(ui: &egui::Ui, game: &Game, level: &PolicyLevel, width: f32, t
     let tall = |text: &str, width: f32| text_height(ui, text, ty, width);
     let lines = effect_lines(game, &level.drift, &level.why);
     if lines.is_empty() {
-        return tall(NEUTRAL, width);
+        return tall(neutral(), width);
     }
     let gaps = (lines.len() - 1) as f32 * ui.spacing().item_spacing.y;
     let text: f32 = lines.iter().map(|(.., t)| tall(t, width - mark)).sum();
@@ -519,15 +517,15 @@ fn nearest(x: f32, step: f32, top: usize) -> usize {
 /// What the whole budget adds to every meter it can move, whichever levels
 /// and project choice are picked, so the rows stay put.
 fn year_ahead(ui: &mut egui::Ui, game: &Game, d: &Draft, hidden: bool, width: f32, packed: bool) {
-    const WHAT: &str = "What this budget adds, on top of everything else that happens.";
+    let what = lang::t("budget.ahead_about");
     ui.label(
-        RichText::new("THE YEAR AHEAD")
+        RichText::new(lang::t("budget.ahead"))
             .ty(Type::Label)
             .color(palette().ink_aside),
     )
-    .on_hover_text(WHAT);
+    .on_hover_text(what);
     if !packed {
-        ui.label(RichText::new(WHAT).ty(Type::Small));
+        ui.label(RichText::new(what).ty(Type::Small));
     }
     let ahead = d.year_ahead(game);
     let cell = width / ACROSS as f32;

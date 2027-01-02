@@ -3,6 +3,7 @@
 //! so it never needs scrolling (#519).
 
 use super::{TURNER, page_turner};
+use crate::lang;
 use crate::style::{Type, TypeExt, palette};
 use eframe::egui::{self, RichText};
 use sim::Game;
@@ -49,7 +50,7 @@ pub(crate) fn history_books(ui: &mut egui::Ui, game: &Game, below: f32) {
         pages.iter().map(page).fold(0.0, f32::max) + turner
     };
     let worst = paged.iter().map(&tallest).fold(0.0, f32::max);
-    crate::fit::note("history books", worst - room);
+    crate::fit::note("history-books", worst - room);
 
     let pages = &paged[tab].0;
     let key = id.with(("page", tab));
@@ -66,7 +67,12 @@ pub(crate) fn history_books(ui: &mut egui::Ui, game: &Game, below: f32) {
         // As tall as the longest page, so the buttons stay put.
         let left = top + tallest(&paged[tab]) - TURNER - ui.cursor().top();
         ui.add_space(left.max(0.0));
-        page = page_turner(ui, ["Previous", "Next"], page, pages.len());
+        page = page_turner(
+            ui,
+            [lang::t("common.previous"), lang::t("common.next")],
+            page,
+            pages.len(),
+        );
         crate::memory::game(ui.ctx()).set(key, page);
     }
 }

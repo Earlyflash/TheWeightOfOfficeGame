@@ -2,6 +2,7 @@
 
 use super::compare;
 use super::own_memoir::{self, Desk, Written};
+use crate::lang;
 use crate::portraits::Portraits;
 use crate::profile::{News, Profile};
 use crate::seeds::{self, Score};
@@ -53,14 +54,14 @@ impl OverPage {
 
     fn label(self) -> &'static str {
         match self {
-            OverPage::Verdict => "Verdict",
-            OverPage::Score => "Score",
-            OverPage::Truth => "The truth",
-            OverPage::History => "History",
-            OverPage::Record => "Record",
-            OverPage::Legacy => "Legacy",
-            OverPage::Politics => "Politics",
-            OverPage::Road => "The road",
+            OverPage::Verdict => lang::t("over.tab.verdict"),
+            OverPage::Score => lang::t("over.tab.score"),
+            OverPage::Truth => lang::t("over.tab.truth"),
+            OverPage::History => lang::t("over.tab.history"),
+            OverPage::Record => lang::t("over.tab.record"),
+            OverPage::Legacy => lang::t("over.tab.legacy"),
+            OverPage::Politics => lang::t("over.tab.politics"),
+            OverPage::Road => lang::t("over.tab.road"),
         }
     }
 
@@ -203,24 +204,30 @@ pub(crate) fn game_over_card(
             usize::from(offer.is_some()) + usize::from(country) + usize::from(next.is_some()) > 1;
         let mut ways = Vec::new();
         if let Some(o) = offer {
-            let label = "Lead the opposition".to_string();
+            let label = lang::t("over.way.opposition").to_string();
             ways.push((label, o.offer.trim().to_string(), OverChoice::Opposition));
         }
         let (label, tip) = match short {
-            true => ("Return to title".into(), enter.to_string()),
-            false => (format!("Return to title ({enter})"), String::new()),
+            true => (lang::t("over.way.title").into(), enter.to_string()),
+            false => (
+                lang::fill("over.way.title_key", &[("key", &enter)]),
+                String::new(),
+            ),
         };
         ways.push((label, tip, OverChoice::Title));
         if country {
-            let long = "Return to Calder, years later";
+            let long = lang::t("over.way.country");
             let (label, tip) = match short {
-                true => ("Return to Calder", "Years later, as a new leader"),
-                false => (long, "As a new leader"),
+                true => (
+                    lang::t("over.way.country_short"),
+                    lang::t("over.way.country_hint_short"),
+                ),
+                false => (long, lang::t("over.way.country_hint")),
             };
             ways.push((label.into(), tip.into(), OverChoice::Country));
         }
         if let Some(sc) = next {
-            let label = format!("Play {}", sc.name);
+            let label = lang::fill("over.way.play", &[("name", &sc.name)]);
             ways.push((label, String::new(), OverChoice::Scenario(sc.id.clone())));
         }
         if let Some(way) = ways_on(ui, ways) {
@@ -244,7 +251,7 @@ fn ways_on(ui: &mut egui::Ui, ways: Vec<(String, String, OverChoice)>) -> Option
     let pad = ui.spacing().button_padding.x;
     let trim = (-spare / (2.0 * count)).clamp(0.0, pad / 2.0);
     // Off the side of the card is as bad as off the bottom.
-    crate::fit::note("game over buttons", -spare - 2.0 * count * trim);
+    crate::fit::note("game-over-buttons", -spare - 2.0 * count * trim);
     let mut chosen = None;
     ui.horizontal(|ui| {
         ui.spacing_mut().button_padding.x -= trim;
@@ -287,10 +294,10 @@ fn ending_text(game: &Game) -> (String, String) {
     let cfg = &content.world.game;
     match &game.state.ending {
         Some(Ending::Retired { terms }) => (
-            "You leave office undefeated".to_string(),
-            format!(
-                "After {terms} terms you hand over the keys to {}. History will judge — but you got to write the first draft.",
-                cfg.country
+            lang::t("over.retired.title").to_string(),
+            lang::fill(
+                "over.retired.text",
+                &[("terms", &terms), ("country", &cfg.country)],
             ),
         ),
         Some(Ending::LostElection { term, share }) => {
@@ -302,26 +309,31 @@ fn ending_text(game: &Game) -> (String, String) {
                 .map(|c| c.explain(content).join(" "))
                 .unwrap_or_default();
             (
-                "Defeated at the ballot box".to_string(),
-                format!(
-                    "At the end of term {term} you won {share:.1}% of the vote, and it was not enough. {why} You concede shortly after midnight."
+                lang::t("over.lost.title").to_string(),
+                lang::fill(
+                    "over.lost.text",
+                    &[
+                        ("term", &term),
+                        ("share", &format!("{share:.1}")),
+                        ("why", &why),
+                    ],
                 ),
             )
         }
         Some(Ending::CabinetCollapse { .. }) => {
             let names = game.resigned_names();
             (
-                "Your cabinet has abandoned you".to_string(),
-                format!(
-                    "{}\n\nResigned: {}.",
-                    content.world.cabinet.collapse_text,
-                    names.join(", ")
+                lang::t("over.cabinet.title").to_string(),
+                lang::fill(
+                    "over.cabinet.text",
+                    &[
+                        ("text", &content.world.cabinet.collapse_text),
+                        ("names", &names.join(", ")),
+                    ],
                 ),
             )
         }
-        Some(Ending::Collapse { text, .. }) => {
-            ("Your government has fallen".to_string(), text.clone())
-        }
+        Some(Ending::Collapse { text, .. }) => (lang::t("over.fallen").to_string(), text.clone()),
         Some(Ending::Opposition { seats, .. }) => {
             let text = content
                 .world
@@ -331,16 +343,20 @@ fn ending_text(game: &Game) -> (String, String) {
                 .map(|o| o.ending_text.trim().to_string())
                 .unwrap_or_default();
             (
-                "To be continued: leader of the opposition".to_string(),
-                format!(
-                    "You lead {} from the opposition benches, {seats} seats strong. {text}",
-                    content.world.election.party
+                lang::t("over.opposition.title").to_string(),
+                lang::fill(
+                    "over.opposition.text",
+                    &[
+                        ("party", &content.world.election.party),
+                        ("seats", &seats),
+                        ("text", &text),
+                    ],
                 ),
             )
         }
         Some(Ending::Scenario { quarters, result }) => (
             result.label().to_string(),
-            format!("Your {quarters} quarters are up, and you are still in office."),
+            lang::fill("over.scenario", &[("quarters", &quarters)]),
         ),
         None => ("…".into(), String::new()),
     }
@@ -353,7 +369,7 @@ fn leader_strip(ui: &mut egui::Ui, game: &Game, portraits: &mut Portraits) {
     };
     let title = &game.content.world.game.leader_title;
     let name = if l.name.is_empty() {
-        format!("The {title}")
+        lang::fill("common.the_title", &[("title", &title)])
     } else {
         format!("{title} {}", l.name)
     };
@@ -364,9 +380,12 @@ fn leader_strip(ui: &mut egui::Ui, game: &Game, portraits: &mut Portraits) {
             ui.add_space(8.0);
             ui.label(RichText::new(&name).ty(Type::Lead));
             ui.label(
-                RichText::new(format!("{} · took office aged {}", l.party, l.age))
-                    .ty(Type::Small)
-                    .color(palette().muted),
+                RichText::new(lang::fill(
+                    "over.leader",
+                    &[("party", &l.party), ("age", &l.age)],
+                ))
+                .ty(Type::Small)
+                .color(palette().muted),
             );
         });
     });
@@ -386,7 +405,7 @@ fn verdict(ui: &mut egui::Ui, game: &Game, body: &str, news: Option<&News>) {
             _ if crate::style::large_text() => Type::Body,
             _ => Type::Lead,
         };
-        let best = format!("New best: {}", news.best.label());
+        let best = lang::fill("over.new_best", &[("best", &news.best.label())]);
         icons::icon_label(ui, icons::medal(news.best), RichText::new(best), size);
         // One line for them all, so two unlocks still fit at the largest text.
         let names: Vec<String> = (news.unlocked.iter())
@@ -395,35 +414,40 @@ fn verdict(ui: &mut egui::Ui, game: &Game, body: &str, news: Option<&News>) {
             .collect();
         if !names.is_empty() {
             let open = (Icon::Unlocked, palette().good);
-            let text = format!("Unlocked: {}", names.join(", "));
+            let text = lang::fill("title.start.unlocked", &[("what", &names.join(", "))]);
             icons::icon_label(ui, open, RichText::new(text), size);
         }
     }
     goal_result(ui, game);
     ui.add_space(12.0);
     ui.label(
-        RichText::new(format!(
-            "Months served: {} · Score: {} · Remembered as: {}",
-            game.month(),
-            Score::of(game).map_or(0, Score::points),
-            game.lean_label()
+        RichText::new(lang::fill(
+            "over.summary",
+            &[
+                ("months", &game.month()),
+                ("score", &Score::of(game).map_or(0, Score::points)),
+                ("lean", &game.lean_label()),
+            ],
         ))
         .color(palette().muted),
     );
     if let Some(packs) = crate::packs::played_with(game) {
-        let text = format!("Played with {packs}, so it earns no medals, unlocks or daily score.");
+        let text = lang::fill("over.with_packs", &[("packs", &packs)]);
         ui.label(RichText::new(text).color(palette().muted));
     }
     for el in &game.state.elections {
         ui.horizontal(|ui| {
             ui.label(
-                RichText::new(format!("Election {}: {:.1}%", el.term, el.share))
-                    .color(palette().muted),
+                RichText::new(lang::fill(
+                    "over.election",
+                    &[("term", &el.term), ("share", &format!("{:.1}", el.share))],
+                ))
+                .color(palette().muted),
             );
             let (icon, color, word) = if el.won {
-                (Icon::Tick, palette().good, "won")
+                (Icon::Tick, palette().good, lang::t("over.won"))
             } else {
-                (Icon::Cross, palette().bad, "lost")
+                (Icon::Cross, palette().bad, lang::t("over.lost_word"))
             };
             icons::icon(ui, icon, color, 16.0).on_hover_text(word);
         });
@@ -449,7 +473,7 @@ fn record(ui: &mut egui::Ui, game: &Game, profile: &Profile) {
         run_chart(ui, game, COMPARED as f32 * compare::ROW_STEP);
     }
     ui.add_space(4.0);
-    let names = ["Compare with your last games", "Back to this game"];
+    let names = [lang::t("over.compare"), lang::t("over.this_game")];
     let w = crate::style::button_group_width(ui, &names);
     let button = crate::style::button(names[usize::from(beside)]);
     if ui.add(button.min_size(egui::vec2(w, 0.0))).clicked() {
@@ -465,34 +489,46 @@ fn seed_and_score(ui: &mut egui::Ui, game: &Game, profile: &Profile) {
     let body = |ui: &mut egui::Ui, text: String| {
         ui.label(RichText::new(text).ty(Type::Body));
     };
-    section(ui, "YOUR SCORE");
+    section(ui, lang::t("over.score.title"));
     ui.label(
         RichText::new(score.points().to_string())
             .ty(Type::Heading)
             .color(palette().gold),
     );
     let share = match game.state.elections.last() {
-        Some(_) => "of the vote",
-        None => "in the polls",
+        Some(_) => lang::t("over.score.of_vote"),
+        None => lang::t("over.score.in_polls"),
     };
     let terms = (score.terms * 100.0).round() / 100.0;
     body(
         ui,
-        format!("{terms} terms × {:.1}% {share} × 10", score.share),
+        lang::fill(
+            "over.score.sum",
+            &[
+                ("terms", &terms),
+                ("votes", &format!("{:.1}", score.share)),
+                ("share", &share),
+            ],
+        ),
     );
     if let Some(date) = seeds::daily_of(profile, game) {
         let day = super::title::long_date(date).unwrap_or_else(|| date.to_string());
         let best = profile.daily.get(date).copied().flatten();
-        let best = best.map_or(String::new(), |n| format!(". Your best: {n}"));
-        body(ui, format!("Daily challenge, {day}{best}"));
+        let best = best.map_or(String::new(), |n| {
+            lang::fill("over.score.daily_best", &[("n", &n)])
+        });
+        body(
+            ui,
+            lang::fill("over.score.daily", &[("day", &day), ("best", &best)]),
+        );
     }
     if game.skips_subjects() {
-        let why = "Some subjects skipped, so this seed did not deal you its usual papers.";
+        let why = lang::t("over.score.skipped");
         body(ui, why.into());
     }
 
     ui.add_space(12.0);
-    section(ui, "THE SEED");
+    section(ui, lang::t("over.score.seed"));
     let seed = game.state.seed.to_string();
     // As tall as the button, so the number sits level with it.
     let row = egui::vec2(ui.available_width(), 36.0);
@@ -506,7 +542,11 @@ fn seed_and_score(ui: &mut egui::Ui, game: &Game, profile: &Profile) {
         let until = crate::memory::game(ui.ctx())
             .get::<f64>(copied)
             .unwrap_or(0.0);
-        let label = if now < until { "Copied" } else { "Copy seed" };
+        let label = if now < until {
+            lang::t("over.score.copied")
+        } else {
+            lang::t("over.score.copy")
+        };
         if ui.add(crate::style::button(label)).clicked() {
             ui.ctx().copy_text(seed.clone());
             crate::memory::game(ui.ctx()).set(copied, now + 2.0);
@@ -515,29 +555,23 @@ fn seed_and_score(ui: &mut egui::Ui, game: &Game, profile: &Profile) {
     });
     // An inherited country isn't in the seed.
     if game.state.inheritance.is_some() {
-        let why = "It won't replay this game: you began in the country an earlier career left.";
+        let why = lang::t("over.score.inherited");
         body(ui, why.into());
         return;
     }
     if let Some(packs) = crate::packs::played_with(game) {
-        let why = format!(
-            "It won't replay this game, played with {packs}: picked seeds leave packs out."
-        );
+        let why = lang::fill("over.score.packs", &[("packs", &packs)]);
         body(ui, why);
         return;
     }
     let start = game.content.active_scenario();
-    let start = start.map_or(String::new(), |s| format!(", with \"{}\"", s.name));
-    body(
-        ui,
-        format!("Others can play it from the title menu{start}."),
-    );
+    let start = start.map_or(String::new(), |s| {
+        lang::fill("over.score.with_start", &[("name", &s.name)])
+    });
+    body(ui, lang::fill("over.score.others", &[("start", &start)]));
     // A picked seed starts without extras, so it wouldn't be this game.
     if game.has_extras() {
-        body(
-            ui,
-            "Theirs will leave out the ministers and dilemmas you have unlocked.".into(),
-        );
+        body(ui, lang::t("over.score.extras").into());
     }
 }
 
@@ -549,14 +583,16 @@ fn goal_result(ui: &mut egui::Ui, game: &Game) {
         return;
     };
     ui.add_space(10.0);
-    section(ui, "YOUR GOAL");
+    section(ui, lang::t("over.goal.title"));
     ui.label(RichText::new(goal.target.summary.trim()).ty(Type::Body));
     if !matches!(game.state.ending, Some(Ending::Scenario { .. })) {
         ui.label(
-            RichText::new(format!(
-                "{}: you had to stay in office for all {} quarters.",
-                result.label(),
-                game.content.last_turn()
+            RichText::new(lang::fill(
+                "over.goal.stay",
+                &[
+                    ("result", &result.label()),
+                    ("quarters", &game.content.last_turn()),
+                ],
             ))
             .ty(Type::Body)
             .color(palette().bad),
@@ -570,7 +606,7 @@ fn goal_result(ui: &mut egui::Ui, game: &Game) {
         .filter(|_| result != ScenarioResult::Failed)
     {
         ui.add_space(6.0);
-        section(ui, "FOR GOLD");
+        section(ui, lang::t("over.goal.gold"));
         ui.label(RichText::new(gold.summary.trim()).ty(Type::Body));
         goal_checks(ui, game, true);
     }
@@ -614,8 +650,8 @@ impl Truth {
 
     fn label(self) -> String {
         let (name, page) = match self {
-            Truth::Handover(page) => ("Ministers", page),
-            Truth::Figures(page) => ("Figures", page),
+            Truth::Handover(page) => (lang::t("over.truth.ministers"), page),
+            Truth::Figures(page) => (lang::t("over.truth.figures"), page),
         };
         match page {
             0 => name.to_string(),
@@ -703,7 +739,7 @@ fn height_of(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui)) -> f32 {
 /// needs under the list, down to the bottom of the window.
 fn defining(ui: &mut egui::Ui, game: &Game, timed: bool, below: f32) {
     let r = sim::recap::recap(game);
-    let heading = "THE DECISIONS THAT DEFINED YOU";
+    let heading = lang::t("over.legacy.title");
     if timed {
         ui.horizontal(|ui| {
             section(ui, heading);
@@ -741,7 +777,7 @@ fn defining(ui: &mut egui::Ui, game: &Game, timed: bool, below: f32) {
         .map(|p| heights[p.clone()].iter().sum::<f32>())
         .fold(0.0, f32::max);
     let turner = if pages.len() > 1 { TURNER } else { 0.0 };
-    crate::fit::note("legacy pages", tallest + turner - room);
+    crate::fit::note("legacy-pages", tallest + turner - room);
 
     let id = egui::Id::unique("legacy_page");
     let mut page = crate::memory::game(ui.ctx())
@@ -755,7 +791,12 @@ fn defining(ui: &mut egui::Ui, game: &Game, timed: bool, below: f32) {
     if pages.len() > 1 {
         // As tall as the longest page, so the buttons stay put.
         ui.add_space((top + tallest - ui.cursor().top()).max(0.0));
-        page = page_turner(ui, ["Previous", "Next"], page, pages.len());
+        page = page_turner(
+            ui,
+            [lang::t("common.previous"), lang::t("common.next")],
+            page,
+            pages.len(),
+        );
         crate::memory::game(ui.ctx()).set(id, page);
     }
 }
@@ -765,7 +806,11 @@ fn decision(ui: &mut egui::Ui, game: &Game, d: &Defining, echoes: Range<usize>) 
     let pal = palette();
     let inks = (pal.good, pal.bad);
     let o = &d.origin;
-    let more = if echoes.start > 0 { " (continued)" } else { "" };
+    let more = if echoes.start > 0 {
+        lang::t("over.legacy.continued")
+    } else {
+        ""
+    };
     ui.label(
         RichText::new(format!(
             "{}  {} — {}{more}",
@@ -779,9 +824,12 @@ fn decision(ui: &mut egui::Ui, game: &Game, d: &Defining, echoes: Range<usize>) 
         changes_row_in(ui, &game.content, &d.immediate, false, inks);
         for (turn, text, fx) in &d.echoes[echoes] {
             ui.label(
-                RichText::new(format!("{}  because of it: {text}", when(game, *turn)))
-                    .ty(Type::Caption)
-                    .color(pal.echo),
+                RichText::new(lang::fill(
+                    "over.legacy.because",
+                    &[("date", &when(game, *turn)), ("what", &text)],
+                ))
+                .ty(Type::Caption)
+                .color(pal.echo),
             );
             changes_row_in(ui, &game.content, fx, false, inks);
         }
@@ -793,36 +841,37 @@ fn decision(ui: &mut egui::Ui, game: &Game, d: &Defining, echoes: Range<usize>) 
 fn politics(ui: &mut egui::Ui, game: &Game) {
     let r = sim::recap::recap(game);
     let pal = palette();
-    section(ui, "YOUR POLITICS");
+    section(ui, lang::t("over.politics.title"));
     ui.label(
-        RichText::new(format!(
-            "You governed {}.",
-            game.lean_label().to_lowercase()
+        RichText::new(lang::fill(
+            "over.politics.lean",
+            &[("lean", &game.lean_label().to_lowercase())],
         ))
         .ty(Type::Small),
     );
     if let Some(p) = r.press {
-        let q = if p.quarters == 1 {
-            "quarter"
-        } else {
-            "quarters"
+        let cost: &[lang::Value] = &[("n", &p.quarters), ("cost", &-p.total)];
+        let text = match p.quarters {
+            1 => lang::fill("over.politics.press_one", cost),
+            _ => lang::fill("over.politics.press", cost),
         };
-        ui.label(
-            RichText::new(format!(
-                "The papers held your lean against you in {} {q}, costing {} Press.",
-                p.quarters, -p.total
-            ))
-            .ty(Type::Small),
-        );
+        ui.label(RichText::new(text).ty(Type::Small));
     }
 
     if !r.resignations.is_empty() {
         ui.add_space(10.0);
-        section(ui, "WHO WALKED OUT");
+        section(ui, lang::t("over.politics.walked"));
         for w in &r.resignations {
             let text = match &w.over {
-                Some(o) => format!("{} resigned over {} ({}).", w.name, o.title, o.choice),
-                None => format!("{} resigned.", w.name),
+                Some(o) => lang::fill(
+                    "over.politics.resigned_over",
+                    &[
+                        ("name", &w.name),
+                        ("title", &o.title),
+                        ("choice", &o.choice),
+                    ],
+                ),
+                None => lang::fill("over.politics.resigned", &[("name", &w.name)]),
             };
             ui.label(RichText::new(text).ty(Type::Small));
         }
@@ -830,22 +879,22 @@ fn politics(ui: &mut egui::Ui, game: &Game) {
 
     if r.unseen > 0 {
         ui.add_space(10.0);
-        section(ui, "ROADS NOT TAKEN");
-        let mut line = format!(
-            "{} of {} dilemmas never reached your desk this time.",
-            r.unseen, r.total
+        section(ui, lang::t("over.politics.roads"));
+        let mut line = lang::fill(
+            "over.politics.unseen",
+            &[("n", &r.unseen), ("of", &r.total)],
         );
         if let Some(t) = &r.missed_example {
-            line.push_str(&format!(" You never faced \"{t}\"."));
+            line.push_str(&lang::fill("over.politics.never_faced", &[("title", &t)]));
         }
         ui.label(RichText::new(line).ty(Type::Small).color(pal.muted));
     }
 
     if game.state.history.len() > r.defining.len() {
         ui.add_space(6.0);
-        egui::CollapsingHeader::new(crate::style::section_text(&format!(
-            "Every decision ({})",
-            game.state.history.len()
+        egui::CollapsingHeader::new(crate::style::section_text(&lang::fill(
+            "over.politics.every",
+            &[("n", &game.state.history.len())],
         )))
         .id_salt("every_decision")
         .icon(crate::widgets::icons::fold_icon)

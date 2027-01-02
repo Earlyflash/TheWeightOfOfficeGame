@@ -3,17 +3,10 @@
 
 use super::{View, changes_row_in};
 use crate::keys::Keys;
+use crate::lang;
 use crate::style::{self, Type, TypeExt, button_group_width, palette};
 use eframe::egui::{self, Align, Layout, RichText, Stroke, Vec2};
 use sim::{Game, Government};
-
-// The three buttons' labels.
-const PICK: &str = "Pick partners to form a coalition";
-const ALONE: &str = "Govern alone as a minority";
-const REFUSE: &str = "Refuse every deal and go into opposition";
-/// After a first click on [`REFUSE`]. About as long, so the button and the
-/// card keep their size (#495).
-const REFUSE_SURE: &str = "Click again: the game ends in opposition";
 
 /// Returns the government the player settled on, once they confirm it.
 pub(crate) fn coalition_card(
@@ -79,12 +72,23 @@ pub(crate) fn coalition_card(
     let margin = if view.compact { 14.0 } else { 28.0 };
     let key_hint = |ui: &mut egui::Ui| {
         ui.label(
-            RichText::new(format!(
-                "1–{} or {} to pick partners · {} to sign · {} for the menu",
-                offers.len(),
-                crate::pad::prompt(ui.ctx(), crate::pad::Prompt::Move),
-                crate::pad::prompt(ui.ctx(), crate::pad::Prompt::Confirm),
-                crate::pad::prompt(ui.ctx(), crate::pad::Prompt::Back),
+            RichText::new(lang::fill(
+                "coalition.hint",
+                &[
+                    ("last", &offers.len()),
+                    (
+                        "move",
+                        &crate::pad::prompt(ui.ctx(), crate::pad::Prompt::Move),
+                    ),
+                    (
+                        "confirm",
+                        &crate::pad::prompt(ui.ctx(), crate::pad::Prompt::Confirm),
+                    ),
+                    (
+                        "menu",
+                        &crate::pad::prompt(ui.ctx(), crate::pad::Prompt::Back),
+                    ),
+                ],
             ))
             .ty(Type::Small)
             .color(palette().muted.gamma_multiply(0.8)),
@@ -93,7 +97,7 @@ pub(crate) fn coalition_card(
     super::card_sized(ui, super::DILEMMA_WIDTH, margin, |ui| {
         ui.horizontal(|ui| {
             ui.label(
-                RichText::new("Form a government")
+                RichText::new(lang::t("coalition.title"))
                     .ty(Type::Heading)
                     .color(palette().accent),
             );
@@ -104,10 +108,14 @@ pub(crate) fn coalition_card(
         });
         ui.add_space(4.0);
         ui.label(
-            RichText::new(format!(
-                "A hung parliament. {party} holds {mine} of {} seats; {} are needed to govern. \
-                 Every partner has a price, and you pay it the day you sign.",
-                count.total_seats, count.majority
+            RichText::new(lang::fill(
+                "coalition.about",
+                &[
+                    ("party", &party),
+                    ("seats", &mine),
+                    ("total", &count.total_seats),
+                    ("needed", &count.majority),
+                ],
             ))
             .ty(Type::Body),
         );
@@ -138,24 +146,33 @@ pub(crate) fn coalition_card(
                             toggle(&mut picked, &o.party);
                         }
                         ui.label(
-                            RichText::new(format!("{}. {} · {} seats", n + 1, o.name, o.seats))
-                                .ty(Type::Label)
-                                .strong(),
+                            RichText::new(lang::fill(
+                                "coalition.partner",
+                                &[("n", &(n + 1)), ("party", &o.name), ("seats", &o.seats)],
+                            ))
+                            .ty(Type::Label)
+                            .strong(),
                         );
                         if !o.willing {
                             ui.label(
-                                RichText::new("costs more")
+                                RichText::new(lang::t("coalition.costs_more"))
                                     .ty(Type::Small)
                                     .color(palette().bad),
                             )
-                            .on_hover_text("Its voters are wary of you, so its price is higher.");
+                            .on_hover_text(lang::t("coalition.costs_more_hint"));
                         }
                     });
                     // A seat in the deal names who would sit at your table (#385).
                     let ask = match &o.minister {
-                        Some((name, role)) => {
-                            format!("{} {name} of {} would become {role}.", o.ask, o.name)
-                        }
+                        Some((name, role)) => lang::fill(
+                            "coalition.minister",
+                            &[
+                                ("ask", &o.ask),
+                                ("name", &name),
+                                ("party", &o.name),
+                                ("role", &role),
+                            ],
+                        ),
                         None => o.ask.clone(),
                     };
                     let size = if tight { Type::Small } else { Type::Body };
@@ -197,19 +214,33 @@ pub(crate) fn coalition_card(
             .collect();
         let ready = !names.is_empty() && seats >= count.majority;
         // One width for the three, unless a deal's names need more (#495).
-        let width = button_group_width(ui, &[PICK, ALONE, REFUSE, REFUSE_SURE]);
+        let width = button_group_width(
+            ui,
+            &[
+                lang::t("coalition.pick"),
+                lang::t("coalition.alone"),
+                lang::t("coalition.refuse"),
+                lang::t("coalition.refuse_sure"),
+            ],
+        );
         let sized = |ui: &egui::Ui, b: egui::Button<'static>| {
             b.min_size(Vec2::new(width.min(ui.available_width()), 0.0))
         };
         let sign = |ui: &mut egui::Ui| {
             let label = if names.is_empty() {
-                PICK.to_string()
+                lang::t("coalition.pick").to_string()
             } else if ready {
-                format!("Sign with {} ({seats} seats)", names.join(" and "))
+                lang::fill(
+                    "coalition.sign",
+                    &[
+                        ("parties", &names.join(lang::t("common.and_between"))),
+                        ("seats", &seats),
+                    ],
+                )
             } else {
-                format!(
-                    "{seats} seats: {} short of a majority",
-                    count.majority - seats
+                lang::fill(
+                    "coalition.short",
+                    &[("seats", &seats), ("short", &(count.majority - seats))],
                 )
             };
             let button = sized(ui, style::button(label))
@@ -228,7 +259,8 @@ pub(crate) fn coalition_card(
         let alone = |ui: &mut egui::Ui| {
             let f = content.world.election.forming.as_ref()?;
             let ask = f.minority.ask.as_str();
-            let button = sized(ui, style::button(ALONE)).selected(row == Some(Row::Minority));
+            let button = sized(ui, style::button(lang::t("coalition.alone")))
+                .selected(row == Some(Row::Minority));
             let clicked = ui.add(button).on_hover_text(ask).clicked();
             ui.label(RichText::new(ask).ty(Type::Small).color(palette().muted));
             centred(ui, key.with("minority-effects"), |ui| {
@@ -246,7 +278,11 @@ pub(crate) fn coalition_card(
         let refuse = |ui: &mut egui::Ui| {
             let sure_key = key.with("refuse");
             let sure: bool = crate::memory::game(ui.ctx()).get(sure_key).unwrap_or(false);
-            let text = if sure { REFUSE_SURE } else { REFUSE };
+            let text = if sure {
+                lang::t("coalition.refuse_sure")
+            } else {
+                lang::t("coalition.refuse")
+            };
             let button = sized(ui, style::button(text)).selected(row == Some(Row::Refuse));
             if !(ui.add(button).clicked() || (row == Some(Row::Refuse) && keys.confirm)) {
                 return None;
