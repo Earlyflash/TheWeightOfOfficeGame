@@ -10,7 +10,8 @@
 #
 # Reads: inherited_oskel_dam, inherited_bank_failed, inherited_velorum_built,
 # inherited_conscription, inherited_state_of_exception,
-# inherited_pension_age_raised, inherited_pension_two_tier, inherited_country.
+# inherited_pension_age_raised, inherited_pension_two_tier, inherited_oath_candid, inherited_oath_evasive,
+# inherited_oath_misled, inherited_country.
 # Flags: ostrand_savers_answered, call_up_ended, selm_powers_ended,
 # pension_age_restored. Each undoes an inherited decision, so `carry` in
 # world.toml doesn't hand it on a second time.
@@ -599,6 +600,16 @@ tags = ["media", "politics", "arc:inherited"]
 text = """
 Sunniva Thorne, a junior minister in the last government until she was sacked by text message, now has the most popular radio programme in Calder. People on both sides trust her, because she is as hard on her own old party as on anyone. This week she read out a warning about unsafe care homes that she wrote for {last_leader} and never had answered. It is in your files too, and nobody has answered it there either.
 """
+
+[[dilemma.callbacks]]
+requires = { flags = ["inherited_oath_candid"] }
+text = "An inquiry once got a straight answer out of a leader. Thorne says that she's only asking for another."
+[[dilemma.callbacks]]
+requires = { flags = ["inherited_oath_evasive"] }
+text = "An inquiry once asked a leader what was known, and got no answer. Thorne reads that page out as well."
+[[dilemma.callbacks]]
+requires = { flags = ["inherited_oath_misled"] }
+text = "A leader once misled an inquiry, and it's a crime now. Thorne reads out the law, and then the date on her warning."
 
 [[dilemma.options]]
 label = "Publish the warning and act on it"

@@ -978,13 +978,12 @@ Once in a career an inquiry asks the player about one decision of theirs
 why they said or did otherwise. To each they give the truth, a half-truth or
 "I don't recall". It sits in the second term, on an evening with one ordinary
 paper and no question time, takes no turn, and reports `report_in` turns
-later. Its screen is in (#727, `crates/game/src/widgets/hearing.rs`); it is
-switched off until its decisions (#728) are. To look at it before then, run the
-game with `--inquiry [ask][,truth|half|dont..]`: autoplay stops when it sits, or
+later. Its screen is `crates/game/src/widgets/hearing.rs` (#727). It has been
+on since its decisions were written (#728). To look at it, run the game with `--inquiry [ask][,truth|half|dont..]`: autoplay stops when it sits, or
 with three answers and `--report` goes on to its page in the Courier.
 
 ```toml
-enabled = false
+enabled = true
 from_turn = 3      # of the second term, counted from 1
 report_in = 2
 chance = 0.3       # that it can disprove a half-truth nothing else gives away
@@ -1034,7 +1033,8 @@ dont_recall = "..."
   `burns_source = false`, sets `source_burned`.
 - Findings: `misled` if any half-truth was proved wrong, else `candid` with at
   least two truths, else `evasive`. Each sets a flag: `oath_misled`,
-  `oath_candid`, `oath_evasive`. Unanswered questions count as not recalled,
+  `oath_candid`, `oath_evasive`, read by the history books, the player's
+  memoirs and the next leader's country (`carry`). Unanswered questions count as not recalled,
   and an inquiry nobody answers never reports.
 - Effects move only voters and `press`, 1 to 8 either way, and never push a
   meter over its fail line.
@@ -1737,6 +1737,9 @@ biographer = "Your biographer"
 [passages]                    # what you write: stand, own, blame
 blame = "I was badly advised. {minister} sat at that table, ..."
 
+[oath]                        # added to the chapter an inquiry asked about,
+candid = "I said so under oath, ..."  # by its finding: candid, evasive, misled
+
 [titles]                      # by how most of it is told: stand, own, blame, mixed
 stand = ["No Regrets", "..."]
 
@@ -1760,7 +1763,8 @@ harm when everything that came of it, on the day and later, adds up to a loss.
 in every one that blames. The leader's placeholders work as in
 `history.toml`. The validator wants every finding and every closing covered,
 and lines short enough to fit (135 characters a review line, 80 a closing,
-28 a title).
+60 an oath line, 28 a title). A history fragment that reads an `oath_` flag is
+about the decision the inquiry asked about.
 
 ## `press.toml`
 

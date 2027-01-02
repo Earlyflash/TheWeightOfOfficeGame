@@ -165,6 +165,8 @@ fn rules(chance: f32) -> Inquiry {
         people(&mut f.effects, &mut f.why);
     }
     people(&mut cfg.proved.effects, &mut cfg.proved.why);
+    people(&mut cfg.truth.effects, &mut cfg.truth.why);
+    people(&mut cfg.dont_recall.effects, &mut cfg.dont_recall.why);
     let text = |id: &str, kind: &str, weight: u32| {
         let q = r#"{ text = "Well?", truth = "So.", half_truth = "Partly.", dont_recall = "No." }"#;
         toml::from_str(&format!(

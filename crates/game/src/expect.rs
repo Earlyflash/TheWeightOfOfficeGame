@@ -46,6 +46,8 @@ pub(crate) enum Expect {
     Questions,
     /// `hearing`: the inquiry sits this evening (`--inquiry`, #727).
     Hearing,
+    /// `hearing:ID`: and it asks about this dilemma.
+    HearingAbout(String),
     /// `proved:note|out|witness|record`: the last answer given to it was
     /// proved wrong by this.
     Proved(sim::Proof),
@@ -78,6 +80,7 @@ impl Expect {
             "projects" => Expect::Projects,
             "over" => Expect::Over,
             "win" => Expect::Win,
+            _ if s.starts_with("hearing:") => Expect::HearingAbout(s[8..].into()),
             _ if s.starts_with("raid:") => Expect::Raid(s[5..].into()),
             _ => {
                 let papers = s.strip_prefix("papers:").and_then(|n| n.parse().ok());
@@ -162,6 +165,10 @@ impl Expect {
                 "--expect questions".into(),
             ),
             Expect::Hearing => (sits.is_some(), "--expect hearing".into()),
+            Expect::HearingAbout(id) => (
+                sits.is_some_and(|i| i.origin.dilemma == *id),
+                format!("--expect hearing:{id}"),
+            ),
             Expect::Proved(by) => (
                 sits.and_then(|i| i.given.last()?.proved) == Some(*by),
                 format!("--expect proved:{by:?}").to_lowercase(),
@@ -182,7 +189,10 @@ impl Expect {
         let found = match self {
             Expect::Warning if current.is_some() => "no minister has a warning".into(),
             Expect::Crisis(_) if current.is_some() => "no crisis has got that far".into(),
-            Expect::Hearing => "no inquiry sits".into(),
+            Expect::Hearing | Expect::HearingAbout(_) => sits.map_or_else(
+                || "no inquiry sits".into(),
+                |i| format!("the inquiry asks about {}", i.origin.dilemma),
+            ),
             Expect::Proved(_) => "nothing of the kind was shown".into(),
             Expect::Record => "no conflicting briefing has been settled".into(),
             Expect::Kept => "the last decision had no secret reason".into(),
@@ -300,6 +310,7 @@ mod tests {
             "revealed",
             "government",
             "hearing",
+            "hearing:fever",
             "proved:note",
             "over",
             "win",
