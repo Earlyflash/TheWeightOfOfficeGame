@@ -971,6 +971,78 @@ questions; keep its win rate about where it is with
 `Content::with_question_time(false)`. Screenshot runs stay away unless they
 pass `--questions [TONE,..]`.
 
+## `inquiry.toml`: under oath
+
+Once in a career an inquiry asks the player about one decision of theirs
+(#726, `crates/sim/src/inquiry.rs`): what they were told, when they knew, and
+why they said or did otherwise. To each they give the truth, a half-truth or
+"I don't recall". It sits in the second term, on an evening with one ordinary
+paper and no question time, takes no turn, and reports `report_in` turns
+later. It is switched off until its screen (#727) and decisions (#728) are in.
+
+```toml
+enabled = false
+from_turn = 3      # of the second term, counted from 1
+report_in = 2
+chance = 0.3       # that it can disprove a half-truth nothing else gives away
+# title, intro
+
+[truth]            # and [half_truth], [dont_recall]
+name = "The truth"
+hint = "What it risks."
+chair = "What the chair makes of it."
+effects = { press = -2 }         # dont_recall: twice as much the second time...
+why = { press = "..." }
+
+[proved]           # a half-truth proved wrong, by what did it
+note = "... {witness} signed ..."  # also: out, witness ({witness}), record
+effects = { press = -4 }
+why = { press = "..." }
+
+[counsel]          # what this minister says they think it has
+minister = "justice"
+note = "There's a signed note ..." # also: out, witness, record, nothing
+
+[findings.candid]  # and .evasive, .misled: text, effects, why
+
+[[decision]]       # only these can be asked about
+dilemma = "port_strike"
+kind = "disputed"  # backed the account that proved wrong; or "secret" (its
+                   # reason was kept); or "signed" (had an account in writing)
+weight = 5         # the weightiest that qualifies; of equals, the later
+choices = ["..."]  # optional: only after one of these options, by label
+minister = "labour"  # optional: only if it was this seat's account
+[decision.told]    # and [decision.knew], [decision.why]
+text = "What were you told?"
+truth = "..."
+half_truth = "..."
+dont_recall = "..."
+```
+
+- What the inquiry holds is settled as it opens and never rolled again. A
+  signed note disproves a half-truth on `told` and `knew`, a secret that has
+  come out on `knew` and `why`, and a minister who gave an account and has
+  left the cabinet on `told` and `why`. On the rest `chance` decides
+  (`record`), from an Rng of its own.
+- Never show what it holds before a half-truth is proved wrong. The
+  minister's line may be wrong: the further they shade their briefings, the
+  likelier they say what suits them.
+- Telling the truth about a secret still being kept reveals it and, unless
+  `burns_source = false`, sets `source_burned`.
+- Findings: `misled` if any half-truth was proved wrong, else `candid` with at
+  least two truths, else `evasive`. Each sets a flag: `oath_misled`,
+  `oath_candid`, `oath_evasive`. Unanswered questions count as not recalled,
+  and an inquiry nobody answers never reports.
+- Effects move only voters and `press`, 1 to 8 either way, and never push a
+  meter over its fail line.
+- Every text is at most 210 characters. Any may say `{decision}` and
+  `{choice}`; those of a `disputed` or `signed` decision also `{minister}`,
+  whose account it was. Questions and answers other than `truth` can't contain
+  the dilemma's `hush` words.
+- `Game::hearing` gives the question waiting, `Game::testify` answers it, and
+  `GameState::inquiry` is the record. `Content::with_inquiry(true)` switches
+  it on for tests and screenshots.
+
 ## `world.toml`: great projects (`[[projects]]`)
 
 One national project the player puts their name to in the first year, or none

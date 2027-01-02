@@ -594,6 +594,10 @@ pub struct World {
         skip_serializing_if = "crate::questions::QuestionTime::is_empty"
     )]
     pub question_time: crate::questions::QuestionTime,
+    /// The inquiry into one of your decisions (see [`crate::inquiry`]), from
+    /// `inquiry.toml`.
+    #[serde(default, skip_serializing_if = "crate::inquiry::Inquiry::is_empty")]
+    pub inquiry: crate::inquiry::Inquiry,
     /// Political capital to spend on hard calls (see [`crate::capital`]).
     #[serde(default)]
     pub capital: crate::capital::CapitalConfig,
@@ -1521,6 +1525,10 @@ impl Content {
         let questions_path = dir.join("question_time.toml");
         if questions_path.is_file() {
             world.question_time = parse_file(&questions_path)?;
+        }
+        let inquiry_path = dir.join("inquiry.toml");
+        if inquiry_path.is_file() {
+            world.inquiry = parse_file(&inquiry_path)?;
         }
 
         let mut files = Vec::new();

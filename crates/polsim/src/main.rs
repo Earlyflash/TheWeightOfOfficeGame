@@ -995,6 +995,10 @@ fn cmd_replay(content: Arc<Content>, file: &std::path::Path, turns: Option<usize
                     a.text
                 );
             }
+            Ok(sim::Step::Testified(t)) => {
+                let how = t.given.reply.as_str();
+                println!("{header} · under oath ({how}): {}", t.chair);
+            }
             Ok(sim::Step::Swapped(e) | sim::Step::PolicySet(e) | sim::Step::ProjectMoved(e)) => {
                 println!("{header} · {}", e.text)
             }
@@ -1123,6 +1127,27 @@ fn play_loop(content: &Arc<Content>, game: &mut Game, reveal: bool) -> ExitCode 
             };
             if let Ok(a) = game.answer(*tone) {
                 println!("\n→ {} {} {}", a.text, a.truth, a.misled);
+            }
+        }
+        while let Some(h) = game.hearing() {
+            let cfg = &content.world.inquiry;
+            println!("\n## {}, question {}\n", cfg.title, h.number);
+            println!("About: {}\n\n\"{}\"", h.origin.title, h.text);
+            if let Some((name, says)) = &h.counsel {
+                println!("   {name}: \"{says}\"");
+            }
+            for (n, r) in sim::Reply::ALL.into_iter().enumerate() {
+                println!("  {}. {}: \"{}\"", n + 1, r.as_str(), h.replies[n]);
+            }
+            let Some(Ok(line)) = lines.next() else {
+                return ExitCode::SUCCESS;
+            };
+            let pick = line.trim().parse::<usize>().ok();
+            let Some(reply) = pick.and_then(|n| sim::Reply::ALL.get(n.wrapping_sub(1))) else {
+                continue;
+            };
+            if let Ok(t) = game.testify(*reply) {
+                println!("\n→ {}", t.chair);
             }
         }
         let Some(d) = game.current_dilemma() else {

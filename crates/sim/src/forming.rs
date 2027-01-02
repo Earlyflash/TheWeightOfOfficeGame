@@ -209,6 +209,7 @@ impl Game {
             self.advance(&mut report);
         }
         self.hear_street(&mut report);
+        self.open_inquiry();
         self.snapshot_turns();
         Ok(report)
     }

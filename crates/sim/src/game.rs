@@ -732,6 +732,10 @@ pub struct GameState {
     /// [`crate::questions`]).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub asked: Vec<crate::questions::Asked>,
+    /// The inquiry into one of your decisions, once it has opened (see
+    /// [`crate::inquiry`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub inquiry: Option<crate::inquiry::InquiryRun>,
     /// The great project you put your name to (see [`crate::projects`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub project: Option<crate::projects::ProjectRun>,
@@ -906,6 +910,7 @@ impl Game {
                 capital_log: Vec::new(),
                 policies: BTreeMap::new(),
                 asked: Vec::new(),
+                inquiry: None,
                 project: None,
                 project_declined: false,
                 backing: None,
@@ -1071,7 +1076,7 @@ impl Game {
     }
 
     /// Name of the `nth` holder of `seat`.
-    fn holder_name(&self, seat: &str, nth: u32) -> String {
+    pub(crate) fn holder_name(&self, seat: &str, nth: u32) -> String {
         let (home, k) = self.person_at(seat, nth);
         match (self.holder_def(home, k), self.content.advisor(home)) {
             (Some(s), _) => s.name.clone(),
@@ -1980,6 +1985,7 @@ impl Game {
             self.advance(&mut report);
         }
         self.hear_street(&mut report);
+        self.open_inquiry();
         self.snapshot_turns();
         Ok(report)
     }
@@ -2196,6 +2202,7 @@ impl Game {
                 self.advance(&mut report);
             }
         }
+        self.open_inquiry();
         self.snapshot_turns();
         Ok(report)
     }
@@ -3182,6 +3189,9 @@ impl Game {
             self.crisis_moves(report);
             // Last, so its bill never ends a game: it goes unpaid instead.
             self.project_years(report);
+            // Nor does the inquiry's report.
+            let found = self.inquiry_reports(turn);
+            report.events.extend(found);
 
             if self.check_collapse(report) {
                 return;
